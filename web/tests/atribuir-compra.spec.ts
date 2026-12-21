@@ -319,3 +319,41 @@ test('ATR-04 perder a sessão ao salvar descarta a fatura e leva à entrada', as
   await expect(page.getByRole('button', { name: 'Entrar com o Google' })).toBeVisible();
   await expect(page.getByText('Mercado')).toHaveCount(0);
 });
+
+test('ATR-15 no grupo parcelado, a ação fica na linha da parcela', async ({ page }) => {
+  const base = fatura();
+  const [parcela] = fatura({}, [voce, ana], [{ id: 'parcela-3', descricao: 'Loja Teste 03/04', centavos: 1000 }]).cartoes[0].lancamentos;
+  const estorno = { ...parcela, id: 'estorno-3', descricao: 'Estorno Loja Teste 03/04', tipo: 'Estorno 3/4', atribuicao: null };
+  const comGrupo = (responsavel: typeof voce, versao: number) => ({ ...base, cartoes: [{ ...base.cartoes[0], lancamentos: [{
+    ...parcela, descricao: 'Loja Teste', tipo: '1 parcela · 1 estorno', responsavel: responsavel.nome, atribuicao: null,
+    itens: [{ ...parcela, responsavel: responsavel.nome, atribuicao: { responsavelId: responsavel.id, versao } }, { ...estorno, responsavel: responsavel.nome }],
+  }] }] });
+  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: comGrupo(voce, 0) }));
+  await page.route('**/lancamentos/parcela-3/atribuicao', route => route.fulfill({ json: comGrupo(ana, 1) }));
+  await page.goto('/');
+  const acoes = page.getByRole('button', { name: /^Responsável por/ });
+  await expect(page.getByRole('button', { name: 'Loja Teste' })).toBeVisible();
+  await expect(acoes).toHaveCount(0);
+  await page.getByRole('button', { name: 'Loja Teste' }).click();
+  await expect(acoes).toHaveCount(1);
+  await acoes.click();
+  await page.getByRole('menuitemradio', { name: 'Ana' }).click();
+  await expect(acoes).toHaveText('Ana');
+  await expect(page.getByRole('row', { name: /^Estorno Loja Teste/ }).getByRole('cell').last()).toHaveText('Ana');
+  await expect(page.getByRole('row', { name: /^Loja Teste Compra|^Loja Teste 18/ }).getByRole('cell').last()).toHaveText('Ana');
+});
+
+test('ATR-09 em 375 px o menu longo rola sozinho e a página não rola para o lado', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 844 });
+  const pessoas = [voce, ana, ...Array.from({ length: 20 }, (_, indice) => ({ id: `p${indice}`, nome: `Pessoa com um nome bem comprido ${indice}` }))];
+  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura({}, pessoas) }));
+  await page.goto('/');
+  await controle(page, 'Farmácia').click();
+  const lista = page.getByRole('group', { name: 'Responsáveis' });
+  expect(await lista.evaluate(item => item.scrollHeight > item.clientHeight)).toBe(true);
+  await page.keyboard.press('End');
+  await page.keyboard.press('ArrowUp');
+  await expect(page.getByRole('menuitemradio', { name: 'Pessoa com um nome bem comprido 19' })).toBeInViewport();
+  await expect(page.getByRole('menuitem', { name: 'Adicionar responsável' })).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

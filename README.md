@@ -2,7 +2,7 @@
 
 O Finny reúne a fatura de cartão, os totais por responsável e a revisão dos lançamentos na tela inicial. A Pluggy abastece os lançamentos. O resumo reflete o que está salvo no Finny.
 
-A fatura em aberto e o login com Google estão integrados à `main`. A próxima etapa da [sequência de entregas](docs/entregas.md) é atribuir uma compra a outro responsável. O [andamento](.specs/STATE.md#handoff) registra em que ponto está a definição.
+A fatura em aberto e o login com Google estão integrados à `main`. A atribuição de compras a outro responsável está implementada na branch `spec-03/atribuir-compra`. A [sequência de entregas](docs/entregas.md) traz as próximas etapas, e o [andamento](.specs/STATE.md#handoff), o ponto atual.
 
 | Documento | Conteúdo |
 | --- | --- |

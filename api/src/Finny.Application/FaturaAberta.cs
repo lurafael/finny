@@ -63,7 +63,7 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
             .OrderBy(ciclo => ciclo.Instituicao, StringComparer.Create(Portugues, ignoreCase: true))
             .ThenBy(ciclo => ciclo.Final, StringComparer.Ordinal).ToArray();
         var recorte = LancamentosDoRecorte(leitura).ToArray();
-        var distribuicao = new DistribuicaoPorResponsavel(leitura);
+        var distribuicao = new DistribuicaoPorResponsavel(leitura, recorte);
         var itens = recorte.ToLookup(item => (item.Cobranca.Conexao, item.Cobranca.Credito, item.Cobranca.Final));
         var pendentes = leitura.Cobrancas.Where(item => item.MotivoPendente is not null &&
             item.Cobranca.Natureza != Natureza.Pagamento && (item.Cobranca.Mes is null || item.Cobranca.Mes == mes))
@@ -132,6 +132,13 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
             cartoes.Contains((item.Cobranca.Conexao, item.Cobranca.Credito, item.Cobranca.Final)));
     }
 
+    /// <summary>Os créditos que a fatura em aberto mostra para confirmar. Eles ainda não são cobranças gravadas.</summary>
+    public static IEnumerable<Ocorrencia> SugestoesDoRecorte(LeituraPersistida leitura) =>
+        LancamentosDoRecorte(leitura)
+            .GroupBy(item => (item.Cobranca.Conexao, item.Cobranca.Credito, item.Cobranca.Final))
+            .SelectMany(cartao => EstornosParcelados.Organizar(OrdenarLancamentos(cartao)))
+            .SelectMany(bloco => bloco.Itens).Where(item => item.Sugestao);
+
     public static Ocorrencia[] OrdenarLancamentos(IEnumerable<Ocorrencia> cobrancas) =>
         cobrancas.OrderByDescending(item => item.Cobranca.Data).ThenBy(item => item.Id).ToArray();
 
@@ -154,6 +161,7 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
         var contabilizados = bloco.Contabilizados.ToArray();
         var estornos = contabilizados.Count(item => item.Cobranca.Natureza == Natureza.Estorno);
         var parcelas = contabilizados.Length - estornos;
+        var responsaveis = contabilizados.Select(distribuicao.De).Distinct().ToArray();
         var loja = Regex.Replace(compra.Cobranca.Descricao, @"\s+\d+/\d+$", "");
         return ExibirLancamento(compra, distribuicao) with
         {
@@ -163,6 +171,7 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
             Valor = Dinheiro(contabilizados.Sum(item => (decimal)item.Cobranca.Centavos)),
             Pendente = bloco.Pendente,
             Itens = bloco.Itens.Select(item => ExibirLancamento(item, distribuicao)).ToArray(),
+            Responsavel = responsaveis.Length == 1 ? responsaveis[0].Nome : "Vários responsáveis",
             Atribuicao = null,
         };
     }

@@ -39,11 +39,7 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
         if (leitura is null) return false;
         if (leitura.Cobrancas.Any(item => item.Manual && item.Id == sugestao)) return true;
 
-        var pendente = ConsultarFaturas.LancamentosDoRecorte(leitura)
-            .GroupBy(item => (item.Cobranca.Conexao, item.Cobranca.Credito, item.Cobranca.Final))
-            .SelectMany(grupo => EstornosParcelados.Organizar(ConsultarFaturas.OrdenarLancamentos(grupo)))
-            .SelectMany(bloco => bloco.Itens)
-            .SingleOrDefault(item => item.Sugestao && item.Id == sugestao);
+        var pendente = ConsultarFaturas.SugestoesDoRecorte(leitura).SingleOrDefault(item => item.Id == sugestao);
         if (pendente is null) return false;
 
         var origem = pendente.Cobranca;
@@ -84,9 +80,11 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
         // A transação já começa com a trava de escrita do SQLite. Outra gravação só lê a versão depois desta terminar.
         await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
         var leitura = await LerAsync(conta, cancelamento);
-        if (leitura is null || !await banco.Cobrancas.AnyAsync(
-            item => item.ContaId == conta.Valor && item.Id == lancamento, cancelamento))
-            return ResultadoDaAtribuicao.NaoEncontrada;
+        if (leitura is null) return ResultadoDaAtribuicao.NaoEncontrada;
+        var conhecido = await banco.Cobrancas.AnyAsync(
+            item => item.ContaId == conta.Valor && item.Id == lancamento, cancelamento) ||
+            ConsultarFaturas.SugestoesDoRecorte(leitura).Any(item => item.Id == lancamento);
+        if (!conhecido) return ResultadoDaAtribuicao.NaoEncontrada;
         if (AtribuirCompra.Resolver(escolha, leitura.Responsaveis) is not { } responsavel)
             return ResultadoDaAtribuicao.NaoEncontrada;
 

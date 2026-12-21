@@ -52,6 +52,14 @@ Parcelas e estornos da mesma compra aparecem em um grupo com o resultado das lin
 
 O fluxo começa em [Geral.tsx](../web/src/features/geral/Geral.tsx). A [classificação das cobranças da Pluggy](../api/src/Finny.Infrastructure/PluggyOrigem.cs) acontece antes da [conciliação](../api/src/Finny.Application/ConciliarCobrancas.cs) e da [consulta da fatura](../api/src/Finny.Application/FaturaAberta.cs).
 
+## Atribuir uma compra
+
+Entrega da [Spec 03](../.specs/features/atribuir-compra/spec.md). Na Geral, abra o menu na coluna **Responsável** de uma compra, escolha a pessoa ou use **Adicionar responsável**. A escolha é salva na hora e **Totais** mostra uma linha por pessoa. Em um grupo parcelado, abra o grupo e escolha na linha da parcela. Para desfazer, escolha **Você**.
+
+A primeira execução cria as tabelas `responsaveis` e `atribuicoes_lancamento`, sem mudar os lançamentos. Antes de atualizar uma instalação com dados reais, copie `dados/finny.db`.
+
+A leitura da interface começa em [MenuDoResponsavel.tsx](../web/src/features/geral/MenuDoResponsavel.tsx) e segue para [useAtribuicoes.ts](../web/src/features/geral/useAtribuicoes.ts), que salva e recupera conflitos e respostas perdidas. A regra principal, que define a quem cabe cada compra e estorno, está em [DistribuicaoPorResponsavel.cs](../api/src/Finny.Application/DistribuicaoPorResponsavel.cs). As compras que aceitam atribuição estão em [AtribuirCompra.cs](../api/src/Finny.Application/AtribuirCompra.cs), e a gravação, em `AtribuirAsync` de [LeiturasFatura.cs](../api/src/Finny.Infrastructure/LeiturasFatura.cs). Verifique as regras em [AtribuirCompraApiTests.cs](../api/tests/Finny.Tests/AtribuirCompraApiTests.cs) e a interação em [atribuir-compra.spec.ts](../web/tests/atribuir-compra.spec.ts).
+
 ## Login com Google
 
 Entrega da [Spec 02](../.specs/features/login-google/spec.md). A conta ADM entra com o Google, abre a Geral e encerra a sessão em **Sair**. Outras contas recebem o aviso de recusa. As rotas privadas da API respondem `401` sem sessão válida.

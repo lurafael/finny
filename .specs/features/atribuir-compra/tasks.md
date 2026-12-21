@@ -23,7 +23,7 @@ No Windows, executar os comandos do plano no Git Bash. As suítes novas entram n
 - [x] **S4** Mostrar salvamento e recuperar conflito ou resposta indeterminada — ATR-06, ATR-07, ATR-18
   Provar duas edições com a mesma versão, rollback de um cadastro quando a atribuição falha, retorno 5xx depois de confirmar a gravação e timeout enquanto a consulta ainda enxerga a versão anterior. Exercitar foco, cancelamento, clique repetido e o descarte de resultado ao perder a sessão.
   Gate also runs: `node web/node_modules/@playwright/test/cli.js test --config web/playwright.config.ts --reporter=list login-google.spec.ts geral.spec.ts`.
-- [ ] **S5** Editar a ocorrência certa em parcelas e distribuir estornos — ATR-14, ATR-15, ATR-16, ATR-17
+- [x] **S5** Editar a ocorrência certa em parcelas e distribuir estornos — ATR-14, ATR-15, ATR-16, ATR-17
   Provar uma compra comum, recorrente e parcela individual no grupo, compra de valor zero, ciclo que fechou, ID virtual de sugestão atual, outros lançamentos inelegíveis e um crédito sem par. Cobrir par inequívoco, vínculo ambíguo, substituição de ajuste manual e sugestão fora do total. Ao fechar a entrega, registrar em `docs/entregas.md` o ponto de entrada da interface e o local da regra principal.
   Gate also runs: `dotnet test api/tests/Finny.Tests --filter "FullyQualifiedName~AjusteEstorno|FullyQualifiedName~FaturaApi" --logger "console;verbosity=normal"`.
 
@@ -41,3 +41,9 @@ Proof: walk — abrir a Geral com duas compras fictícias de R$ 100,00 e R$ 50,0
 ## Handoff
 
 O agente executor começa por S1 após o registro das aprovações e a validação TLC via `validate_tasks.py atribuir-compra --execute`. Trabalhar uma fatia por commit local. Após a última fatia, gerar as provas, fazer a conferência na interface e executar a verificação de implementação da TLC. Usar apenas o banco temporário e dados fictícios nas provas. Os quadros vigentes estão vinculados no contexto. O plano não exige editar os arquivos do canvas para executar a feature aprovada.
+
+**Walked:** Independent Test da P1 no servidor real, com SQLite temporário, origem bancária fictícia e identidade de teste. **Você** começou com R$ 150,00. O cadastro de Ana em Mercado levou a R$ 50,00 e R$ 100,00. Os valores se mantiveram após recarregar e após uma atualização em que o banco trocou a referência da compra. Escolher **Você** devolveu os R$ 150,00. Em 1.280 px e em 375 px, a página não rolou para o lado.
+
+**Pictures:** [menu em 1.280 × 900](captures/menu-1280.running.png) e [cadastro com nome recusado em 375 × 844](captures/cadastro-375.running.png).
+
+**Renders (C2):** Fatura com 60 linhas. Abrir e fechar o menu renderiza só a célula da compra, e digitar o nome não renderiza componente. Ao enviar, as linhas renderizam porque todos os controles ficam bloqueados, e **Totais** não renderiza. Na confirmação, **Totais** renderiza uma vez.
