@@ -51,13 +51,21 @@
 | AD-008 | Manter o nome **Parcelados e recorrentes** e incluir as parcelas que já podem ser identificadas. O reconhecimento de cobranças recorrentes fica para uma etapa própria. | À recomendação “Manter o rótulo **Parcelados e recorrentes** do canvas e incluir nesta etapa as parcelas que o Finny já identifica. Hoje o modelo trata recorrências e compras avulsas da mesma forma. Recomendo definir a identificação de recorrências numa etapa própria”, o usuário respondeu “confirmo”. | active | 2026-12-21 |
 | AD-009 | A API aplica os critérios de busca e categoria à lista de revisão e expõe os subtotais visíveis em campos próprios. Os valores integrais continuam nos campos financeiros existentes. | A decisão faz parte do [contrato do plano da Spec 04](features/encontrar-compra/plan.md#landing), aprovado pelo usuário com “aprovo”. | active | 2026-12-21 |
 
+### Spec 05 · Dividir um lançamento
+
+| ID | Decision | Rationale | Status | Date |
+| --- | --- | --- | --- | --- |
+| AD-010 | **Dividir com** grava a metade na hora, **Editar divisão** ajusta, e cada comando vale para uma ocorrência. | Q1 do [plano](features/dividir-lancamento/plan.md#answers), “Como na proposta”. | active | 2026-12-21 |
+| AD-011 | O estorno ligado a uma compra dividida é distribuído na proporção das partes. | Q2, “Proporcional às partes”. | active | 2026-12-21 |
+| AD-012 | A mudança bancária de valor ou natureza em uma compra dividida fica sem tratamento próprio. | Q3, “Não acho que aconteceria esse cenário, mas caso aconteça tratamos depois como fix.” | active | 2026-12-21 |
+
 ## Handoff
 
 - **Spec 03**: [Atribuir uma compra](features/atribuir-compra/spec.md) implementada e verificada. Integrada à `main` pelo [PR #5](https://github.com/lurafael/finny/pull/5).
 - **Spec 04**: [Encontrar uma compra](features/encontrar-compra/plan.md) implementada, revisada e integrada à `main` pelo [PR #6](https://github.com/lurafael/finny/pull/6), no commit `366d44b`. O plano registra as correções e a verificação com dados fictícios. A conferência com a fatura real segue pendente.
 - **Feature**: [Spec 05 · Dividir um lançamento](features/dividir-lancamento/plan.md).
-- **Phase / Slice**: Planejamento. O plano registra as propostas e os pontos que aguardam decisão antes do aceite.
-- **Next step**: Fechar as decisões de produto do plano da Spec 05 e apresentá-lo para aprovação.
+- **Phase / Slice**: Implementada e verificada com dados fictícios na branch `spec-05/dividir-lancamento`.
+- **Next step**: Conferir a divisão com a fatura real e integrar a Spec 05.
 - **Roadmap**: A Spec 11, **Animar a interface conforme o canvas**, está prevista após a Spec 10. [Sequência de entregas](../docs/entregas.md#sequência-de-specs)
 
 ## Testing

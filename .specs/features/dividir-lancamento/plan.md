@@ -1,6 +1,17 @@
 # Dividir um lançamento
 
-**Status** · Plano para revisão. As decisões em aberto e o aceite estão pendentes.
+**Status** · Implementada em 21/12/2026 na branch `spec-05/dividir-lancamento`. A conferência com a fatura real está pendente.
+
+**Settled mid-build:**
+
+- Q1 e Q2 foram aprovadas como propostas. O tratamento de Q3 ficou para uma correção futura, se o caso aparecer. O encerramento por mudança bancária do critério 14, o critério 15, a coluna `MotivoEncerramentoDivisao` e o campo `motivoEncerramentoDivisao` saíram da entrega.
+- Sem o tratamento de Q3, se o banco mudar o valor de uma compra dividida, as partes salvas continuam iguais. A soma de **Totais** diverge do total da fatura até a ADM editar ou desfazer a divisão.
+- O vínculo da Spec 03 exige crédito e parcela do mesmo valor. O rateio de um crédito parcial está no domínio e testado, mas um crédito parcial ainda não se liga à compra e fica em **Você**.
+- `divisao` traz também a categoria de **Totais**, usada no texto do diálogo.
+- O diálogo fecha ao aplicar. **Salvando…** aparece na linha, e a falha aparece acima de **Totais** com o rascunho guardado. Outra operação na Geral descarta esse rascunho.
+- O aviso de gravação dura 9 segundos, como no canvas, e espera enquanto está com foco ou ponteiro.
+
+**Verificação** · 176 testes do servidor, com 30 novos, e 83 da interface, com 15 novos, além do build da web. A jornada de ponta a ponta usa a interface real com um servidor fictício. A contagem de commits do React no modo de desenvolvimento mostrou que abrir o diálogo e digitar renderizam só a célula da compra. Telas comparadas com o canvas em 1280 px e conferidas em 375 × 844. [Capturas](captures)
 
 **Break the plan:** round 1 - critical: 1, high: 2 - o desfazimento usa a versão do comando confirmado. A conciliação trata a mudança de natureza e persiste o motivo do encerramento para exibir após recarregar a Geral.
 
@@ -83,14 +94,14 @@ Proposta de contrato. A resposta dos comandos inclui `versaoConfirmada`, obtida 
 | --- | --- | --- | --- | --- |
 | `POST /api/faturas/aberta/lancamentos/{id}/divisao` | `versao`, `valorDoLancamentoCentavos`, `primeiroResponsavelId`, `segundoResponsavelId`, `primeiraParteCentavos`. Valores em centavos inteiros. O servidor calcula a segunda parte. Editar e restaurar as partes de uma edição anterior usam esse comando. | `versaoConfirmada` e `fatura`. | `200`, `400` validação, `401` sessão, `403` origem, `404` ID fora da conta ou inexistente, `409` estado incompatível. | ADM |
 | `POST /api/faturas/aberta/lancamentos/{id}/divisao/desfazer` | `versao`, `valorDoLancamentoCentavos`. | `versaoConfirmada` e `fatura`. | `200`, `400`, `401`, `403`, `404`, `409`. | ADM |
-| `GET /api/faturas/aberta` | Parâmetros vigentes da Spec 04. | Campo opcional `divisao` na ocorrência, com as duas partes ordenadas, IDs, nomes, valores formatados e versão. `atribuicao` representa a edição integral quando aplicável. O campo opcional `motivoEncerramentoDivisao` informa `valor-alterado` ou `natureza-alterada`. | `200`, `400`, `401`. | ADM |
+| `GET /api/faturas/aberta` | Parâmetros vigentes da Spec 04. | Campo opcional `divisao` na ocorrência, com as duas partes ordenadas, IDs, nomes, valores formatados, versão e categoria. `atribuicao` representa a edição integral quando aplicável. | `200`, `400`, `401`. | ADM |
 
 ## Landing
 
 | One-way door | Literal shape | Alternative rejected |
 | --- | --- | --- |
-| Persistência de divisões | Acrescentar `divisoes_lancamento`, chave `(ContaId, LancamentoId)` e vínculo com `atribuicoes_lancamento`. Colunas `PrimeiroResponsavelId`, `SegundoResponsavelId`, `PrimeiraParteCentavos`, `SegundaParteCentavos`. IDs nulos nas partes representam **Você**. Usar chaves estrangeiras compostas `(ContaId, ResponsavelId)` nas duas partes e comparação nula segura (`IS NOT`) para garantir que sejam distintos. Os centavos são inteiros positivos. O `ResponsavelId` da atribuição conserva o responsável anterior e `Versao` governa todas as mutações. Criar o registro pai na primeira divisão de uma compra sem atribuição explícita. Remover somente a divisão ao desfazer e avançar a versão. Acrescentar `MotivoEncerramentoDivisao` anulável no pai, com os dois valores do contrato. Bases existentes partem com o campo nulo e a tabela de divisões vazia. | Registros independentes de atribuição e divisão permitiriam gravações concorrentes sem uma versão comum. Um aviso só na resposta da atualização se perderia em outro carregamento. |
-| Contrato da Geral | Acrescentar `divisao` e `motivoEncerramentoDivisao` na ocorrência e dois comandos autenticados. Conservar a versão única por ocorrência e retornar a versão da gravação separada da fatura projetada. | Usar só a versão da projeção permitiria que o aviso oferecesse desfazer sobre uma edição concorrente mais recente. |
+| Persistência de divisões | Acrescentar `divisoes_lancamento`, chave `(ContaId, LancamentoId)` e vínculo com `atribuicoes_lancamento`. Colunas `PrimeiroResponsavelId`, `SegundoResponsavelId`, `PrimeiraParteCentavos`, `SegundaParteCentavos`. IDs nulos nas partes representam **Você**. Usar chaves estrangeiras compostas `(ContaId, ResponsavelId)` nas duas partes e comparação nula segura (`IS NOT`) para garantir que sejam distintos. Os centavos são inteiros positivos. O `ResponsavelId` da atribuição conserva o responsável anterior e `Versao` governa todas as mutações. Criar o registro pai na primeira divisão de uma compra sem atribuição explícita. Remover somente a divisão ao desfazer e avançar a versão. Bases existentes partem com a tabela de divisões vazia. | Registros independentes de atribuição e divisão permitiriam gravações concorrentes sem uma versão comum. Um aviso só na resposta da atualização se perderia em outro carregamento. |
+| Contrato da Geral | Acrescentar `divisao` na ocorrência e dois comandos autenticados. Conservar a versão única por ocorrência e retornar a versão da gravação separada da fatura projetada. | Usar só a versão da projeção permitiria que o aviso oferecesse desfazer sobre uma edição concorrente mais recente. |
 
 ## Criteria
 
@@ -121,8 +132,8 @@ Proposta de contrato. A resposta dos comandos inclui `versaoConfirmada`, obtida 
 **Acceptance Criteria**
 
 13. WHEN houver um crédito contabilizado ligado de forma única à parcela dividida pela regra da Spec 03 THEN **Totais** SHALL distribuir o crédito na proporção das partes, em **Estornos e encargos**. Um estorno integral devolve a cada pessoa exatamente sua parte. Para estorno parcial, arredondar o valor proporcional da primeira parte ao centavo mais próximo, com empate para a primeira, e entregar o saldo à segunda. Uma compra de R$ 100,00 dividida em R$ 60,00 e R$ 40,00 com crédito de R$ 10,01 recebe −R$ 6,01 e −R$ 4,00. A troca de ajuste manual por crédito bancário único conserva a regra. Créditos sem vínculo único ficam em **Você**. Sugestões ficam fora de **Totais**.
-14. WHEN a reimportação concilia a mesma ocorrência ainda classificada como compra e com o mesmo valor THEN o Finny SHALL preservar a divisão e sua versão, inclusive quando o ciclo fecha. Se o valor mudar, a transação encerra a divisão, avança a versão e restaura o responsável anterior para o novo valor inteiro. Se a natureza deixar de ser compra, a mesma transação encerra a divisão e avança a versão. A nova natureza segue as regras vigentes de contabilização e atribuição. A divisão permanece encerrada se uma leitura posterior voltar a trazer o valor ou a natureza anterior.
-15. WHEN uma ocorrência com divisão encerrada pelo banco está visível na Geral THEN a interface SHALL indicar na linha o motivo que o servidor gravou na mesma transação do encerramento. A informação aparece após recarregar ou recuperar uma resposta perdida. Persiste até uma nova edição confirmada naquela ocorrência ou até ela sair do recorte. Se valor e natureza mudarem juntos, o motivo é a mudança de natureza.
+14. WHEN a reimportação concilia a mesma ocorrência ainda classificada como compra e com o mesmo valor THEN o Finny SHALL preservar a divisão e sua versão, inclusive quando o ciclo fecha. **Adiado (Q3):** se o valor mudar, a transação encerra a divisão, avança a versão e restaura o responsável anterior para o novo valor inteiro. Se a natureza deixar de ser compra, a mesma transação encerra a divisão e avança a versão. A nova natureza segue as regras vigentes de contabilização e atribuição. A divisão permanece encerrada se uma leitura posterior voltar a trazer o valor ou a natureza anterior.
+15. **Adiado (Q3).** WHEN uma ocorrência com divisão encerrada pelo banco está visível na Geral THEN a interface SHALL indicar na linha o motivo que o servidor gravou na mesma transação do encerramento. A informação aparece após recarregar ou recuperar uma resposta perdida. Persiste até uma nova edição confirmada naquela ocorrência ou até ela sair do recorte. Se valor e natureza mudarem juntos, o motivo é a mudança de natureza.
 
 ### Verificação prevista
 
@@ -139,22 +150,28 @@ Usar xUnit com SQLite temporário para migração de uma base da Spec 04, centav
 
 | Assumption | Chosen default | Rationale | Confirmed? |
 | --- | --- | --- | --- |
-| Q1 · Recorte e fluxo visual | Usar **Dividir com** para gravar a metade direto, **Editar divisão** para ajustar, e editar somente a ocorrência selecionada. Incluir os estados de validação, falha e desfazimento. | É a jornada do canvas aplicada ao recorte da Spec 05. A Spec 06 entrega a escolha de alcance. | n |
-| Q2 · Estorno vinculado | Adotar a distribuição do critério 13. | Estende a associação da Spec 03 para duas pessoas e conserva o valor integral do crédito. | n |
-| Q3 · Mudança do valor ou da natureza no banco | Adotar o encerramento informado dos critérios 14–15. | A nova cobrança mantém uma distribuição íntegra sem recalcular automaticamente um acordo entre pessoas. | n |
+| Q1 · Recorte e fluxo visual | Usar **Dividir com** para gravar a metade direto, **Editar divisão** para ajustar, e editar somente a ocorrência selecionada. Incluir os estados de validação, falha e desfazimento. | É a jornada do canvas aplicada ao recorte da Spec 05. A Spec 06 entrega a escolha de alcance. | sim |
+| Q2 · Estorno vinculado | Adotar a distribuição do critério 13. | Estende a associação da Spec 03 para duas pessoas e conserva o valor integral do crédito. | sim |
+| Q3 · Mudança do valor ou da natureza no banco | Adotar o encerramento informado dos critérios 14–15. | A nova cobrança mantém uma distribuição íntegra sem recalcular automaticamente um acordo entre pessoas. | Adiado |
 
-**Open questions:** Q1–Q3 aguardam decisão. As garantias em **Must never** integram a revisão do plano.
+**Open questions:** nenhuma. Q3 volta se o caso ocorrer. A garantia sobre partes antigas em **Must never** depende dela e vale hoje só para os comandos, que conferem o valor exibido.
 
 ## Answers
 
-Nenhuma decisão da Spec 05 foi confirmada nesta rodada.
+Respostas do usuário em 21/12/2026.
+
+| ID | Resposta |
+| --- | --- |
+| Q1 | “Como na proposta” |
+| Q2 | “Proporcional às partes” |
+| Q3 | “Não acho que aconteceria esse cenário, mas caso aconteça tratamos depois como fix.” |
 
 ## Differences from the source
 
 | Source shows | Product shows | Confirmed |
 | --- | --- | --- |
-| Seletor de alcance antes de dividir e no diálogo de uma parcela | Edição na própria ocorrência. A escolha **Só esta parcela** ou **Todas as parcelas** entra na Spec 06. | Pendente · Q1 |
-| Quadros contextualizam a divisão com seleção em lote, navegação de mês, visões, lançamentos fora do cartão e outras ações do canvas | A Geral da fatura em aberto com as ações entregues nas Specs 01–04 e a divisão individual. Dados do canvas na verificação visual. | Pendente · Q1 |
+| Seletor de alcance antes de dividir e no diálogo de uma parcela | Edição na própria ocorrência. A escolha **Só esta parcela** ou **Todas as parcelas** entra na Spec 06. | Sim · Q1 |
+| Quadros contextualizam a divisão com seleção em lote, navegação de mês, visões, lançamentos fora do cartão e outras ações do canvas | A Geral da fatura em aberto com as ações entregues nas Specs 01–04 e a divisão individual. Dados do canvas na verificação visual. | Sim · Q1 |
 
 ## Sources
 
