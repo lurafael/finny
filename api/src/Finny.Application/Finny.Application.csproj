@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Finny.Domain/Finny.Domain.csproj" />
+  </ItemGroup>
+</Project>

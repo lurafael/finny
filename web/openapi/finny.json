@@ -1,0 +1,360 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "Finny.Api | v1",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:5185/"
+    }
+  ],
+  "paths": {
+    "/api/faturas/aberta": {
+      "get": {
+        "tags": [
+          "Fatura"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaturaAberta"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaturaAberta"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaturaAberta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pluggy/atualizacoes": {
+      "post": {
+        "tags": [
+          "Fatura"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaturaAberta"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaturaAberta"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaturaAberta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CartaoExibido": {
+        "required": [
+          "id",
+          "nome",
+          "bandeira",
+          "subtotal",
+          "situacao",
+          "vencimentoExibicao",
+          "lancamentos"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "bandeira": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "subtotal": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ValorExibido"
+              }
+            ]
+          },
+          "situacao": {
+            "type": "string"
+          },
+          "vencimentoExibicao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lancamentos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LancamentoExibido"
+            }
+          },
+          "semResponsavel": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      },
+      "CategoriaExibida": {
+        "required": [
+          "nome",
+          "valor"
+        ],
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "valor": {
+            "$ref": "#/components/schemas/ValorExibido"
+          }
+        }
+      },
+      "CoberturaExibida": {
+        "required": [
+          "origem",
+          "situacao",
+          "motivo"
+        ],
+        "type": "object",
+        "properties": {
+          "origem": {
+            "type": "string"
+          },
+          "situacao": {
+            "type": "string"
+          },
+          "motivo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "FaturaAberta": {
+        "required": [
+          "situacao",
+          "vencimento",
+          "vencimentoExibicao",
+          "ultimaLeituraUtil",
+          "ultimaLeituraExibicao",
+          "cobertura",
+          "total",
+          "cartoes"
+        ],
+        "type": "object",
+        "properties": {
+          "situacao": {
+            "type": "string"
+          },
+          "vencimento": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "vencimentoExibicao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ultimaLeituraUtil": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "ultimaLeituraExibicao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cobertura": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CoberturaExibida"
+            }
+          },
+          "total": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ValorExibido"
+              }
+            ]
+          },
+          "cartoes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartaoExibido"
+            }
+          },
+          "coberturaExibicao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ultimaTentativaExibicao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "categorias": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CategoriaExibida"
+            }
+          }
+        }
+      },
+      "LancamentoExibido": {
+        "required": [
+          "id",
+          "descricao",
+          "data",
+          "tipo",
+          "valor"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "data": {
+            "type": "string"
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "valor": {
+            "$ref": "#/components/schemas/ValorExibido"
+          }
+        }
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ValorExibido": {
+        "required": [
+          "decimal",
+          "formatado"
+        ],
+        "type": "object",
+        "properties": {
+          "decimal": {
+            "type": "string"
+          },
+          "formatado": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Fatura"
+    }
+  ]
+}
