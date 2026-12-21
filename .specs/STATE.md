@@ -53,12 +53,12 @@
 
 ## Handoff
 
-- **Spec 03**: [Atribuir uma compra](features/atribuir-compra/spec.md) implementada e verificada. O [PR #5](https://github.com/lurafael/finny/pull/5) está aberto para integração à `main`.
+- **Spec 03**: [Atribuir uma compra](features/atribuir-compra/spec.md) implementada e verificada. Integrada à `main` pelo [PR #5](https://github.com/lurafael/finny/pull/5).
 - **Feature**: [Spec 04 · Encontrar uma compra](features/encontrar-compra/plan.md).
 - **Phase / Slice**: S1 e S2 implementadas, revisadas e verificadas com dados fictícios.
-- **Next step**: O usuário confere a busca com a fatura real. Depois, publicar a branch com a autorização dele.
-- **Blockers**: Nenhum. A integração da Spec 03 à `main` está no PR #5.
-- **Branch**: `spec-04/encontrar-compra`, local, baseada na branch do PR #5.
+- **Next step**: O usuário confere a busca com a fatura real e abre o PR para a `main`. Depois do merge, a próxima é a Spec 05, **Dividir um lançamento**.
+- **Blockers**: Nenhum.
+- **Branch**: `spec-04/encontrar-compra`, publicada no GitHub.
 
 ## Testing
 

@@ -2,7 +2,7 @@
 
 O Finny reúne a fatura de cartão, os totais por responsável e a revisão dos lançamentos na tela inicial. A Pluggy abastece os lançamentos. O resumo reflete o que está salvo no Finny.
 
-A fatura em aberto e o login com Google estão integrados à `main`. A atribuição de compras a outro responsável está no [PR #5](https://github.com/lurafael/finny/pull/5). A busca de compras está implementada na branch `spec-04/encontrar-compra`. Consulte a [sequência de entregas](docs/entregas.md) e o [andamento](.specs/STATE.md#handoff).
+A fatura em aberto, o login com Google e a atribuição de compras a outro responsável estão integrados à `main`. A busca de compras está implementada na branch `spec-04/encontrar-compra`. Consulte a [sequência de entregas](docs/entregas.md) e o [andamento](.specs/STATE.md#handoff).
 
 | Documento | Conteúdo |
 | --- | --- |
