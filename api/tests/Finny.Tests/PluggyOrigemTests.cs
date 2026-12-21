@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using Finny.Domain;
 using Finny.Infrastructure;
 
@@ -34,7 +35,65 @@ public sealed class PluggyOrigemTests
         Assert.Contains(leitura.Ciclos, item => !item.Aberto && item.Mes == "2026-11");
     }
 
-    private sealed class OrigemHttpFicticia : HttpMessageHandler
+    [Theory(DisplayName = "FAT-06 distingue compras, pagamentos de fatura, estornos e encargos")]
+    [InlineData("Compra de teste", "PAGAMENTO", null, 25, false, Natureza.Compra, 2500)]
+    [InlineData("Compra parcelada de teste", "PAGAMENTO", null, 25, true, Natureza.Compra, 2500)]
+    [InlineData("Pagamento de fatura", "PAGAMENTO_FATURA", "Credit card payment", 25, false, Natureza.Compra, 2500)]
+    [InlineData("Pagamento de fatura", "PAGAMENTO", null, -25, false, Natureza.Pagamento, -2500)]
+    [InlineData("Pagamento on-line", "PAGAMENTO", null, -25, false, Natureza.Pagamento, -2500)]
+    [InlineData("Pagamento em canal de teste", null, null, -25, false, Natureza.Pagamento, -2500)]
+    [InlineData("Deb. autom. de fatura", "PAGAMENTO", null, -25, false, Natureza.Pagamento, -2500)]
+    [InlineData("Crédito de teste", null, "Credit card payment", -25, false, Natureza.Pagamento, -2500)]
+    [InlineData("Crédito de teste", "PAGAMENTO_FATURA", null, -25, false, Natureza.Pagamento, -2500)]
+    [InlineData("Estorno de teste", "PAGAMENTO", null, -25, false, Natureza.Estorno, -2500)]
+    [InlineData("Pagamento on-line de teste", null, null, -25, false, Natureza.Estorno, -2500)]
+    [InlineData("Estorno de teste", "ESTORNO", null, 25, false, Natureza.Estorno, -2500)]
+    [InlineData("Juros de teste", "PAGAMENTO", null, 25, false, Natureza.Encargo, 2500)]
+    public async Task ClassificarLancamento(
+        string descricao, string? operacao, string? categoria, int valor, bool parcelada,
+        Natureza natureza, long centavos)
+    {
+        var transacao = new
+        {
+            id = "tx-teste",
+            description = "Lançamento fictício",
+            descriptionRaw = descricao,
+            date = "2026-12-01",
+            amount = valor,
+            currencyCode = "BRL",
+            status = "PENDING",
+            type = valor < 0 ? "CREDIT" : "DEBIT",
+            operationType = operacao,
+            category = categoria,
+            creditCardMetadata = new
+            {
+                cardNumber = "5555",
+                billForecastDate = "2026-12",
+                installmentNumber = parcelada ? 2 : (int?)null,
+                totalInstallments = parcelada ? 3 : (int?)null,
+                purchaseDate = parcelada ? "2026-10-08" : null,
+            },
+        };
+        var pagina = JsonSerializer.Serialize(new { results = new[] { transacao } });
+        using var http = new HttpClient(new OrigemHttpFicticia(pagina))
+        {
+            BaseAddress = new Uri("https://pluggy.invalid"),
+        };
+        var configuracao = new ConfiguracaoPluggy("cliente-teste", "segredo-teste", ["item"]);
+        var relogio = TimeProvider.System;
+        var origem = new PluggyOrigem(http, configuracao, new(configuracao, relogio), relogio);
+
+        var leitura = await origem.LerAsync(CancellationToken.None);
+
+        var cobranca = Assert.Single(leitura.Cobrancas, item => item.Referencia == "tx-teste");
+        Assert.Equal(natureza, cobranca.Natureza);
+        Assert.Equal(centavos, cobranca.Centavos);
+        Assert.Equal(transacao.creditCardMetadata.installmentNumber, cobranca.Parcela);
+        Assert.Equal(transacao.creditCardMetadata.totalInstallments, cobranca.TotalParcelas);
+        Assert.Equal(parcelada ? new DateOnly(2026, 10, 8) : (DateOnly?)null, cobranca.DataCompra);
+    }
+
+    private sealed class OrigemHttpFicticia(string? paginaFinal = null) : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancelamento)
         {
@@ -53,7 +112,7 @@ public sealed class PluggyOrigemTests
                     "amount":100,"currencyCode":"BRL","status":"POSTED","type":"DEBIT",
                     "creditCardMetadata":{"cardNumber":"0000 2345","billId":"fatura-antiga","billForecastDate":"2026-12"}}]}
                     """,
-                "/v2/transactions?after=pagina2" => """
+                "/v2/transactions?after=pagina2" => paginaFinal ?? """
                     {"next":null,"results":[{"id":"tx-aberta","description":"Compra de novembro","date":"2026-11-30",
                     "amount":64.50,"currencyCode":"BRL","status":"PENDING","type":"DEBIT",
                     "creditCardMetadata":{"cardNumber":"5555","billForecastDate":"2026-12"}},

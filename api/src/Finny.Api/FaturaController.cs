@@ -7,13 +7,36 @@ namespace Finny.Api;
 public sealed record ContaLocal(ContaId Id);
 
 [ApiController]
-public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consultar, AtualizacoesEmAndamento atualizacoes) : ControllerBase
+public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consultar, AtualizacoesEmAndamento atualizacoes,
+    ILeiturasFatura leituras) : ControllerBase
 {
     [HttpGet("/api/faturas/aberta")]
     [ProducesResponseType<FaturaAberta>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public Task<FaturaAberta> Consultar(CancellationToken cancelamento) =>
         consultar.ExecutarAsync(conta.Id, cancelamento);
+
+    [HttpPost("/api/faturas/aberta/estornos-sugeridos/{id:guid}")]
+    [ProducesResponseType<FaturaAberta>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<FaturaAberta>> ConfirmarEstorno(Guid id, CancellationToken cancelamento)
+    {
+        if (!await leituras.ConfirmarEstornoAsync(conta.Id, id, cancelamento)) return Conflict();
+        return await consultar.ExecutarAsync(conta.Id, cancelamento);
+    }
+
+    [HttpDelete("/api/faturas/aberta/estornos-sugeridos/{id:guid}")]
+    [ProducesResponseType<FaturaAberta>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<FaturaAberta>> DesfazerEstorno(Guid id, CancellationToken cancelamento)
+    {
+        if (!await leituras.DesfazerEstornoAsync(conta.Id, id, cancelamento)) return Conflict();
+        return await consultar.ExecutarAsync(conta.Id, cancelamento);
+    }
 
     [HttpPost("/api/pluggy/atualizacoes")]
     [ProducesResponseType<FaturaAberta>(StatusCodes.Status200OK)]

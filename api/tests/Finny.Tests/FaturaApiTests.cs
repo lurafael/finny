@@ -3,8 +3,11 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Finny.Application;
 using Finny.Domain;
+using Finny.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -15,6 +18,41 @@ public sealed partial class FaturaApiTests : IDisposable
     private static readonly ContaId ContaLocal = new(Guid.Parse("8adfc530-38ad-408a-bd09-a936722277d2"));
     private static readonly ContaId OutraConta = new(Guid.Parse("9adfc530-38ad-408a-bd09-a936722277d2"));
     private readonly string banco = Path.Combine(Path.GetTempPath(), $"finny-teste-{Guid.NewGuid():N}.db");
+
+    [Fact(DisplayName = "AUTH-03 aplicar a migração de sessões preserva a fatura gravada antes do login")]
+    public async Task PreservarFaturaNaMigracaoDeSessoes()
+    {
+        Guid compra;
+        string? total;
+        await using (var host = Host(ContaLocal))
+        {
+            using var cliente = host.CreateClient();
+            using var fatura = await AtualizarEConsultar(cliente);
+            compra = IdDoLancamento(fatura, "Livraria Central");
+            total = fatura.RootElement.GetProperty("total").GetProperty("decimal").GetString();
+        }
+
+        // Reproduz, no banco temporário do teste, o esquema da main com os ajustes e antes do login.
+        await using (var conexao = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = banco }.ToString()))
+        {
+            await conexao.OpenAsync();
+            await using var comando = conexao.CreateCommand();
+            comando.CommandText = """
+                DROP TABLE sessoes;
+                DELETE FROM __EFMigrationsHistory WHERE MigrationId = '202612210006_SessoesPersistidas';
+                """;
+            await comando.ExecuteNonQueryAsync();
+        }
+
+        await using var aposMigracao = Host(ContaLocal, origem: new OrigemInterrompida());
+        using var navegador = aposMigracao.CreateClient();
+        using var preservada = await Consultar(navegador);
+        Assert.Equal(compra, IdDoLancamento(preservada, "Livraria Central"));
+        Assert.Equal(total, preservada.RootElement.GetProperty("total").GetProperty("decimal").GetString());
+        await using var escopo = aposMigracao.Services.CreateAsyncScope();
+        var contexto = escopo.ServiceProvider.GetRequiredService<BancoFinny>();
+        Assert.Empty(await contexto.Database.GetPendingMigrationsAsync());
+    }
 
     [Fact(DisplayName = "FAT-21 consulta e grava apenas na conta do servidor")]
     public async Task ObterContaNoServidor()
@@ -95,6 +133,110 @@ public sealed partial class FaturaApiTests : IDisposable
         Assert.DoesNotContain("Pagamento recebido", dados.GetRawText());
     }
 
+    [Theory(DisplayName = "EST-01 agrupa parcelas e estornos do mesmo ciclo quando a compra é identificável")]
+    [InlineData(false, true, false, 1)]
+    [InlineData(false, true, false, 2)]
+    [InlineData(true, true, false, 0)]
+    [InlineData(false, false, false, 0)]
+    [InlineData(false, true, true, 0)]
+    public async Task AgruparParcelasEEstornos(bool ambigua, bool temDataCompra, bool todosEstornosNoCiclo, int creditosRecebidos)
+    {
+        var leitura = LeituraComCartoes();
+        var avulsa = leitura.Cobrancas[0] with { Data = new(2026, 12, 4) };
+        var compra = avulsa with
+        {
+            Referencia = "compra-3", Descricao = "Loja Teste 03/04", Data = new(2026, 12, 1),
+            Centavos = 1000, Parcela = 3, TotalParcelas = 4,
+            DataCompra = temDataCompra ? new DateOnly(2026, 10, 8) : null,
+        };
+        var quarta = compra with { Referencia = "compra-4", Descricao = "Loja Teste 04/04", Parcela = 4, Data = new(2026, 12, 2) };
+        var estornos = Enumerable.Range(1, 4).Select(numero => compra with
+        {
+            Referencia = $"estorno-{numero}", Descricao = $"Est PCJ Loja Teste -0{numero}/04",
+            Parcela = numero, Data = new(2026, 12, 4 + numero), Natureza = Natureza.Estorno, Centavos = -1000,
+            Mes = numero == 1 && !todosEstornosNoCiclo ? "2026-11" : compra.Mes,
+            FaturaOficial = numero == 1 && !todosEstornosNoCiclo ? "fatura-anterior" : null,
+        });
+        List<CobrancaBancaria> cobrancas = [avulsa, compra, quarta, .. estornos];
+        if (ambigua)
+            cobrancas.Add(compra with { Referencia = "outra-compra-3", Descricao = "Loja Teste 03/04", Data = new(2026, 11, 30) });
+        var origem = new OrigemVariavel(leitura with { Cobrancas = cobrancas });
+        await using var host = Host(ContaLocal, origem: origem);
+        using var cliente = host.CreateClient();
+        using var fatura = await AtualizarEConsultar(cliente);
+
+        var cartao = Assert.Single(fatura.RootElement.GetProperty("cartoes").EnumerateArray(),
+            item => item.GetProperty("nome").GetString() == "Banco Exemplo •• 2345");
+        var linhas = LinhasDoCartao(cartao)
+            .Where(item => !item.GetProperty("sugestao").GetBoolean()).ToArray();
+        string?[] agrupadas = ["Compra de novembro", "Loja Teste 03/04", "Loja Teste 04/04",
+            "Est PCJ Loja Teste -02/04", "Est PCJ Loja Teste -03/04", "Est PCJ Loja Teste -04/04"];
+        if (todosEstornosNoCiclo)
+            agrupadas = [.. agrupadas[..3], "Est PCJ Loja Teste -01/04", .. agrupadas[3..]];
+        string?[] porData = ["Est PCJ Loja Teste -04/04", "Est PCJ Loja Teste -03/04", "Est PCJ Loja Teste -02/04",
+            "Compra de novembro", "Loja Teste 04/04", "Loja Teste 03/04"];
+        if (ambigua) porData = [.. porData, "Loja Teste 03/04"];
+        Assert.Equal(!ambigua && temDataCompra ? agrupadas : porData,
+            linhas.Select(item => item.GetProperty("descricao").GetString()));
+        Assert.All(linhas.Where(item => item.GetProperty("descricao").GetString()!.StartsWith("Est PCJ")),
+            item => Assert.StartsWith("Estorno ", item.GetProperty("tipo").GetString()));
+        Assert.Equal(ambigua ? "60.00" : todosEstornosNoCiclo ? "40.00" : "50.00",
+            fatura.RootElement.GetProperty("total").GetProperty("decimal").GetString());
+
+        var sugestoes = LinhasDoCartao(cartao)
+            .Where(item => item.GetProperty("sugestao").GetBoolean());
+        if (creditosRecebidos == 0)
+        {
+            Assert.Empty(sugestoes);
+            return;
+        }
+
+        var sugestao = Assert.Single(sugestoes);
+        var id = sugestao.GetProperty("id").GetGuid();
+        Assert.Equal("Estorno 1/4", sugestao.GetProperty("tipo").GetString());
+        var caminho = $"/api/faturas/aberta/estornos-sugeridos/{id}";
+        using var confirmada = await cliente.PostAsync(caminho, null);
+        using var repetida = await cliente.PostAsync(caminho, null);
+        Assert.Equal(HttpStatusCode.OK, confirmada.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, repetida.StatusCode);
+        using var aposConfirmacao = await Consultar(cliente);
+        var manual = Assert.Single(Lancamentos(aposConfirmacao), item => item.GetProperty("manual").GetBoolean());
+        Assert.Equal(id, manual.GetProperty("id").GetGuid());
+        Assert.DoesNotContain(Lancamentos(aposConfirmacao), item => item.GetProperty("sugestao").GetBoolean());
+        Assert.Equal("40.00", aposConfirmacao.RootElement.GetProperty("total").GetProperty("decimal").GetString());
+
+        using var semCreditoNovo = await AtualizarEConsultar(cliente);
+        Assert.Single(Lancamentos(semCreditoNovo), item => item.GetProperty("manual").GetBoolean());
+        var credito = estornos.First() with { Mes = compra.Mes, FaturaOficial = null };
+        origem.Leitura = leitura with
+        {
+            Cobrancas = [.. cobrancas, .. Enumerable.Range(1, creditosRecebidos)
+                .Select(numero => credito with { Referencia = $"credito-recebido-{numero}" })],
+        };
+        using var comCreditoNovo = await AtualizarEConsultar(cliente);
+        Assert.DoesNotContain(Lancamentos(comCreditoNovo), item => item.GetProperty("manual").GetBoolean() &&
+            !item.GetProperty("emConferencia").GetBoolean());
+        Assert.Equal(creditosRecebidos, Lancamentos(comCreditoNovo)
+            .Count(item => item.GetProperty("tipo").GetString() == "Estorno 1/4" &&
+                !item.GetProperty("manual").GetBoolean()));
+        Assert.Equal(creditosRecebidos == 1 ? "40.00" : "30.00",
+            comCreditoNovo.RootElement.GetProperty("total").GetProperty("decimal").GetString());
+        Assert.Equal(creditosRecebidos == 1 ? 0 : 1, await ContarPendencias("identidade"));
+        if (creditosRecebidos == 1)
+        {
+            using var desatualizada = await cliente.PostAsync(caminho, null);
+            Assert.Equal(HttpStatusCode.Conflict, desatualizada.StatusCode);
+        }
+
+        static IEnumerable<JsonElement> Lancamentos(JsonDocument consulta) =>
+            consulta.RootElement.GetProperty("cartoes").EnumerateArray()
+                .SelectMany(item => LinhasDoCartao(item));
+    }
+
+    private static IEnumerable<JsonElement> LinhasDoCartao(JsonElement cartao) =>
+        cartao.GetProperty("lancamentos").EnumerateArray().SelectMany<JsonElement, JsonElement>(item =>
+            item.GetProperty("itens") is { ValueKind: JsonValueKind.Array } itens ? itens.EnumerateArray() : [item]);
+
     [Fact(DisplayName = "FAT-07 reabre a última leitura mesmo quando a origem se torna indisponível")]
     public async Task ReabrirSemConsultarOrigem()
     {
@@ -140,6 +282,46 @@ public sealed partial class FaturaApiTests : IDisposable
         using var atual = await Consultar(cliente);
         Assert.Equal(id, IdDoLancamento(atual, "Compra de novembro"));
         Assert.Equal("86.50", atual.RootElement.GetProperty("total").GetProperty("decimal").GetString());
+    }
+
+    [Fact(DisplayName = "FAT-06 e FAT-09 recuperam uma compra classificada como pagamento sem trocar o ID")]
+    public async Task ReclassificarCompraPersistida()
+    {
+        var leitura = LeituraComCartoes();
+        var compra = leitura.Cobrancas[0];
+        var pagamento = Assert.Single(leitura.Cobrancas, item => item.Natureza == Natureza.Pagamento);
+        var origem = new OrigemVariavel(leitura with
+        {
+            Cobrancas = [compra with { Natureza = Natureza.Pagamento, Centavos = -compra.Centavos }, pagamento],
+        });
+        await using var host = Host(ContaLocal, origem: origem);
+        using var cliente = host.CreateClient();
+        using var escopo = host.Services.CreateScope();
+        var leituras = escopo.ServiceProvider.GetRequiredService<ILeiturasFatura>();
+
+        using var antes = await AtualizarEConsultar(cliente);
+        Assert.DoesNotContain(compra.Descricao, antes.RootElement.GetRawText());
+        var inicial = await leituras.ConsultarAsync(ContaLocal, CancellationToken.None);
+        Assert.NotNull(inicial);
+        var registrada = Assert.Single(inicial.Cobrancas, item => item.Cobranca.Referencia == compra.Referencia);
+        Assert.Equal(Natureza.Pagamento, registrada.Cobranca.Natureza);
+        Assert.Equal(-compra.Centavos, registrada.Cobranca.Centavos);
+
+        origem.Leitura = leitura with { Cobrancas = [compra, pagamento] };
+        using var depois = await AtualizarEConsultar(cliente);
+        using var repetida = await AtualizarEConsultar(cliente);
+        Assert.Equal(registrada.Id, IdDoLancamento(depois, compra.Descricao));
+        Assert.Equal(registrada.Id, IdDoLancamento(repetida, compra.Descricao));
+        Assert.Equal("60.00", repetida.RootElement.GetProperty("total").GetProperty("decimal").GetString());
+        Assert.DoesNotContain(pagamento.Descricao, repetida.RootElement.GetRawText());
+
+        var atual = await leituras.ConsultarAsync(ContaLocal, CancellationToken.None);
+        Assert.NotNull(atual);
+        Assert.Equal(2, atual.Cobrancas.Count);
+        var reclassificada = Assert.Single(atual.Cobrancas, item => item.Cobranca.Referencia == compra.Referencia);
+        Assert.Equal(registrada.Id, reclassificada.Id);
+        Assert.Equal(Natureza.Compra, reclassificada.Cobranca.Natureza);
+        Assert.Equal(compra.Centavos, reclassificada.Cobranca.Centavos);
     }
 
     [Fact(DisplayName = "FAT-13 requisições sobrepostas recebem a mesma atualização consolidada")]

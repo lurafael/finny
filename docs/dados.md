@@ -54,6 +54,8 @@ As tabelas abaixo são a referência lógica para a primeira spec. Cada migraç�
 4. Estornos reduzem o total, encargos o aumentam, e pagamentos de fatura ficam fora da soma de gastos. Cada lançamento soma uma vez no cartão e na fatura. A mesma cobrança dividida contribui por partes em **Totais**. Uma compra de R$ 100,00 dividida em R$ 60,00 e R$ 40,00 aparece uma vez na fatura e contribui com esses valores para os responsáveis respectivos.
 5. Uma leitura parcial mantém os vínculos e valores já persistidos quando a origem omite informações. O recorte distingue total completo, subtotal parcial com dados úteis e total indisponível. Uma fatura de valor conhecido igual a zero exibe R$ 0,00.
 
+Na importação da Pluggy, um pagamento de fatura exige valor negativo e um indício específico na categoria, na operação `PAGAMENTO_FATURA` ou na descrição normalizada. Compras positivas, inclusive parceladas, entram nos gastos mesmo quando a origem usa a operação `PAGAMENTO`. Pagamentos e estornos são persistidos com sinal negativo. Ao reimportar uma referência conhecida, o Finny atualiza a natureza e o valor no mesmo lançamento.
+
 ## Parcelas importadas
 
 `series` representa uma compra parcelada reconhecida no escopo da conta de crédito. Registra o cartão, a identificação normalizada da loja, a data original da compra e a quantidade de parcelas. `lancamentos` guarda o número e valor daquela parcela e seu ciclo. Quando a série precisar de versões de dados, `series_versoes` usa a chave composta de série e início de vigência.

@@ -58,6 +58,16 @@ body{margin:0;background:var(--cor-nevoa)}
 .card{background:var(--cor-superficie);border-radius:var(--radius);border:1px solid var(--cor-linha);box-shadow:0 1px 2px rgba(14,14,16,.04)}
 .chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:var(--radius);font:600 12px/1 Inter,sans-serif;background:#EDEDF2;color:var(--cor-cinza-escuro);white-space:nowrap}
 .chip .ic{width:13px;height:13px}
+.chip.c-estorno{background:#E3F3EA;color:#216343}
+.compra-agrupada .chev{width:14px;height:14px;margin-right:6px;transform:rotate(-90deg)}
+.compra-agrupada [aria-expanded="true"] .chev{transform:none}
+.compra-agrupada .lancamento-info{padding-left:20px}
+.tb tr.item-compra{background:#FAFAFC}
+.tb tr.item-compra>.c-nome{padding-left:40px}
+.tb tr.estorno-a-confirmar{background:#FFFDF6;outline:1.5px dashed #B78632;outline-offset:-5px}
+.tb tr.estorno-a-confirmar>td{padding-block:18px}
+.estorno-a-confirmar .c-valor{color:var(--cor-cinza)}
+.estorno-a-confirmar .c-estorno{background:none;outline:1px dashed}
 .c-warn{background:#FCEFD9;color:#7E4505}.c-err{background:#FBE5E2;color:#962A20}.c-ok{background:#E3F1E8;color:#25633F}.c-gold{background:#F4ECD9;color:var(--cor-ouro-texto)}
 .alert{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:var(--radius);font-size:14px;line-height:1.45;animation:f-in .25s ease-out both}
 .alert>.ic{margin-top:1px}

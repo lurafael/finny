@@ -60,7 +60,8 @@ app.Use(async (http, proximo) =>
         http.Response.StatusCode = StatusCodes.Status400BadRequest;
         return;
     }
-    if (HttpMethods.IsPost(http.Request.Method) && http.Request.Headers.TryGetValue("Origin", out var origem) &&
+    var alteracao = HttpMethods.IsPost(http.Request.Method) || HttpMethods.IsDelete(http.Request.Method);
+    if (alteracao && http.Request.Headers.TryGetValue("Origin", out var origem) &&
         !string.Equals(origem, $"{http.Request.Scheme}://{http.Request.Host}", StringComparison.OrdinalIgnoreCase))
     {
         http.Response.StatusCode = StatusCodes.Status403Forbidden;

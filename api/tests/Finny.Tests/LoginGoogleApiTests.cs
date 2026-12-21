@@ -84,6 +84,35 @@ public sealed class LoginGoogleApiTests : IDisposable
         Assert.Equal(0, origem.Leituras);
     }
 
+    [Theory(DisplayName = "AUTH-09 confirmar e desfazer estorno exigem sessão ADM e token antifalsificação")]
+    [InlineData("POST")]
+    [InlineData("DELETE")]
+    public async Task ProtegerAjusteDeEstorno(string metodo)
+    {
+        await using var host = Host();
+        using var navegador = Navegador(host);
+        var caminho = $"/api/faturas/aberta/estornos-sugeridos/{Guid.NewGuid()}";
+        var metodoHttp = new HttpMethod(metodo);
+
+        using var semSessao = await Escrever(navegador, caminho, metodoHttp);
+        Assert.Equal(HttpStatusCode.Unauthorized, semSessao.StatusCode);
+        Assert.Empty(await semSessao.Content.ReadAsByteArrayAsync());
+
+        await Entrar(navegador);
+        using var pedidoSemToken = new HttpRequestMessage(metodoHttp, caminho);
+        using var semToken = await navegador.SendAsync(pedidoSemToken);
+        Assert.Equal(HttpStatusCode.BadRequest, semToken.StatusCode);
+
+        using var comToken = await Escrever(navegador, caminho, metodoHttp);
+        Assert.Equal(HttpStatusCode.Conflict, comToken.StatusCode);
+
+        using var saida = await Escrever(navegador, "/api/auth/sair");
+        Assert.Equal(HttpStatusCode.NoContent, saida.StatusCode);
+        using var aposSaida = await Escrever(navegador, caminho, metodoHttp);
+        Assert.Equal(HttpStatusCode.Unauthorized, aposSaida.StatusCode);
+        Assert.Empty(await aposSaida.Content.ReadAsByteArrayAsync());
+    }
+
     [Fact(DisplayName = "AUTH-02 o sub configurado identifica a ADM mesmo com outro e-mail")]
     public async Task ReconhecerPeloSub()
     {
@@ -365,9 +394,9 @@ public sealed class LoginGoogleApiTests : IDisposable
     private static async Task<string?> Estado(HttpClient navegador, string id) =>
         (await navegador.GetFromJsonAsync<JsonElement>($"/api/auth/tentativas/{id}")).GetProperty("estado").GetString();
 
-    private static async Task<HttpResponseMessage> Escrever(HttpClient navegador, string caminho)
+    private static async Task<HttpResponseMessage> Escrever(HttpClient navegador, string caminho, HttpMethod? metodo = null)
     {
-        using var pedido = new HttpRequestMessage(HttpMethod.Post, caminho);
+        using var pedido = new HttpRequestMessage(metodo ?? HttpMethod.Post, caminho);
         pedido.Headers.Add("X-Finny-Antifalsificacao", (await Sessao(navegador)).GetProperty("antifalsificacao").GetString());
         return await navegador.SendAsync(pedido);
     }

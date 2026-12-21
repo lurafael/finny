@@ -44,6 +44,7 @@ nav a { display: block; border-radius: 8px; padding: 12px 18px; background: #101
 .atualizar:disabled svg { animation: girar 1s linear infinite; }
 .valor { font: 650 clamp(28px, 6vw, 48px)/1.1 "Inter Tight Variable", Inter, sans-serif; font-variant-numeric: tabular-nums; }
 .fatura-valor { display: grid; gap: 4px; justify-items: start; }
+.fatura-valor p { font-size: 13px; color: #d0d1dc; }
 .valor-indisponivel { font-size: clamp(25px, 5vw, 36px); }
 .aviso { display: flex; align-items: flex-start; gap: 12px; min-height: 71px; border: 1px solid; border-radius: 8px; padding: 14px 16px; font-size: 14px; line-height: 1.45; }
 .aviso > div { flex: 1; }
@@ -97,7 +98,23 @@ tfoot { font-weight: 650; }
 .linhas tbody th { font-weight: 650; }
 .linhas tbody th, .linhas tbody td { padding-block: 12px; }
 .linhas small { display: block; margin-top: 3px; font-weight: 400; }
+.compra-agrupada button { display: inline-flex; align-items: center; gap: 8px; border: 0; padding: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.compra-agrupada button::before { content: ""; width: 6px; height: 6px; border: solid #666873; border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.compra-agrupada button[aria-expanded="true"]::before { transform: rotate(45deg); }
+.compra-agrupada small { padding-left: 16px; }
+.linhas .linha-agrupada { background: #fafafc; }
+.linhas .linha-agrupada th { padding-left: 38px; }
+.linhas .estorno-sugerido { background: #fffdf6; outline: 1.5px dashed #b78632; outline-offset: -5px; }
+.linhas .estorno-sugerido > * { padding-block: 18px; }
+.estorno-sugerido small, .ajuste-em-conferencia small { max-width: 46ch; }
+.estorno-sugerido .numero, .ajuste-em-conferencia .numero { color: #666873; }
+.estorno-sugerido .tipo-estorno { background: none; outline: 1px dashed currentColor; }
+.confirmar-estorno { padding: 6px 12px; border: 1px solid #101012; border-radius: 8px; background: #101012; color: #fff; font: inherit; font-size: 13px; cursor: pointer; }
+.confirmar-estorno:disabled, .desfazer-ajuste:disabled { opacity: .6; cursor: wait; }
+.estorno-manual { display: inline-block; margin-left: 8px; padding: 2px 6px; border-radius: 5px; background: #ededf2; font-size: 12px; font-weight: 500; }
+.desfazer-ajuste { margin-top: 3px; border: 0; padding: 0; background: none; color: #666873; font: inherit; font-size: 12px; font-weight: 500; text-decoration: underline; cursor: pointer; }
 .tipo-lancamento { display: inline-block; background: #ececf1; border-radius: 6px; padding: 2px 7px; font-size: 12px; font-weight: 600; }
+.tipo-lancamento.tipo-estorno { background: #e3f3ea; color: #216343; }
 .negativo { color: #2f7f54; }
 .vazio { border-top: 1px solid #ededf1; color: #666873; padding: 14px 18px; font-size: 14px; }
 .painel-totais h2 { padding-bottom: 14px; }
@@ -110,7 +127,11 @@ tfoot { font-weight: 650; }
   .linhas thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .linhas tr { border-top: 1px solid #ededf1; padding: 10px 14px; }
   .linhas tbody th, .linhas tbody td { display: block; border: 0; padding: 3px 0; }
-  .linhas td { text-align: left; display: flex; justify-content: space-between; gap: 8px; }
+  .linhas .linha-agrupada { padding-left: 30px; }
+  .linhas .linha-agrupada th { padding-left: 0; }
+  .linhas .estorno-sugerido { padding-block: 16px; }
+  .linhas .estorno-sugerido > * { padding-block: 3px; }
+  .linhas tbody td { text-align: left; display: flex; justify-content: space-between; gap: 8px; }
   .linhas td::before { content: attr(data-rotulo); color: #666873; font-size: 12px; }
   .totais, .totais tbody, .totais tfoot, .totais tr { display: block; }
   .totais thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

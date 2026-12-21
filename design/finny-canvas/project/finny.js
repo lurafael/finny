@@ -238,9 +238,9 @@ function celulaResponsavel(s, l) {
   const aberto = !!(s.menu && s.menu.q === 'resp' && s.menu.id === l.id), outro = l.r.length === 1 && l.r[0][0] !== donoDoCartao;
   return `<div class="quem${outro ? ' outro' : ''}">${botao('selb', 'menu', { q: 'resp', id: l.id, k: 'resp-' + l.id }, `<span class="v">${esc(nomes)}</span>${ic('chev', 'chev')}`, ` aria-haspopup="menu" aria-expanded="${aberto}" aria-label="Responsável por ${esc(l.d)}: ${esc(nomes)}"`)}${aberto ? menuResponsavel(s, l) : ''}</div>`;
 }
-const rotuloTipo = l => l.t === 'parc' ? 'Parcela ' + l.p : l.t === 'est' ? 'Estorno' : TIPOS[l.t];
+const rotuloTipo = l => l.t === 'parc' ? 'Parcela ' + l.p : l.t === 'est' ? 'Estorno' + (l.p ? ' ' + l.p : '') : TIPOS[l.t];
 function celulaTipo(s, l) {
-  if (!podeEditar(s, l) || !['mes', 'rec'].includes(l.t)) return `<span class="chip">${rotuloTipo(l)}</span>`;
+  if (!podeEditar(s, l) || !['mes', 'rec'].includes(l.t)) return `<span class="chip${l.t === 'est' ? ' c-estorno' : ''}">${rotuloTipo(l)}</span>`;
   const aberto = !!(s.menu && s.menu.q === 'tipo' && s.menu.id === l.id);
   return `<div class="quem">${botao('selb', 'menu', { q: 'tipo', id: l.id, k: 'tipo-' + l.id }, `<span class="v">${TIPOS[l.t]}</span>${ic('chev', 'chev')}`, ` aria-haspopup="menu" aria-expanded="${aberto}" aria-label="Tipo de ${esc(l.d)}: ${TIPOS[l.t]}"`)}${aberto ? `<div class="quem-menu" role="menu" aria-label="Tipo de ${esc(l.d)}">${['mes', 'rec'].map(t => botao('opt', 'mudar-tipo', { id: l.id, v: t, k: 'mudar-' + t }, TIPOS[t] + (t === l.t ? ic('ok', 'ck') : ''), ` role="menuitemradio" aria-checked="${t === l.t}"`)).join('')}</div>` : ''}</div>`;
 }
@@ -253,7 +253,21 @@ function menuLote(s, marcados) {
 const meta = l => l.p && l.q ? 'Compra ' + l.q : [l.q, l.info].filter(Boolean).join(' · ');
 const pergunta = x => !x.sug ? '' : `<div class="pergunta"><span class="chip chip-mini${x.sug.lembrete ? '' : ' c-warn'}">${x.sug.lembrete ? 'Lembrete' : 'Sugestão'}</span><span>${esc(x.sug.t)}</span>${x.sug.op.map((o, i) => botao('btn line sm', 'sugestao', { id: x.id, v: i, k: 'sug-' + x.id + i }, esc(o.r), ` aria-label="${esc(o.r)}: ${esc(x.d)}"`)).join('')}</div>`;
 
+/* Compra com parcelas e estornos no mesmo vencimento. Abre sozinha enquanto há um estorno a confirmar. */
+const estornoAConfirmar = l => l.itens.some(i => i.falta);
+function compraAgrupada(s, l) {
+  const aberta = estornoAConfirmar(l) ? s.aberta !== 'fechada-' + l.id : s.aberta === l.id, contam = l.itens.filter(i => !i.falta), est = contam.filter(i => i.t === 'est').length;
+  const linha = i => `<tr role="row" class="item-compra${i.falta ? ' estorno-a-confirmar' : ''}" data-k="i-${i.id}"><td role="cell" class="c-nome"><span class="lancamento-nome">${esc(i.d)}</span>${i.manual ? ' <span class="chip chip-mini">Manual</span>' : ''}<div class="mut lancamento-info">${i.falta ? 'O banco ainda não enviou este crédito. Se ele já aparece na sua fatura, confirme para descontar do total.' : 'Compra ' + l.q}</div>${i.manual ? botao('btn ghost sm', 'desfazer-ajuste', { id: l.id, v: i.id, k: 'ajuste-' + i.id }, 'Desfazer') : ''}</td><td role="cell" class="num c-valor tn">${reais(i.v)}</td><td role="cell" class="c-tipo"><span class="chip${i.t === 'est' ? ' c-estorno' : ''}">${rotuloTipo(i)}</span></td><td role="cell" class="c-resp">${i.falta ? botao('btn dark sm', 'confirmar-ajuste', { id: l.id, v: i.id, k: 'ajuste-' + i.id }, 'Confirmar') : 'Você'}</td></tr>`;
+  return `<tr role="row" data-k="l-${l.id}" class="compra-agrupada"><td role="cell" class="c-nome">${botao('lancamento-nome', 'abrir-compra', { id: l.id, k: 'nome-' + l.id }, ic('chev', 'chev') + esc(l.d), ` aria-expanded="${aberta}"`)}<div class="mut lancamento-info">Compra ${l.q}</div></td><td role="cell" class="num c-valor tn">${reais(l.v)}</td><td role="cell" class="c-tipo">${plural(contam.length - est, 'parcela', 'parcelas')} · ${plural(est, 'estorno', 'estornos')}</td><td role="cell" class="c-resp">Você</td></tr>${aberta ? l.itens.map(linha).join('') : ''}`;
+}
+function ajustarEstorno(s, d, falta) {
+  const l = achar(s, d.id), i = l.itens.find(x => x.id === d.v);
+  i.falta = falta; i.manual = !falta; l.v += falta ? -i.v : i.v; l.r = [['v', l.v]]; s.aberta = l.id;
+  return 'ajuste-' + i.id;
+}
+
 function linhaLancamento(s, l) {
+  if (l.itens) return compraAgrupada(s, l);
   const edita = podeEditar(s, l), aberta = s.aberta === l.id, c = l.c && cartao(s, l.c), ultima = l.p && l.p.split('/')[0] === l.p.split('/')[1];
   const det = !aberta ? '' : `<tr role="row" class="aberta detalhe" data-k="det-${l.id}"><td role="cell" colspan="4"><dl class="perde"><dt>Cartão</dt><dd>${c ? nomeCartao(c) : 'Fora do cartão'}</dd><dt>${l.t === 'parc' ? 'Parcela' : 'Data'}</dt><dd class="tn">${esc(l.t === 'parc' ? l.p + ' · ' + l.info : l.q)}</dd><dt>Vencimento</dt><dd>${mesDe(s)} de ${s.mes.slice(0, 4)}</dd><dt>Valor por responsável</dt><dd class="tn">${l.r.map(([p, v]) => esc(pessoa(s, p)) + ' ' + reais(v)).join(' · ')}</dd><dt>Atribuição</dt><dd>${l.ed ? l.t === 'parc' ? 'Edição salva no Finny para ' + (l.alcance === 'todas' ? 'todas as parcelas.' : 'só esta parcela.') : 'Edição salva no Finny. Vale só para esta compra.' : s.conta ? 'Inicial' : 'Inicial. Toda compra começa com Você.'}</dd></dl>${botao('btn line sm', 'abrir', { id: l.id, k: 'fechar-' + l.id }, 'Fechar detalhe')}</td></tr>`;
   return `<tr role="row" data-k="l-${l.id}" class="${aberta ? 'aberta' : l.novo ? 'recem' : ''}"><td role="cell" class="c-nome"><div class="row lancamento-celula">${edita ? `<label class="cb-area"><input class="cb" type="checkbox" data-muda="sel" data-id="${l.id}" data-k="sel-${l.id}"${at('checked', s.sel.includes(l.id))} aria-label="Selecionar ${esc(l.d)}"></label>` : ''}<div class="grow"><button class="lancamento-nome" type="button" data-acao="abrir" data-id="${l.id}" data-k="nome-${l.id}" aria-expanded="${aberta}">${esc(l.d)}</button>${l.manual ? ' <span class="chip chip-mini">Manual</span>' : ''}${ultima ? ' <span class="chip chip-mini c-gold">Última parcela</span>' : ''}<div class="mut lancamento-info tn">${esc(meta(l))}</div>${pergunta(l)}</div></div></td><td role="cell" class="num tn c-valor${l.v < 0 ? ' neg' : ''}">${reais(l.v)}</td><td role="cell" class="c-tipo">${celulaTipo(s, l)}</td><td role="cell" class="c-resp">${celulaResponsavel(s, l)}</td></tr>${det}`;
@@ -546,6 +560,13 @@ const ACOES = {
   'todos-cartoes'(s) { s.recorte = []; s.menu = null; return 'cartoes'; },
   'limpar-filtros'(s) { Object.assign(s, filtroVazio); return 'busca'; },
   'limpar-selecao'(s) { s.sel = []; return 'sel-tudo'; },
+  'abrir-compra'(s, d) {
+    const falta = estornoAConfirmar(achar(s, d.id)), fechada = 'fechada-' + d.id;
+    s.aberta = falta ? (s.aberta === fechada ? null : fechada) : s.aberta === d.id ? null : d.id;
+    return 'nome-' + d.id;
+  },
+  'confirmar-ajuste'(s, d) { return ajustarEstorno(s, d, false); },
+  'desfazer-ajuste'(s, d) { return ajustarEstorno(s, d, true); },
   abrir(s, d) { s.aberta = s.aberta === d.id ? null : d.id; return 'nome-' + d.id; },
   cal(s, d, raiz) { s.menu = null; s.cal = s.cal ? null : { ano: Number(s.mes.slice(0, 4)) }; foco.set(raiz, 'cal'); },
   ano(s, d) { s.cal = { ano: Number(d.v) }; },

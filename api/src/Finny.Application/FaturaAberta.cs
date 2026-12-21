@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using Finny.Domain;
 
 namespace Finny.Application;
@@ -13,9 +14,12 @@ public interface ILeiturasFatura
 {
     Task<LeituraPersistida?> ConsultarAsync(ContaId conta, CancellationToken cancelamento);
     Task GravarAsync(ContaId conta, LeituraBancaria leitura, DateTimeOffset instante, CancellationToken cancelamento);
+    Task<bool> ConfirmarEstornoAsync(ContaId conta, Guid sugestao, CancellationToken cancelamento);
+    Task<bool> DesfazerEstornoAsync(ContaId conta, Guid ajuste, CancellationToken cancelamento);
 }
 
-public sealed record Ocorrencia(Guid Id, CobrancaBancaria Cobranca, string? MotivoPendente = null);
+public sealed record Ocorrencia(Guid Id, CobrancaBancaria Cobranca, string? MotivoPendente = null,
+    bool Manual = false, bool Sugestao = false);
 public sealed record LeituraPersistida(
     DateTimeOffset? UltimaLeituraUtil, IReadOnlyList<CicloBancario> Ciclos,
     IReadOnlyList<Ocorrencia> Cobrancas, IReadOnlyList<CoberturaBancaria> Cobertura,
@@ -24,7 +28,9 @@ public sealed record LeituraPersistida(
 public sealed record ValorExibido([property: JsonPropertyName("decimal")] string Decimal, string Formatado);
 public sealed record CoberturaExibida(string Origem, string Situacao, string? Motivo);
 public sealed record CategoriaExibida(string Nome, ValorExibido Valor);
-public sealed record LancamentoExibido(Guid Id, string Descricao, string Data, string Tipo, ValorExibido Valor);
+public sealed record LancamentoExibido(Guid Id, string Descricao, string Data, string Tipo, ValorExibido Valor,
+    bool Manual = false, bool Sugestao = false, bool EmConferencia = false, bool Pendente = false,
+    IReadOnlyList<LancamentoExibido>? Itens = null);
 public sealed record CartaoExibido(
     string Id, string Nome, string? Bandeira, ValorExibido? Subtotal, string Situacao,
     string? VencimentoExibicao, IReadOnlyList<LancamentoExibido> Lancamentos, bool SemResponsavel = true);
@@ -45,14 +51,11 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
         if (leitura is null)
             return new("primeiraLeitura", null, null, null, null, [], null, []);
 
-        var mes = leitura.Ciclos.Where(ciclo => ciclo.Aberto).Select(ciclo => ciclo.Mes)
-            .Order(StringComparer.Ordinal).FirstOrDefault();
+        var mes = MesAberto(leitura);
         var ciclos = leitura.Ciclos.Where(ciclo => ciclo.Aberto && ciclo.Mes == mes)
             .OrderBy(ciclo => ciclo.Instituicao, StringComparer.Create(Portugues, ignoreCase: true))
             .ThenBy(ciclo => ciclo.Final, StringComparer.Ordinal).ToArray();
-        var itens = leitura.Cobrancas
-            .Where(item => item.MotivoPendente is null && item.Cobranca.Mes == mes && item.Cobranca.FaturaOficial is null &&
-                item.Cobranca.Natureza != Natureza.Pagamento)
+        var itens = LancamentosAbertos(leitura, mes)
             .ToLookup(item => (item.Cobranca.Conexao, item.Cobranca.Credito, item.Cobranca.Final));
         var pendentes = leitura.Cobrancas.Where(item => item.MotivoPendente is not null &&
             item.Cobranca.Natureza != Natureza.Pagamento && (item.Cobranca.Mes is null || item.Cobranca.Mes == mes))
@@ -86,7 +89,10 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
             var subtotal = linhas.Sum(item => (decimal)item.Cobranca.Centavos);
             lancamentosDoRecorte.AddRange(linhas);
             temValor |= valorConhecido;
-            cartoes.Add(PrepararCartao(ciclo, linhas, valorConhecido ? Dinheiro(subtotal) : null,
+            var emConferencia = leitura.Cobrancas.Where(item => item.Manual && item.MotivoPendente is not null &&
+                item.Cobranca.Mes == mes && item.Cobranca.Conexao == ciclo.Conexao &&
+                item.Cobranca.Credito == ciclo.Credito && item.Cobranca.Final == ciclo.Final);
+            cartoes.Add(PrepararCartao(ciclo, linhas, emConferencia, valorConhecido ? Dinheiro(subtotal) : null,
                 problemas ? valorConhecido ? "parcial" : "indisponivel" : "completa"));
         }
 
@@ -104,23 +110,60 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
             TotalizarCategorias(lancamentosDoRecorte));
     }
 
+    public static string? MesAberto(LeituraPersistida leitura) =>
+        leitura.Ciclos.Where(ciclo => ciclo.Aberto).Select(ciclo => ciclo.Mes).Order(StringComparer.Ordinal).FirstOrDefault();
+
+    public static IEnumerable<Ocorrencia> LancamentosAbertos(LeituraPersistida leitura, string? mes) =>
+        leitura.Cobrancas.Where(item => item.MotivoPendente is null && item.Cobranca.Mes == mes &&
+            item.Cobranca.FaturaOficial is null && item.Cobranca.Natureza != Natureza.Pagamento);
+
+    public static Ocorrencia[] OrdenarLancamentos(IEnumerable<Ocorrencia> cobrancas) =>
+        cobrancas.OrderByDescending(item => item.Cobranca.Data).ThenBy(item => item.Id).ToArray();
+
     private static CartaoExibido PrepararCartao(
-        CicloBancario ciclo, IEnumerable<Ocorrencia> cobrancas, ValorExibido? subtotal, string situacao)
+        CicloBancario ciclo, IEnumerable<Ocorrencia> cobrancas, IEnumerable<Ocorrencia> emConferencia,
+        ValorExibido? subtotal, string situacao)
     {
-        var itens = cobrancas.OrderByDescending(item => item.Cobranca.Data).ThenBy(item => item.Id).ToArray();
-        var linhas = itens.Select(item => new LancamentoExibido(
-            item.Id, item.Cobranca.Descricao,
-            item.Cobranca.TotalParcelas > 1
-                ? item.Cobranca.Data.ToString("'Compra' dd/MM/yyyy", Portugues)
-                : item.Cobranca.Data.ToString("dd/MM/yyyy", Portugues),
-            item.Cobranca is { Parcela: int parcela, TotalParcelas: int total }
-                ? $"Parcela {parcela}/{total}"
-                : item.Cobranca.Natureza is Natureza.Compra ? "Compra do mês" : item.Cobranca.Natureza.ToString(),
-            Dinheiro(item.Cobranca.Centavos))).ToArray();
+        var linhas = EstornosParcelados.Organizar(OrdenarLancamentos(cobrancas))
+            .Select(bloco => bloco.Agrupado ? ExibirCompra(bloco) : ExibirLancamento(bloco.Itens[0]))
+            .Concat(emConferencia.Select(ExibirLancamento)).ToArray();
         var nome = ciclo.Final is null ? ciclo.Instituicao + " · Sem final" : ciclo.Instituicao + " •• " + ciclo.Final;
         return new($"{ciclo.Conexao}/{ciclo.Credito}/{ciclo.Final}", nome, ciclo.Bandeira,
             subtotal, situacao,
             ciclo.Vencimento?.ToString("dd/MM/yyyy", Portugues), linhas);
+    }
+
+    private static LancamentoExibido ExibirCompra(EstornosParcelados.Bloco bloco)
+    {
+        var compra = bloco.Itens[0];
+        var contabilizados = bloco.Contabilizados.ToArray();
+        var estornos = contabilizados.Count(item => item.Cobranca.Natureza == Natureza.Estorno);
+        var parcelas = contabilizados.Length - estornos;
+        var loja = Regex.Replace(compra.Cobranca.Descricao, @"\s+\d+/\d+$", "");
+        return ExibirLancamento(compra) with
+        {
+            Descricao = loja,
+            Tipo = (parcelas == 1 ? "1 parcela" : $"{parcelas} parcelas") + " · " +
+                (estornos == 1 ? "1 estorno" : $"{estornos} estornos"),
+            Valor = Dinheiro(contabilizados.Sum(item => (decimal)item.Cobranca.Centavos)),
+            Pendente = bloco.Pendente,
+            Itens = bloco.Itens.Select(ExibirLancamento).ToArray(),
+        };
+    }
+
+    private static LancamentoExibido ExibirLancamento(Ocorrencia item)
+    {
+        var cobranca = item.Cobranca;
+        var tipoParcelado = cobranca.Natureza == Natureza.Estorno ? "Estorno" : "Parcela";
+        return new(item.Id, cobranca.Descricao,
+            cobranca.TotalParcelas > 1 && cobranca.DataCompra is { } compra
+                ? compra.ToString("'Compra' dd/MM/yyyy", Portugues)
+                : cobranca.Data.ToString("dd/MM/yyyy", Portugues),
+            cobranca is { Parcela: int parcela, TotalParcelas: int total }
+                ? $"{tipoParcelado} {parcela}/{total}"
+                : cobranca.Natureza is Natureza.Compra ? "Compra do mês" : cobranca.Natureza.ToString(),
+            Dinheiro(cobranca.Centavos), item.Manual, item.Sugestao,
+            EmConferencia: item.Manual && item.MotivoPendente is not null);
     }
 
     private static IReadOnlyList<CategoriaExibida> TotalizarCategorias(IEnumerable<Ocorrencia> lancamentos)
