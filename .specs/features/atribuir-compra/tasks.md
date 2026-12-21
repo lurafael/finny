@@ -48,4 +48,4 @@ O agente executor começa por S1 após o registro das aprovações e a validaç�
 
 **Renders (C2):** Fatura com 60 linhas. Abrir e fechar o menu renderiza só a célula da compra, e digitar o nome não renderiza componente. Ao enviar, as linhas renderizam porque todos os controles ficam bloqueados, e **Totais** não renderiza. Na confirmação, **Totais** renderiza uma vez.
 
-**Dispatched:** Verifier sobre o commit que contém esta linha.
+**Dispatched:** Verifier em 5a163d3, aprovado. Telas em 5a163d3 e, após o ajuste ao canvas, rodada 2 em a9c68b0, aprovadas. Relatórios em [verificação](verification.md) e [telas](screens.md).

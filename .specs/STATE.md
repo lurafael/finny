@@ -45,9 +45,9 @@
 ## Handoff
 
 - **Feature**: [Spec 03 · Atribuir uma compra](features/atribuir-compra/spec.md).
-- **Phase / Slice**: Execute · S1 a S5 implementadas. Verificação final em andamento.
+- **Phase / Slice**: Execute · Concluída. S1 a S5 implementadas e verificadas.
 - **Completed**: Atribuição, cadastro, distribuição em **Totais**, recuperação de conflito e estornos por parcela.
-- **Next step**: Fechar a [verificação](features/atribuir-compra/verification.md) e integrar a branch à `main` com autorização do usuário.
+- **Next step**: Integrar a branch à `main` com autorização do usuário.
 - **Blockers**: Nenhum.
 - **Branch**: `spec-03/atribuir-compra`, local.
 
