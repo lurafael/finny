@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { atribuirResponsavel, atualizarFatura, confirmarEstornoSugerido, consultarFatura, desfazerEstorno, type Cartao, type Categoria, type Fatura, type Lancamento, type Responsavel } from '../../shared/api/fatura';
+import { PedidoRecusado } from '../../shared/api/cliente';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
-import { MenuDoResponsavel } from './MenuDoResponsavel';
+import { MenuDoResponsavel, type Escolha } from './MenuDoResponsavel';
 import { faturaSemLancamentos, ResumoFatura } from './ResumoFatura';
 
 function PrimeiraLeitura() {
@@ -117,7 +118,7 @@ interface AcoesDaFatura {
   falha: string | null;
   confirmar: (id: string) => void;
   desfazer: (id: string) => void;
-  atribuir: (item: Lancamento, responsavelId: string) => void;
+  atribuir: (item: Lancamento, escolha: Escolha) => Promise<string | undefined>;
 }
 
 function descreverLancamento(item: Lancamento) {
@@ -148,7 +149,7 @@ function LinhaDoLancamento({ item, acoes, agrupado = false }: { item: Lancamento
               onClick={() => acoes.confirmar(item.id)}>{salvando ? 'Confirmando…' : 'Confirmar'}</button>
           : item.atribuicao
             ? <MenuDoResponsavel item={item} responsaveis={acoes.responsaveis} bloqueado={acoes.bloqueado}
-                salvando={salvando} escolher={id => acoes.atribuir(item, id)} />
+                salvando={salvando} escolher={escolha => acoes.atribuir(item, escolha)} />
             : item.responsavel}
       </td>
     </tr>
@@ -274,6 +275,21 @@ export function Geral() {
     }
   }
 
+  /** Devolve o motivo quando o servidor recusa o nome digitado. */
+  async function atribuir(item: Lancamento, escolha: Escolha) {
+    let motivo: string | undefined;
+    await ajustar(item.id, async (id, signal) => {
+      try {
+        return await atribuirResponsavel(id, { versao: item.atribuicao!.versao, ...escolha }, signal);
+      } catch (erro) {
+        if (erro instanceof PedidoRecusado) motivo = erro.campos.nome?.[0];
+        throw erro;
+      }
+    });
+    if (motivo) definirFalhaDoAjuste(null);
+    return motivo;
+  }
+
   const acoes: AcoesDaFatura = {
     responsaveis: fatura?.responsaveis ?? [],
     bloqueado: atualizando || ajustando !== null,
@@ -281,8 +297,7 @@ export function Geral() {
     falha: falhaDoAjuste,
     confirmar: id => ajustar(id, confirmarEstornoSugerido),
     desfazer: id => ajustar(id, desfazerEstorno),
-    atribuir: (item, responsavelId) => ajustar(item.id, (id, signal) =>
-      atribuirResponsavel(id, { versao: item.atribuicao!.versao, responsavelId }, signal)),
+    atribuir,
   };
 
   return (

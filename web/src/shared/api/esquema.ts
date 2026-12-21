@@ -659,7 +659,8 @@ export interface components {
             /** Format: int32 */
             versao: number | string;
             /** Format: uuid */
-            responsavelId: null | string;
+            responsavelId?: null | string;
+            nome?: null | string;
         };
         Responsavel: {
             /** Format: uuid */

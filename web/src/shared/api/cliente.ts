@@ -5,6 +5,13 @@ export type Sessao = components['schemas']['SessaoAtual'];
 /** O servidor deixou de aceitar a sessão durante uma chamada privada. */
 export class SessaoPerdida extends Error {}
 
+/** O servidor respondeu e recusou o pedido. `campos` traz o motivo de cada campo inválido. */
+export class PedidoRecusado extends Error {
+  constructor(readonly status: number, readonly campos: Record<string, string[]>) {
+    super('O Finny não concluiu a operação.');
+  }
+}
+
 const aoPerderSessao = new Set<() => void>();
 
 /** Avisa quem controla a área privada quando uma chamada recebe 401. */
@@ -19,7 +26,10 @@ export async function requisitar(caminho: string, init: RequestInit = {}): Promi
     if (!init.signal?.aborted) aoPerderSessao.forEach(avisar => avisar());
     throw new SessaoPerdida('A sessão terminou.');
   }
-  if (!resposta.ok) throw new Error('O Finny não concluiu a operação.');
+  if (!resposta.ok) {
+    const problema: { errors?: Record<string, string[]> } | null = await resposta.json().catch(() => null);
+    throw new PedidoRecusado(resposta.status, problema?.errors ?? {});
+  }
   return resposta;
 }
 

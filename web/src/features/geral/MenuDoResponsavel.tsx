@@ -1,57 +1,67 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import type { Lancamento, Responsavel } from '../../shared/api/fatura';
+
+export type Escolha = { responsavelId: string } | { nome: string };
 
 interface Props {
   item: Lancamento;
   responsaveis: Responsavel[];
   bloqueado: boolean;
   salvando: boolean;
-  escolher: (responsavelId: string) => void;
+  /** Devolve o motivo quando o nome é recusado. */
+  escolher: (escolha: Escolha) => Promise<string | undefined>;
 }
 
 /** O responsável de uma compra e o menu para trocá-lo. Abrir e fechar atualiza só esta célula. */
 export function MenuDoResponsavel({ item, responsaveis, bloqueado, salvando, escolher }: Props) {
-  const [aberto, definirAberto] = useState(false);
+  const [aberto, definirAberto] = useState<'menu' | 'cadastro' | null>(null);
   const celula = useRef<HTMLDivElement>(null);
   const botao = useRef<HTMLButtonElement>(null);
   const atual = item.atribuicao?.responsavelId;
 
   useEffect(() => {
-    if (!aberto) return;
+    if (aberto !== 'menu') return;
     const aoClicarFora = (evento: PointerEvent) => {
-      if (!celula.current?.contains(evento.target as Node)) definirAberto(false);
+      if (!celula.current?.contains(evento.target as Node)) definirAberto(null);
     };
     document.addEventListener('pointerdown', aoClicarFora);
     return () => document.removeEventListener('pointerdown', aoClicarFora);
   }, [aberto]);
 
   function fechar() {
-    definirAberto(false);
+    definirAberto(null);
     botao.current?.focus();
   }
 
   function selecionar(id: string) {
     fechar();
-    if (id !== atual) escolher(id);
+    if (id !== atual) void escolher({ responsavelId: id });
+  }
+
+  async function cadastrar(nome: string) {
+    const motivo = await escolher({ nome });
+    if (!motivo) fechar();
+    return motivo;
   }
 
   return (
     <div className="responsavel" ref={celula}>
-      <button className="responsavel-botao" type="button" ref={botao} aria-haspopup="menu" aria-expanded={aberto}
+      <button className="responsavel-botao" type="button" ref={botao} aria-haspopup="menu" aria-expanded={aberto !== null}
         aria-disabled={bloqueado} aria-label={`Responsável por ${item.descricao}: ${item.responsavel}`}
-        onClick={() => { if (!bloqueado) definirAberto(!aberto); }}>
+        onClick={() => { if (!bloqueado) definirAberto(aberto ? null : 'menu'); }}>
         <span>{item.responsavel}</span>
         {salvando ? <small role="status">Salvando…</small> : <Seta />}
       </button>
-      {aberto && <Opcoes rotulo={`Responsável por ${item.descricao}`} responsaveis={responsaveis} atual={atual}
-        selecionar={selecionar} fechar={fechar} sair={() => definirAberto(false)} />}
+      {aberto === 'menu' && <Opcoes rotulo={`Responsável por ${item.descricao}`} responsaveis={responsaveis} atual={atual}
+        selecionar={selecionar} adicionar={() => definirAberto('cadastro')} fechar={fechar} sair={() => definirAberto(null)} />}
+      {aberto === 'cadastro' && <Cadastro salvando={salvando} bloqueado={bloqueado} cadastrar={cadastrar} cancelar={fechar} />}
     </div>
   );
 }
 
-function Opcoes({ rotulo, responsaveis, atual, selecionar, fechar, sair }: {
+function Opcoes({ rotulo, responsaveis, atual, selecionar, adicionar, fechar, sair }: {
   rotulo: string; responsaveis: Responsavel[]; atual?: string;
-  selecionar: (id: string) => void; fechar: () => void; sair: () => void;
+  selecionar: (id: string) => void; adicionar: () => void; fechar: () => void; sair: () => void;
 }) {
   const menu = useAbertura();
 
@@ -83,6 +93,47 @@ function Opcoes({ rotulo, responsaveis, atual, selecionar, fechar, sair }: {
           </button>
         ))}
       </div>
+      <button className="menu-opcao menu-adicionar" type="button" role="menuitem" tabIndex={-1} onClick={adicionar}>
+        Adicionar responsável
+      </button>
+    </div>
+  );
+}
+
+function Cadastro({ salvando, bloqueado, cadastrar, cancelar }: {
+  salvando: boolean; bloqueado: boolean;
+  cadastrar: (nome: string) => Promise<string | undefined>; cancelar: () => void;
+}) {
+  const caixa = useAbertura();
+  const [motivo, definirMotivo] = useState<string>();
+  const campo = useId();
+
+  useEffect(() => { caixa.current?.querySelector('input')?.focus(); }, [caixa]);
+
+  async function enviar(evento: FormEvent<HTMLFormElement>) {
+    evento.preventDefault();
+    if (bloqueado) return;
+    const entrada = evento.currentTarget.querySelector('input')!;
+    definirMotivo(undefined);
+    const recusa = await cadastrar(entrada.value);
+    if (!recusa) return;
+    definirMotivo(recusa);
+    entrada.focus();
+  }
+
+  return (
+    <div className="menu-responsavel" ref={caixa}
+      onKeyDown={evento => { if (evento.key === 'Escape' && !salvando) cancelar(); }}>
+      <form className="cadastro-responsavel" aria-label="Adicionar responsável" onSubmit={enviar}>
+        <label htmlFor={campo}>Nome</label>
+        <input id={campo} type="text" autoComplete="off" readOnly={salvando}
+          aria-invalid={motivo !== undefined} aria-describedby={motivo && campo + '-motivo'} />
+        {motivo && <small id={campo + '-motivo'} role="alert">{motivo}</small>}
+        <div>
+          <button className="confirmar-estorno" type="submit" aria-disabled={bloqueado}>Adicionar</button>
+          <button className="tentar" type="button" disabled={salvando} onClick={cancelar}>Cancelar</button>
+        </div>
+      </form>
     </div>
   );
 }

@@ -938,8 +938,7 @@
       },
       "EscolhaDeResponsavel": {
         "required": [
-          "versao",
-          "responsavelId"
+          "versao"
         ],
         "type": "object",
         "properties": {
@@ -957,6 +956,12 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "nome": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

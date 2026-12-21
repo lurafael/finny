@@ -87,13 +87,20 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
         if (leitura is null || !await banco.Cobrancas.AnyAsync(
             item => item.ContaId == conta.Valor && item.Id == lancamento, cancelamento))
             return ResultadoDaAtribuicao.NaoEncontrada;
-        if (escolha.ResponsavelId != Responsavel.Voce.Id && leitura.Responsaveis.All(item => item.Id != escolha.ResponsavelId))
+        if (AtribuirCompra.Resolver(escolha, leitura.Responsaveis) is not { } responsavel)
             return ResultadoDaAtribuicao.NaoEncontrada;
 
         var atual = leitura.Atribuicoes.GetValueOrDefault(lancamento, Atribuicao.Inicial);
         if (!AtribuirCompra.EstaNoRecorte(leitura, lancamento) || atual.Versao != escolha.Versao)
             return ResultadoDaAtribuicao.Conflito;
-        if (atual.ResponsavelId == escolha.ResponsavelId) return ResultadoDaAtribuicao.Salva;
+        if (atual.ResponsavelId == responsavel.Id) return ResultadoDaAtribuicao.Salva;
+
+        if (responsavel != Responsavel.Voce && !leitura.Responsaveis.Contains(responsavel))
+            banco.Responsaveis.Add(new()
+            {
+                ContaId = conta.Valor, Id = responsavel.Id, Nome = responsavel.Nome,
+                NomeNormalizado = Responsavel.Chave(responsavel.Nome),
+            });
 
         var atribuicao = await banco.Atribuicoes.SingleOrDefaultAsync(
             item => item.ContaId == conta.Valor && item.LancamentoId == lancamento, cancelamento);
@@ -102,7 +109,7 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
             atribuicao = new() { ContaId = conta.Valor, LancamentoId = lancamento };
             banco.Atribuicoes.Add(atribuicao);
         }
-        atribuicao.ResponsavelId = escolha.ResponsavelId == Responsavel.Voce.Id ? null : escolha.ResponsavelId;
+        atribuicao.ResponsavelId = responsavel == Responsavel.Voce ? null : responsavel.Id;
         atribuicao.Versao++;
         await banco.SaveChangesAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);
