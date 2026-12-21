@@ -11,3 +11,5 @@ O canvas atual é a referência visual para a proposta. Os quadros abaixo são o
 | Configurações | Usar a seleção de cartões e a atribuição de responsáveis como base para configurar vínculos. Na etapa compartilhada, mostrar o usuário associado e a permissão concedida. | [Cartões](../design/finny-canvas/project/Finny-1-Cartoes.dc.html) · [Responsável](../design/finny-canvas/project/Finny-1b-Responsavel.dc.html) |
 
 O menu de atribuição, o selo **Sem responsável** no cabeçalho de um cartão novo e os estados de divisão seguem as referências de [menu](../design/finny-canvas/project/Finny-2f-Menu-Pessoa.dc.html), [divisão](../design/finny-canvas/project/Finny-2b-Dividir.dc.html) e [compra dividida](../design/finny-canvas/project/Finny-2g-Menu-Dividida.dc.html). A aprovação dos quadros acontece antes da implementação dos respectivos fluxos.
+
+Na revisão de uma compra parcelada, os fluxos de atribuição e divisão apresentam a escolha **Só esta parcela** ou **Todas as parcelas** antes de salvar.

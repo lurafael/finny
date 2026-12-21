@@ -33,11 +33,17 @@ As setas entre projetos indicam dependências de compilação. Na execução, a 
 | `ImportarCobrancas` | Identifica a conta em uso, carrega as conexões configuradas, lê as cobranças pela interface de integração, resolve a identidade e o ciclo, e grava o resultado. |
 | `ConsultarFaturas` | Lê os dados persistidos do vencimento e dos cartões do recorte. Calcula a cobertura, os subtotais por cartão, o total da fatura e **Totais** por responsável. |
 | Revisar um lançamento | A API recebe o ID interno e a alteração. A aplicação valida o lançamento, o responsável, a versão e a soma das partes. A infraestrutura grava a edição numa transação. Depois, a interface atualiza o recorte em exibição. |
-| Configurar um cartão | A aplicação grava o vínculo entre cartão e responsável. Na etapa compartilhada, o servidor usa o usuário autenticado e as permissões por cartão para delimitar leituras e edições. |
+| Configurar um cartão | A aplicação grava o vínculo entre cartão e responsável. Na etapa compartilhada, o servidor usa o usuário autenticado e as permissões por responsável para delimitar leituras e edições. |
 
 Os contratos da primeira entrega partem de `GET /api/faturas/aberta` para a consulta e `POST /api/pluggy/atualizacoes` para importar. O histórico acrescenta a consulta do mesmo vencimento com o estado do ciclo explícito. Cada spec detalha os campos e códigos HTTP do seu fluxo. A API publica OpenAPI e o frontend usa os tipos gerados do contrato.
 
 O contrato da consulta identifica o recorte, informa a situação da cobertura e devolve os cartões, lançamentos e valores do mesmo conjunto. Valores monetários trafegam como texto decimal com duas casas e texto de exibição em português do Brasil. O servidor mantém a aritmética em centavos. [Modelo de dados](dados.md#tipos-e-convenções)
+
+## Contrato entre servidor e interface
+
+- O servidor importa e normaliza os dados da Pluggy, resolve o ciclo e o recorte da fatura, aplica busca, filtros e permissões, valida edições, calcula os valores e persiste as alterações.
+- A API devolve os dados prontos para exibição. A resposta inclui os lançamentos agrupados e ordenados por cartão, os totais e subtotais calculados, a situação da cobertura, os valores formatados e, quando o fluxo precisar, as ações permitidas. Depois de salvar, a API fornece o resultado atualizado na resposta da operação ou na consulta do recorte afetado.
+- O frontend consome o contrato tipado da API, envia os parâmetros da consulta e as ações da pessoa, e cuida de navegação, campos, seleção, menus e estados de carregamento, salvamento, erro e lista vazia. A tela exibe os dados e valores devolvidos pela API diretamente.
 
 ## Organização do frontend
 
@@ -45,7 +51,13 @@ O contrato da consulta identifica o recorte, informa a situação da cobertura e
 - `features/` reúne Geral, revisão de lançamentos e Configurações. Geral e a visão por responsável compartilham uma lista agrupada por cartão, os filtros e as ações de revisão.
 - `shared/` reúne o cliente HTTP, os tipos gerados e os componentes reutilizados.
 
-O mês, o estado da fatura e a visão selecionada são parte do recorte navegável. A consulta carrega apenas o recorte ativo e cancela ou descarta respostas de seleções anteriores. O ID interno do lançamento identifica a linha na interface. **Totais** e a lista vêm do mesmo recorte. A tela guarda o estado da interação, enquanto a aplicação calcula valores e valida alterações.
+O mês, o estado da fatura e a visão selecionada são parte do recorte navegável. A consulta carrega apenas o recorte ativo e cancela ou descarta respostas de seleções anteriores. **Totais** e a lista vêm do mesmo recorte.
+
+### Renderizações
+
+- Mantenha estados de interação perto de quem os usa. Ao abrir o menu de uma linha ou preencher o formulário de divisão, evite novas renderizações de **Totais** e das demais linhas cujos dados continuam iguais.
+- Use os IDs internos como chaves estáveis de cartões e lançamentos. Consuma o resultado da consulta como fonte dos dados exibidos e evite espelhá-lo em outro estado React. Preserve referências de dados e props que permanecem iguais nas atualizações.
+- Após uma edição, atualize somente as consultas afetadas e mantenha a lista montada durante o recarregamento do mesmo recorte. Use memoização onde o perfil de renderização mostrar trabalho evitável.
 
 ## Persistência, erros e concorrência
 
@@ -60,15 +72,16 @@ O mês, o estado da fatura e a visão selecionada são parte do recorte navegáv
 
 Na primeira entrega, a API atende em localhost e obtém a conta em uso por um contrato da aplicação. Desde a primeira migração, cada conexão, consulta e alteração financeira tem escopo de conta. As credenciais da Pluggy são lidas no servidor a partir do `.env` local. O navegador recebe o contrato da API com os dados necessários à tela.
 
-A etapa compartilhada acrescenta autenticação e autorização. A API verifica, no servidor, se o usuário pode ler ou editar o cartão. A aplicação restringe também os totais e as listas ao conjunto de cartões permitido. A forma de convite, o alcance das ações delegadas e a implantação são decisões da spec de compartilhamento.
+A segunda entrega acrescenta autenticação com Google e sessão do Finny para a conta ADM. O servidor protege as rotas privadas antes que o Finny seja disponibilizado com dados reais fora do ambiente local. Na etapa compartilhada, só a conta ADM concede ou revoga permissões por responsável. A API verifica a concessão para cada leitura e edição. A aplicação restringe totais e listas ao recorte permitido. A spec de leitura define o convite e a implantação. A spec de edição define o alcance das ações delegadas.
 
 ## Verificação para as specs
 
 - Exercitar invariantes com testes C# de domínio e casos de uso.
 - Usar uma origem Pluggy simulada e SQLite temporário nos testes de integração de importação, deduplicação, isolamento por conta, concorrência e gravação atômica.
 - Cobrir na primeira entrega uma reimportação, uma falha parcial com dados persistidos, o recorte de vencimento e a igualdade entre o total consultado e a soma dos lançamentos desse recorte.
-- Na entrega de revisão, provar que a edição aparece em **Totais** e que a soma da fatura contabiliza a cobrança uma vez.
+- Nas specs de atribuição e divisão, provar que a edição aparece em **Totais** e que a soma da fatura contabiliza a cobrança uma vez.
 - Verificar o build TypeScript e a jornada na interface com dados fictícios e os quadros pertinentes do canvas.
+- Nas specs que adicionam interações à lista, usar o React Profiler com uma fatura representativa para verificar quais componentes renderizam ao abrir um menu, editar um campo e salvar. A interação local deve atualizar a área que a controla. Ao salvar, confira as linhas e os totais afetados.
 
 ## Legibilidade como requisito de entrega
 

@@ -2,18 +2,27 @@
 
 [Índice do Finny](../README.md)
 
-## Sequência proposta
+## Sequência de specs
+
+Cada spec entrega uma ação completa que a pessoa consegue verificar na interface. O recorte inclui o contrato da API, a regra no servidor, a persistência quando necessária e o resultado na tela. A API devolve os dados prontos para exibição. O frontend envia as escolhas da pessoa, controla o estado da interação e apresenta o resultado conforme o [contrato entre servidor e interface](arquitetura.md#contrato-entre-servidor-e-interface).
+
+Em cada entrega, valide a ação pela interface e cubra a regra principal com um teste no backend. Nas interações frequentes da lista, verifique com o React Profiler se os componentes com dados inalterados evitam renderizações desnecessárias.
 
 | Spec | Resultado verificável |
 | --- | --- |
-| 01 · Ver a fatura em aberto na Geral | Ler as cobranças da Pluggy, gravar a leitura e abrir a tela inicial com situação da fatura, **Totais** e lançamentos agrupados por cartão. As compras entram como **Você**. |
-| 02 · Revisar lançamentos na Geral | Usar a busca e os filtros da lista, incluindo **Parcelados e recorrentes** e **Compras do mês**. Atribuir responsáveis, dividir e desfazer na própria lista. **Totais** reflete a edição salva no Finny. |
-| 03 · Configurar cartões e abrir a visão por responsável | Vincular um responsável a cada cartão em **Configurações** e abrir a fatura em aberto com o recorte da pessoa. |
-| 04 · Conferir faturas fechadas | Navegar por vencimento e comparar o valor oficial com o detalhamento persistido do mesmo ciclo. |
-| 05 · Compartilhar cartões com acesso controlado | Conceder e revogar leitura ou edição por cartão e validar o acesso pelo servidor antes de disponibilizar a aplicação para outras pessoas. |
+| 01 · Importar a fatura em aberto | Importar cobranças pela Pluggy e conferir vencimento, cobertura, **Totais** e lançamentos agrupados por cartão na Geral. As compras entram como **Você**. |
+| 02 · [Entrar com o Google](../.specs/features/login-google/spec.md) | Entrar com a conta ADM, encerrar a sessão e verificar que outra conta fica bloqueada, inclusive em chamadas diretas à API. |
+| 03 · Atribuir uma compra | Atribuir uma cobrança a outra pessoa e conferir a distribuição atualizada em **Totais** após salvar. |
+| 04 · Encontrar uma compra | Buscar na lista e usar os recortes **Compras do mês** e **Parcelados e recorrentes**. |
+| 05 · Dividir um lançamento | Dividir o valor de um lançamento entre duas pessoas, conferir **Totais** e desfazer a divisão. |
+| 06 · Editar todas as parcelas | Ao atribuir ou dividir uma compra parcelada, escolher **Só esta parcela** ou **Todas as parcelas** e conferir o resultado. |
+| 07 · Ver a fatura por pessoa | Vincular um cartão a um responsável em **Configurações** e abrir o recorte dessa pessoa na fatura em aberto. |
+| 08 · Conferir uma fatura fechada | Selecionar um vencimento e comparar o valor oficial com os lançamentos persistidos do mesmo ciclo. |
+| 09 · Compartilhar por responsável para leitura | A conta ADM concede e revoga a leitura dos cartões de um responsável. Com uma segunda conta, verifique o recorte recebido e o bloqueio após a revogação. |
+| 10 · Delegar a revisão por responsável | A conta ADM concede a edição dos cartões de um responsável e verifica que a pessoa pode atribuir ou dividir lançamentos no recorte concedido. |
 
-## Sugestão para a primeira spec
+## Primeira spec
 
-Começar por uma leitura completa do início ao fim. A pessoa importa a fatura em aberto, vê o vencimento e a cobertura dos dados, confere o total e abre a lista dos cartões ali mesmo. A consulta da tela usa a leitura persistida. Os exemplos e testes usam uma origem fictícia compatível com o comportamento observado no piloto.
+Validar o caminho da Pluggy até a Geral. A pessoa importa a fatura em aberto, vê o vencimento e a cobertura dos dados, confere o total e consulta os lançamentos por cartão a partir da leitura persistida. Use uma origem fictícia compatível com o piloto nos testes e valide uma leitura real em ambiente local. O login é a segunda entrega e precisa estar ativo antes de disponibilizar o Finny com dados reais fora do ambiente local.
 
-O [guia de telas](guia-de-telas.md) registra a mudança de canvas que dá base a essa primeira spec. As specs começarão após a escolha do recorte e serão publicadas no índice do projeto.
+O [guia de telas](guia-de-telas.md) registra a mudança de canvas que dá base a essa primeira spec. As specs serão publicadas no índice do projeto.
