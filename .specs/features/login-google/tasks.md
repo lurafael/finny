@@ -14,7 +14,7 @@ Use Git Bash para os comandos do plano no Windows. Os testes HTTP de autenticaç
 
 ## Slices
 
-- [ ] **S1** Entrar como ADM e abrir a Geral protegida — AUTH-01, AUTH-03, AUTH-09, AUTH-10
+- [x] **S1** Entrar como ADM e abrir a Geral protegida — AUTH-01, AUTH-03, AUTH-09, AUTH-10
   Where: middleware OIDC e de sessão, adaptação do SQLite, contrato OpenAPI, entrada React e proteção da Geral. Referência em `.specs/features/login-google/captures/Finny-6-Entrar.png`. Provar login com retorno OIDC válido de teste e consulta autenticada. Provar leitura e atualização recusadas por HTTP sem sessão, com verificação de que a origem simulada ficou sem chamadas. Provar que a visita direta sem sessão não faz requisições de fatura.
   Gate also runs: `dotnet test api/tests/Finny.Tests --logger "console;verbosity=normal" && node web/node_modules/@playwright/test/cli.js test --config web/playwright.config.ts --reporter=list geral.spec.ts`. Adaptar a autenticação das suítes da Spec 01 em suas fixtures e preservar as asserções atuais.
 - [ ] **S2** Recusar outra identidade e retornos inválidos — AUTH-02, AUTH-04, AUTH-05

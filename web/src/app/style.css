@@ -122,3 +122,4 @@ tfoot { font-weight: 650; }
 @media (prefers-reduced-motion: reduce) {
   .atualizar:disabled svg { animation: none; }
 }
+.conferindo { padding-block: 48px; color: #666873; }

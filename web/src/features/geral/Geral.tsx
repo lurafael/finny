@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { atualizarFatura, consultarFatura, type Cartao, type Fatura } from '../../shared/api/fatura';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
 import { faturaSemLancamentos, ResumoFatura } from './ResumoFatura';
@@ -151,9 +151,12 @@ export function Geral() {
   const [fatura, definirFatura] = useState<Fatura>();
   const [erro, definirErro] = useState(false);
   const [atualizando, definirAtualizando] = useState(false);
+  const contexto = useRef<AbortController>(undefined);
 
   useEffect(() => {
+    // Vale para todas as chamadas desta montagem. Ao sair da área privada, as respostas pendentes são descartadas.
     const requisicao = new AbortController();
+    contexto.current = requisicao;
 
     async function abrir() {
       const anterior = await consultarFatura(requisicao.signal);
@@ -170,15 +173,18 @@ export function Geral() {
   }, []);
 
   async function atualizar() {
-    if (atualizando) return;
+    const signal = contexto.current?.signal;
+    if (atualizando || !signal) return;
     definirAtualizando(true);
     try {
-      definirFatura(await atualizarFatura());
+      const leitura = await atualizarFatura(signal);
+      if (signal.aborted) return;
+      definirFatura(leitura);
       definirErro(false);
     } catch {
-      definirErro(true);
+      if (!signal.aborted) definirErro(true);
     } finally {
-      definirAtualizando(false);
+      if (!signal.aborted) definirAtualizando(false);
     }
   }
 

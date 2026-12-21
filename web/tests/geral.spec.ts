@@ -30,6 +30,10 @@ const primeiraLeitura = {
   cartoes: [],
 };
 
+test.beforeEach(({ page }) => page.route('**/api/auth/sessao', route => route.fulfill({
+  json: { estado: 'autenticada', expiraEm: new Date(Date.now() + 3_600_000).toISOString(), antifalsificacao: 'token' },
+})));
+
 test('FAT-01 apresenta primeira leitura e abre a fatura quando a atualização conclui', async ({ page }) => {
   await page.route('**/api/faturas/aberta', route => route.fulfill({ json: primeiraLeitura }));
   await page.route('**/api/pluggy/atualizacoes', async route => {

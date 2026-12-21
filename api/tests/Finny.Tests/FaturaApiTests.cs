@@ -475,10 +475,12 @@ public sealed partial class FaturaApiTests : IDisposable
         {
             builder.UseSetting("Finny:Banco", banco);
             builder.UseSetting("Finny:Conta", conta.Valor.ToString());
+            builder.UseSetting("Finny:Chaves", banco + "-chaves");
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<IOrigemCobrancas>();
                 services.AddSingleton<IOrigemCobrancas>(origem ?? new OrigemFicticia(descricao));
+                services.EntrarComoAdm();
             });
         });
 
@@ -495,6 +497,7 @@ public sealed partial class FaturaApiTests : IDisposable
         File.Delete(banco);
         File.Delete(banco + "-wal");
         File.Delete(banco + "-shm");
+        if (Directory.Exists(banco + "-chaves")) Directory.Delete(banco + "-chaves", recursive: true);
     }
 
     private sealed class OrigemFicticia(string descricao) : IOrigemCobrancas
