@@ -155,6 +155,10 @@ tfoot { font-weight: 650; }
 .menu-partes span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .menu-partes strong { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .menu-opcao.menu-desfazer { color: #b3261e; }
+.menu-alcance { display: grid; gap: 3px; margin-bottom: 6px; padding: 9px 10px; border-bottom: 1px solid #ededf1; font-size: 14px; overflow-wrap: anywhere; }
+.menu-alcance strong { font-weight: 600; }
+.menu-alcance span { color: #666873; font-size: 13px; }
+.menu-opcao.menu-voltar { justify-content: flex-start; color: #666873; }
 .janela-divisao { width: 560px; max-width: calc(100% - 32px); max-height: calc(100dvh - 32px); padding: 0; border: 0; border-radius: 8px; background: #fff; color: #0e0e10; font-size: 14px; box-shadow: 0 30px 80px #0e0e104d; }
 .janela-divisao::backdrop { background: #0e0e1061; }
 .janela-divisao form { display: flex; flex-direction: column; max-height: calc(100dvh - 32px); }
@@ -186,6 +190,14 @@ tfoot { font-weight: 650; }
 .janela-divisao footer button { height: 44px; padding: 0 18px; border-radius: 8px; font: 600 14px/1 "Inter Variable", Inter, sans-serif; cursor: pointer; }
 .janela-divisao button:focus-visible, .aviso-gravacao button:focus-visible { outline: 2px solid #b39049; outline-offset: 2px; }
 .janela-divisao button:disabled { opacity: .6; cursor: progress; }
+.parcelas-previa { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.parcelas-previa th, .parcelas-previa td { padding: 9px 8px 9px 0; border-bottom: 1px solid #ededf1; text-align: left; font-weight: 500; vertical-align: top; }
+.parcelas-previa thead th { color: #666873; font-size: 13px; }
+.parcelas-previa .numero { text-align: right; white-space: nowrap; }
+.parcelas-previa small { display: block; margin: 2px 0 0; color: #666873; font-size: 13px; }
+.parcelas-fora { display: grid; gap: 4px; padding: 0; list-style: none; color: #666873; font-size: 13px; }
+.confirmar-parcelas { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; padding: 12px; border: 1px solid #dcdce1; border-radius: 8px; cursor: pointer; }
+.confirmar-parcelas input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: #b39049; }
 .desfazer-divisao { margin-right: auto; border: 0; background: none; color: #b4342a; }
 .aplicar-divisao { min-width: 132px; border: 0; background: #b39049; color: #fff; }
 .aviso { scroll-margin: 16px; }

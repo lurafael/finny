@@ -1,7 +1,7 @@
 import { useState, type RefObject } from 'react';
 import { PedidoRecusado } from '../../shared/api/cliente';
-import { atribuirResponsavel, consultarFatura, desfazerDivisao, dividirLancamento,
-  type Escolha, type Fatura, type Lancamento } from '../../shared/api/fatura';
+import { atribuirResponsavel, confirmarParcelas, consultarFatura, desfazerDivisao, dividirLancamento,
+  type ConfirmacaoDeParcelas, type Escolha, type Fatura, type Lancamento } from '../../shared/api/fatura';
 import { centavosDe, mesmasPartes, partesDe, versaoDe, type Partes } from './divisao';
 
 export type Edicao =
@@ -24,10 +24,10 @@ export interface Acompanhamento {
   situacao: 'salvando' | 'conferindo' | 'indeterminada' | 'conflito' | 'falha';
 }
 
-/** Uma divisão gravada. `reversao` volta ao estado anterior e só vale sobre a versão que esta gravação produziu. */
+/** Uma edição gravada. `reversao` volta ao estado anterior e só vale sobre a versão que esta gravação produziu. */
 export interface GravacaoConfirmada {
   mensagem: string;
-  reversao: Envio;
+  reversao?: Envio;
 }
 
 type Acompanhamentos = Record<string, Acompanhamento | undefined>;
@@ -37,6 +37,7 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
   const [acompanhamentos, definirAcompanhamentos] = useState<Acompanhamentos>({});
   const [saiuDaFatura, definirSaiuDaFatura] = useState(false);
   const [confirmada, definirConfirmada] = useState<GravacaoConfirmada>();
+  const [salvandoParcelas, definirSalvandoParcelas] = useState(false);
 
   const acompanhar = (envio: Envio, situacao?: Acompanhamento['situacao']) =>
     definirAcompanhamentos(atuais => ({ ...atuais, [envio.id]: situacao && { envio, situacao } }));
@@ -112,6 +113,31 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
     }
   }
 
+  /** Uma falha segue para a janela, que guarda o pedido e pode repeti-lo sem gravar duas vezes. */
+  async function editarParcelas(id: string, pedido: ConfirmacaoDeParcelas, nome: string) {
+    const signal = contexto.current?.signal;
+    if (!signal) return;
+    limparAvisos();
+    definirSalvandoParcelas(true);
+    try {
+      const { fatura, quantidadeAlterada } = await confirmarParcelas(id, pedido, signal);
+      if (signal.aborted) return;
+      receber(fatura);
+      const quantidade = Number(quantidadeAlterada);
+      definirConfirmada({ mensagem: `${quantidade} ${quantidade === 1 ? 'parcela atribuída' : 'parcelas atribuídas'} a ${nome}` });
+    } finally {
+      if (!signal.aborted) definirSalvandoParcelas(false);
+    }
+  }
+
+  /** Mostra o estado salvo quando a ADM desiste de um pedido em conflito ou sem resposta. */
+  async function reler() {
+    const signal = contexto.current?.signal;
+    if (!signal) return;
+    const fatura = await consultarFatura(signal).catch(() => undefined);
+    if (fatura && !signal.aborted) receber(fatura);
+  }
+
   async function conferir(envio: Envio) {
     const signal = contexto.current?.signal;
     if (!signal) return;
@@ -119,9 +145,9 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
     await consultarEstado(envio, signal);
   }
 
-  const emAndamento = Object.values(acompanhamentos)
+  const emAndamento = salvandoParcelas || Object.values(acompanhamentos)
     .some(item => item?.situacao === 'salvando' || item?.situacao === 'conferindo');
-  return { acompanhamentos, saiuDaFatura, confirmada, emAndamento, editar, conferir, reavaliar, limparAvisos,
+  return { acompanhamentos, saiuDaFatura, confirmada, emAndamento, editar, editarParcelas, reler, conferir, reavaliar, limparAvisos,
     fecharConfirmada: () => definirConfirmada(undefined) };
 }
 

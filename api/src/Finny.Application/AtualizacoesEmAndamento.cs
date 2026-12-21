@@ -7,6 +7,8 @@ public sealed class AtualizacoesEmAndamento(Func<ContaId, Task<FaturaAberta>> im
 {
     private readonly ConcurrentDictionary<ContaId, Lazy<Task<FaturaAberta>>> atualizacoes = new();
 
+    public bool EmAndamento(ContaId conta) => atualizacoes.ContainsKey(conta);
+
     public Task<FaturaAberta> AtualizarAsync(ContaId conta, CancellationToken cancelamentoDaEspera)
     {
         var operacao = atualizacoes.GetOrAdd(conta, chave => new Lazy<Task<FaturaAberta>>(() => ExecutarAsync(chave)));

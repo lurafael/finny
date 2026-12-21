@@ -22,6 +22,8 @@ public interface ILeiturasFatura
         ContaId conta, Guid lancamento, EscolhaDeDivisao escolha, CancellationToken cancelamento);
     Task<GravacaoDaDivisao> DesfazerDivisaoAsync(
         ContaId conta, Guid lancamento, DesfazimentoDaDivisao pedido, CancellationToken cancelamento);
+    Task<RespostaDeParcelas<GravacaoDeParcelas>> EditarParcelasAsync(ContaId conta, Guid ancora,
+        ConfirmacaoDeParcelas pedido, bool atualizacaoEmAndamento, CancellationToken cancelamento);
 }
 
 public sealed record Ocorrencia(Guid Id, CobrancaBancaria Cobranca, string? MotivoPendente = null,
@@ -41,11 +43,13 @@ public sealed record TotalDoResponsavel(
 public sealed record ParteExibida(Guid ResponsavelId, string Nome, ValorExibido Valor);
 /// <summary>As duas partes ordenadas e a categoria de Totais em que elas entram.</summary>
 public sealed record DivisaoExibida(IReadOnlyList<ParteExibida> Partes, int Versao, string Categoria);
+/// <summary>Só em compras parceladas. O banco pode não informar o número ou o total.</summary>
+public sealed record Parcelamento(int? Numero, int? Total);
 /// <summary>Uma compra editável traz <c>Atribuicao</c> quando está inteira ou <c>Divisao</c> quando está dividida.</summary>
 public sealed record LancamentoExibido(Guid Id, string Descricao, string Data, string Tipo, ValorExibido Valor,
     bool Manual = false, bool Sugestao = false, bool EmConferencia = false, bool Pendente = false,
     IReadOnlyList<LancamentoExibido>? Itens = null, string? Responsavel = null, Atribuicao? Atribuicao = null,
-    bool AbertoPelaBusca = false, DivisaoExibida? Divisao = null);
+    bool AbertoPelaBusca = false, DivisaoExibida? Divisao = null, Parcelamento? Parcelamento = null);
 public sealed record CartaoExibido(
     string Id, string Nome, string? Bandeira, ValorExibido? Subtotal, string Situacao,
     string? VencimentoExibicao, IReadOnlyList<LancamentoExibido> Lancamentos, bool SemResponsavel = true,
@@ -66,7 +70,7 @@ public sealed record FaturaAberta(
 
 public sealed class ConsultarFaturas(ILeiturasFatura leituras)
 {
-    private static readonly CultureInfo Portugues = CultureInfo.GetCultureInfo("pt-BR");
+    internal static readonly CultureInfo Portugues = CultureInfo.GetCultureInfo("pt-BR");
 
     /// <summary>A fatura integral, com a lista completa.</summary>
     public Task<FaturaAberta> ExecutarAsync(ContaId conta, CancellationToken cancelamento) =>
@@ -127,14 +131,12 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
         var situacao = total is null ? "indisponivel"
             : !leitura.HouveDadosNaTentativa && leitura.UltimaLeituraUtil is not null ? "falhaComDados"
             : cobertura.Any(origem => origem.Situacao != "completa") ? "parcial" : "completa";
-        var exibicao = mes is null ? null : DateOnly.ParseExact(mes + "-01", "yyyy-MM-dd")
-            .ToString("MMMM 'de' yyyy", Portugues);
         var instante = leitura.UltimaLeituraUtil;
         var responsaveis = Ordenar(leitura.Responsaveis.Append(Responsavel.Voce));
         var totais = total is null ? [] : TotalizarPorResponsavel(recorte, distribuicao);
         var (revisao, visiveis) = RevisaoDaFatura.Projetar(cartoes, criterios, Dinheiro);
         return new(situacao, mes,
-            exibicao is null ? null : Portugues.TextInfo.ToTitleCase(exibicao).Replace(" De ", " de "),
+            mes is null ? null : ExibirMes(mes),
             instante, ExibirInstante(instante), cobertura.Distinct().ToArray(), total, visiveis,
             ExibirCobertura(situacao, recorte.Length, [.. cartoes.Select(cartao => cartao.Exibido)]), ExibirInstante(leitura.UltimaTentativa),
             TotalizarCategorias(totais), responsaveis, [.. totais.Select(ExibirTotal)], revisao);
@@ -172,8 +174,7 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
             .Select(bloco => new LinhaDaRevisao(bloco.Agrupado
                 ? ExibirCompra(bloco, distribuicao) : ExibirLancamento(bloco.Itens[0], distribuicao), bloco.Itens))
             .Concat(emConferencia.Select(item => new LinhaDaRevisao(ExibirLancamento(item, distribuicao), [item]))).ToArray();
-        var nome = ciclo.Final is null ? ciclo.Instituicao + " · Sem final" : ciclo.Instituicao + " •• " + ciclo.Final;
-        return new(new($"{ciclo.Conexao}/{ciclo.Credito}/{ciclo.Final}", nome, ciclo.Bandeira,
+        return new(new($"{ciclo.Conexao}/{ciclo.Credito}/{ciclo.Final}", NomeDoCartao(ciclo), ciclo.Bandeira,
             subtotal, situacao,
             ciclo.Vencimento?.ToString("dd/MM/yyyy", Portugues), [.. linhas.Select(linha => linha.Exibida)]), linhas);
     }
@@ -185,10 +186,9 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
         var estornos = contabilizados.Count(item => item.Cobranca.Natureza == Natureza.Estorno);
         var parcelas = contabilizados.Length - estornos;
         var responsaveis = contabilizados.Select(distribuicao.Nomes).Distinct().ToArray();
-        var loja = Regex.Replace(compra.Cobranca.Descricao, @"\s+\d+/\d+$", "");
         return ExibirLancamento(compra, distribuicao) with
         {
-            Descricao = loja,
+            Descricao = NomeDaLoja(compra.Cobranca),
             Tipo = (parcelas == 1 ? "1 parcela" : $"{parcelas} parcelas") + " · " +
                 (estornos == 1 ? "1 estorno" : $"{estornos} estornos"),
             Valor = Dinheiro(contabilizados.Sum(item => (decimal)item.Cobranca.Centavos)),
@@ -197,6 +197,7 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
             Responsavel = responsaveis.Length == 1 ? responsaveis[0] : "Vários responsáveis",
             Atribuicao = null,
             Divisao = null,
+            Parcelamento = null,
         };
     }
 
@@ -219,8 +220,13 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
             Atribuicao: editavel && !dividida ? distribuicao.Atribuicao(item) : null,
             Divisao: dividida ? new([.. distribuicao.Partes(item).Select(parte =>
                     new ParteExibida(parte.Responsavel.Id, parte.Responsavel.Nome, Dinheiro(parte.Centavos)))],
-                distribuicao.Atribuicao(item).Versao, CategoriaDaFatura.De(item).Nome) : null);
+                distribuicao.Atribuicao(item).Versao, CategoriaDaFatura.De(item).Nome) : null,
+            Parcelamento: editavel && EParcelada(cobranca) ? new(cobranca.Parcela, cobranca.TotalParcelas) : null);
     }
+
+    /// <summary>Uma parcela sem o total também conta. O banco pode informar compras avulsas como 1/1.</summary>
+    private static bool EParcelada(CobrancaBancaria cobranca) =>
+        cobranca.TotalParcelas > 1 || cobranca is { TotalParcelas: null, Parcela: not null };
 
     /// <summary>Centavos de um responsável, com uma posição para cada categoria exibida.</summary>
     private sealed record Parte(Responsavel Responsavel, IReadOnlyList<(string Categoria, decimal Centavos)> Categorias);
@@ -263,7 +269,16 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
     private static string? ExibirInstante(DateTimeOffset? instante) =>
         instante?.ToOffset(TimeSpan.FromHours(-3)).ToString("dd/MM/yyyy 'às' HH:mm", Portugues);
 
-    private static ValorExibido Dinheiro(decimal centavos)
+    internal static string NomeDoCartao(CicloBancario ciclo) =>
+        ciclo.Final is null ? ciclo.Instituicao + " · Sem final" : ciclo.Instituicao + " •• " + ciclo.Final;
+
+    /// <summary>A descrição como veio do banco, sem o número da parcela.</summary>
+    internal static string NomeDaLoja(CobrancaBancaria cobranca) => Regex.Replace(cobranca.Descricao, @"\s+\d+/\d+$", "");
+
+    internal static string ExibirMes(string mes) => Portugues.TextInfo.ToTitleCase(
+        DateOnly.ParseExact(mes + "-01", "yyyy-MM-dd").ToString("MMMM 'de' yyyy", Portugues)).Replace(" De ", " de ");
+
+    internal static ValorExibido Dinheiro(decimal centavos)
     {
         var valor = centavos / 100m;
         return new(valor.ToString("F2", CultureInfo.InvariantCulture),

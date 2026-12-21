@@ -25,11 +25,15 @@ public static class EstornosParcelados
             cobranca is not ({ Natureza: Natureza.Compra, Centavos: > 0 } or { Natureza: Natureza.Estorno, Centavos: < 0 }))
             return null;
 
-        var descricao = TextoBancario.Normalizar(cobranca.DescricaoOrigem ?? cobranca.Descricao);
-        var loja = Regex.Replace(descricao, @"^EST PCJ\s+|^ESTORNO\s+(?:DE\s+)?|\s+-?\d+/\d+$", "");
+        var loja = Loja(cobranca);
         return loja.Length == 0 ? null : new(cobranca.Conexao, cobranca.Credito, cobranca.Final, cobranca.Mes,
             loja, data, total, Math.Abs((decimal)cobranca.Centavos));
     }
+
+    /// <summary>A loja normalizada, sem o prefixo de estorno nem o número da parcela.</summary>
+    public static string Loja(CobrancaBancaria cobranca) => Regex.Replace(
+        TextoBancario.Normalizar(cobranca.DescricaoOrigem ?? cobranca.Descricao),
+        @"^EST PCJ\s+|^ESTORNO\s+(?:DE\s+)?|\s+-?\d+/\d+$", "");
 
     public static IEnumerable<Bloco> Organizar(IReadOnlyList<Ocorrencia> itens)
     {

@@ -25,7 +25,7 @@ export function AvisoDeGravacao({ confirmada, podeDesfazer, bloqueado, desfazer,
       <span className="gravado" aria-hidden="true">
         <svg className="icone-canvas" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" /></svg></span>
       <span>{confirmada.mensagem}</span>
-      {podeDesfazer && <button type="button" disabled={bloqueado} onClick={() => desfazer(confirmada.reversao)}>Desfazer</button>}
+      {podeDesfazer && confirmada.reversao && <button type="button" disabled={bloqueado} onClick={() => desfazer(confirmada.reversao!)}>Desfazer</button>}
     </div>
   );
 }

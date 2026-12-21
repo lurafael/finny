@@ -152,3 +152,17 @@ Verificado no Chrome em 21/12/2026: a tela de login do Google preserva o víncul
 O fluxo começa em [Entrada.tsx](../web/src/features/login/Entrada.tsx) e [useEntrada.ts](../web/src/features/login/useEntrada.ts), que acompanham a janela do Google. No servidor, siga por [AuthController.cs](../api/src/Finny.Api/Auth/AuthController.cs).
 
 A regra principal está em [ConfiguracaoDoLogin.cs](../api/src/Finny.Api/Auth/ConfiguracaoDoLogin.cs), que reconhece a ADM, e em [TentativasDeLogin.cs](../api/src/Finny.Api/Auth/TentativasDeLogin.cs), que só deixa uma tentativa autorizada abrir uma sessão uma vez. A proteção padrão das rotas fica em [AutenticacaoDoFinny.cs](../api/src/Finny.Api/Auth/AutenticacaoDoFinny.cs). O ciclo da sessão na interface fica em [useSessao.ts](../web/src/features/login/useSessao.ts). Verifique as regras em [LoginGoogleApiTests.cs](../api/tests/Finny.Tests/LoginGoogleApiTests.cs) e [login-google.spec.ts](../web/tests/login-google.spec.ts).
+
+## Editar todas as parcelas
+
+Entrega em andamento da [Spec 06](../.specs/features/editar-todas-as-parcelas/plan.md). A atribuição está pronta. Em uma compra parcelada, escolha a pessoa no menu da coluna **Responsável** e depois **Só esta parcela** ou **Todas as parcelas**. A janela lista as parcelas já importadas e editáveis, inclusive de vencimentos seguintes, e as que ficam de fora. A gravação exige confirmar que as parcelas são da mesma compra.
+
+Se a série for ambígua, a leitura do cartão estiver incompleta ou uma parcela tiver outro ajuste, a janela explica o motivo e nada é gravado. Repetir um pedido sem resposta recupera a confirmação.
+
+Faltam a divisão em série, **Desfazer divisão** com alcance e **Desfazer** no aviso do lote. Por enquanto, **Dividir com** e **Editar divisão** valem só para a parcela escolhida.
+
+A primeira execução cria as tabelas `operacoes_parcelas` e `operacoes_parcelas_alvos`, sem mudar lançamentos, atribuições nem divisões. Antes de atualizar uma instalação com dados reais, copie `dados/finny.db`.
+
+**Verificação.** Passaram 206 testes do servidor e 97 da interface com dados fictícios, além do build da web. A conferência com a fatura real está pendente. [Capturas](../.specs/features/editar-todas-as-parcelas/verificacao-visual)
+
+A leitura da interface começa em [MenuDoResponsavel.tsx](../web/src/features/geral/MenuDoResponsavel.tsx) e segue para [JanelaDasParcelas.tsx](../web/src/features/geral/JanelaDasParcelas.tsx). A regra principal está em [SerieDeParcelas.cs](../api/src/Finny.Application/SerieDeParcelas.cs), que reúne as parcelas da compra, e em `PlanoDeParcelas` de [EditarParcelas.cs](../api/src/Finny.Application/EditarParcelas.cs), que define o que a edição altera ou recusa. A gravação fica em `EditarParcelasAsync` de [LeiturasFatura.cs](../api/src/Finny.Infrastructure/LeiturasFatura.cs). Verifique as regras em [EditarParcelasTests.cs](../api/tests/Finny.Tests/EditarParcelasTests.cs) e a interação em [editar-parcelas.spec.ts](../web/tests/editar-parcelas.spec.ts).

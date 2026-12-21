@@ -73,7 +73,8 @@
 - **Spec 04**: [Encontrar uma compra](features/encontrar-compra/plan.md) implementada, revisada e integrada à `main` pelo [PR #6](https://github.com/lurafael/finny/pull/6), no commit `366d44b`. O plano registra as correções e a verificação com dados fictícios. A conferência com a fatura real segue pendente.
 - **Spec 05** · Divisão implementada, conferida com a fatura real, revisada e integrada à `main` no commit `77c8c37`. No fechamento, passaram 176 testes do servidor, 83 de interface e o build da web. [Revisão](features/dividir-lancamento/review.md) · [PR #7](https://github.com/lurafael/finny/pull/7)
 - **Feature** · [Spec 06 · Editar todas as parcelas](features/editar-todas-as-parcelas/plan.md).
-- **Next step** · Desenvolver a Spec 06 em outro chat. O plano foi aprovado e o repasse começa pela atribuição de uma compra com parcelas já importadas em dois vencimentos. [Repasse](features/editar-todas-as-parcelas/plan.md#handoff)
+- **Spec 06, primeira parte** · Atribuição de todas as parcelas implementada da Geral ao SQLite na branch `docs/spec-06-editar-parcelas`, com prévia, confirmação, conflito e recuperação de resposta perdida. Passaram 206 testes do servidor, 97 de interface e o build da web. A conferência com a fatura real está pendente. [Entrega](../docs/entregas.md#editar-todas-as-parcelas)
+- **Next step** · Ampliar a Spec 06 com a divisão em série (critérios 1, 6 e 7), **Desfazer divisão** com alcance e **Desfazer** no aviso do lote (critério 12). A tabela `operacoes_parcelas_alvos` já guarda o estado anterior, com colunas para a divisão. [Repasse](features/editar-todas-as-parcelas/plan.md#handoff)
 - **Roadmap**: A Spec 11, **Animar a interface conforme o canvas**, está prevista após a Spec 10. [Sequência de entregas](../docs/entregas.md#sequência-de-specs)
 
 ## Testing

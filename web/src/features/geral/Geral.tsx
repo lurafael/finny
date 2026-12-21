@@ -191,6 +191,8 @@ export function Geral() {
 
   // Com filtro ativo, a leitura mais nova é a filtrada, mas a compra pode estar fora dela.
   const compraAtual = (id: string) => encontrar(filtrada, id) ?? encontrar(integral, id);
+  const podeReverter = (reversao?: Envio) =>
+    reversao !== undefined && versaoDe(compraAtual(reversao.id)) === reversao.versao;
   const divisoesComFalha = Object.values(atribuicoes.acompanhamentos).flatMap(item => {
     const atual = item?.situacao === 'falha' && item.envio.edicao.tipo !== 'atribuir' && compraAtual(item.envio.id);
     return atual ? [{ envio: item!.envio, atual }] : [];
@@ -205,6 +207,11 @@ export function Geral() {
     desfazer: id => ajustar(id, desfazerEstorno),
     acompanhamentos: atribuicoes.acompanhamentos,
     editar: (compra, edicao) => editar({ id: compra.id, versao: versaoDe(compra)!, compra, edicao }),
+    editarParcelas: async (id, pedido, nome) => {
+      definirFalhaDoAjuste(null);
+      await atribuicoes.editarParcelas(id, pedido, nome);
+    },
+    reler: () => void atribuicoes.reler(),
     repetir: envio => void editar(envio),
     conferir: envio => { if (!ocupado) void atribuicoes.conferir(envio); },
   };
@@ -240,7 +247,7 @@ export function Geral() {
               aoConsultar={definirFiltrada} aoReler={exibirIntegral} />}
           </>}
       {atribuicoes.confirmada && <AvisoDeGravacao confirmada={atribuicoes.confirmada} bloqueado={ocupado} desfazer={reverter}
-        podeDesfazer={versaoDe(compraAtual(atribuicoes.confirmada.reversao.id)) === atribuicoes.confirmada.reversao.versao}
+        podeDesfazer={podeReverter(atribuicoes.confirmada.reversao)}
         fechar={atribuicoes.fecharConfirmada} />}
     </main>
   );

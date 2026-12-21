@@ -1,5 +1,5 @@
 import { memo, useEffect, useState } from 'react';
-import type { Cartao, Lancamento, Responsavel } from '../../shared/api/fatura';
+import type { Cartao, ConfirmacaoDeParcelas, Lancamento, Responsavel } from '../../shared/api/fatura';
 import { MenuDoResponsavel } from './MenuDoResponsavel';
 import type { Acompanhamento, Edicao, Envio } from './useAtribuicoes';
 
@@ -29,6 +29,9 @@ export interface AcoesDaFatura {
   desfazer: (id: string) => void;
   acompanhamentos: Record<string, Acompanhamento | undefined>;
   editar: (compra: Lancamento, edicao: Edicao) => Promise<string | undefined>;
+  /** Rejeita quando a gravação falha ou fica sem resposta. */
+  editarParcelas: (id: string, pedido: ConfirmacaoDeParcelas, nome: string) => Promise<void>;
+  reler: () => void;
   repetir: (envio: Envio) => void;
   conferir: (envio: Envio) => void;
 }
@@ -86,7 +89,8 @@ function LinhaDoLancamento({ item, cartao, acoes, agrupado = false }: {
               onClick={() => acoes.confirmar(item.id)}>{salvando ? 'Confirmando…' : 'Confirmar'}</button>
           : item.atribuicao || item.divisao
             ? <MenuDoResponsavel item={item} cartao={cartao} responsaveis={acoes.responsaveis} bloqueado={acoes.bloqueado || semResultado}
-                salvando={acompanhamento?.situacao === 'salvando'} editar={(compra, edicao) => acoes.editar(compra, edicao)} />
+                salvando={acompanhamento?.situacao === 'salvando'} editar={acoes.editar}
+                editarParcelas={acoes.editarParcelas} reler={acoes.reler} />
             : item.responsavel}
       </td>
     </tr>

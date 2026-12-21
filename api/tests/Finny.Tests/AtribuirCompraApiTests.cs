@@ -217,7 +217,14 @@ public sealed partial class AtribuirCompraApiTests : IDisposable
         public CicloBancario[] Ciclos { get; set; } = [new("item", "c1", "Banco Exemplo", "2345", null, Dezembro, null)];
         public bool Completa { get; set; } = true;
 
-        public Task<LeituraBancaria> LerAsync(CancellationToken cancelamento) => Task.FromResult(new LeituraBancaria(
-            Ciclos, Cobrancas, [new("item", "c1", "Banco Exemplo", Completa, Completa ? null : "Sem resposta.")]));
+        /// <summary>Segura a leitura para simular uma atualização em andamento.</summary>
+        public Task Espera { get; set; } = Task.CompletedTask;
+
+        public async Task<LeituraBancaria> LerAsync(CancellationToken cancelamento)
+        {
+            await Espera;
+            return new(Ciclos, Cobrancas,
+                [new("item", "c1", "Banco Exemplo", Completa, Completa ? null : "Sem resposta.")]);
+        }
     }
 }

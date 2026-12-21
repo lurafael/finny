@@ -31,6 +31,7 @@ builder.Services.AddDbContext<BancoFinny>((sp, options) =>
 builder.Services.AddScoped<ILeiturasFatura, LeiturasFatura>();
 builder.Services.AddScoped<ConsultarFaturas>();
 builder.Services.AddScoped<ImportarCobrancas>();
+builder.Services.AddScoped<EditarParcelas>();
 builder.Services.AddSingleton(sp => new AtualizacoesEmAndamento(async conta =>
 {
     await using var escopo = sp.CreateAsyncScope();

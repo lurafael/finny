@@ -14,6 +14,8 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
     internal DbSet<ResponsavelPersistido> Responsaveis => Set<ResponsavelPersistido>();
     internal DbSet<AtribuicaoPersistida> Atribuicoes => Set<AtribuicaoPersistida>();
     internal DbSet<DivisaoPersistida> Divisoes => Set<DivisaoPersistida>();
+    internal DbSet<OperacaoDeParcelasPersistida> OperacoesDeParcelas => Set<OperacaoDeParcelasPersistida>();
+    internal DbSet<AlvoDeParcelasPersistido> AlvosDeParcelas => Set<AlvoDeParcelasPersistido>();
     internal DbSet<SessaoPersistida> Sessoes => Set<SessaoPersistida>();
 
     protected override void OnModelCreating(ModelBuilder modelo)
@@ -47,6 +49,17 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
             .HasForeignKey(item => new { item.ContaId, item.PrimeiroResponsavelId }).OnDelete(DeleteBehavior.Restrict);
         modelo.Entity<DivisaoPersistida>().HasOne<ResponsavelPersistido>().WithMany()
             .HasForeignKey(item => new { item.ContaId, item.SegundoResponsavelId }).OnDelete(DeleteBehavior.Restrict);
+        modelo.Entity<OperacaoDeParcelasPersistida>().ToTable("operacoes_parcelas").HasKey("ContaId", "OperacaoId");
+        modelo.Entity<OperacaoDeParcelasPersistida>().HasOne<CobrancaPersistida>().WithMany()
+            .HasForeignKey(item => new { item.ContaId, item.AncoraId })
+            .HasPrincipalKey(item => new { item.ContaId, item.Id }).OnDelete(DeleteBehavior.Restrict);
+        modelo.Entity<AlvoDeParcelasPersistido>().ToTable("operacoes_parcelas_alvos")
+            .HasKey("ContaId", "OperacaoId", "LancamentoId");
+        modelo.Entity<AlvoDeParcelasPersistido>().HasOne<OperacaoDeParcelasPersistida>().WithMany()
+            .HasForeignKey(item => new { item.ContaId, item.OperacaoId }).OnDelete(DeleteBehavior.Restrict);
+        modelo.Entity<AlvoDeParcelasPersistido>().HasOne<CobrancaPersistida>().WithMany()
+            .HasForeignKey(item => new { item.ContaId, item.LancamentoId })
+            .HasPrincipalKey(item => new { item.ContaId, item.Id }).OnDelete(DeleteBehavior.Restrict);
         modelo.Entity<SessaoPersistida>().ToTable("sessoes").HasKey(item => item.Chave);
         modelo.Entity<SessaoPersistida>().HasIndex(item => item.ExpiraEm);
         modelo.Entity<CicloPersistido>().HasOne<ContaPersistida>().WithMany().HasForeignKey(item => item.ContaId);
@@ -156,6 +169,40 @@ internal sealed class DivisaoPersistida
 
     public Divisao ParaDominio() => new(PrimeiroResponsavelId ?? Responsavel.Voce.Id,
         SegundoResponsavelId ?? Responsavel.Voce.Id, PrimeiraParteCentavos, SegundaParteCentavos);
+}
+
+internal static class EstadoDaOperacao
+{
+    public const string Confirmada = "confirmada";
+}
+
+/// <summary>Uma edição de todas as parcelas. O pedido permite reconhecer uma repetição.</summary>
+internal sealed class OperacaoDeParcelasPersistida
+{
+    public Guid ContaId { get; set; }
+    public Guid OperacaoId { get; set; }
+    public string Acao { get; set; } = "";
+    public Guid AncoraId { get; set; }
+    public string Pedido { get; set; } = "";
+    public string Estado { get; set; } = "";
+}
+
+/// <summary>Uma parcela alterada pela operação, com o estado que ela tinha antes.</summary>
+internal sealed class AlvoDeParcelasPersistido
+{
+    public Guid ContaId { get; set; }
+    public Guid OperacaoId { get; set; }
+    public Guid LancamentoId { get; set; }
+    public string Mes { get; set; } = "";
+    public long Centavos { get; set; }
+    public int VersaoConfirmada { get; set; }
+    /// <summary>Nulo indica Você, como na atribuição.</summary>
+    public Guid? ResponsavelAnteriorId { get; set; }
+    public Guid? PrimeiroAnteriorId { get; set; }
+    public Guid? SegundoAnteriorId { get; set; }
+    /// <summary>As partes ficam nulas quando a parcela estava inteira.</summary>
+    public long? PrimeiraParteAnterior { get; set; }
+    public long? SegundaParteAnterior { get; set; }
 }
 
 internal sealed class OrigemPersistida

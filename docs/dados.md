@@ -62,6 +62,8 @@ Na importação da Pluggy, um pagamento de fatura exige valor negativo e um ind�
 
 A série é vinculada quando cartão, loja normalizada, data da compra, total de parcelas e número da ocorrência identificam a compra de forma inequívoca. Se houver candidatas concorrentes ou o número já estiver ocupado, a parcela pode continuar no seu ciclo com a série indefinida. O vínculo deve ser inequívoco antes de oferecer uma edição de **Todas as parcelas**.
 
+Na Spec 06, a série é resolvida a cada leitura, sem tabela própria. `operacoes_parcelas` registra cada edição em série confirmada, e `operacoes_parcelas_alvos` guarda o estado anterior e a versão gravada de cada parcela alterada. [SerieDeParcelas.cs](../api/src/Finny.Application/SerieDeParcelas.cs)
+
 ## Vínculos e edições das próximas entregas
 
 | Entrega | Modelo lógico de referência |

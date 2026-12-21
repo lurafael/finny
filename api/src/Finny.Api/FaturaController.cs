@@ -8,7 +8,7 @@ public sealed record ContaLocal(ContaId Id);
 
 [ApiController]
 public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consultar, AtualizacoesEmAndamento atualizacoes,
-    ILeiturasFatura leituras) : ControllerBase
+    ILeiturasFatura leituras, EditarParcelas editarParcelas) : ControllerBase
 {
     [HttpGet("/api/faturas/aberta")]
     [ProducesResponseType<FaturaAberta>(StatusCodes.Status200OK)]
@@ -104,6 +104,43 @@ public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consulta
             ResultadoDaAtribuicao.Conflito => Conflict(),
             _ => new DivisaoConfirmada(gravacao.Versao, await consultar.ExecutarAsync(conta.Id, cancelamento)),
         };
+
+    /// <summary>As parcelas que a edição alcança, para a ADM conferir antes de gravar.</summary>
+    [HttpPost("/api/faturas/aberta/lancamentos/{id:guid}/parcelas/previa")]
+    [ProducesResponseType<PreviaDeParcelas>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<PreviaDeParcelas>> PreverParcelas(
+        Guid id, EdicaoDeParcelas edicao, CancellationToken cancelamento) => edicao.Recusar() is { } recusa
+            ? Recusar(recusa) : Responder(await editarParcelas.PreverAsync(conta.Id, id, edicao, cancelamento));
+
+    [HttpPost("/api/faturas/aberta/lancamentos/{id:guid}/parcelas")]
+    [ProducesResponseType<OperacaoDeParcelas>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<OperacaoDeParcelas>> ConfirmarParcelas(
+        Guid id, ConfirmacaoDeParcelas pedido, CancellationToken cancelamento) => pedido.Recusar() is { } recusa
+            ? Recusar(recusa) : Responder(await editarParcelas.ConfirmarAsync(conta.Id, id, pedido, cancelamento));
+
+    private ActionResult Recusar((string Campo, string Motivo) recusa)
+    {
+        ModelState.AddModelError(recusa.Campo, recusa.Motivo);
+        return ValidationProblem();
+    }
+
+    private ActionResult<T> Responder<T>(RespostaDeParcelas<T> resposta) where T : class => resposta.Resultado switch
+    {
+        ResultadoDaAtribuicao.NaoEncontrada => NotFound(),
+        ResultadoDaAtribuicao.Conflito => Problem(resposta.Motivo, statusCode: StatusCodes.Status409Conflict,
+            title: "Não deu para editar todas as parcelas."),
+        _ => resposta.Valor!,
+    };
 
     [HttpPost("/api/pluggy/atualizacoes")]
     [ProducesResponseType<FaturaAberta>(StatusCodes.Status200OK)]

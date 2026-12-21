@@ -104,13 +104,7 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
             return ResultadoDaAtribuicao.Conflito;
         if (atual.ResponsavelId == responsavel.Id) return ResultadoDaAtribuicao.Salva;
 
-        if (responsavel != Responsavel.Voce && !leitura.Responsaveis.Contains(responsavel))
-            banco.Responsaveis.Add(new()
-            {
-                ContaId = conta.Valor, Id = responsavel.Id, Nome = responsavel.Nome,
-                NomeNormalizado = Responsavel.Chave(responsavel.Nome),
-            });
-
+        CadastrarSeForNovo(conta, leitura, responsavel);
         var atribuicao = await AvancarVersaoAsync(conta, lancamento, cancelamento);
         atribuicao.ResponsavelId = ParaBanco(responsavel.Id);
         await banco.SaveChangesAsync(cancelamento);
@@ -170,6 +164,62 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
         await banco.SaveChangesAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);
         return new(ResultadoDaAtribuicao.Salva, atribuicao.Versao);
+    }
+
+    public async Task<RespostaDeParcelas<GravacaoDeParcelas>> EditarParcelasAsync(ContaId conta, Guid ancora,
+        ConfirmacaoDeParcelas pedido, bool atualizacaoEmAndamento, CancellationToken cancelamento)
+    {
+        // Com a trava de escrita, nada muda entre conferir o retrato e gravar todas as parcelas.
+        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        var conteudo = pedido.Conteudo(ancora);
+        var anterior = await banco.OperacoesDeParcelas.AsNoTracking().SingleOrDefaultAsync(
+            item => item.ContaId == conta.Valor && item.OperacaoId == pedido.OperacaoId, cancelamento);
+        if (anterior is not null)
+            return anterior.Pedido != conteudo ? Conflito("Este pedido já foi usado em outra edição. Confira as parcelas de novo.")
+                : new(ResultadoDaAtribuicao.Salva, new(anterior.Estado, await banco.AlvosDeParcelas.CountAsync(
+                    item => item.ContaId == conta.Valor && item.OperacaoId == pedido.OperacaoId, cancelamento)));
+
+        var leitura = await LerAsync(conta, cancelamento);
+        if (leitura is null) return RespostaDeParcelas<GravacaoDeParcelas>.NaoEncontrada;
+        var resposta = PlanoDeParcelas.Criar(leitura, ancora, pedido.Edicao, atualizacaoEmAndamento);
+        if (resposta.Valor is not { } plano) return new(resposta.Resultado, Motivo: resposta.Motivo);
+        if (plano.Retrato != pedido.Retrato) return Conflito("As parcelas mudaram desde a conferência. Confira de novo.");
+        var alterados = plano.Alvos.Where(alvo => alvo.Altera).ToArray();
+        if (alterados.Length == 0) return Conflito("As parcelas já têm o responsável escolhido.");
+
+        CadastrarSeForNovo(conta, leitura, plano.Responsavel);
+        banco.OperacoesDeParcelas.Add(new()
+        {
+            ContaId = conta.Valor, OperacaoId = pedido.OperacaoId, Acao = pedido.Edicao.Acao, AncoraId = ancora,
+            Pedido = conteudo, Estado = EstadoDaOperacao.Confirmada,
+        });
+        foreach (var (ocorrencia, atual, _) in alterados)
+        {
+            var atribuicao = await AvancarVersaoAsync(conta, ocorrencia.Id, cancelamento);
+            atribuicao.ResponsavelId = ParaBanco(plano.Responsavel.Id);
+            banco.AlvosDeParcelas.Add(new()
+            {
+                ContaId = conta.Valor, OperacaoId = pedido.OperacaoId, LancamentoId = ocorrencia.Id,
+                Mes = ocorrencia.Cobranca.Mes!, Centavos = ocorrencia.Cobranca.Centavos,
+                VersaoConfirmada = atribuicao.Versao, ResponsavelAnteriorId = ParaBanco(atual.ResponsavelId),
+            });
+        }
+        await banco.SaveChangesAsync(cancelamento);
+        await transacao.CommitAsync(cancelamento);
+        return new(ResultadoDaAtribuicao.Salva, new(EstadoDaOperacao.Confirmada, alterados.Length));
+
+        static RespostaDeParcelas<GravacaoDeParcelas> Conflito(string motivo) =>
+            RespostaDeParcelas<GravacaoDeParcelas>.Conflito(motivo);
+    }
+
+    private void CadastrarSeForNovo(ContaId conta, LeituraPersistida leitura, Responsavel responsavel)
+    {
+        if (responsavel == Responsavel.Voce || leitura.Responsaveis.Contains(responsavel)) return;
+        banco.Responsaveis.Add(new()
+        {
+            ContaId = conta.Valor, Id = responsavel.Id, Nome = responsavel.Nome,
+            NomeNormalizado = Responsavel.Chave(responsavel.Nome),
+        });
     }
 
     private async Task<bool> ConheceAsync(
