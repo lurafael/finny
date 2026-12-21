@@ -18,6 +18,10 @@ public interface ILeiturasFatura
     Task<bool> DesfazerEstornoAsync(ContaId conta, Guid ajuste, CancellationToken cancelamento);
     Task<ResultadoDaAtribuicao> AtribuirAsync(
         ContaId conta, Guid lancamento, EscolhaDeResponsavel escolha, CancellationToken cancelamento);
+    Task<GravacaoDaDivisao> DividirAsync(
+        ContaId conta, Guid lancamento, EscolhaDeDivisao escolha, CancellationToken cancelamento);
+    Task<GravacaoDaDivisao> DesfazerDivisaoAsync(
+        ContaId conta, Guid lancamento, DesfazimentoDaDivisao pedido, CancellationToken cancelamento);
 }
 
 public sealed record Ocorrencia(Guid Id, CobrancaBancaria Cobranca, string? MotivoPendente = null,
@@ -26,17 +30,22 @@ public sealed record LeituraPersistida(
     DateTimeOffset? UltimaLeituraUtil, IReadOnlyList<CicloBancario> Ciclos,
     IReadOnlyList<Ocorrencia> Cobrancas, IReadOnlyList<CoberturaBancaria> Cobertura,
     bool HouveDadosNaTentativa, DateTimeOffset? UltimaTentativa,
-    IReadOnlyList<Responsavel> Responsaveis, IReadOnlyDictionary<Guid, Atribuicao> Atribuicoes);
+    IReadOnlyList<Responsavel> Responsaveis, IReadOnlyDictionary<Guid, Atribuicao> Atribuicoes,
+    IReadOnlyDictionary<Guid, Divisao> Divisoes);
 
 public sealed record ValorExibido([property: JsonPropertyName("decimal")] string Decimal, string Formatado);
 public sealed record CoberturaExibida(string Origem, string Situacao, string? Motivo);
 public sealed record CategoriaExibida(string Nome, ValorExibido Valor);
 public sealed record TotalDoResponsavel(
     Responsavel Responsavel, IReadOnlyList<CategoriaExibida> Categorias, ValorExibido Valor);
+public sealed record ParteExibida(Guid ResponsavelId, string Nome, ValorExibido Valor);
+/// <summary>As duas partes ordenadas e a categoria de Totais em que elas entram.</summary>
+public sealed record DivisaoExibida(IReadOnlyList<ParteExibida> Partes, int Versao, string Categoria);
+/// <summary>Uma compra editável traz <c>Atribuicao</c> quando está inteira ou <c>Divisao</c> quando está dividida.</summary>
 public sealed record LancamentoExibido(Guid Id, string Descricao, string Data, string Tipo, ValorExibido Valor,
     bool Manual = false, bool Sugestao = false, bool EmConferencia = false, bool Pendente = false,
     IReadOnlyList<LancamentoExibido>? Itens = null, string? Responsavel = null, Atribuicao? Atribuicao = null,
-    bool AbertoPelaBusca = false);
+    bool AbertoPelaBusca = false, DivisaoExibida? Divisao = null);
 public sealed record CartaoExibido(
     string Id, string Nome, string? Bandeira, ValorExibido? Subtotal, string Situacao,
     string? VencimentoExibicao, IReadOnlyList<LancamentoExibido> Lancamentos, bool SemResponsavel = true,
@@ -175,7 +184,7 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
         var contabilizados = bloco.Contabilizados.ToArray();
         var estornos = contabilizados.Count(item => item.Cobranca.Natureza == Natureza.Estorno);
         var parcelas = contabilizados.Length - estornos;
-        var responsaveis = contabilizados.Select(distribuicao.De).Distinct().ToArray();
+        var responsaveis = contabilizados.Select(distribuicao.Nomes).Distinct().ToArray();
         var loja = Regex.Replace(compra.Cobranca.Descricao, @"\s+\d+/\d+$", "");
         return ExibirLancamento(compra, distribuicao) with
         {
@@ -185,14 +194,17 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
             Valor = Dinheiro(contabilizados.Sum(item => (decimal)item.Cobranca.Centavos)),
             Pendente = bloco.Pendente,
             Itens = bloco.Itens.Select(item => ExibirLancamento(item, distribuicao)).ToArray(),
-            Responsavel = responsaveis.Length == 1 ? responsaveis[0].Nome : "Vários responsáveis",
+            Responsavel = responsaveis.Length == 1 ? responsaveis[0] : "Vários responsáveis",
             Atribuicao = null,
+            Divisao = null,
         };
     }
 
     private static LancamentoExibido ExibirLancamento(Ocorrencia item, DistribuicaoPorResponsavel distribuicao)
     {
         var cobranca = item.Cobranca;
+        var editavel = AtribuirCompra.Aceita(item);
+        var dividida = editavel && distribuicao.EstaDividida(item);
         var tipoParcelado = cobranca.Natureza == Natureza.Estorno ? "Estorno" : "Parcela";
         return new(item.Id, cobranca.Descricao,
             cobranca.TotalParcelas > 1 && cobranca.DataCompra is { } compra
@@ -203,8 +215,11 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
                 : cobranca.Natureza is Natureza.Compra ? "Compra do mês" : cobranca.Natureza.ToString(),
             Dinheiro(cobranca.Centavos), item.Manual, item.Sugestao,
             EmConferencia: item.Manual && item.MotivoPendente is not null,
-            Responsavel: item.Sugestao ? null : distribuicao.De(item).Nome,
-            Atribuicao: AtribuirCompra.Aceita(item) ? distribuicao.Atribuicao(item) : null);
+            Responsavel: item.Sugestao ? null : distribuicao.Nomes(item),
+            Atribuicao: editavel && !dividida ? distribuicao.Atribuicao(item) : null,
+            Divisao: dividida ? new([.. distribuicao.Partes(item).Select(parte =>
+                    new ParteExibida(parte.Responsavel.Id, parte.Responsavel.Nome, Dinheiro(parte.Centavos)))],
+                distribuicao.Atribuicao(item).Versao, CategoriaDaFatura.De(item).Nome) : null);
     }
 
     /// <summary>Centavos de um responsável, com uma posição para cada categoria exibida.</summary>
@@ -212,8 +227,10 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
 
     private static Parte[] TotalizarPorResponsavel(Ocorrencia[] recorte, DistribuicaoPorResponsavel distribuicao)
     {
-        var valores = recorte.ToLookup(item => (distribuicao.De(item), CategoriaDaFatura.De(item).Nome), item => (decimal)item.Cobranca.Centavos);
-        var responsaveis = Ordenar(recorte.Select(distribuicao.De).Append(Responsavel.Voce).Distinct());
+        var partes = recorte.SelectMany(distribuicao.Partes,
+            (item, parte) => (Categoria: CategoriaDaFatura.De(item).Nome, parte.Responsavel, parte.Centavos)).ToArray();
+        var valores = partes.ToLookup(parte => (parte.Responsavel, parte.Categoria), parte => (decimal)parte.Centavos);
+        var responsaveis = Ordenar(partes.Select(parte => parte.Responsavel).Append(Responsavel.Voce).Distinct());
         // A coluna continua visível quando os valores das pessoas se cancelam no total.
         var exibidas = CategoriaDaFatura.Todas.Select(categoria => categoria.Nome).Where(categoria =>
             responsaveis.Any(responsavel => valores[(responsavel, categoria)].Sum() != 0)).ToArray();

@@ -68,6 +68,43 @@ public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consulta
         };
     }
 
+    [HttpPost("/api/faturas/aberta/lancamentos/{id:guid}/divisao")]
+    [ProducesResponseType<DivisaoConfirmada>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<DivisaoConfirmada>> Dividir(
+        Guid id, EscolhaDeDivisao escolha, CancellationToken cancelamento)
+    {
+        if (DividirLancamento.Recusar(escolha) is { } recusa)
+        {
+            ModelState.AddModelError(recusa.Campo, recusa.Motivo);
+            return ValidationProblem();
+        }
+        return await Responder(await leituras.DividirAsync(conta.Id, id, escolha, cancelamento), cancelamento);
+    }
+
+    [HttpPost("/api/faturas/aberta/lancamentos/{id:guid}/divisao/desfazer")]
+    [ProducesResponseType<DivisaoConfirmada>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<DivisaoConfirmada>> DesfazerDivisao(
+        Guid id, DesfazimentoDaDivisao pedido, CancellationToken cancelamento) =>
+        await Responder(await leituras.DesfazerDivisaoAsync(conta.Id, id, pedido, cancelamento), cancelamento);
+
+    private async Task<ActionResult<DivisaoConfirmada>> Responder(
+        GravacaoDaDivisao gravacao, CancellationToken cancelamento) => gravacao.Resultado switch
+        {
+            ResultadoDaAtribuicao.NaoEncontrada => NotFound(),
+            ResultadoDaAtribuicao.Conflito => Conflict(),
+            _ => new DivisaoConfirmada(gravacao.Versao, await consultar.ExecutarAsync(conta.Id, cancelamento)),
+        };
+
     [HttpPost("/api/pluggy/atualizacoes")]
     [ProducesResponseType<FaturaAberta>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

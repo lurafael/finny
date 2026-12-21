@@ -37,10 +37,12 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
         var responsaveis = await banco.Responsaveis.AsNoTracking().Where(item => item.ContaId == conta.Valor).ToListAsync(cancelamento);
         var atribuicoes = await banco.Atribuicoes.AsNoTracking().Where(item => item.ContaId == conta.Valor)
             .ToDictionaryAsync(item => item.LancamentoId, item => item.ParaDominio(), cancelamento);
+        var divisoes = await banco.Divisoes.AsNoTracking().Where(item => item.ContaId == conta.Valor)
+            .ToDictionaryAsync(item => item.LancamentoId, item => item.ParaDominio(), cancelamento);
         return new(estado.UltimaLeituraUtil, ciclos.Select(item => item.ParaDominio()).ToArray(),
             cobrancas.Select(item => item.ParaDominio()).ToArray(), origens.Select(item => item.ParaDominio()).ToArray(),
             estado.HouveDadosNaTentativa, estado.UltimaTentativa,
-            responsaveis.Select(item => new Responsavel(item.Id, item.Nome)).ToArray(), atribuicoes);
+            responsaveis.Select(item => new Responsavel(item.Id, item.Nome)).ToArray(), atribuicoes, divisoes);
     }
 
     public async Task<bool> ConfirmarEstornoAsync(ContaId conta, Guid sugestao, CancellationToken cancelamento)
@@ -92,15 +94,13 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
         await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
         var leitura = await LerAsync(conta, cancelamento);
         if (leitura is null) return ResultadoDaAtribuicao.NaoEncontrada;
-        var conhecido = await banco.Cobrancas.AnyAsync(
-            item => item.ContaId == conta.Valor && item.Id == lancamento, cancelamento) ||
-            ConsultarFaturas.SugestoesDoRecorte(leitura).Any(item => item.Id == lancamento);
-        if (!conhecido) return ResultadoDaAtribuicao.NaoEncontrada;
+        if (!await ConheceAsync(conta, leitura, lancamento, cancelamento)) return ResultadoDaAtribuicao.NaoEncontrada;
         if (AtribuirCompra.Resolver(escolha, leitura.Responsaveis) is not { } responsavel)
             return ResultadoDaAtribuicao.NaoEncontrada;
 
         var atual = leitura.Atribuicoes.GetValueOrDefault(lancamento, Atribuicao.Inicial);
-        if (!AtribuirCompra.EstaNoRecorte(leitura, lancamento) || atual.Versao != escolha.Versao)
+        if (!AtribuirCompra.EstaNoRecorte(leitura, lancamento) || atual.Versao != escolha.Versao ||
+            leitura.Divisoes.ContainsKey(lancamento))
             return ResultadoDaAtribuicao.Conflito;
         if (atual.ResponsavelId == responsavel.Id) return ResultadoDaAtribuicao.Salva;
 
@@ -111,6 +111,75 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
                 NomeNormalizado = Responsavel.Chave(responsavel.Nome),
             });
 
+        var atribuicao = await AvancarVersaoAsync(conta, lancamento, cancelamento);
+        atribuicao.ResponsavelId = ParaBanco(responsavel.Id);
+        await banco.SaveChangesAsync(cancelamento);
+        await transacao.CommitAsync(cancelamento);
+        return ResultadoDaAtribuicao.Salva;
+    }
+
+    public async Task<GravacaoDaDivisao> DividirAsync(
+        ContaId conta, Guid lancamento, EscolhaDeDivisao escolha, CancellationToken cancelamento)
+    {
+        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        var leitura = await LerAsync(conta, cancelamento);
+        if (leitura is null || !await ConheceAsync(conta, leitura, lancamento, cancelamento))
+            return new(ResultadoDaAtribuicao.NaoEncontrada);
+        var partes = DividirLancamento.Partes(escolha);
+        var disponiveis = leitura.Responsaveis.Append(Responsavel.Voce).Select(item => item.Id).ToHashSet();
+        if (!disponiveis.Contains(partes.PrimeiroResponsavelId) || !disponiveis.Contains(partes.SegundoResponsavelId))
+            return new(ResultadoDaAtribuicao.NaoEncontrada);
+        if (!DividirLancamento.PodeGravar(leitura, lancamento, escolha.Versao, escolha.ValorDoLancamentoCentavos))
+            return new(ResultadoDaAtribuicao.Conflito);
+        if (leitura.Divisoes.GetValueOrDefault(lancamento) == partes)
+            return new(ResultadoDaAtribuicao.Salva, escolha.Versao);
+
+        // O responsável da atribuição não muda: é para ele que o valor volta quando a divisão for desfeita.
+        var atribuicao = await AvancarVersaoAsync(conta, lancamento, cancelamento);
+        var divisao = await banco.Divisoes.SingleOrDefaultAsync(
+            item => item.ContaId == conta.Valor && item.LancamentoId == lancamento, cancelamento);
+        if (divisao is null)
+        {
+            divisao = new() { ContaId = conta.Valor, LancamentoId = lancamento };
+            banco.Divisoes.Add(divisao);
+        }
+        divisao.PrimeiroResponsavelId = ParaBanco(partes.PrimeiroResponsavelId);
+        divisao.SegundoResponsavelId = ParaBanco(partes.SegundoResponsavelId);
+        divisao.PrimeiraParteCentavos = partes.PrimeiraParteCentavos;
+        divisao.SegundaParteCentavos = partes.SegundaParteCentavos;
+        await banco.SaveChangesAsync(cancelamento);
+        await transacao.CommitAsync(cancelamento);
+        return new(ResultadoDaAtribuicao.Salva, atribuicao.Versao);
+    }
+
+    public async Task<GravacaoDaDivisao> DesfazerDivisaoAsync(
+        ContaId conta, Guid lancamento, DesfazimentoDaDivisao pedido, CancellationToken cancelamento)
+    {
+        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        var leitura = await LerAsync(conta, cancelamento);
+        if (leitura is null || !await ConheceAsync(conta, leitura, lancamento, cancelamento))
+            return new(ResultadoDaAtribuicao.NaoEncontrada);
+        var divisao = await banco.Divisoes.SingleOrDefaultAsync(
+            item => item.ContaId == conta.Valor && item.LancamentoId == lancamento, cancelamento);
+        if (divisao is null ||
+            !DividirLancamento.PodeGravar(leitura, lancamento, pedido.Versao, pedido.ValorDoLancamentoCentavos))
+            return new(ResultadoDaAtribuicao.Conflito);
+
+        banco.Divisoes.Remove(divisao);
+        var atribuicao = await AvancarVersaoAsync(conta, lancamento, cancelamento);
+        await banco.SaveChangesAsync(cancelamento);
+        await transacao.CommitAsync(cancelamento);
+        return new(ResultadoDaAtribuicao.Salva, atribuicao.Versao);
+    }
+
+    private async Task<bool> ConheceAsync(
+        ContaId conta, LeituraPersistida leitura, Guid lancamento, CancellationToken cancelamento) =>
+        await banco.Cobrancas.AnyAsync(item => item.ContaId == conta.Valor && item.Id == lancamento, cancelamento) ||
+        ConsultarFaturas.SugestoesDoRecorte(leitura).Any(item => item.Id == lancamento);
+
+    /// <summary>Atribuir, dividir e desfazer usam a mesma versão, por isso uma edição sempre percebe a outra.</summary>
+    private async Task<AtribuicaoPersistida> AvancarVersaoAsync(ContaId conta, Guid lancamento, CancellationToken cancelamento)
+    {
         var atribuicao = await banco.Atribuicoes.SingleOrDefaultAsync(
             item => item.ContaId == conta.Valor && item.LancamentoId == lancamento, cancelamento);
         if (atribuicao is null)
@@ -118,12 +187,11 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
             atribuicao = new() { ContaId = conta.Valor, LancamentoId = lancamento };
             banco.Atribuicoes.Add(atribuicao);
         }
-        atribuicao.ResponsavelId = responsavel == Responsavel.Voce ? null : responsavel.Id;
         atribuicao.Versao++;
-        await banco.SaveChangesAsync(cancelamento);
-        await transacao.CommitAsync(cancelamento);
-        return ResultadoDaAtribuicao.Salva;
+        return atribuicao;
     }
+
+    private static Guid? ParaBanco(Guid responsavel) => responsavel == Responsavel.Voce.Id ? null : responsavel;
 
     public async Task GravarAsync(ContaId conta, LeituraBancaria leitura, DateTimeOffset instante, CancellationToken cancelamento)
     {

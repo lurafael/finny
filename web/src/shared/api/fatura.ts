@@ -11,16 +11,19 @@ export type Escolha = { responsavelId: string } | { nome: string };
 export type Revisao = components['schemas']['RevisaoExibida'];
 /** O que a ADM procura na lista. `categoria` é `todos` ou a chave de uma categoria da revisão. */
 export interface Criterios { busca: string; categoria: string }
+export type DivisaoConfirmada = components['schemas']['DivisaoConfirmada'];
+type EscolhaDeDivisao = components['schemas']['EscolhaDeDivisao'];
+type DesfazimentoDaDivisao = components['schemas']['DesfazimentoDaDivisao'];
 type EscolhaDeResponsavel = components['schemas']['EscolhaDeResponsavel'];
 
 const PRAZO_DA_RESPOSTA = 20_000;
 
 /** Desiste de esperar depois do prazo. O servidor ainda pode concluir a operação. */
-async function comPrazo(signal: AbortSignal, chamar: (signal: AbortSignal) => Promise<Response>) {
+async function comPrazo<Resposta = Fatura>(signal: AbortSignal, chamar: (signal: AbortSignal) => Promise<Response>) {
   const prazo = new AbortController();
   const espera = setTimeout(() => prazo.abort(), PRAZO_DA_RESPOSTA);
   try {
-    return await (await chamar(AbortSignal.any([signal, prazo.signal]))).json() as Fatura;
+    return await (await chamar(AbortSignal.any([signal, prazo.signal]))).json() as Resposta;
   } finally {
     clearTimeout(espera);
   }
@@ -43,6 +46,16 @@ export async function confirmarEstornoSugerido(id: string, signal: AbortSignal) 
 export function atribuirResponsavel(id: string, escolha: EscolhaDeResponsavel, signal: AbortSignal) {
   return comPrazo(signal, limite => escrever(
     '/api/faturas/aberta/lancamentos/' + encodeURIComponent(id) + '/atribuicao', limite, 'POST', escolha));
+}
+
+export function dividirLancamento(id: string, escolha: EscolhaDeDivisao, signal: AbortSignal) {
+  return comPrazo<DivisaoConfirmada>(signal, limite => escrever(
+    '/api/faturas/aberta/lancamentos/' + encodeURIComponent(id) + '/divisao', limite, 'POST', escolha));
+}
+
+export function desfazerDivisao(id: string, pedido: DesfazimentoDaDivisao, signal: AbortSignal) {
+  return comPrazo<DivisaoConfirmada>(signal, limite => escrever(
+    '/api/faturas/aberta/lancamentos/' + encodeURIComponent(id) + '/divisao/desfazer', limite, 'POST', pedido));
 }
 
 export async function desfazerEstorno(id: string, signal: AbortSignal) {

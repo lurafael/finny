@@ -1,0 +1,47 @@
+using System.Globalization;
+using System.Text.Json.Serialization;
+using Finny.Domain;
+
+namespace Finny.Application;
+
+/// <summary>As partes escolhidas, com a versão e o valor da compra que a ADM estava vendo. A segunda parte é o restante.</summary>
+public sealed record EscolhaDeDivisao(
+    [property: JsonRequired] int Versao, [property: JsonRequired] long ValorDoLancamentoCentavos,
+    [property: JsonRequired] Guid PrimeiroResponsavelId, [property: JsonRequired] Guid SegundoResponsavelId,
+    [property: JsonRequired] long PrimeiraParteCentavos);
+
+public sealed record DesfazimentoDaDivisao(
+    [property: JsonRequired] int Versao, [property: JsonRequired] long ValorDoLancamentoCentavos);
+
+/// <summary>O desfecho da escrita e a versão que ela confirmou.</summary>
+public sealed record GravacaoDaDivisao(ResultadoDaAtribuicao Resultado, int Versao = 0);
+
+/// <summary>A versão é a da própria escrita. A fatura é lida depois e pode trazer uma edição mais nova.</summary>
+public sealed record DivisaoConfirmada(int VersaoConfirmada, FaturaAberta Fatura);
+
+public static class DividirLancamento
+{
+    private static readonly CultureInfo Portugues = CultureInfo.GetCultureInfo("pt-BR");
+
+    /// <summary>O campo e o motivo da recusa ou nulo quando as partes são válidas para o valor informado.</summary>
+    public static (string Campo, string Motivo)? Recusar(EscolhaDeDivisao escolha)
+    {
+        if (escolha.ValorDoLancamentoCentavos < 2)
+            return ("valorDoLancamentoCentavos", "Só uma compra a partir de R$ 0,02 pode ser dividida.");
+        if (escolha.PrimeiraParteCentavos <= 0 || escolha.PrimeiraParteCentavos >= escolha.ValorDoLancamentoCentavos)
+            return ("primeiraParteCentavos", string.Create(Portugues,
+                $"Informe um valor entre R$ 0,01 e R$ {(escolha.ValorDoLancamentoCentavos - 1) / 100m:N2}."));
+        return escolha.PrimeiroResponsavelId == escolha.SegundoResponsavelId
+            ? ("segundoResponsavelId", "Escolha duas pessoas diferentes.") : null;
+    }
+
+    public static Divisao Partes(EscolhaDeDivisao escolha) => new(
+        escolha.PrimeiroResponsavelId, escolha.SegundoResponsavelId, escolha.PrimeiraParteCentavos,
+        escolha.ValorDoLancamentoCentavos - escolha.PrimeiraParteCentavos);
+
+    /// <summary>A compra continua elegível, com a versão e o valor que a ADM estava vendo.</summary>
+    public static bool PodeGravar(LeituraPersistida leitura, Guid lancamento, int versao, long valorCentavos) =>
+        AtribuirCompra.EstaNoRecorte(leitura, lancamento) &&
+        leitura.Atribuicoes.GetValueOrDefault(lancamento, Atribuicao.Inicial).Versao == versao &&
+        leitura.Cobrancas.Any(item => item.Id == lancamento && item.Cobranca.Centavos == valorCentavos);
+}

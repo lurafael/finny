@@ -75,7 +75,7 @@ A validação de uma divisão exige duas partes positivas que somem o valor do l
 ## Decisões que cabem às specs
 
 - **Importação.** Fechar as evidências que permitem reconciliar referências alteradas e o comportamento quando o vínculo com o ciclo ou com a cobrança anterior continua ambíguo.
-- **Revisão.** Definir como aplicar **Todas as parcelas** quando existe parcela ausente, já fechada ou com valor diferente. Definir o alcance do desfazer em lote. O tratamento de valor bancário alterado após divisão aguarda um caso concreto.
+- **Revisão.** Definir como aplicar **Todas as parcelas** quando existe parcela ausente, já fechada ou com valor diferente. Definir o alcance do desfazer em lote. O tratamento de valor bancário alterado após divisão aguarda um caso concreto, conforme a [Spec 05](../.specs/features/dividir-lancamento/plan.md#answers).
 - **Configurações.** Definir o efeito da troca de vínculo de cartão sobre o recorte de períodos anteriores.
 - **Compartilhamento.** Definir convite, revogação, ações delegadas e a exposição do histórico para cada concessão.
 

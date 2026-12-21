@@ -1,18 +1,28 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import type { Escolha, Lancamento, Responsavel } from '../../shared/api/fatura';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
+import type { Lancamento, Responsavel } from '../../shared/api/fatura';
+import { centavosDe, metade, podeDividir } from './divisao';
+import { JanelaDaDivisao } from './JanelaDaDivisao';
+import type { Edicao } from './useAtribuicoes';
+
+/** Permite devolver o foco à compra a partir de um aviso fora da lista. */
+export const idDoControle = (lancamento: string) => 'responsavel-' + lancamento;
 
 interface Props {
   item: Lancamento;
+  cartao: string;
   responsaveis: Responsavel[];
   bloqueado: boolean;
   salvando: boolean;
   /** Devolve o motivo quando o nome é recusado. */
-  escolher: (escolha: Escolha) => Promise<string | undefined>;
+  editar: (compra: Lancamento, edicao: Edicao) => Promise<string | undefined>;
 }
 
-/** O responsável de uma compra e o menu para trocá-lo. Abrir e fechar atualiza só esta célula. */
-export function MenuDoResponsavel({ item, responsaveis, bloqueado, salvando, escolher }: Props) {
+/** O responsável de uma compra e o menu para trocá-lo ou dividir o valor. Abrir e fechar atualiza só esta célula. */
+export function MenuDoResponsavel({ item, cartao, responsaveis, bloqueado, salvando, editar }: Props) {
   const [aberto, definirAberto] = useState<'menu' | 'cadastro' | null>(null);
+  // Guarda a compra como estava ao abrir, para que uma leitura nova não troque a versão do rascunho.
+  const [emEdicao, definirEmEdicao] = useState<Lancamento>();
   const celula = useRef<HTMLDivElement>(null);
   const botao = useRef<HTMLButtonElement>(null);
   const atual = item.atribuicao?.responsavelId;
@@ -27,44 +37,64 @@ export function MenuDoResponsavel({ item, responsaveis, bloqueado, salvando, esc
   }, [aberto]);
 
   function fechar() {
-    definirAberto(null);
+    // Atrás da janela aberta, o botão não recebe foco. Ela precisa sair da tela antes.
+    flushSync(() => { definirAberto(null); definirEmEdicao(undefined); });
     botao.current?.focus();
   }
 
-  function selecionar(id: string) {
+  function enviar(edicao: Edicao, compra = item) {
     fechar();
-    if (id !== atual) void escolher({ responsavelId: id });
+    void editar(compra, edicao);
+  }
+
+  function dividirCom(segundoResponsavelId: string) {
+    enviar({ tipo: 'dividir', partes: {
+      primeiroResponsavelId: atual!, segundoResponsavelId, primeiraParteCentavos: metade(centavosDe(item.valor)),
+    } });
+  }
+
+  function selecionar(id: string) {
+    if (id === atual) fechar();
+    else enviar({ tipo: 'atribuir', escolha: { responsavelId: id } });
   }
 
   async function cadastrar(nome: string) {
-    const motivo = await escolher({ nome });
+    const motivo = await editar(item, { tipo: 'atribuir', escolha: { nome } });
     if (!motivo) fechar();
     return motivo;
   }
 
   return (
     <div className="responsavel" ref={celula}>
-      <button className="responsavel-botao" type="button" ref={botao} aria-haspopup="menu" aria-expanded={aberto !== null}
+      <button className="responsavel-botao" type="button" ref={botao} id={idDoControle(item.id)} aria-haspopup="menu" aria-expanded={aberto !== null}
         aria-disabled={bloqueado} aria-label={`Responsável por ${item.descricao}: ${item.responsavel}`}
         onClick={() => { if (!bloqueado) definirAberto(aberto ? null : 'menu'); }}>
         <span>{item.responsavel}</span>
         {salvando ? <small role="status">Salvando…</small> : <Seta />}
       </button>
-      {aberto === 'menu' && <Opcoes rotulo={`Responsável por ${item.descricao}`} responsaveis={responsaveis} atual={atual}
-        selecionar={selecionar} adicionar={() => definirAberto('cadastro')} fechar={fechar} sair={() => definirAberto(null)} />}
+      {aberto === 'menu' && (item.divisao
+        ? <OpcoesDaDivisao compra={item} editar={() => { definirAberto(null); definirEmEdicao(item); }}
+            desfazer={() => enviar({ tipo: 'desfazer' })} fechar={fechar} sair={() => definirAberto(null)} />
+        : <Opcoes rotulo={`Responsável por ${item.descricao}`} responsaveis={responsaveis} atual={atual} selecionar={selecionar}
+            dividirCom={podeDividir(item) ? dividirCom : undefined} adicionar={() => definirAberto('cadastro')}
+            fechar={fechar} sair={() => definirAberto(null)} />)}
+      {emEdicao && <JanelaDaDivisao compra={emEdicao} cartao={cartao} responsaveis={responsaveis} bloqueado={bloqueado}
+        aplicar={partes => enviar({ tipo: 'dividir', partes }, emEdicao)}
+        desfazer={() => enviar({ tipo: 'desfazer' }, emEdicao)} fechar={fechar} />}
       {aberto === 'cadastro' && <Cadastro salvando={salvando} bloqueado={bloqueado} cadastrar={cadastrar} cancelar={fechar} />}
     </div>
   );
 }
 
-function Opcoes({ rotulo, responsaveis, atual, selecionar, adicionar, fechar, sair }: {
-  rotulo: string; responsaveis: Responsavel[]; atual?: string;
-  selecionar: (id: string) => void; adicionar: () => void; fechar: () => void; sair: () => void;
+/** O menu com a navegação por teclado. O foco começa na escolha atual ou na primeira ação. */
+function Menu({ rotulo, fechar, sair, children }: {
+  rotulo: string; fechar: () => void; sair: () => void; children: ReactNode;
 }) {
   const menu = useAbertura();
 
   useEffect(() => {
-    menu.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus();
+    const itens = menu.current!;
+    (itens.querySelector<HTMLElement>('[aria-checked="true"]') ?? itens.querySelector<HTMLElement>('[role^="menuitem"]'))?.focus();
   }, [menu]);
 
   function navegar(evento: KeyboardEvent) {
@@ -83,18 +113,58 @@ function Opcoes({ rotulo, responsaveis, atual, selecionar, adicionar, fechar, sa
 
   return (
     <div className="menu-responsavel" role="menu" aria-label={rotulo} ref={menu} onKeyDown={navegar}>
-      <div className="menu-lista" role="group" aria-label="Responsáveis">
-        {responsaveis.map(({ id, nome }) => (
-          <button key={id} className="menu-opcao" type="button" role="menuitemradio" tabIndex={-1}
-            aria-checked={id === atual} onClick={() => selecionar(id)}>
-            <span>{nome}</span>{id === atual && <Marca />}
-          </button>
-        ))}
+      {children}
+    </div>
+  );
+}
+
+function Opcoes({ rotulo, responsaveis, atual, selecionar, dividirCom, adicionar, fechar, sair }: {
+  rotulo: string; responsaveis: Responsavel[]; atual?: string;
+  selecionar: (id: string) => void;
+  /** Ausente quando o valor não permite duas partes. */
+  dividirCom?: (id: string) => void;
+  adicionar: () => void; fechar: () => void; sair: () => void;
+}) {
+  const outros = responsaveis.filter(({ id }) => id !== atual);
+  return (
+    <Menu rotulo={rotulo} fechar={fechar} sair={sair}>
+      <div className="menu-lista">
+        <div role="group" aria-label="Responsáveis">
+          {responsaveis.map(({ id, nome }) => (
+            <button key={id} className="menu-opcao" type="button" role="menuitemradio" tabIndex={-1}
+              aria-checked={id === atual} onClick={() => selecionar(id)}>
+              <span>{nome}</span>{id === atual && <Marca />}
+            </button>
+          ))}
+        </div>
+        {dividirCom && outros.length > 0 && <div className="menu-divisao" role="group" aria-label="Dividir">
+          {outros.map(({ id, nome }) => (
+            <button key={id} className="menu-opcao" type="button" role="menuitem" tabIndex={-1} onClick={() => dividirCom(id)}>
+              <span>Dividir com {nome}</span>
+            </button>
+          ))}
+        </div>}
       </div>
       <button className="menu-opcao" type="button" role="menuitem" tabIndex={-1} onClick={adicionar}>
         Adicionar responsável
       </button>
-    </div>
+    </Menu>
+  );
+}
+
+function OpcoesDaDivisao({ compra: { descricao, divisao }, editar, desfazer, fechar, sair }: {
+  compra: Lancamento; editar: () => void; desfazer: () => void; fechar: () => void; sair: () => void;
+}) {
+  return (
+    <Menu rotulo={`Divisão de ${descricao}`} fechar={fechar} sair={sair}>
+      <div className="menu-partes" role="presentation">
+        {divisao!.partes.map(({ responsavelId, nome, valor }) => (
+          <div key={responsavelId}><span>{nome}</span><strong>{valor.formatado}</strong></div>
+        ))}
+      </div>
+      <button className="menu-opcao" type="button" role="menuitem" tabIndex={-1} onClick={editar}>Editar divisão</button>
+      <button className="menu-opcao menu-desfazer" type="button" role="menuitem" tabIndex={-1} onClick={desfazer}>Desfazer divisão</button>
+    </Menu>
   );
 }
 

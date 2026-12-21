@@ -1,7 +1,7 @@
 import { memo, useEffect, useState } from 'react';
-import type { Cartao, Escolha, Lancamento, Responsavel } from '../../shared/api/fatura';
+import type { Cartao, Lancamento, Responsavel } from '../../shared/api/fatura';
 import { MenuDoResponsavel } from './MenuDoResponsavel';
-import type { Acompanhamento, Envio } from './useAtribuicoes';
+import type { Acompanhamento, Edicao, Envio } from './useAtribuicoes';
 
 function Bandeira({ nome }: { nome: string }) {
   switch (nome.toLowerCase()) {
@@ -28,7 +28,7 @@ export interface AcoesDaFatura {
   confirmar: (id: string) => void;
   desfazer: (id: string) => void;
   acompanhamentos: Record<string, Acompanhamento | undefined>;
-  atribuir: (item: Lancamento, escolha: Escolha) => Promise<string | undefined>;
+  editar: (compra: Lancamento, edicao: Edicao) => Promise<string | undefined>;
   repetir: (envio: Envio) => void;
   conferir: (envio: Envio) => void;
 }
@@ -43,8 +43,11 @@ function AvisoDaAtribuicao({ acompanhamento: { envio, situacao }, acoes }: {
   acompanhamento: Acompanhamento; acoes: AcoesDaFatura;
 }) {
   if (situacao === 'salvando') return null;
-  if (situacao === 'conflito') return <small role="alert">A atribuição mudou. Revise a compra e tente de novo.</small>;
-  if (situacao === 'falha') return <small role="alert">Não deu para salvar. Recarregue a Geral e tente de novo.</small>;
+  const atribuicao = envio.edicao.tipo === 'atribuir';
+  if (situacao === 'conflito')
+    return <small role="alert">{atribuicao ? 'A atribuição mudou' : 'A compra mudou'}. Revise a compra e tente de novo.</small>;
+  // A falha de uma divisão guarda o rascunho e aparece no alto da Geral.
+  if (situacao === 'falha') return atribuicao && <small role="alert">Não deu para salvar. Recarregue a Geral e tente de novo.</small>;
   return (
     <div className="aviso-atribuicao">
       <small role="alert">Não deu para confirmar a alteração.</small>
@@ -56,7 +59,9 @@ function AvisoDaAtribuicao({ acompanhamento: { envio, situacao }, acoes }: {
   );
 }
 
-function LinhaDoLancamento({ item, acoes, agrupado = false }: { item: Lancamento; acoes: AcoesDaFatura; agrupado?: boolean }) {
+function LinhaDoLancamento({ item, cartao, acoes, agrupado = false }: {
+  item: Lancamento; cartao: string; acoes: AcoesDaFatura; agrupado?: boolean;
+}) {
   const classes = [agrupado && 'linha-agrupada', item.sugestao && 'estorno-sugerido', item.emConferencia && 'ajuste-em-conferencia'];
   const semEtiqueta = item.tipo === 'Compra do mês' || item.tipo === 'Compra' || item.tipo === 'Recorrente';
   const salvando = acoes.salvando === item.id;
@@ -79,16 +84,16 @@ function LinhaDoLancamento({ item, acoes, agrupado = false }: { item: Lancamento
         {item.sugestao
           ? <button className="confirmar-estorno" type="button" disabled={acoes.bloqueado}
               onClick={() => acoes.confirmar(item.id)}>{salvando ? 'Confirmando…' : 'Confirmar'}</button>
-          : item.atribuicao
-            ? <MenuDoResponsavel item={item} responsaveis={acoes.responsaveis} bloqueado={acoes.bloqueado || semResultado}
-                salvando={acompanhamento?.situacao === 'salvando'} escolher={escolha => acoes.atribuir(item, escolha)} />
+          : item.atribuicao || item.divisao
+            ? <MenuDoResponsavel item={item} cartao={cartao} responsaveis={acoes.responsaveis} bloqueado={acoes.bloqueado || semResultado}
+                salvando={acompanhamento?.situacao === 'salvando'} editar={(compra, edicao) => acoes.editar(compra, edicao)} />
             : item.responsavel}
       </td>
     </tr>
   );
 }
 
-function CompraAgrupada({ compra, acoes }: { compra: Lancamento; acoes: AcoesDaFatura }) {
+function CompraAgrupada({ compra, cartao, acoes }: { compra: Lancamento; cartao: string; acoes: AcoesDaFatura }) {
   const [aberta, definirAberta] = useState((compra.pendente || compra.abertoPelaBusca) ?? false);
   useEffect(() => {
     if (compra.pendente) definirAberta(true);
@@ -104,7 +109,7 @@ function CompraAgrupada({ compra, acoes }: { compra: Lancamento; acoes: AcoesDaF
         <td data-rotulo="Tipo">{compra.tipo}</td>
         <td data-rotulo="Responsável">{compra.responsavel}</td>
       </tr>
-      {aberta && compra.itens?.map(item => <LinhaDoLancamento key={item.id} item={item} acoes={acoes} agrupado />)}
+      {aberta && compra.itens?.map(item => <LinhaDoLancamento key={item.id} item={item} cartao={cartao} acoes={acoes} agrupado />)}
     </>
   );
 }
@@ -156,8 +161,8 @@ export const CartaoDaFatura = memo(function CartaoDaFatura({ cartao, acoes, filt
           <thead><tr><th scope="col">Lançamento</th><th scope="col" className="numero">Valor</th><th scope="col">Tipo</th><th scope="col">Responsável</th></tr></thead>
           <tbody>
             {cartao.lancamentos?.map(item => item.itens
-              ? <CompraAgrupada key={'compra-' + item.id + (item.abertoPelaBusca ? '-' + filtro : '')} compra={item} acoes={acoes} />
-              : <LinhaDoLancamento key={item.id} item={item} acoes={acoes} />)}
+              ? <CompraAgrupada key={'compra-' + item.id + (item.abertoPelaBusca ? '-' + filtro : '')} compra={item} cartao={cartao.nome} acoes={acoes} />
+              : <LinhaDoLancamento key={item.id} item={item} cartao={cartao.nome} acoes={acoes} />)}
           </tbody>
         </table>
       ) : <p className="vazio">{cartao.subtotal

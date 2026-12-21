@@ -15,7 +15,7 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | 02 · [Entrar com o Google](../.specs/features/login-google/spec.md) | Entrar com a conta ADM, encerrar a sessão e verificar que outra conta fica bloqueada, inclusive em chamadas diretas à API. |
 | 03 · [Atribuir uma compra](../.specs/features/atribuir-compra/spec.md) | Atribuir uma cobrança a outra pessoa e conferir a distribuição atualizada em **Totais** após salvar. |
 | 04 · [Encontrar uma compra](#encontrar-uma-compra) | Buscar por nome ou valor, combinar a busca com uma categoria e conferir o subtotal dos resultados. |
-| 05 · Dividir um lançamento | Dividir o valor de um lançamento entre duas pessoas, conferir **Totais** e desfazer a divisão. |
+| 05 · [Dividir um lançamento](#dividir-um-lançamento) | Dividir o valor de um lançamento entre duas pessoas, conferir **Totais**, editar e desfazer a divisão. |
 | 06 · Editar todas as parcelas | Ao atribuir ou dividir uma compra parcelada, escolher **Só esta parcela** ou **Todas as parcelas** e conferir o resultado. |
 | 07 · Ver a fatura por pessoa | Vincular um cartão a um responsável em **Configurações**. Na Geral, conferir os cartões vinculados e reconciliar o valor que cabe à pessoa com **Totais**, inclusive em compras de outros cartões. |
 | 08 · Conferir uma fatura fechada | Selecionar um vencimento e comparar o valor oficial com os lançamentos persistidos do mesmo ciclo. |
@@ -67,11 +67,25 @@ Na Geral, abaixo de **Totais**, digite parte do nome ou o início do valor em **
 
 Um grupo de parcelas e estornos conta uma vez em cada categoria à qual pertence e uma vez no resultado. Se a correspondência estiver nos detalhes, o grupo abre automaticamente. **Parcelados e recorrentes** reúne as parcelas identificadas nesta entrega.
 
-O PR #6 inclui a busca, a leitura da fatura no SQLite com transação adiada e a inclusão da Spec 11 no roteiro. A transação de leitura mantém uma visão consistente da fatura sem reservar a trava de escrita ao começar. [PR #6](https://github.com/lurafael/finny/pull/6) · [LeiturasFatura.cs](../api/src/Finny.Infrastructure/LeiturasFatura.cs)
+O PR #6 integrou à `main` a busca, a leitura da fatura no SQLite com transação adiada e a inclusão da Spec 11 no roteiro. A transação de leitura mantém uma visão consistente da fatura sem reservar a trava de escrita ao começar. [PR #6](https://github.com/lurafael/finny/pull/6) · [LeiturasFatura.cs](../api/src/Finny.Infrastructure/LeiturasFatura.cs)
 
 **Verificação.** Passaram 146 testes do servidor e 68 da interface com dados fictícios, além do build da web. A conferência com a fatura real permanece pendente.
 
 A leitura da interface começa em [ListaDeLancamentos.tsx](../web/src/features/geral/ListaDeLancamentos.tsx) e segue para [useRevisao.ts](../web/src/features/geral/useRevisao.ts), que espera a pausa da digitação, descarta respostas superadas e repete a consulta depois de uma edição. A regra principal, que define o que corresponde e o que soma, está em [RevisaoDaFatura.cs](../api/src/Finny.Application/RevisaoDaFatura.cs). Verifique as regras em [EncontrarCompraTests.cs](../api/tests/Finny.Tests/EncontrarCompraTests.cs) e a interação em [encontrar-compra.spec.ts](../web/tests/encontrar-compra.spec.ts).
+
+## Dividir um lançamento
+
+Entrega da [Spec 05](../.specs/features/dividir-lancamento/plan.md). Na Geral, abra o menu na coluna **Responsável** e escolha **Dividir com**. A metade é salva na hora, e um centavo ímpar fica com a primeira pessoa. Na compra dividida, o mesmo menu mostra as partes e oferece **Editar divisão** e **Desfazer divisão**, que devolve o valor inteiro a quem o tinha antes. A divisão vale só para a ocorrência escolhida.
+
+A primeira execução cria a tabela `divisoes_lancamento`, sem mudar lançamentos nem atribuições. Antes de atualizar uma instalação com dados reais, copie `dados/finny.db`.
+
+Se o banco mudar o valor de uma compra já dividida, as partes salvas continuam iguais e **Totais** deixa de fechar com a fatura. Edite ou desfaça a divisão para corrigir. O tratamento automático ficou para quando houver um caso concreto.
+
+Um estorno vinculado à parcela é distribuído na proporção das partes. A regra atual de vínculo exige que parcela e crédito tenham a mesma magnitude. Estornos parciais ficam em **Você**.
+
+A ADM conferiu com a fatura real a divisão, a edição e o desfazimento. **Totais** fechou com a fatura.
+
+A leitura da interface começa em [MenuDoResponsavel.tsx](../web/src/features/geral/MenuDoResponsavel.tsx), segue para [JanelaDaDivisao.tsx](../web/src/features/geral/JanelaDaDivisao.tsx) e para [useAtribuicoes.ts](../web/src/features/geral/useAtribuicoes.ts), que grava e recupera falhas. A regra principal, que define quanto cabe a cada pessoa, está em [DistribuicaoPorResponsavel.cs](../api/src/Finny.Application/DistribuicaoPorResponsavel.cs). A validação está em [DividirLancamento.cs](../api/src/Finny.Application/DividirLancamento.cs), e a gravação, em `DividirAsync` de [LeiturasFatura.cs](../api/src/Finny.Infrastructure/LeiturasFatura.cs). Verifique as regras em [DividirLancamentoTests.cs](../api/tests/Finny.Tests/DividirLancamentoTests.cs) e a interação em [dividir-lancamento.spec.ts](../web/tests/dividir-lancamento.spec.ts).
 
 ## Login com Google
 
