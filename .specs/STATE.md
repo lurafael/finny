@@ -59,13 +59,21 @@
 | AD-011 | O estorno ligado a uma compra dividida é distribuído na proporção das partes. | Q2, “Proporcional às partes”. | active | 2026-12-21 |
 | AD-012 | A mudança bancária de valor ou natureza em uma compra dividida fica sem tratamento próprio. | Q3, “Não acho que aconteceria esse cenário, mas caso aconteça tratamos depois como fix.” | active | 2026-12-21 |
 
+### Spec 06 · Editar todas as parcelas
+
+| ID | Decision | Rationale | Status | Date |
+| --- | --- | --- | --- | --- |
+| AD-013 | A edição em série confirma uma contagem e alcança parcelas já importadas e editáveis. Preserva os ciclos fechados e deixa as parcelas ausentes para revisão posterior. | Q1 do [plano](features/editar-todas-as-parcelas/plan.md#answers), “Já importadas e editáveis, com contagem”. | active | 2026-12-21 |
+| AD-014 | A divisão aplica a proporção ao valor próprio de cada parcela. Um ajuste incompatível recusa o lote inteiro. | Q2 e Q3, “Manter a proporção em cada parcela” e “Bloquear diante de ajuste incompatível”. | active | 2026-12-21 |
+| AD-015 | O desfazimento do aviso restaura todas as parcelas alteradas se as versões e a elegibilidade ainda coincidirem. Desfazer uma divisão pelo menu segue o alcance escolhido. | Q4, “Pode seguir com essas proteções”. | active | 2026-12-21 |
+
 ## Handoff
 
 - **Spec 03**: [Atribuir uma compra](features/atribuir-compra/spec.md) implementada e verificada. Integrada à `main` pelo [PR #5](https://github.com/lurafael/finny/pull/5).
 - **Spec 04**: [Encontrar uma compra](features/encontrar-compra/plan.md) implementada, revisada e integrada à `main` pelo [PR #6](https://github.com/lurafael/finny/pull/6), no commit `366d44b`. O plano registra as correções e a verificação com dados fictícios. A conferência com a fatura real segue pendente.
-- **Feature**: [Spec 05 · Dividir um lançamento](features/dividir-lancamento/plan.md).
-- **Phase / Slice**: Spec 05 implementada, conferida com a fatura real e revisada na branch `spec-05/dividir-lancamento`. No fechamento, passaram 176 testes do servidor, 83 de interface e o build da web. [Revisão](features/dividir-lancamento/review.md)
-- **Next step**: Integrar a Spec 05 à `main` pelo PR e seguir para a Spec 06.
+- **Spec 05** · Divisão implementada, conferida com a fatura real, revisada e integrada à `main` no commit `77c8c37`. No fechamento, passaram 176 testes do servidor, 83 de interface e o build da web. [Revisão](features/dividir-lancamento/review.md) · [PR #7](https://github.com/lurafael/finny/pull/7)
+- **Feature** · [Spec 06 · Editar todas as parcelas](features/editar-todas-as-parcelas/plan.md).
+- **Next step** · Obter aprovação do plano completo e entregar o desenvolvimento em outro chat.
 - **Roadmap**: A Spec 11, **Animar a interface conforme o canvas**, está prevista após a Spec 10. [Sequência de entregas](../docs/entregas.md#sequência-de-specs)
 
 ## Testing
