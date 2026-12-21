@@ -157,25 +157,24 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
     }
 
     public async Task<RespostaDeParcelas<GravacaoDeParcelas>> EditarParcelasAsync(ContaId conta, Guid ancora,
-        ConfirmacaoDeParcelas pedido, bool atualizacaoEmAndamento, CancellationToken cancelamento)
+        PedidoDeParcelas pedido, bool atualizacaoEmAndamento, CancellationToken cancelamento)
     {
-        // Com a trava de escrita, nada muda entre conferir o retrato e gravar todas as parcelas.
+        // Com a trava de escrita, nada muda entre conferir a versão e gravar todas as parcelas.
         await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
         var conteudo = pedido.Conteudo(ancora);
         var anterior = await banco.OperacoesDeParcelas.AsNoTracking().SingleOrDefaultAsync(
             item => item.ContaId == conta.Valor && item.OperacaoId == pedido.OperacaoId, cancelamento);
         if (anterior is not null)
-            return anterior.Pedido != conteudo ? Conflito("Este pedido já foi usado em outra edição. Confira as parcelas de novo.")
+            return anterior.Pedido != conteudo ? Conflito("Este pedido já foi usado em outra edição. Cancele e escolha de novo.")
                 : new(ResultadoDaAtribuicao.Salva, new(anterior.Estado, await banco.AlvosDeParcelas.CountAsync(
                     item => item.ContaId == conta.Valor && item.OperacaoId == pedido.OperacaoId, cancelamento)));
 
         var leitura = await LerAsync(conta, cancelamento);
         if (leitura is null) return RespostaDeParcelas<GravacaoDeParcelas>.NaoEncontrada;
-        var resposta = PlanoDeParcelas.Criar(leitura, ancora, pedido.Edicao, atualizacaoEmAndamento);
+        var resposta = PlanoDeParcelas.Criar(leitura, ancora, pedido, atualizacaoEmAndamento);
         if (resposta.Valor is not { } plano) return new(resposta.Resultado, Motivo: resposta.Motivo);
-        if (plano.Retrato != pedido.Retrato) return Conflito("As parcelas mudaram desde a conferência. Confira de novo.");
         var alterados = plano.Alvos.Where(alvo => alvo.Altera).ToArray();
-        if (alterados.Length == 0) return Conflito("As parcelas já têm o resultado escolhido.");
+        if (alterados.Length == 0) return Conflito("Todas as parcelas já estão assim.");
 
         if (plano.Novo is { } novo) CadastrarSeForNovo(conta, leitura, novo);
         banco.OperacoesDeParcelas.Add(new()
@@ -183,7 +182,7 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
             ContaId = conta.Valor, OperacaoId = pedido.OperacaoId, Acao = pedido.Edicao.Acao, AncoraId = ancora,
             Pedido = conteudo, Estado = EstadoDaOperacao.Confirmada,
         });
-        foreach (var (ocorrencia, _, atual, proposto) in alterados)
+        foreach (var (ocorrencia, atual, proposto) in alterados)
         {
             var versao = await GravarEstadoAsync(conta, ocorrencia.Id, proposto, cancelamento);
             banco.AlvosDeParcelas.Add(new()

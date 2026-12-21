@@ -1,7 +1,8 @@
 import { useState, type RefObject } from 'react';
 import { PedidoRecusado } from '../../shared/api/cliente';
-import { atribuirResponsavel, confirmarParcelas, consultarFatura, desfazerDivisao, desfazerParcelas, dividirLancamento,
-  type ConfirmacaoDeParcelas, type Escolha, type Fatura, type Lancamento } from '../../shared/api/fatura';
+import { atribuirResponsavel, consultarFatura, desfazerDivisao, desfazerParcelas, dividirLancamento,
+  editarParcelas as gravarParcelas,
+  type Escolha, type Fatura, type Lancamento, type PedidoDeParcelas } from '../../shared/api/fatura';
 import { centavosDe, mesmasPartes, partesDe, versaoDe, type Partes } from './divisao';
 import { contarParcelas, type EdicaoComAlcance } from './parcelas';
 
@@ -129,13 +130,13 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
   }
 
   /** Uma falha segue para a janela, que guarda o pedido e pode repeti-lo sem gravar duas vezes. */
-  async function editarParcelas(id: string, pedido: ConfirmacaoDeParcelas, [singular, plural]: EdicaoComAlcance['resultado']) {
+  async function editarParcelas(id: string, pedido: PedidoDeParcelas, [singular, plural]: EdicaoComAlcance['resultado']) {
     const signal = contexto.current?.signal;
     if (!signal) return;
     limparAvisos();
     definirSalvandoParcelas(true);
     try {
-      const { fatura, quantidadeAlterada, estado, operacaoId } = await confirmarParcelas(id, pedido, signal);
+      const { fatura, quantidadeAlterada, estado, operacaoId } = await gravarParcelas(id, pedido, signal);
       if (signal.aborted) return;
       receber(fatura);
       const quantidade = Number(quantidadeAlterada);

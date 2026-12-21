@@ -105,18 +105,7 @@ public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consulta
             _ => new DivisaoConfirmada(gravacao.Versao, await consultar.ExecutarAsync(conta.Id, cancelamento)),
         };
 
-    /// <summary>As parcelas que a edição alcança, para a ADM conferir antes de gravar.</summary>
-    [HttpPost("/api/faturas/aberta/lancamentos/{id:guid}/parcelas/previa")]
-    [ProducesResponseType<PreviaDeParcelas>(StatusCodes.Status200OK)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<PreviaDeParcelas>> PreverParcelas(
-        Guid id, EdicaoDeParcelas edicao, CancellationToken cancelamento) => edicao.Recusar() is { } recusa
-            ? Recusar(recusa) : Responder(await editarParcelas.PreverAsync(conta.Id, id, edicao, cancelamento));
-
+    /// <summary>Edita todas as parcelas abertas da compra ou nenhuma.</summary>
     [HttpPost("/api/faturas/aberta/lancamentos/{id:guid}/parcelas")]
     [ProducesResponseType<OperacaoDeParcelas>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -124,9 +113,9 @@ public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consulta
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<OperacaoDeParcelas>> ConfirmarParcelas(
-        Guid id, ConfirmacaoDeParcelas pedido, CancellationToken cancelamento) => pedido.Recusar() is { } recusa
-            ? Recusar(recusa) : Responder(await editarParcelas.ConfirmarAsync(conta.Id, id, pedido, cancelamento));
+    public async Task<ActionResult<OperacaoDeParcelas>> EditarTodasAsParcelas(
+        Guid id, PedidoDeParcelas pedido, CancellationToken cancelamento) => pedido.Recusar() is { } recusa
+            ? Recusar(recusa) : Responder(await editarParcelas.ExecutarAsync(conta.Id, id, pedido, cancelamento));
 
     /// <summary>Restaura todas as parcelas da operação ou nenhuma.</summary>
     [HttpPost("/api/faturas/aberta/operacoes-de-parcelas/{id:guid}/desfazer")]

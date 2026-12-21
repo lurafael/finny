@@ -21,7 +21,7 @@ Por exemplo, se uma compra de R$ 100 no cartão do Rafael foi dividida e R$ 40 f
 
 - Uma compra começa atribuída a **Você**, inclusive em um cartão novo. O selo **Sem responsável** aparece no cabeçalho do cartão até o vínculo ser configurado.
 - Uma compra de R$ 100 pode ser dividida em R$ 60 para Você e R$ 40 para Gabi. **Totais** recebe esses valores, e a fatura contabiliza a compra uma vez por R$ 100.
-- Ao atribuir um responsável ou dividir uma compra parcelada, a pessoa escolhe **Só esta parcela** ou **Todas as parcelas**. A edição de uma compra recorrente vale para a ocorrência escolhida.
+- Ao atribuir um responsável, usar **Dividir com** ou desfazer a divisão de uma compra parcelada, a pessoa escolhe **Só esta parcela** ou **Todas as parcelas**. **Editar divisão** vale só para a parcela aberta. A edição de uma compra recorrente vale para a ocorrência escolhida.
 - Desfazer a divisão devolve o valor inteiro ao responsável anterior. A [Spec 06](../.specs/features/editar-todas-as-parcelas/plan.md#criteria) define o alcance da operação em série e a reversão da edição confirmada.
 - Uma nova leitura da mesma cobrança com o mesmo valor preserva a edição local. O tratamento de uma mudança bancária no valor de uma compra já dividida será especificado quando houver um caso concreto.
 

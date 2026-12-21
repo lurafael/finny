@@ -4,17 +4,28 @@
 
 **Break the plan:** round 1 - critical: 1, high: 2 - confirmar explicitamente a lista de parcelas candidatas, preservar divisões manuais com proporções diferentes e bloquear o lote quando a leitura local não confirmar a elegibilidade.
 
+## Revisão de 2026-12-21
+
+O usuário pediu para voltar à simplicidade: “Se eu passar pra pessoa um parcelado, perguntamos em um modal se é uma ou todas ou cancelar”. Depois de ver o que havia a mais e a proposta de corte, aprovou com “Faz isso, ajusta a doc e tudo mais”.
+
+- **Modal único.** **Só esta parcela**, **Todas as parcelas** ou **Cancelar**. A escolha grava na hora.
+- **Saem** a janela de conferência, a rota de prévia e o bloqueio por parcela com outro ajuste. **Todas as parcelas** substitui o ajuste que cada parcela tiver.
+- **Editar divisão** vale só para a parcela aberta. **Dividir com** e **Desfazer divisão** usam o modal.
+- **Ficam** o **Desfazer** no aviso e as proteções do servidor.
+
+O restante do plano já descreve esta versão. As respostas originais estão em [Answers](#answers). Risco aceito: duas compras iguais, na mesma loja, no mesmo dia e com números de parcela diferentes são editadas juntas. O aviso mostra a contagem e desfaz.
+
 ## Problem
 
-Na Geral, a ADM precisa repetir a atribuição ou a divisão em cada parcela de uma compra. Algumas parcelas já importadas pertencem a vencimentos posteriores ao mostrado na tela. A edição de uma série precisa indicar quais parcelas serão afetadas e permitir que a ADM confira o resultado sem mudar de vencimento.
+Na Geral, a ADM precisa repetir a atribuição ou a divisão em cada parcela de uma compra. Algumas parcelas já importadas pertencem a vencimentos posteriores ao mostrado na tela. A ADM precisa editar todas de uma vez, com uma pergunta só, e poder desfazer.
 
 ## Must never
 
 | Must never | Mechanism | Criterion |
 | --- | --- | --- |
-| Alterar parcelas sem confirmação da ADM ou de outra conta. | Mostrar e exigir confirmação explícita dos candidatos, recusar conflitos de identidade nos dados e resolver o alcance sob a conta autenticada. | 3, 4, 9, 13 |
+| Alterar parcelas sem a escolha da ADM ou de outra conta. | Gravar só depois da escolha no modal, recusar conflitos de identidade nos dados e resolver o alcance sob a conta autenticada. | 3, 4, 9, 13 |
 | Alterar fatura reconhecida como fechada ou inventar uma parcela. | Exigir evidência local atual de ciclo editável e revalidá-la ao gravar e desfazer. | 4, 9, 12 |
-| Gravar apenas parte da operação ou apagar revisão concorrente. | Conferir o conjunto, valores, ciclos e versões dentro da mesma transação que grava todos os alvos. | 7, 9, 12 |
+| Gravar apenas parte da operação ou editar uma parcela que mudou em outra aba. | Conferir a versão da parcela aberta e gravar todos os alvos na mesma transação. | 7, 9, 12 |
 | Duplicar edição ou cadastro ao repetir um pedido. | Vincular a confirmação ao identificador de operação da conta e reconhecer repetição do mesmo pedido. | 10 |
 | Ratear o valor bancário errado ou mexer na soma da fatura. | Calcular em centavos por ocorrência e reaproveitar a projeção de compras e estornos. | 6, 11 |
 
@@ -26,16 +37,16 @@ None - a edição consulta e grava dados do Finny. Usa metadados já normalizado
 
 Reaproveitar a revisão da Geral, as validações das Specs 03 e 05 e a projeção de **Totais**. A aplicação determina série, alcance, elegibilidade, distribuição e contagens. O SQLite assegura a escrita integral e o frontend apresenta o resultado retornado.
 
-1. `MenuDoResponsavel` e `JanelaDaDivisao` (exists) coletam ação e alcance. `useAtribuicoes` (exists) coordena prévia, confirmação, recuperação e atualização da Geral.
+1. `MenuDoResponsavel` e `JanelaDaDivisao` (exists) coletam a ação, e `JanelaDoAlcance` (new) pergunta o alcance. `useAtribuicoes` (exists) coordena gravação, recuperação e atualização da Geral.
 2. `FaturaController` (exists) recebe o ID interno da parcela, extrai a conta da sessão e encaminha o comando ao caso de uso de edição de parcelas (new).
 3. O caso de uso consulta `LeiturasFatura` (exists), resolve a série no conjunto de ocorrências da conta e calcula os alvos. **Só esta parcela** continua nas rotas atuais.
-4. `LeiturasFatura` (exists) revalida a prévia em transação, escreve `atribuicoes_lancamento` e `divisoes_lancamento` e registra a operação de série (door 1).
+4. `LeiturasFatura` (exists) confere a versão em transação, escreve `atribuicoes_lancamento` e `divisoes_lancamento` e registra a operação de série (door 1).
 5. `FaturaController` devolve a confirmação, e `ConsultarFaturas` (exists) projeta a Geral atual. `useAtribuicoes` atualiza a lista mantendo busca e categoria.
 
 ```mermaid
 sequenceDiagram
     participant U as useAtribuicoes
-    participant J as MenuDoResponsavel / JanelaDaDivisao
+    participant J as MenuDoResponsavel / JanelaDoAlcance
     participant F as FaturaController
     participant E as Caso de uso de edição de parcelas
     participant L as LeiturasFatura
@@ -44,7 +55,7 @@ sequenceDiagram
     U->>F: 1. Ação e parcela de referência
     F->>E: 2. Comando e conta da sessão
     E->>L: 3. Ler ocorrências e resolver alvos
-    E->>L: 4. Revalidar e gravar a confirmação
+    E->>L: 4. Conferir a versão e gravar todas
     F->>C: 5. Projetar a Geral
     F-->>U: 5. Resultado e Geral atualizada
 ```
@@ -55,7 +66,7 @@ sequenceDiagram
 | --- | --- |
 | Domain | Cada parcela conserva sua identidade interna. A série resolve o alcance da edição e não substitui a chave de conciliação de ocorrências nem o agrupamento usado para estornos. |
 | Stored data | Migração aditiva para as operações de série, sem backfill. Resolver os vínculos sobre os dados disponíveis em cada leitura; dados antigos incompletos deixam somente a edição individual. |
-| Readers | `ConsultarFaturas` e `LancamentoExibido` informam que a linha é parcelada. As novas respostas descrevem parcelas editáveis e excluídas. `Geral` e `useRevisao` continuam usando a projeção do servidor. |
+| Readers | `ConsultarFaturas` e `LancamentoExibido` informam que a linha é parcelada. `Geral` e `useRevisao` continuam usando a projeção do servidor. |
 | Shared code | `AtribuirCompra` mantém a validação de compra e responsável. `DividirLancamento` mantém partes positivas e responsáveis distintos. Os comandos de série verificam o próprio recorte, sem reutilizar `EstaNoRecorte` nas parcelas de ciclos posteriores. `LeiturasFatura` preserva os comandos individuais e a importação. |
 
 ```mermaid
@@ -72,16 +83,14 @@ New: operação identificada unicamente por conta e UUID do pedido. Cada alvo ap
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Seletor: ação em parcela
-    Seletor --> Individual: Só esta parcela
-    Seletor --> Previa: Todas as parcelas
-    Previa --> Seletor: Voltar ou cancelar
-    Previa --> Salvando: confirmar alvos
-    Salvando --> Confirmada: confirmação recebida ou recuperada
-    Salvando --> Previa: conflito e nova leitura
-    Salvando --> Recuperando: resposta perdida
-    Recuperando --> Confirmada: pedido já aplicado
-    Recuperando --> Salvando: repetir o mesmo pedido
+    [*] --> Modal: ação em parcela
+    Modal --> [*]: Cancelar
+    Modal --> Individual: Só esta parcela
+    Modal --> Salvando: Todas as parcelas
+    Salvando --> Confirmada: gravação recebida ou recuperada
+    Salvando --> Modal: recusa com o motivo
+    Salvando --> Indeterminada: resposta perdida
+    Indeterminada --> Salvando: repetir o mesmo pedido
     Confirmada --> Desfeita: desfazer o lote intacto
     Confirmada --> Conflito: alvo alterado antes de desfazer
 ```
@@ -91,36 +100,35 @@ stateDiagram-v2
 | Route | In | Out | Status | Who |
 | --- | --- | --- | --- | --- |
 | `GET /api/faturas/aberta` | Critérios atuais. | Campos atuais e número/total opcionais na ocorrência parcelada. | `200`, `400`, `401`, `403` | ADM |
-| `POST /api/faturas/aberta/lancamentos/{id}/parcelas/previa` | Ação e os campos da escolha de responsável ou divisão aplicáveis. | Alvos em ordem de parcela, com ID, número, ciclo, valor, versão e resultado proposto. Contagem de parcelas a alterar e motivos das exclusões. Retrato opaco ou estruturado que permita conferir os alvos e as versões na confirmação. | `200`, `400`, `401`, `403`, `404`, `409` | ADM |
-| `POST /api/faturas/aberta/lancamentos/{id}/parcelas` | UUID da operação, mesma escolha da prévia, confirmação explícita da ADM e retrato dos alvos confirmados. | ID da operação, situação da confirmação ou do desfazimento, quantidade alterada e Geral atual. | `200`, `400`, `401`, `403`, `404`, `409` | ADM |
+| `POST /api/faturas/aberta/lancamentos/{id}/parcelas` | UUID da operação, versão da parcela aberta e a ação com os campos da escolha. | ID da operação, situação da confirmação ou do desfazimento, quantidade alterada e Geral atual. | `200`, `400`, `401`, `403`, `404`, `409` | ADM |
 | `POST /api/faturas/aberta/operacoes-de-parcelas/{id}/desfazer` | ID da operação confirmada no caminho. | Resultado do desfazimento e Geral atual. | `200`, `401`, `403`, `404`, `409` | ADM |
 
-Usar Problem Details para dados inválidos e conflitos, com motivo que permita à interface pedir nova prévia. Usar `404` para recurso ausente no escopo da conta. Preservar códigos e payloads das rotas individuais.
+Usar Problem Details para dados inválidos e conflitos, com o motivo mostrado no modal. Usar `404` para recurso ausente no escopo da conta. Preservar códigos e payloads das rotas individuais.
 
 ## Landing
 
 | Decision | Shape | Alternative rejected |
 | --- | --- | --- |
 | 1 · Operações de série | Registro `(ContaId, OperacaoId)` com UUID escolhido antes da primeira tentativa, ação original, parcela âncora, conteúdo canônico do pedido e estado confirmado/desfeito. Alvos únicos por `(ContaId, OperacaoId, LancamentoId)` com ciclo e valor confirmados, versão de saída e estado anterior de atribuição e divisão. O desfazimento guarda o próprio desfecho na mesma transação. Sem alteração nos dados históricos. | Guardar o estado anterior só no React perderia a confirmação após uma queda e permitiria ao cliente definir o que restaurar. |
-| 2 · Contrato aditivo | Rotas de prévia, confirmação e desfazimento de série em `Surface`. Tipos OpenAPI gerados para o frontend. | Aceitar IDs arbitrários num endpoint de edição em lote deixaria a identidade da série por conta do cliente. |
+| 2 · Contrato aditivo | Rotas de gravação e desfazimento de série em `Surface`. Tipos OpenAPI gerados para o frontend. | Aceitar IDs arbitrários num endpoint de edição em lote deixaria a identidade da série por conta do cliente. |
 
 ## Criteria
 
 **Acceptance Criteria**
 
-1. WHEN a ADM seleciona um responsável ou **Dividir com** em uma compra parcelada THEN a Geral SHALL mostrar **Só esta parcela**, **Todas as parcelas** e **Voltar**, antes de gravar. WHEN abre **Editar divisão** THEN a janela SHALL iniciar em **Só esta parcela** e apresentar os dois alcances. Cancelar, voltar ou fechar preserva o dado salvo e devolve o foco ao controle de origem. [Seletor](../../../design/finny-canvas/project/Finny-2q-Escolher-Parcelas.dc.html) · [Janela](../../../design/finny-canvas/project/Finny-2r-Dividir-Parcela.dc.html)
-2. WHEN a ADM confirma **Só esta parcela** THEN o Finny SHALL aplicar a semântica individual vigente, mesmo com série ambígua, preservando as outras ocorrências. Compras avulsas e recorrências seguem o fluxo individual sem seletor.
-3. IF faltarem cartão identificado, data original, loja identificável, total maior que um ou número válido, ou houver candidatas concorrentes com o mesmo número THEN o Finny SHALL manter **Só esta parcela** disponível e explicar a indisponibilidade de **Todas as parcelas**. Buscar candidatas na mesma conta por `(conexão, conta de crédito, cartão, loja normalizada, data original, total de parcelas)` antes de filtrar por ciclo editável. Duas candidatas 2/6 impedem a edição conjunta mesmo se uma estiver fechada. Números distintos também podem vir de duas compras iguais feitas no mesmo dia. A composição do conjunto é uma sugestão para conferência, inclusive quando todos os números estão presentes.
-4. WHEN a ADM escolhe **Todas as parcelas** THEN a prévia SHALL listar cartão, loja, data original, número, valor, vencimento e ajuste atual de cada alvo, distinguir parcelas fechadas, pendentes e ausentes e pedir confirmação explícita de que as parcelas listadas pertencem à mesma compra. Se houver dúvida, a ADM pode cancelar e editar uma por vez. Considerar apenas parcelas importadas e conciliadas em ciclos com estado editável conhecido, inclusive em vencimento posterior. O ciclo precisa estar aberto no retrato local, sem vínculo de fatura oficial fechada e com cobertura completa da origem na última tentativa relevante. Dados parciais, atualização em curso que possa afetar a elegibilidade e evidência conflitante bloqueiam a confirmação em série até nova leitura útil. Busca e categoria da Geral não limitam o alcance. Se a âncora for a única parcela editável, indicar o motivo e oferecer a edição individual.
-5. WHEN a ADM confirma a atribuição de todas as parcelas elegíveis THEN o Finny SHALL atribuir a cada uma seu valor integral ao responsável escolhido. **Adicionar responsável** pode ser usado no mesmo fluxo e cria um único cadastro na mesma transação da escrita. Se houver falha, o cadastro também é revertido.
-6. WHEN a ADM confirma uma divisão em série THEN o Finny SHALL calcular cada divisão a partir do valor próprio da parcela. **Dividir com** aplica metade a cada pessoa, com o centavo ímpar para a primeira. **Editar divisão** usa a razão entre a primeira parte e o valor da âncora, arredonda a primeira parte para cima quando houver fração de centavo e atribui o restante à segunda. Nas extremidades, reservar pelo menos um centavo para cada parte. Exemplo: R$ 60,00 de R$ 100,00 na âncora equivale a R$ 60,01 e R$ 40,00 numa parcela de R$ 100,01. IF qualquer parcela valer menos de dois centavos THEN a prévia SHALL recusar a divisão da série inteira.
-7. IF o estado já revisado de uma parcela for incompatível com a ação THEN o Finny SHALL recusar a operação inteira e identificar o alvo. Para atribuir ou iniciar uma divisão, aceitar uma parcela sem revisão ou com a mesma atribuição inteira de origem da âncora. Para editar ou desfazer uma divisão, exigir a mesma dupla, na mesma ordem, com as partes correspondentes à proporção anterior da âncora usando a regra do critério 6. Por exemplo, uma divisão de 80/20 bloqueia a edição em série de uma divisão de 60/40 mesmo com as mesmas pessoas. Uma parcela que já estiver exatamente no resultado esperado é mantida como está e aparece como sem alteração. Atribuição inteira em parcela dividida exige desfazer a divisão primeiro.
-8. WHEN a confirmação estiver em curso THEN a Geral SHALL mostrar o salvamento e impedir nova confirmação local. O aviso de sucesso informa quantas parcelas foram alteradas. Se nenhuma mudar, a prévia informa que as parcelas já têm o resultado escolhido e encerra a ação sem criar uma operação reversível. Uma falha mantém os dados confirmados na tela e preserva a escolha da ADM para nova prévia ou tentativa, conforme o motivo.
-9. IF os alvos, versões, valores, identidade da série, elegibilidade ou ciclos mudarem entre prévia e confirmação THEN o servidor SHALL responder `409` e deixar todas as parcelas como estavam antes do pedido. A Geral exige nova prévia, sem reaplicar silenciosamente o pedido a outro conjunto.
+1. WHEN a ADM escolhe um responsável, **Dividir com** ou **Desfazer divisão** em uma compra parcelada THEN a Geral SHALL abrir um modal com **Só esta parcela**, **Todas as parcelas** e **Cancelar**, antes de gravar. Cancelar ou Escape preserva o dado salvo e devolve o foco ao controle de origem.
+2. WHEN a ADM escolhe **Só esta parcela** THEN o Finny SHALL aplicar a semântica individual vigente, mesmo com série ambígua, preservando as outras ocorrências. Compras avulsas e recorrências seguem o fluxo individual sem o modal.
+3. IF faltarem cartão identificado, data original, loja identificável, total maior que um ou número válido, ou houver candidatas concorrentes com o mesmo número THEN o Finny SHALL manter **Só esta parcela** disponível e explicar a indisponibilidade de **Todas as parcelas**. Buscar candidatas na mesma conta por `(conexão, conta de crédito, cartão, loja normalizada, data original, total de parcelas)` antes de filtrar por ciclo editável. Duas candidatas 2/6 impedem a edição conjunta mesmo se uma estiver fechada. Números distintos também podem vir de duas compras iguais feitas no mesmo dia. Nesse caso, elas são editadas juntas.
+4. WHEN a ADM escolhe **Todas as parcelas** THEN o Finny SHALL gravar na hora em todas as parcelas importadas e conciliadas em ciclos com estado editável conhecido, inclusive em vencimento posterior. Parcelas fechadas, pendentes e ausentes ficam como estão. O ciclo precisa estar aberto no retrato local, sem vínculo de fatura oficial fechada e com cobertura completa da origem na última tentativa relevante. Dados parciais, atualização em curso e evidência conflitante recusam a edição com o motivo. Busca e categoria da Geral não limitam o alcance. Se só a parcela aberta for editável, a edição vale para ela.
+5. WHEN a ADM atribui todas as parcelas elegíveis THEN o Finny SHALL atribuir a cada uma seu valor integral ao responsável escolhido. **Adicionar responsável** pode ser usado no mesmo fluxo e cria um único cadastro na mesma transação da escrita. Se houver falha, o cadastro também é revertido.
+6. WHEN a ADM usa **Dividir com** em todas as parcelas THEN o Finny SHALL aplicar metade do valor de cada parcela a cada pessoa, com o centavo ímpar para a primeira. IF qualquer parcela valer menos de dois centavos THEN SHALL recusar a divisão de todas. **Editar divisão** vale só para a parcela aberta.
+7. IF outra parcela já tiver responsável ou divisão THEN **Todas as parcelas** SHALL substituir esse ajuste. O **Desfazer** do aviso devolve cada parcela ao ajuste anterior. Uma parcela que já estiver no resultado esperado é mantida como está.
+8. WHEN a gravação estiver em curso THEN o modal SHALL mostrar o salvamento e impedir outra gravação ou a saída. O aviso de sucesso informa quantas parcelas foram alteradas. Se nenhuma mudar, o modal informa que todas já estão assim, sem criar uma operação. Uma recusa mostra o motivo no modal e mantém as opções.
+9. IF a parcela aberta mudou desde que a ADM abriu o menu THEN o servidor SHALL responder `409` e deixar todas as parcelas como estavam. Se a ADM cancelar, a Geral mostra o estado salvo.
 10. WHEN o mesmo pedido confirmado é reenviado com seu UUID THEN o servidor SHALL reconhecer a confirmação sem nova escrita, cadastro ou incremento de versões. IF o mesmo UUID for reenviado com conteúdo diferente THEN SHALL recusar com `409`. Em resposta perdida, a interface repete o mesmo pedido e atualiza a Geral com a confirmação recuperada. Se a operação já tiver sido desfeita, devolver seu estado atual sem reaplicá-la.
 11. WHEN a Geral recebe uma confirmação THEN SHALL manter o vencimento, a busca e a categoria, atualizar a lista visível e **Totais** com dados do servidor e preservar o valor bancário da fatura. Quando cada ciclo afetado passar a ser a fatura em aberto, SHALL mostrar as atribuições gravadas para aquele ciclo. Os estornos vinculados continuam seguindo a parcela pelas regras em vigor. Estornos e ajustes ficam fora da edição como alvos.
 12. WHEN a ADM usa **Desfazer** no aviso do lote THEN o Finny SHALL restaurar as atribuições e divisões anteriores de todos os alvos alterados, avançando suas versões, somente se todos continuarem editáveis, nos ciclos e valores esperados e nas versões gravadas pela operação. Se um alvo mudou ou fechou, responder `409` sem restaurar nenhum. Repetir desfazimento confirmado devolve o desfecho sem nova escrita. **Desfazer divisão** no menu segue o alcance escolhido e restaura o responsável anterior de cada parcela envolvida. O cadastro de responsável criado numa gravação bem-sucedida continua disponível após o desfazimento.
-13. IF a sessão não é válida ou carece de acesso THEN a API SHALL responder `401` ou `403`, conforme as rotas atuais. IDs de ocorrência ou de operação de outra conta recebem `404`. A API resolve os alvos em dados da conta atual antes de devolver prévia, confirmação ou desfazimento.
+13. IF a sessão não é válida ou carece de acesso THEN a API SHALL responder `401` ou `403`, conforme as rotas atuais. IDs de ocorrência ou de operação de outra conta recebem `404`. A API resolve os alvos em dados da conta atual antes de devolver a gravação ou o desfazimento.
 
 ## Out of scope
 
@@ -136,13 +144,15 @@ Usar Problem Details para dados inválidos e conflitos, com motivo que permita �
 | Assumption | Chosen default | Rationale | Confirmed? |
 | --- | --- | --- | --- |
 | Q1 · Parcelas ausentes e fechadas | Aplicar às importadas e editáveis, incluindo ciclos posteriores conhecidos, com contagem. | Mantém o efeito observável e a fatura fechada intacta. | y |
-| Q2 · Valores diferentes | Proporção por parcela, com a fração para a primeira pessoa. | Mantém a regra de metade e cada valor bancário íntegro. | y |
-| Q3 · Edições existentes | Bloquear quando houver ajuste incompatível. | Evita descartar uma revisão anterior sem a ADM perceber. | y |
+| Q2 · Valores diferentes | Metade por parcela, com o centavo ímpar para a primeira pessoa. | Mantém cada valor bancário íntegro. Editar a proporção em todas saiu na revisão. | y |
+| Q3 · Edições existentes | Substituir o ajuste, com **Desfazer** no aviso. | Revisão de 2026-12-21. | y |
 | Q4 · Desfazer e proteções | Restaurar o lote inteiro e recusar sobre revisão mais recente ou fatura fechada. | Reversão exata por ocorrência e sem alteração parcial. | y |
 
 **Open questions:** none.
 
 ## Answers
+
+Respostas do planejamento. A [revisão](#revisão-de-2026-12-21) substitui a contagem prévia da Q1, a proporção da Q2 e o bloqueio da Q3.
 
 - Q1 · Alcance da edição: "Já importadas e editáveis, com contagem" - criteria 3, 4, 5, 8, 11.
 - Q2 · Valores diferentes: "Manter a proporção em cada parcela" - criterion 6.
@@ -151,12 +161,7 @@ Usar Problem Details para dados inválidos e conflitos, com motivo que permita �
 
 ## Differences from the source
 
-O canvas é a referência para a escolha de alcance e a edição da parcela. A prévia acrescenta a confirmação dos alvos após **Todas as parcelas**. O protótipo guarda o rótulo do alcance na ocorrência selecionada e o produto deve gravar cada parcela confirmada. Os critérios 3, 4 e 8 descrevem os estados adicionais sem alterar os quadros nesta etapa de documentação.
-
-## Notas da implementação
-
-- **Critério 7, mesma proporção.** O arredondamento pode deixar um centavo de diferença entre parcelas gravadas juntas. Duas divisões são iguais quando uma só proporção explica as duas pela regra do critério 6. Assim, o lote continua editável por qualquer parcela, e uma diferença real, como 80/20 e 60/40, segue bloqueada. [RegraDaEdicao.cs](../../../api/src/Finny.Application/RegraDaEdicao.cs)
-- **Critério 7, desfazer.** Uma parcela inteira já está no resultado de **Desfazer divisão** e aparece como sem alteração.
+O canvas mostra a escolha de alcance no menu e dentro de **Editar divisão**. Por decisão do usuário, o produto usa um modal único e deixa **Editar divisão** só para a parcela aberta. Os quadros não foram alterados.
 
 ## Sources
 
@@ -169,7 +174,7 @@ O canvas é a referência para a escolha de alcance e a edição da parcela. A p
 
 Começar pelo fluxo de atribuição da Geral e pelo caso de uso de resolução da série. Entregar primeiro a atribuição de uma série de exemplo com duas parcelas importadas em ciclos distintos. Em seguida ampliar pela divisão, pela reversão e pela recuperação de conflitos, sempre com o fluxo completo da interface até o SQLite. O construtor pode ajustar a organização interna sem alterar os critérios ou o contrato público.
 
-Usar xUnit com SQLite temporário para colisões de série, inclusão de ciclo futuro, exclusão de ciclo fechado e cobertura incompleta, migração de uma base da Spec 05, concorrência, rollback, arredondamento, desfazimento exato, recuperação de pedido repetido e isolamento por conta. Verificar que duas parcelas de mesmas loja, data e cartão com números distintos exigem a confirmação da lista, mesmo se parecerem completar a série. No Playwright, verificar a Geral em 1280 × 900 e 375 × 844, teclado, foco, confirmação, erro, desfazer e busca ativa. Rodar as suítes do servidor e da web e o build TypeScript. Conferir no React Profiler a abertura do seletor, a edição de valores e a atualização após gravar.
+Usar xUnit com SQLite temporário para colisões de série, inclusão de ciclo futuro, exclusão de ciclo fechado e cobertura incompleta, migração de uma base da Spec 05, concorrência, rollback, arredondamento, desfazimento exato, recuperação de pedido repetido e isolamento por conta. Verificar que duas parcelas de mesmas loja, data e cartão com números distintos são editadas juntas. No Playwright, verificar a Geral em 1280 × 900 e 375 × 844, teclado, foco, confirmação, erro, desfazer e busca ativa. Rodar as suítes do servidor e da web e o build TypeScript. Conferir no React Profiler a abertura do seletor, a edição de valores e a atualização após gravar.
 
 ```powershell
 dotnet test api/Finny.slnx

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Finny.Application;
 using Finny.Domain;
 using Finny.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -22,17 +23,7 @@ public sealed partial class AtribuirCompraApiTests
         var ancora = Linha(antes, "Loja Teste 03/04");
         Assert.Equal(3, ancora.GetProperty("parcelamento").GetProperty("numero").GetInt32());
 
-        var previa = await Prever(cliente, ancora, Ana);
-        Assert.Equal(("Banco Exemplo •• 2345", "Loja Teste", "08/10/2026", 2), (previa.GetProperty("cartao").GetString(),
-            previa.GetProperty("loja").GetString(), previa.GetProperty("dataCompra").GetString(),
-            previa.GetProperty("quantidadeAAlterar").GetInt32()));
-        Assert.Equal(["3 Dezembro de 2026 10.00 Você Ana", "4 Janeiro de 2027 10.01 Você Ana"],
-            previa.GetProperty("parcelas").EnumerateArray().Select(item => string.Join(' ', item.GetProperty("numero"),
-                item.GetProperty("vencimento"), Decimal(item.GetProperty("valor")), Pessoas(item, "atual"), Pessoas(item, "proposto"))));
-        Assert.Equal(["1 ausente", "2 ausente"], Excluidas(previa));
-        Assert.Equal(0, await Contar("atribuicoes_lancamento"));
-
-        var operacao = await Confirmada(await Confirmar(cliente, ancora, previa, Ana));
+        var operacao = await Confirmada(await EditarTodas(cliente, ancora, Ana));
         Assert.Equal(("confirmada", 2), (operacao.GetProperty("estado").GetString(), operacao.GetProperty("quantidadeAlterada").GetInt32()));
         var depois = operacao.GetProperty("fatura");
         Assert.Equal([("Você", "0.00"), ("Ana", "10.00")], Totais(depois));
@@ -45,19 +36,7 @@ public sealed partial class AtribuirCompraApiTests
         Assert.Equal(("Ana", "10.01"), Totais(janeiro)[1]);
     }
 
-    [Fact(DisplayName = "PAR-03 PAR-04 duas compras iguais com números distintos aparecem juntas e só gravam com a confirmação da lista")]
-    public async Task ExigirConfirmacaoDaLista()
-    {
-        await using var host = await HostComSerie();
-        using var cliente = host.CreateClient();
-        var ancora = Linha(await Consultar(cliente), "Loja Teste 03/04");
-        var previa = await Prever(cliente, ancora, Ana);
-        using var recusada = await Confirmar(cliente, ancora, previa, Ana, mesmaCompra: false);
-        Assert.Equal(HttpStatusCode.BadRequest, recusada.StatusCode);
-        Assert.Equal(0, await Contar("operacoes_parcelas"));
-    }
-
-    [Theory(DisplayName = "PAR-03 série sem identidade segura recusa a prévia, e a edição individual continua")]
+    [Theory(DisplayName = "PAR-03 série sem identidade segura recusa todas, e a edição individual continua")]
     [InlineData("sem-cartao", "Faltam dados")]
     [InlineData("sem-data", "Faltam dados")]
     [InlineData("sem-numero", "Faltam dados")]
@@ -82,7 +61,7 @@ public sealed partial class AtribuirCompraApiTests
         using var cliente = host.CreateClient();
         var ancora = Linha(await Consultar(cliente), "Loja Teste 03/04");
         Assert.Equal(JsonValueKind.Object, ancora.GetProperty("parcelamento").ValueKind);
-        await ConferirMotivo(await PedirPrevia(cliente, ancora, Ana), motivo);
+        await ConferirMotivo(await EditarTodas(cliente, ancora, Ana), motivo);
         await Atribuir(cliente, ancora, Ana);
         Assert.Equal(1, await Contar("atribuicoes_lancamento"));
     }
@@ -98,40 +77,42 @@ public sealed partial class AtribuirCompraApiTests
             item => Assert.Equal(JsonValueKind.Null, item.GetProperty("parcelamento").ValueKind));
     }
 
-    [Fact(DisplayName = "PAR-04 parcelas fechadas, pendentes e ausentes ficam fora da lista e não mudam")]
+    [Fact(DisplayName = "PAR-04 parcelas fechadas, pendentes e ausentes não mudam")]
     public async Task ExcluirNaoEditaveis()
     {
         await using var host = await HostComSerie([
             Parcela(1) with { Mes = "2026-11", FaturaOficial = "novembro" }, Parcela(2) with { Mes = null }, Parcela(3), Seguinte()]);
         using var cliente = host.CreateClient();
         var ancora = Linha(await Consultar(cliente), "Loja Teste 03/04");
-        var previa = await Prever(cliente, ancora, Ana);
-        Assert.Equal(["1 fechada", "2 pendente"], Excluidas(previa));
-        await Confirmada(await Confirmar(cliente, ancora, previa, Ana));
+        Assert.Equal(2, (await Confirmada(await EditarTodas(cliente, ancora, Ana))).GetProperty("quantidadeAlterada").GetInt32());
         Assert.Equal(2, await Contar("atribuicoes_lancamento"));
     }
 
-    [Theory(DisplayName = "PAR-04 sem evidência atual de ciclo aberto, a prévia é recusada com o motivo")]
+    [Theory(DisplayName = "PAR-04 sem evidência atual de ciclo aberto, a edição é recusada com o motivo")]
     [InlineData("parcial", "incompleta")]
     [InlineData("conflitante", "aberta e fechada")]
-    [InlineData("so-ancora", "Só a parcela 3/4")]
-    [InlineData("seguinte-sem-ciclo", "Só a parcela 3/4")]
     public async Task RecusarSemEvidencia(string caso, string motivo)
     {
-        await using var host = await HostComSerie(caso switch
-        {
-            "conflitante" => [Parcela(3), Seguinte() with { FaturaOficial = "janeiro" }],
-            "so-ancora" => [Parcela(3)],
-            "seguinte-sem-ciclo" => [Parcela(3), Seguinte() with { Mes = "2027-02" }],
-            _ => [Parcela(3), Seguinte()],
-        });
+        await using var host = await HostComSerie(
+            [Parcela(3), caso == "conflitante" ? Seguinte() with { FaturaOficial = "janeiro" } : Seguinte()]);
         using var cliente = host.CreateClient();
         if (caso == "parcial")
         {
             origem.Completa = false;
             await Importar(cliente);
         }
-        await ConferirMotivo(await PedirPrevia(cliente, Linha(await Consultar(cliente), "Loja Teste 03/04"), Ana), motivo);
+        await ConferirMotivo(await EditarTodas(cliente, Linha(await Consultar(cliente), "Loja Teste 03/04"), Ana), motivo);
+        Assert.Equal(0, await Contar("operacoes_parcelas"));
+    }
+
+    [Fact(DisplayName = "PAR-04 quando só uma parcela está aberta, todas vale para ela")]
+    public async Task EditarUnicaAberta()
+    {
+        await using var host = await HostComSerie([Parcela(3), Seguinte() with { Mes = "2027-02" }]);
+        using var cliente = host.CreateClient();
+        var operacao = await Confirmada(await EditarTodas(cliente, Linha(await Consultar(cliente), "Loja Teste 03/04"), Ana));
+        Assert.Equal(1, operacao.GetProperty("quantidadeAlterada").GetInt32());
+        Assert.Equal(1, await Contar("atribuicoes_lancamento"));
     }
 
     [Fact(DisplayName = "PAR-04 uma atualização em curso bloqueia a edição, mas não a repetição de um pedido confirmado")]
@@ -140,20 +121,18 @@ public sealed partial class AtribuirCompraApiTests
         await using var host = await HostComSerie();
         using var cliente = host.CreateClient();
         var ancora = Linha(await Consultar(cliente), "Loja Teste 03/04");
-        var previa = await Prever(cliente, ancora, Ana);
         var operacao = Guid.NewGuid();
-        await Confirmada(await Confirmar(cliente, ancora, previa, Ana, operacao));
+        var fatura = (await Confirmada(await EditarTodas(cliente, ancora, Ana, operacao))).GetProperty("fatura");
 
         var espera = new TaskCompletionSource();
         origem.Espera = espera.Task;
         var atualizacao = Importar(cliente);
         try
         {
-            var atualizacoes = host.Services.GetRequiredService<Finny.Application.AtualizacoesEmAndamento>();
+            var atualizacoes = host.Services.GetRequiredService<AtualizacoesEmAndamento>();
             Assert.True(SpinWait.SpinUntil(() => atualizacoes.EmAndamento(new(ContaLocal)), TimeSpan.FromSeconds(10)));
-            await ConferirMotivo(await PedirPrevia(cliente, ancora, Você), "sendo atualizados");
-            await ConferirMotivo(await Confirmar(cliente, ancora, previa, Ana), "sendo atualizados");
-            await Confirmada(await Confirmar(cliente, ancora, previa, Ana, operacao));
+            await ConferirMotivo(await EditarTodas(cliente, Linha(fatura, "Loja Teste 03/04"), Você), "sendo atualizados");
+            await Confirmada(await EditarTodas(cliente, ancora, Ana, operacao));
         }
         finally
         {
@@ -168,11 +147,9 @@ public sealed partial class AtribuirCompraApiTests
         await using var host = await HostComSerie();
         using var cliente = host.CreateClient();
         var ancora = Linha(await Consultar(cliente), "Loja Teste 03/04");
-        var previa = await Prever(cliente, ancora, nome: " Bia ");
-        Assert.Equal(1, await Contar("responsaveis"));
         var operacao = Guid.NewGuid();
         for (var tentativa = 0; tentativa < 2; tentativa++)
-            await Confirmada(await Confirmar(cliente, ancora, previa, nome: " Bia ", operacao: operacao));
+            await Confirmada(await EditarTodas(cliente, ancora, nome: " Bia ", operacao: operacao));
         Assert.Equal(["Você", "Ana", "Bia"], Nomes(await Consultar(cliente)));
         Assert.Equal(2, await Contar("atribuicoes_lancamento"));
     }
@@ -184,87 +161,57 @@ public sealed partial class AtribuirCompraApiTests
         using var cliente = host.CreateClient();
         var antes = await Consultar(cliente);
         var ancora = Linha(antes, "Loja Teste 03/04");
-        var previa = await Prever(cliente, ancora, nome: "Bia");
         await Executar("""
             CREATE TRIGGER falha BEFORE INSERT ON atribuicoes_lancamento
             WHEN (SELECT COUNT(*) FROM atribuicoes_lancamento) = 1 BEGIN SELECT RAISE(ABORT, 'falha'); END
             """);
-        using var resposta = await Confirmar(cliente, ancora, previa, nome: "Bia");
+        using var resposta = await EditarTodas(cliente, ancora, nome: "Bia");
         Assert.Equal(HttpStatusCode.InternalServerError, resposta.StatusCode);
         Assert.Equal(antes.GetRawText(), (await Consultar(cliente)).GetRawText());
         Assert.Equal(0, await Contar("atribuicoes_lancamento"));
         Assert.Equal(0, await Contar("operacoes_parcelas"));
     }
 
-    [Fact(DisplayName = "PAR-07 PAR-08 a parcela que já está no resultado fica como está, e o lote sem alteração não grava")]
+    [Fact(DisplayName = "PAR-08 a parcela que já está no resultado fica como está, e a edição sem alteração não grava")]
     public async Task ManterResultadoAtual()
     {
         await using var host = await HostComSerie();
         using var cliente = host.CreateClient();
         var fatura = await Atribuir(cliente, Linha(await Consultar(cliente), "Loja Teste 03/04"), Ana);
         var ancora = Linha(fatura, "Loja Teste 03/04");
-        var previa = await Prever(cliente, ancora, Ana);
-        Assert.Equal([false, true], previa.GetProperty("parcelas").EnumerateArray().Select(item => item.GetProperty("altera").GetBoolean()));
-        var operacao = await Confirmada(await Confirmar(cliente, ancora, previa, Ana));
+        var operacao = await Confirmada(await EditarTodas(cliente, ancora, Ana));
         Assert.Equal(1, operacao.GetProperty("quantidadeAlterada").GetInt32());
         Assert.Equal(1, Versao(Linha(operacao.GetProperty("fatura"), "Loja Teste 03/04")));
-
-        previa = await Prever(cliente, ancora, Ana);
-        Assert.Equal(0, previa.GetProperty("quantidadeAAlterar").GetInt32());
-        await ConferirMotivo(await Confirmar(cliente, ancora, previa, Ana), "já têm o resultado");
+        await ConferirMotivo(await EditarTodas(cliente, ancora, Ana), "já estão assim");
         Assert.Equal(1, await Contar("operacoes_parcelas"));
-
-        // As duas estão com Ana, a origem da âncora, por isso podem seguir juntas para Você.
-        previa = await Prever(cliente, ancora, Você);
-        await Confirmada(await Confirmar(cliente, ancora, previa, Você));
-        Assert.Equal([("Você", "10.00")], Totais(await Consultar(cliente)));
     }
 
-    [Theory(DisplayName = "PAR-07 um ajuste incompatível recusa a série e identifica a parcela")]
-    [InlineData(false, "A parcela 4/4 já foi atribuída a Bia")]
-    [InlineData(true, "A parcela 4/4 está dividida")]
-    public async Task RecusarIncompativel(bool dividida, string motivo)
+    [Theory(DisplayName = "PAR-07 PAR-12 todas substitui o ajuste de outra parcela, e desfazer o devolve")]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SubstituirAjusteExistente(bool dividida)
     {
         await using var host = await HostComSerie();
         using var cliente = host.CreateClient();
         await Cadastrar(Bia, "Bia");
-        var seguinte = Texto(Assert.Single(await Ids("Parcela = 4")));
-        await Executar($"INSERT INTO atribuicoes_lancamento VALUES ('{Texto(ContaLocal)}', '{seguinte}', {(dividida ? "NULL" : $"'{Texto(Bia)}'")}, 1)");
-        if (dividida)
-            await Executar($"INSERT INTO divisoes_lancamento VALUES ('{Texto(ContaLocal)}', '{seguinte}', NULL, '{Texto(Bia)}', 501, 500)");
-        await ConferirMotivo(await PedirPrevia(cliente, Linha(await Consultar(cliente), "Loja Teste 03/04"), Ana), motivo);
-        Assert.Equal(1, await Contar("atribuicoes_lancamento"));
+        await AjustarSeguinte(dividida);
+        var antes = await EstadoDaSeguinte();
+        var operacao = await Confirmada(await EditarTodas(cliente, Linha(await Consultar(cliente), "Loja Teste 03/04"), Ana));
+        Assert.Equal(2, operacao.GetProperty("quantidadeAlterada").GetInt32());
+        Assert.Equal((Ana, null), await EstadoDaSeguinte());
+        await Confirmada(await DesfazerOperacao(cliente, operacao));
+        Assert.Equal(antes, await EstadoDaSeguinte());
     }
 
-    [Theory(DisplayName = "PAR-09 o que mudou entre a prévia e a confirmação responde 409 sem gravar")]
-    [InlineData("versao")]
-    [InlineData("valor")]
-    [InlineData("ciclo")]
-    [InlineData("nova-parcela")]
-    [InlineData("fechou")]
-    public async Task RecusarRetratoVencido(string caso)
+    [Fact(DisplayName = "PAR-09 a parcela alterada em outra aba responde 409 sem gravar")]
+    public async Task RecusarVersaoAntiga()
     {
         await using var host = await HostComSerie();
         using var cliente = host.CreateClient();
         var ancora = Linha(await Consultar(cliente), "Loja Teste 03/04");
-        var previa = await Prever(cliente, ancora, Ana);
-        if (caso == "versao") await Atribuir(cliente, ancora, Ana);
-        else
-        {
-            origem.Cobrancas = caso switch
-            {
-                "valor" => [Parcela(3), Seguinte() with { Centavos = 1002 }],
-                "ciclo" => [Parcela(3), Seguinte() with { Mes = Dezembro }],
-                "nova-parcela" => [Parcela(2), Parcela(3), Seguinte()],
-                _ => origem.Cobrancas,
-            };
-            if (caso == "fechou") origem.Ciclos = [Ciclo(Dezembro), Ciclo(Janeiro) with { Aberto = false }];
-            await Importar(cliente);
-        }
-        var gravadas = await Contar("atribuicoes_lancamento");
-        using var resposta = await Confirmar(cliente, ancora, previa, Ana);
-        Assert.Equal(HttpStatusCode.Conflict, resposta.StatusCode);
-        Assert.Equal(gravadas, await Contar("atribuicoes_lancamento"));
+        await Atribuir(cliente, ancora, Ana);
+        await ConferirMotivo(await EditarTodas(cliente, ancora, Você), "mudou");
+        Assert.Equal(1, await Contar("atribuicoes_lancamento"));
         Assert.Equal(0, await Contar("operacoes_parcelas"));
     }
 
@@ -275,15 +222,14 @@ public sealed partial class AtribuirCompraApiTests
         using var cliente = host.CreateClient();
         await Cadastrar(Bia, "Bia");
         var ancora = Linha(await Consultar(cliente), "Loja Teste 03/04");
-        var previa = await Prever(cliente, ancora, Ana);
         var operacao = Guid.NewGuid();
-        var respostas = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Confirmar(cliente, ancora, previa, Ana, operacao)));
+        var respostas = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => EditarTodas(cliente, ancora, Ana, operacao)));
         foreach (var resposta in respostas)
             Assert.Equal(2, (await Confirmada(resposta)).GetProperty("quantidadeAlterada").GetInt32());
         Assert.Equal(1, Versao(Linha(await Consultar(cliente), "Loja Teste 03/04")));
         Assert.Equal(1, await Contar("operacoes_parcelas"));
 
-        await ConferirMotivo(await Confirmar(cliente, ancora, previa, Bia, operacao), "já foi usado");
+        await ConferirMotivo(await EditarTodas(cliente, ancora, Bia, operacao), "já foi usado");
         Assert.Equal("Ana", Linha(await Consultar(cliente), "Loja Teste 03/04").GetProperty("responsavel").GetString());
     }
 
@@ -293,18 +239,16 @@ public sealed partial class AtribuirCompraApiTests
         await using var host = await HostComSerie();
         using var cliente = host.CreateClient();
         var ancora = Linha(await Consultar(cliente), "Loja Teste 03/04");
-        var previa = await Prever(cliente, ancora, Ana);
         var operacao = Guid.NewGuid();
-        await Confirmada(await Confirmar(cliente, ancora, previa, Ana, operacao));
+        await Confirmada(await EditarTodas(cliente, ancora, Ana, operacao));
 
         var outraConta = Guid.NewGuid();
         await using var outro = Host(conta: outraConta);
         using var alheio = outro.CreateClient();
         await Importar(alheio);
         await Cadastrar(Ana, "Ana", outraConta);
-        using var semPrevia = await PedirPrevia(alheio, ancora, Ana);
-        using var semGravacao = await Confirmar(alheio, ancora, previa, Ana, operacao);
-        Assert.Equal([HttpStatusCode.NotFound, HttpStatusCode.NotFound], new[] { semPrevia.StatusCode, semGravacao.StatusCode });
+        using var resposta = await EditarTodas(alheio, ancora, Ana, operacao);
+        Assert.Equal(HttpStatusCode.NotFound, resposta.StatusCode);
         Assert.Equal(2, await Contar("atribuicoes_lancamento"));
     }
 
@@ -313,7 +257,7 @@ public sealed partial class AtribuirCompraApiTests
     {
         await using var host = Host(_ => { });
         using var cliente = host.CreateClient();
-        foreach (var rota in new[] { $"lancamentos/{Guid.NewGuid()}/parcelas/previa", $"lancamentos/{Guid.NewGuid()}/parcelas", $"operacoes-de-parcelas/{Guid.NewGuid()}/desfazer" })
+        foreach (var rota in new[] { $"lancamentos/{Guid.NewGuid()}/parcelas", $"operacoes-de-parcelas/{Guid.NewGuid()}/desfazer" })
         {
             using var resposta = await cliente.PostAsJsonAsync($"/api/faturas/aberta/{rota}", new { });
             Assert.Equal(HttpStatusCode.Unauthorized, resposta.StatusCode);
@@ -363,21 +307,35 @@ public sealed partial class AtribuirCompraApiTests
     private static string CaminhoDasParcelas(JsonElement linha) =>
         $"/api/faturas/aberta/lancamentos/{linha.GetProperty("id").GetGuid()}/parcelas";
 
-    private static object Edicao(Guid? responsavel, string? nome) => new { acao = "atribuir", responsavelId = responsavel, nome };
+    private static Task<HttpResponseMessage> EditarTodas(HttpClient cliente, JsonElement linha,
+        Guid? responsavel = null, Guid? operacao = null, string? nome = null) =>
+        EditarTodas(cliente, linha, new { acao = "atribuir", responsavelId = responsavel, nome }, operacao);
 
-    private static Task<HttpResponseMessage> PedirPrevia(HttpClient cliente, JsonElement linha, Guid? responsavel = null, string? nome = null) =>
-        cliente.PostAsJsonAsync(CaminhoDasParcelas(linha) + "/previa", Edicao(responsavel, nome));
+    private static Task<HttpResponseMessage> EditarTodas(HttpClient cliente, JsonElement linha, object edicao, Guid? operacao = null) =>
+        cliente.PostAsJsonAsync(CaminhoDasParcelas(linha), new { operacaoId = operacao ?? Guid.NewGuid(), versao = VersaoExibida(linha), edicao });
 
-    private static async Task<JsonElement> Prever(HttpClient cliente, JsonElement linha, Guid? responsavel = null, string? nome = null) =>
-        await Confirmada(await PedirPrevia(cliente, linha, responsavel, nome));
+    /// <summary>Uma parcela dividida traz a versão na divisão.</summary>
+    private static int VersaoExibida(JsonElement linha) => (linha.GetProperty("divisao") is { ValueKind: JsonValueKind.Object } divisao
+        ? divisao : linha.GetProperty("atribuicao")).GetProperty("versao").GetInt32();
 
-    private static Task<HttpResponseMessage> Confirmar(HttpClient cliente, JsonElement linha, JsonElement previa,
-        Guid? responsavel = null, Guid? operacao = null, string? nome = null, bool mesmaCompra = true) =>
-        cliente.PostAsJsonAsync(CaminhoDasParcelas(linha), new
-        {
-            operacaoId = operacao ?? Guid.NewGuid(), edicao = Edicao(responsavel, nome), mesmaCompra,
-            retrato = previa.GetProperty("retrato").GetString(),
-        });
+    /// <summary>Deixa a parcela de janeiro com Bia ou dividida entre Você e Bia, como uma edição individual antiga.</summary>
+    private async Task AjustarSeguinte(bool dividida)
+    {
+        var id = Texto(Assert.Single(await Ids("Parcela = 4")));
+        await Executar($"INSERT INTO atribuicoes_lancamento VALUES ('{Texto(ContaLocal)}', '{id}', {(dividida ? "NULL" : $"'{Texto(Bia)}'")}, 1)");
+        if (dividida)
+            await Executar($"INSERT INTO divisoes_lancamento VALUES ('{Texto(ContaLocal)}', '{id}', NULL, '{Texto(Bia)}', 801, 200)");
+    }
+
+    /// <summary>A parcela de janeiro ainda não aparece na Geral, por isso é lida pelo repositório.</summary>
+    private async Task<(Guid Responsavel, Divisao? Divisao)> EstadoDaSeguinte()
+    {
+        await using var host = Host();
+        await using var escopo = host.Services.CreateAsyncScope();
+        var leitura = await escopo.ServiceProvider.GetRequiredService<ILeiturasFatura>().ConsultarAsync(new(ContaLocal), default);
+        var id = leitura!.Cobrancas.Single(item => item.Cobranca.Parcela == 4).Id;
+        return (leitura.Atribuicoes[id].ResponsavelId, leitura.Divisoes.GetValueOrDefault(id));
+    }
 
     private static async Task<JsonElement> Confirmada(HttpResponseMessage resposta)
     {
@@ -396,10 +354,4 @@ public sealed partial class AtribuirCompraApiTests
             Assert.Contains(motivo, (await resposta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("detail").GetString());
         }
     }
-
-    private static string Pessoas(JsonElement parcela, string estado) => string.Join(" e ",
-        parcela.GetProperty(estado).EnumerateArray().Select(parte => parte.GetProperty("nome").GetString()));
-
-    private static string[] Excluidas(JsonElement previa) => [.. previa.GetProperty("excluidas").EnumerateArray()
-        .Select(item => $"{item.GetProperty("numero")} {item.GetProperty("situacao").GetString()}")];
 }

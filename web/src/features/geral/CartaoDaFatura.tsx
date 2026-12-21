@@ -1,5 +1,5 @@
 import { memo, useEffect, useState } from 'react';
-import type { Cartao, ConfirmacaoDeParcelas, Lancamento, Responsavel } from '../../shared/api/fatura';
+import type { Cartao, Lancamento, PedidoDeParcelas, Responsavel } from '../../shared/api/fatura';
 import { MenuDoResponsavel } from './MenuDoResponsavel';
 import type { EdicaoComAlcance } from './parcelas';
 import type { Acompanhamento, Edicao, Envio } from './useAtribuicoes';
@@ -31,7 +31,7 @@ export interface AcoesDaFatura {
   acompanhamentos: Record<string, Acompanhamento | undefined>;
   editar: (compra: Lancamento, edicao: Edicao) => Promise<string | undefined>;
   /** Rejeita quando a gravação falha ou fica sem resposta. */
-  editarParcelas: (id: string, pedido: ConfirmacaoDeParcelas, resultado: EdicaoComAlcance['resultado']) => Promise<void>;
+  editarParcelas: (id: string, pedido: PedidoDeParcelas, resultado: EdicaoComAlcance['resultado']) => Promise<void>;
   reler: () => void;
   repetir: (envio: Envio) => void;
   conferir: (envio: Envio) => void;

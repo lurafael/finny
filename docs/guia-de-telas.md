@@ -12,7 +12,7 @@ O canvas é a referência visual das telas entregues e das propostas do roteiro.
 
 O menu de atribuição, o selo **Sem responsável** no cabeçalho de um cartão novo e os estados de divisão seguem as referências de [menu](../design/finny-canvas/project/Finny-2f-Menu-Pessoa.dc.html), [divisão](../design/finny-canvas/project/Finny-2b-Dividir.dc.html) e [compra dividida](../design/finny-canvas/project/Finny-2g-Menu-Dividida.dc.html). A aprovação dos quadros acontece antes da implementação dos respectivos fluxos.
 
-Na revisão de uma compra parcelada, os fluxos de atribuição e divisão apresentam a escolha **Só esta parcela** ou **Todas as parcelas** antes de salvar.
+Na revisão de uma compra parcelada, atribuir, **Dividir com** e **Desfazer divisão** abrem um modal com **Só esta parcela**, **Todas as parcelas** e **Cancelar**. **Editar divisão** vale só para a parcela aberta.
 
 A [Spec 03](../.specs/features/atribuir-compra/spec.md) entrega a atribuição individual. A ADM abre o menu **Responsável** na própria ocorrência. A escolha de alcance para uma série entra na Spec 06. O [design da Spec 03](../.specs/features/atribuir-compra/design.md#geral) documenta as interações do menu e os estados que precisam de conferência.
 

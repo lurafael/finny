@@ -777,106 +777,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/faturas/aberta/lancamentos/{id}/parcelas/previa": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["EdicaoDeParcelas"];
-                    "text/json": components["schemas"]["EdicaoDeParcelas"];
-                    "application/*+json": components["schemas"]["EdicaoDeParcelas"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["PreviaDeParcelas"];
-                        "application/json": components["schemas"]["PreviaDeParcelas"];
-                        "text/json": components["schemas"]["PreviaDeParcelas"];
-                    };
-                };
-                /** @description Bad Request */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ValidationProblemDetails"];
-                        "application/json": components["schemas"]["ValidationProblemDetails"];
-                        "text/json": components["schemas"]["ValidationProblemDetails"];
-                    };
-                };
-                /** @description Unauthorized */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ProblemDetails"];
-                        "application/json": components["schemas"]["ProblemDetails"];
-                        "text/json": components["schemas"]["ProblemDetails"];
-                    };
-                };
-                /** @description Forbidden */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ProblemDetails"];
-                        "application/json": components["schemas"]["ProblemDetails"];
-                        "text/json": components["schemas"]["ProblemDetails"];
-                    };
-                };
-                /** @description Not Found */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ProblemDetails"];
-                        "application/json": components["schemas"]["ProblemDetails"];
-                        "text/json": components["schemas"]["ProblemDetails"];
-                    };
-                };
-                /** @description Conflict */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["ProblemDetails"];
-                        "application/json": components["schemas"]["ProblemDetails"];
-                        "text/json": components["schemas"]["ProblemDetails"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/faturas/aberta/lancamentos/{id}/parcelas": {
         parameters: {
             query?: never;
@@ -897,9 +797,9 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["ConfirmacaoDeParcelas"];
-                    "text/json": components["schemas"]["ConfirmacaoDeParcelas"];
-                    "application/*+json": components["schemas"]["ConfirmacaoDeParcelas"];
+                    "application/json": components["schemas"]["PedidoDeParcelas"];
+                    "text/json": components["schemas"]["PedidoDeParcelas"];
+                    "application/*+json": components["schemas"]["PedidoDeParcelas"];
                 };
             };
             responses: {
@@ -1245,13 +1145,6 @@ export interface components {
             nome: string;
             valor: components["schemas"]["ValorExibido"];
         };
-        ConfirmacaoDeParcelas: {
-            /** Format: uuid */
-            operacaoId: string;
-            edicao: components["schemas"]["EdicaoDeParcelas"];
-            mesmaCompra: boolean;
-            retrato: string;
-        };
         EdicaoDeParcelas: {
             acao: string;
             /** Format: uuid */
@@ -1261,10 +1154,6 @@ export interface components {
             primeiroResponsavelId?: null | string;
             /** Format: uuid */
             segundoResponsavelId?: null | string;
-            /** Format: int64 */
-            primeiraParteCentavos?: null | number | string;
-            /** Format: int64 */
-            valorDoLancamentoCentavos?: null | number | string;
         };
         OperacaoDeParcelas: {
             /** Format: uuid */
@@ -1274,44 +1163,18 @@ export interface components {
             quantidadeAlterada: number | string;
             fatura: components["schemas"]["FaturaAberta"];
         };
-        ParcelaDaPrevia: {
-            /** Format: uuid */
-            id: string;
-            /** Format: int32 */
-            numero: number | string;
-            ciclo: string;
-            vencimento: string;
-            valor: components["schemas"]["ValorExibido"];
-            /** Format: int32 */
-            versao: number | string;
-            atual: components["schemas"]["ParteExibida"][];
-            proposto: components["schemas"]["ParteExibida"][];
-            altera: boolean;
-        };
-        ParcelaForaDaEdicao: {
-            /** Format: int32 */
-            numero: number | string;
-            situacao: string;
-            vencimento: null | string;
-            motivo: string;
-        };
         Parcelamento: {
             /** Format: int32 */
             numero: null | number | string;
             /** Format: int32 */
             total: null | number | string;
         };
-        PreviaDeParcelas: {
-            cartao: string;
-            loja: string;
-            dataCompra: string;
+        PedidoDeParcelas: {
+            /** Format: uuid */
+            operacaoId: string;
             /** Format: int32 */
-            totalParcelas: number | string;
-            parcelas: components["schemas"]["ParcelaDaPrevia"][];
-            excluidas: components["schemas"]["ParcelaForaDaEdicao"][];
-            /** Format: int32 */
-            quantidadeAAlterar: number | string;
-            retrato: string;
+            versao: number | string;
+            edicao: components["schemas"]["EdicaoDeParcelas"];
         };
     };
     responses: never;

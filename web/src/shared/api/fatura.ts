@@ -12,9 +12,8 @@ export type Revisao = components['schemas']['RevisaoExibida'];
 /** O que a ADM procura na lista. `categoria` é `todos` ou a chave de uma categoria da revisão. */
 export interface Criterios { busca: string; categoria: string }
 export type DivisaoConfirmada = components['schemas']['DivisaoConfirmada'];
-export type PreviaDeParcelas = components['schemas']['PreviaDeParcelas'];
 export type OperacaoDeParcelas = components['schemas']['OperacaoDeParcelas'];
-export type ConfirmacaoDeParcelas = components['schemas']['ConfirmacaoDeParcelas'];
+export type PedidoDeParcelas = components['schemas']['PedidoDeParcelas'];
 export type EdicaoDeParcelas = components['schemas']['EdicaoDeParcelas'];
 type EscolhaDeDivisao = components['schemas']['EscolhaDeDivisao'];
 type DesfazimentoDaDivisao = components['schemas']['DesfazimentoDaDivisao'];
@@ -54,13 +53,8 @@ export function atribuirResponsavel(id: string, escolha: EscolhaDeResponsavel, s
 
 const rotaDasParcelas = (id: string) => '/api/faturas/aberta/lancamentos/' + encodeURIComponent(id) + '/parcelas';
 
-/** Mostra o que a edição alcança, sem gravar. */
-export function preverParcelas(id: string, edicao: EdicaoDeParcelas, signal: AbortSignal) {
-  return comPrazo<PreviaDeParcelas>(signal, limite => escrever(rotaDasParcelas(id) + '/previa', limite, 'POST', edicao));
-}
-
 /** Repetir o mesmo pedido devolve a confirmação já gravada. */
-export function confirmarParcelas(id: string, pedido: ConfirmacaoDeParcelas, signal: AbortSignal) {
+export function editarParcelas(id: string, pedido: PedidoDeParcelas, signal: AbortSignal) {
   return comPrazo<OperacaoDeParcelas>(signal, limite => escrever(rotaDasParcelas(id), limite, 'POST', pedido));
 }
 

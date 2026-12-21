@@ -896,166 +896,6 @@
         }
       }
     },
-    "/api/faturas/aberta/lancamentos/{id}/parcelas/previa": {
-      "post": {
-        "tags": [
-          "Fatura"
-        ],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EdicaoDeParcelas"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EdicaoDeParcelas"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/EdicaoDeParcelas"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/PreviaDeParcelas"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PreviaDeParcelas"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PreviaDeParcelas"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ValidationProblemDetails"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/faturas/aberta/lancamentos/{id}/parcelas": {
       "post": {
         "tags": [
@@ -1076,17 +916,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ConfirmacaoDeParcelas"
+                "$ref": "#/components/schemas/PedidoDeParcelas"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/ConfirmacaoDeParcelas"
+                "$ref": "#/components/schemas/PedidoDeParcelas"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/ConfirmacaoDeParcelas"
+                "$ref": "#/components/schemas/PedidoDeParcelas"
               }
             }
           },
@@ -2104,30 +1944,6 @@
           }
         }
       },
-      "ConfirmacaoDeParcelas": {
-        "required": [
-          "operacaoId",
-          "edicao",
-          "mesmaCompra",
-          "retrato"
-        ],
-        "type": "object",
-        "properties": {
-          "operacaoId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "edicao": {
-            "$ref": "#/components/schemas/EdicaoDeParcelas"
-          },
-          "mesmaCompra": {
-            "type": "boolean"
-          },
-          "retrato": {
-            "type": "string"
-          }
-        }
-      },
       "EdicaoDeParcelas": {
         "required": [
           "acao"
@@ -2163,24 +1979,6 @@
               "string"
             ],
             "format": "uuid"
-          },
-          "primeiraParteCentavos": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "null",
-              "integer",
-              "string"
-            ],
-            "format": "int64"
-          },
-          "valorDoLancamentoCentavos": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "null",
-              "integer",
-              "string"
-            ],
-            "format": "int64"
           }
         }
       },
@@ -2213,97 +2011,6 @@
           }
         }
       },
-      "ParcelaDaPrevia": {
-        "required": [
-          "id",
-          "numero",
-          "ciclo",
-          "vencimento",
-          "valor",
-          "versao",
-          "atual",
-          "proposto",
-          "altera"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "numero": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "ciclo": {
-            "type": "string"
-          },
-          "vencimento": {
-            "type": "string"
-          },
-          "valor": {
-            "$ref": "#/components/schemas/ValorExibido"
-          },
-          "versao": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "atual": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ParteExibida"
-            }
-          },
-          "proposto": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ParteExibida"
-            }
-          },
-          "altera": {
-            "type": "boolean"
-          }
-        }
-      },
-      "ParcelaForaDaEdicao": {
-        "required": [
-          "numero",
-          "situacao",
-          "vencimento",
-          "motivo"
-        ],
-        "type": "object",
-        "properties": {
-          "numero": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "situacao": {
-            "type": "string"
-          },
-          "vencimento": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "motivo": {
-            "type": "string"
-          }
-        }
-      },
       "Parcelamento": {
         "required": [
           "numero",
@@ -2331,29 +2038,19 @@
           }
         }
       },
-      "PreviaDeParcelas": {
+      "PedidoDeParcelas": {
         "required": [
-          "cartao",
-          "loja",
-          "dataCompra",
-          "totalParcelas",
-          "parcelas",
-          "excluidas",
-          "quantidadeAAlterar",
-          "retrato"
+          "operacaoId",
+          "versao",
+          "edicao"
         ],
         "type": "object",
         "properties": {
-          "cartao": {
-            "type": "string"
+          "operacaoId": {
+            "type": "string",
+            "format": "uuid"
           },
-          "loja": {
-            "type": "string"
-          },
-          "dataCompra": {
-            "type": "string"
-          },
-          "totalParcelas": {
+          "versao": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -2361,28 +2058,8 @@
             ],
             "format": "int32"
           },
-          "parcelas": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ParcelaDaPrevia"
-            }
-          },
-          "excluidas": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ParcelaForaDaEdicao"
-            }
-          },
-          "quantidadeAAlterar": {
-            "pattern": "^-?(?:0|[1-9]\\d*)$",
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32"
-          },
-          "retrato": {
-            "type": "string"
+          "edicao": {
+            "$ref": "#/components/schemas/EdicaoDeParcelas"
           }
         }
       }

@@ -11,18 +11,16 @@ public sealed record ParcelaDaSerie(Ocorrencia Ocorrencia, SituacaoDaParcela Sit
 
 /// <summary>
 /// As cobranças importadas que parecem ser da mesma compra parcelada. Duas compras iguais no mesmo dia têm a mesma
-/// chave, por isso a ADM confere a lista antes de gravar.
+/// chave. Se os números não se repetirem, elas são editadas juntas.
 /// </summary>
 public sealed class SerieDeParcelas
 {
     public sealed record Chave(
         string Conexao, string Credito, string Final, string Loja, DateOnly DataCompra, int TotalParcelas);
 
-    private SerieDeParcelas(Ocorrencia ancora, Chave identidade, ParcelaDaSerie[] parcelas) =>
-        (Ancora, Identidade, Parcelas) = (ancora, identidade, parcelas);
+    private SerieDeParcelas(Chave identidade, ParcelaDaSerie[] parcelas) =>
+        (Identidade, Parcelas) = (identidade, parcelas);
 
-    /// <summary>A parcela em que a ADM abriu o menu.</summary>
-    public Ocorrencia Ancora { get; }
     public Chave Identidade { get; }
     /// <summary>Em ordem de número, com as parcelas de qualquer vencimento.</summary>
     public IReadOnlyList<ParcelaDaSerie> Parcelas { get; }
@@ -37,27 +35,10 @@ public sealed class SerieDeParcelas
         var candidatas = leitura.Cobrancas.Where(item => Identificar(item) == chave)
             .OrderBy(item => item.Cobranca.Parcela).ThenBy(item => item.Id).ToArray();
         return candidatas.Any(item => item.Cobranca.Parcela is not { } numero || numero < 1 || numero > chave.TotalParcelas)
-            ? null : new(ancora, chave, [.. candidatas.Select(item => new ParcelaDaSerie(item, Situar(leitura, item)))]);
+            ? null : new(chave, [.. candidatas.Select(item => new ParcelaDaSerie(item, Situar(leitura, item)))]);
     }
 
     public string Rotular(Ocorrencia parcela) => $"{parcela.Cobranca.Parcela}/{Identidade.TotalParcelas}";
-
-    public IEnumerable<ParcelaForaDaEdicao> ForaDaEdicao()
-    {
-        var importadas = Parcelas.ToDictionary(item => item.Ocorrencia.Cobranca.Parcela!.Value);
-        for (var numero = 1; numero <= Identidade.TotalParcelas; numero++)
-        {
-            if (!importadas.TryGetValue(numero, out var parcela))
-                yield return new(numero, "ausente", null, "Não importada");
-            else if (parcela.Situacao != SituacaoDaParcela.Editavel)
-            {
-                var vencimento = parcela.Ocorrencia.Cobranca.Mes is { } mes ? ConsultarFaturas.ExibirMes(mes) : null;
-                yield return parcela.Situacao == SituacaoDaParcela.Fechada
-                    ? new(numero, "fechada", vencimento, "Fatura fechada")
-                    : new(numero, "pendente", vencimento, "Pendente de conferência");
-            }
-        }
-    }
 
     private static Chave? Identificar(Ocorrencia item) =>
         item is { Manual: false, Cobranca: { Natureza: Natureza.Compra, Final: { } final, DataCompra: { } data,
