@@ -18,12 +18,13 @@ const temFiltro = ({ busca, categoria }: Criterios) => busca.trim() !== '' || ca
  * nova, que chega ao atualizar ou editar, repete a consulta atual.
  */
 export function useRevisao(integral: Fatura, contexto: RefObject<AbortController | undefined>,
-  aoConsultar: (fatura: Fatura | undefined) => void) {
+  aoConsultar: (fatura: Fatura | undefined) => void, aoReler: (fatura: Fatura) => void) {
   const [criterios, definirCriterios] = useState(SEM_FILTRO);
   const [resultado, definirResultado] = useState<Resultado>();
   const [situacao, definirSituacao] = useState<'pronta' | 'consultando' | 'falha'>('pronta');
   const consulta = useRef<AbortController>(undefined);
   const pausa = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const digitando = useRef(false);
 
   function cancelar() {
     clearTimeout(pausa.current);
@@ -31,6 +32,7 @@ export function useRevisao(integral: Fatura, contexto: RefObject<AbortController
   }
 
   async function consultar(procurados: Criterios) {
+    digitando.current = false;
     const tela = contexto.current;
     if (!tela) return;
     const atual = new AbortController();
@@ -53,23 +55,38 @@ export function useRevisao(integral: Fatura, contexto: RefObject<AbortController
     void consultar(procurados);
   }
 
+  function agendar(procurados: Criterios) {
+    cancelar();
+    digitando.current = true;
+    definirSituacao('consultando');
+    pausa.current = setTimeout(() => void consultar(procurados), PAUSA_DA_DIGITACAO);
+  }
+
+  /** A lista integral guardada volta na hora, mas pode ser anterior à da busca. Por isso é lida de novo. */
+  async function reler() {
+    const tela = contexto.current;
+    if (!tela) return;
+    const atual = new AbortController();
+    consulta.current = atual;
+    const signal = AbortSignal.any([tela.signal, atual.signal]);
+    const fatura = await consultarFatura(signal).catch(() => undefined);
+    if (fatura && !signal.aborted) aoReler(fatura);
+  }
+
   function limpar() {
     cancelar();
+    digitando.current = false;
     definirCriterios(SEM_FILTRO);
     definirResultado(undefined);
     definirSituacao('pronta');
     aoConsultar(undefined);
+    if (resultado) void reler();
   }
 
   function digitar(busca: string) {
     const novos = { ...criterios, busca };
     if (!temFiltro(novos)) limpar();
-    else {
-      cancelar();
-      definirSituacao('consultando');
-      // A leitura integral pode mudar durante a pausa. Nesse caso, o efeito abaixo assume a consulta.
-      pausa.current = setTimeout(() => void consultar(novos), PAUSA_DA_DIGITACAO);
-    }
+    else agendar(novos);
     definirCriterios(novos);
   }
 
@@ -81,7 +98,7 @@ export function useRevisao(integral: Fatura, contexto: RefObject<AbortController
   }
 
   useEffect(() => {
-    if (temFiltro(criterios)) iniciar(criterios);
+    if (temFiltro(criterios)) (digitando.current ? agendar : iniciar)(criterios);
     return cancelar;
     // Os critérios têm o próprio caminho. Aqui só interessa a chegada de uma leitura integral.
   }, [integral]);

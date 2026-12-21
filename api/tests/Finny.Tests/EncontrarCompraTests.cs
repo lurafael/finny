@@ -1,9 +1,14 @@
+using System.Data.Common;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Finny.Domain;
+using Finny.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Finny.Tests;
 
@@ -232,6 +237,46 @@ public sealed partial class FaturaApiTests
             Assert.Equal((6, 1, "64.50"), Contagem(fatura.RootElement.GetProperty("revisao")));
             fatura.Dispose();
         });
+    }
+
+    [Fact(DisplayName = "BUS-13 uma gravação confirmada no meio da leitura não mistura valores antigos e novos")]
+    public async Task LerUmaSoVersao()
+    {
+        await using var host = Host(ContaLocal, origem: new OrigemVariavel(LeituraParaBusca()));
+        string? total;
+        using (var cliente = host.CreateClient())
+        {
+            using var antes = await AtualizarEConsultar(cliente);
+            total = Total(antes);
+        }
+
+        var gravacao = new GravacaoDuranteLeitura($"Data Source={banco}");
+        await using var interrompido = host.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+            services.ConfigureDbContext<BancoFinny>(opcoes => opcoes.AddInterceptors(gravacao))));
+        using var navegador = interrompido.CreateClient();
+        using var durante = await Consultar(navegador, "?busca=padaria");
+        Assert.True(gravacao.Confirmada);
+        Assert.Equal(total, Total(durante));
+        using var depois = await Consultar(navegador);
+        Assert.Equal("0.06", Total(depois));
+    }
+
+    /// <summary>Muda todos os lançamentos, em outra conexão, depois que a consulta leu os ciclos.</summary>
+    private sealed class GravacaoDuranteLeitura(string banco) : DbCommandInterceptor
+    {
+        public bool Confirmada { get; private set; }
+
+        public override async ValueTask<DbDataReader> ReaderExecutedAsync(DbCommand comando, CommandExecutedEventData evento,
+            DbDataReader resultado, CancellationToken cancelamento = default)
+        {
+            if (Confirmada || !comando.CommandText.Contains("ciclos_cartao", StringComparison.Ordinal)) return resultado;
+            await using var conexao = new SqliteConnection(banco);
+            await conexao.OpenAsync(cancelamento);
+            await using var gravacao = conexao.CreateCommand();
+            gravacao.CommandText = "UPDATE lancamentos SET Centavos = 1";
+            Confirmada = await gravacao.ExecuteNonQueryAsync(cancelamento) > 0;
+            return resultado;
+        }
     }
 
     private async Task<JsonDocument> Pesquisar(LeituraBancaria leitura, string busca, string categoria = "")

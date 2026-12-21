@@ -219,7 +219,7 @@ export function Geral() {
             </section>}
             <Totais fatura={fatura} />
             {fatura.total && integral && <ListaDeLancamentos integral={integral} acoes={acoes} contexto={contexto}
-              aoConsultar={definirFiltrada} />}
+              aoConsultar={definirFiltrada} aoReler={exibirIntegral} />}
           </>}
     </main>
   );

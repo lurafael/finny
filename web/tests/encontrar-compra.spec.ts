@@ -207,7 +207,8 @@ test('BUS-08 a falha preserva os critérios, esconde a lista antiga e permite te
   await expect(linhas(page)).toHaveCount(0);
   await expect(totalDaFatura(page)).toBeVisible();
   falhar = false;
-  await page.getByRole('button', { name: 'Tentar de novo' }).click();
+  await page.getByRole('button', { name: 'Tentar de novo' }).press('Enter');
+  await expect(busca(page)).toBeFocused();
   await expect(linhas(page)).toHaveText([/^Mercado do Bairro/]);
   await expect(busca(page)).toHaveValue('mercado');
   await expect(categoria(page, 'Compras do mês')).toHaveAttribute('aria-pressed', 'true');
@@ -227,6 +228,7 @@ test('BUS-09 atribuir com filtro ativo reaplica os critérios aos dados novos', 
   let dono = voce;
   const estado = () => ({ dono, versao: dono === voce ? 0 : 1 });
   const pedidos = await abrir(page, route => route.fulfill({ json: fatura({ ...criterios(route), ...estado() }) }));
+  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura(estado()) }));
   await page.route('**/lancamentos/mercado/atribuicao', route => { dono = gabi; return route.fulfill({ json: fatura(estado()) }); });
   await busca(page).fill('mercado');
   await expect(linhas(page)).toHaveCount(1);
@@ -318,7 +320,100 @@ test('BUS-14 em 375 px a busca, as categorias e a limpeza funcionam pelo teclado
   await expect(linhas(page)).toHaveCount(5);
   await busca(page).fill('mercado');
   await expect(linhas(page)).toHaveCount(1);
-  await page.getByRole('button', { name: 'Responsável por Mercado do Bairro' }).click();
+  await page.getByRole('button', { name: 'Responsável por Mercado do Bairro' }).focus();
+  await page.keyboard.press('Enter');
   await expect(page.getByRole('menuitemradio', { name: 'Gabi' })).toBeVisible();
   expect(await cabe()).toBe(true);
+});
+
+test.describe('toque', () => {
+  test.use({ hasTouch: true, viewport: { width: 375, height: 844 } });
+  test('BUS-14 em 375 px a jornada funciona por toque', async ({ page }) => {
+    await abrir(page);
+    await categoria(page, 'Compras do mês').tap();
+    await expect(linhas(page)).toHaveCount(2);
+    await busca(page).tap();
+    await page.keyboard.type('mercado');
+    await expect(linhas(page)).toHaveCount(1);
+    await page.getByRole('button', { name: 'Responsável por Mercado do Bairro' }).tap();
+    await expect(page.getByRole('menuitemradio', { name: 'Gabi' })).toBeVisible();
+    await page.getByRole('button', { name: 'Limpar filtros' }).tap();
+    await expect(linhas(page)).toHaveCount(5);
+  });
+});
+
+const comMercadoNovo = [...compras, { id: 'mercado-2', cartao: 1, descricao: 'Mercado Novo', centavos: 1000, categoria: 1 }];
+
+test('BUS-06 limpar não volta a uma fatura anterior à que a busca mostrou', async ({ page }) => {
+  let itens = compras;
+  await abrir(page, route => route.fulfill({ json: fatura({ ...criterios(route), itens }) }));
+  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura({ itens }) }));
+  itens = comMercadoNovo;
+  await busca(page).fill('mercado');
+  await expect(linhas(page)).toHaveCount(2);
+  await page.getByRole('button', { name: 'Limpar filtros' }).click();
+  await expect(linhas(page)).toHaveCount(6);
+  await expect(page.getByRole('region', { name: 'Faturas em aberto' }).getByText('R$ 490,00')).toBeVisible();
+});
+
+test('BUS-09 a falha de uma alteração escondida pelo filtro aparece acima da lista', async ({ page }) => {
+  let liberar = () => {};
+  const espera = new Promise<void>(resolve => { liberar = resolve; });
+  await abrir(page);
+  await page.route('**/lancamentos/mercado/atribuicao', async route => { await espera; await route.fulfill({ status: 404 }); });
+  await page.getByRole('button', { name: 'Responsável por Mercado do Bairro' }).click();
+  await page.getByRole('menuitemradio', { name: 'Gabi' }).click();
+  await busca(page).fill('fone');
+  await expect(linhas(page)).toHaveText([/^Fone de ouvido/]);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  liberar();
+  await expect(page.getByRole('alert')).toContainText('Não deu para concluir a alteração em Mercado do Bairro.');
+  await page.getByRole('button', { name: 'Mostrar lançamento' }).click();
+  await expect(page.getByRole('row', { name: /^Mercado do Bairro/ }).getByRole('alert')).toContainText('Não deu para salvar.');
+  await expect(page.getByRole('alert')).toHaveCount(1);
+});
+
+test('BUS-11 as contagens acompanham a atualização mesmo quando a busca falha', async ({ page }) => {
+  let falhar = false;
+  await abrir(page, route => falhar ? route.fulfill({ status: 500 }) : route.fulfill({ json: fatura(criterios(route)) }));
+  await page.route('**/api/pluggy/atualizacoes', route => { falhar = true; return route.fulfill({ json: fatura({ itens: comMercadoNovo }) }); });
+  await busca(page).fill('mercado');
+  await expect(linhas(page)).toHaveCount(1);
+  await page.getByRole('button', { name: 'Atualizar dados do banco' }).click();
+  await expect(page.getByRole('alert')).toContainText('Não deu para buscar os lançamentos.');
+  await expect(categoria(page, 'Todos')).toHaveText('Todos 6');
+});
+
+test('BUS-13 uma atualização que termina durante a digitação respeita a pausa', async ({ page }) => {
+  await page.clock.install();
+  const pedidos = await abrir(page);
+  let liberar = () => {};
+  const espera = new Promise<void>(resolve => { liberar = resolve; });
+  await page.route('**/api/pluggy/atualizacoes', async route => { await espera; await route.fulfill({ json: fatura({ itens: comMercadoNovo }) }); });
+  await page.getByRole('button', { name: 'Atualizar dados do banco' }).click();
+  await page.clock.pauseAt(Date.now() + 60_000);
+  await busca(page).fill('mer');
+  liberar();
+  await expect(categoria(page, 'Todos')).toHaveText('Todos 6');
+  await page.clock.runFor(200);
+  await busca(page).fill('mercado');
+  await page.clock.runFor(300);
+  await expect(linhas(page)).toHaveText([/^Mercado do Bairro/]);
+  expect(pedidos).toEqual([{ busca: 'mercado', categoria: 'todos' }]);
+});
+
+test('BUS-09 confirmar um estorno sugerido com filtro ativo reaplica os critérios', async ({ page }) => {
+  let confirmado = false;
+  const comSugestao = (pedido = {}) => {
+    const base = fatura(pedido);
+    return { ...base, cartoes: base.cartoes.map(cartao => ({ ...cartao, lancamentos: cartao.lancamentos.map(item =>
+      item.id === 'estorno' ? { ...item, sugestao: !confirmado, manual: confirmado } : item) })) };
+  };
+  const pedidos = await abrir(page, route => route.fulfill({ json: comSugestao(criterios(route)) }));
+  await page.route('**/estornos-sugeridos/estorno', route => { confirmado = true; return route.fulfill({ json: comSugestao() }); });
+  await categoria(page, 'Estornos e encargos').click();
+  await page.getByRole('button', { name: 'Confirmar' }).click();
+  await expect(page.getByRole('button', { name: 'Desfazer' })).toBeEnabled();
+  await expect(linhas(page)).toHaveCount(1);
+  expect(pedidos).toHaveLength(2);
 });

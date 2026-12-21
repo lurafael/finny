@@ -1,22 +1,28 @@
 import { useMemo, useRef, type RefObject } from 'react';
-import type { Criterios, Fatura, Revisao } from '../../shared/api/fatura';
+import type { Cartao, Criterios, Fatura, Revisao } from '../../shared/api/fatura';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
 import { CartaoDaFatura, contar, type AcoesDaFatura } from './CartaoDaFatura';
 import { useRevisao } from './useRevisao';
 
 /** Os lançamentos por cartão, com a busca e as categorias. Digitar atualiza só os controles. */
-export function ListaDeLancamentos({ integral, acoes, contexto, aoConsultar }: {
+export function ListaDeLancamentos({ integral, acoes, contexto, aoConsultar, aoReler }: {
   integral: Fatura;
   acoes: AcoesDaFatura;
   contexto: RefObject<AbortController | undefined>;
   aoConsultar: (fatura: Fatura | undefined) => void;
+  aoReler: (fatura: Fatura) => void;
 }) {
   const { criterios, situacao, resultado, desatualizada, digitar, escolherCategoria, limpar, repetir } =
-    useRevisao(integral, contexto, aoConsultar);
+    useRevisao(integral, contexto, aoConsultar, aoReler);
   const campo = useRef<HTMLInputElement>(null);
   const { cartoes, revisao } = resultado?.fatura ?? integral;
   const filtro = resultado && `${resultado.criterios.categoria}:${resultado.criterios.busca}`;
   const acoesDaLista = useMemo(() => desatualizada ? { ...acoes, bloqueado: true } : acoes, [acoes, desatualizada]);
+
+  // Depois de uma edição, as contagens novas já estão na fatura integral.
+  const contagens = (desatualizada && integral.revisao) || revisao;
+  const oculto = situacao === 'falha' || resultado
+    ? alteracaoOculta(integral, situacao === 'falha' ? [] : cartoes, acoes) : undefined;
 
   function limparEVoltar() {
     limpar();
@@ -28,7 +34,7 @@ export function ListaDeLancamentos({ integral, acoes, contexto, aoConsultar }: {
       <h2 className="visualmente-oculto">Lançamentos</h2>
       {revisao && <>
         <div className="categorias" role="group" aria-label="Categoria">
-          {[{ chave: 'todos', nome: 'Todos', quantidade: revisao.quantidadeTotal }, ...revisao.categorias].map(({ chave, nome, quantidade }) => (
+          {[{ chave: 'todos', nome: 'Todos', quantidade: contagens!.quantidadeTotal }, ...contagens!.categorias].map(({ chave, nome, quantidade }) => (
             <button key={chave} type="button" aria-pressed={criterios.categoria === chave}
               onClick={() => escolherCategoria(chave)}>{nome} <span>{quantidade}</span></button>
           ))}
@@ -41,12 +47,16 @@ export function ListaDeLancamentos({ integral, acoes, contexto, aoConsultar }: {
         {situacao === 'falha' ? (
           <div className="aviso aviso-erro" role="alert">
             <div><strong>Não deu para buscar os lançamentos.</strong> A busca e a categoria continuam selecionadas.</div>
-            <button className="tentar" type="button" onClick={repetir}>Tentar de novo</button>
+            <button className="tentar" type="button" onClick={() => { repetir(); campo.current?.focus(); }}>Tentar de novo</button>
             <button className="tentar" type="button" onClick={limparEVoltar}>Limpar filtros</button>
           </div>
         ) : (situacao === 'consultando' || resultado) && (
           <Situacao consultando={situacao === 'consultando'} revisao={revisao} criterios={criterios} limpar={limparEVoltar} />
         )}
+        {oculto && <div className="aviso aviso-erro" role="alert">
+          <div><strong>Não deu para concluir a alteração em {oculto.descricao}.</strong> O filtro esconde esse lançamento.</div>
+          <button className="tentar" type="button" onClick={limparEVoltar}>Mostrar lançamento</button>
+        </div>}
       </>}
       {situacao !== 'falha' && (
         <div className="lista-cartoes" aria-busy={situacao === 'consultando'}>
@@ -55,6 +65,19 @@ export function ListaDeLancamentos({ integral, acoes, contexto, aoConsultar }: {
       )}
     </section>
   );
+}
+
+const lancamentosDe = (cartoes: Cartao[]) => cartoes.flatMap(cartao => cartao.lancamentos).flatMap(item => item.itens ?? [item]);
+
+/** O aviso de uma alteração fica na linha dela. Com a linha fora da lista, o problema passaria despercebido. */
+function alteracaoOculta(integral: Fatura, visiveis: Cartao[], { acompanhamentos, falha }: AcoesDaFatura) {
+  const problemas = Object.values(acompanhamentos)
+    .filter(item => item?.situacao === 'falha' || item?.situacao === 'conflito' || item?.situacao === 'indeterminada')
+    .map(item => item!.envio.id);
+  if (falha) problemas.push(falha);
+  if (!problemas.length) return undefined;
+  const naLista = new Set(lancamentosDe(visiveis).map(item => item.id));
+  return lancamentosDe(integral.cartoes).find(item => problemas.includes(item.id) && !naLista.has(item.id));
 }
 
 function Situacao({ consultando, revisao, criterios: { busca, categoria }, limpar }: {
