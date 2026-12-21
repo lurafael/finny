@@ -6,7 +6,7 @@ O canvas atual é a referência visual para a proposta. Os quadros abaixo são o
 
 | Quadro proposto | Pedido de mudança | Referência atual |
 | --- | --- | --- |
-| Geral | Preservar o topo e renomear **Quanto cabe a cada um** para **Totais**. Embaixo, incorporar a revisão agrupada por cartão, com filtros e ações da lista. Usar a área do título da revisão para **Parcelados e recorrentes** e **Compras do mês**. | [Geral](../design/finny-canvas/project/Finny-3-Geral.dc.html) · [Revisão](../design/finny-canvas/project/Finny-2-Revisao.dc.html) |
+| Geral | Preservar o topo até **Quanto cabe a cada um** e renomear o quadro para **Totais**. Abaixo entra a lista completa de revisão por cartão, com o layout, os filtros e as ações do quadro de revisão. Na área marcada na referência do usuário, hoje ocupada pelo título **Revise os lançamentos**, ficam **Parcelados e recorrentes** e **Compras do mês**. | [Geral](../design/finny-canvas/project/Finny-3-Geral.dc.html) · [Revisão](../design/finny-canvas/project/Finny-2-Revisao.dc.html) |
 | Fatura de um responsável | Reutilizar o mesmo desenho com os cartões vinculados ao responsável na fatura em aberto. | [Visão da Gabi](../design/finny-canvas/project/Finny-3-Sem-Limite.dc.html) |
 | Configurações | Usar a seleção de cartões e a atribuição de responsáveis como base para configurar vínculos. Na etapa compartilhada, mostrar o usuário associado e a permissão concedida. | [Cartões](../design/finny-canvas/project/Finny-1-Cartoes.dc.html) · [Responsável](../design/finny-canvas/project/Finny-1b-Responsavel.dc.html) |
 

@@ -7,7 +7,7 @@
 | Spec | Resultado verificável |
 | --- | --- |
 | 01 · Ver a fatura em aberto na Geral | Ler as cobranças da Pluggy, gravar a leitura e abrir a tela inicial com situação da fatura, **Totais** e lançamentos agrupados por cartão. As compras entram como **Você**. |
-| 02 · Revisar lançamentos na Geral | Usar busca e filtros para conferir compras, atribuir responsáveis, dividir e desfazer. **Totais** reflete a edição salva no Finny. |
+| 02 · Revisar lançamentos na Geral | Usar a busca e os filtros da lista, incluindo **Parcelados e recorrentes** e **Compras do mês**. Atribuir responsáveis, dividir e desfazer na própria lista. **Totais** reflete a edição salva no Finny. |
 | 03 · Configurar cartões e abrir a visão por responsável | Vincular um responsável a cada cartão em **Configurações** e abrir a fatura em aberto com o recorte da pessoa. |
 | 04 · Conferir faturas fechadas | Navegar por vencimento e comparar o valor oficial com o detalhamento persistido do mesmo ciclo. |
 | 05 · Compartilhar cartões com acesso controlado | Conceder e revogar leitura ou edição por cartão e validar o acesso pelo servidor antes de disponibilizar a aplicação para outras pessoas. |
