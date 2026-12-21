@@ -1,6 +1,8 @@
 # Spec 03 · Atribuir uma compra
 
-**Status** — Proposta para aprovação, com as decisões de produto assumidas pelo autor da documentação para o repasse.
+**Status** — Aprovada para implementação.
+
+**Approved**: 2026-12-21 - user: "Segue a TLC mais adequada para implementar a spec 3. [...] Pode iniciar."
 
 ## Problem Statement
 

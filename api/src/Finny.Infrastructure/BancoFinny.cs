@@ -11,6 +11,8 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
     internal DbSet<CobrancaPersistida> Cobrancas => Set<CobrancaPersistida>();
     internal DbSet<OrigemPersistida> Origens => Set<OrigemPersistida>();
     internal DbSet<ReferenciaAlternativa> Referencias => Set<ReferenciaAlternativa>();
+    internal DbSet<ResponsavelPersistido> Responsaveis => Set<ResponsavelPersistido>();
+    internal DbSet<AtribuicaoPersistida> Atribuicoes => Set<AtribuicaoPersistida>();
     internal DbSet<SessaoPersistida> Sessoes => Set<SessaoPersistida>();
 
     protected override void OnModelCreating(ModelBuilder modelo)
@@ -25,6 +27,17 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
         modelo.Entity<ReferenciaAlternativa>().HasOne<CobrancaPersistida>().WithMany()
             .HasForeignKey(item => new { item.ContaId, item.LancamentoId })
             .HasPrincipalKey(item => new { item.ContaId, item.Id });
+        modelo.Entity<ResponsavelPersistido>().ToTable("responsaveis").HasKey("ContaId", "Id");
+        modelo.Entity<ResponsavelPersistido>().HasIndex("ContaId", "NomeNormalizado").IsUnique();
+        modelo.Entity<ResponsavelPersistido>().HasOne<ContaPersistida>().WithMany().HasForeignKey(item => item.ContaId)
+            .OnDelete(DeleteBehavior.Restrict);
+        // A atribuição referencia a ocorrência sem fazer parte dela, por isso a importação não a altera.
+        modelo.Entity<AtribuicaoPersistida>().ToTable("atribuicoes_lancamento").HasKey("ContaId", "LancamentoId");
+        modelo.Entity<AtribuicaoPersistida>().HasOne<CobrancaPersistida>().WithMany()
+            .HasForeignKey(item => new { item.ContaId, item.LancamentoId })
+            .HasPrincipalKey(item => new { item.ContaId, item.Id }).OnDelete(DeleteBehavior.Restrict);
+        modelo.Entity<AtribuicaoPersistida>().HasOne<ResponsavelPersistido>().WithMany()
+            .HasForeignKey(item => new { item.ContaId, item.ResponsavelId }).OnDelete(DeleteBehavior.Restrict);
         modelo.Entity<SessaoPersistida>().ToTable("sessoes").HasKey(item => item.Chave);
         modelo.Entity<SessaoPersistida>().HasIndex(item => item.ExpiraEm);
         modelo.Entity<CicloPersistido>().HasOne<ContaPersistida>().WithMany().HasForeignKey(item => item.ContaId);
@@ -101,6 +114,25 @@ internal sealed class ReferenciaAlternativa
     public string Conexao { get; set; } = "";
     public string Referencia { get; set; } = "";
     public Guid LancamentoId { get; set; }
+}
+
+internal sealed class ResponsavelPersistido
+{
+    public Guid ContaId { get; set; }
+    public Guid Id { get; set; }
+    public string Nome { get; set; } = "";
+    public string NomeNormalizado { get; set; } = "";
+}
+
+internal sealed class AtribuicaoPersistida
+{
+    public Guid ContaId { get; set; }
+    public Guid LancamentoId { get; set; }
+    /// <summary>Nulo indica Você, que não tem cadastro.</summary>
+    public Guid? ResponsavelId { get; set; }
+    public int Versao { get; set; }
+
+    public Atribuicao ParaDominio() => new(ResponsavelId ?? Responsavel.Voce.Id, Versao);
 }
 
 internal sealed class OrigemPersistida

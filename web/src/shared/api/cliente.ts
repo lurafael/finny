@@ -28,7 +28,11 @@ export async function consultarSessao(signal?: AbortSignal): Promise<Sessao> {
 }
 
 /** O token antifalsificação pertence à identidade atual, que muda no login e na saída. Cada escrita busca o seu. */
-export async function escrever(caminho: string, signal?: AbortSignal, method: 'POST' | 'DELETE' = 'POST'): Promise<Response> {
+export async function escrever(caminho: string, signal?: AbortSignal, method: 'POST' | 'DELETE' = 'POST',
+  corpo?: object): Promise<Response> {
   const { antifalsificacao } = await consultarSessao(signal);
-  return requisitar(caminho, { method, signal, headers: { 'X-Finny-Antifalsificacao': antifalsificacao } });
+  const headers = { 'X-Finny-Antifalsificacao': antifalsificacao };
+  return requisitar(caminho, corpo
+    ? { method, signal, headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify(corpo) }
+    : { method, signal, headers });
 }

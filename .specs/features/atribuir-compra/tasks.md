@@ -1,6 +1,7 @@
 # Spec 03 · Tasks
 
-**Status**: Plano revisado para aprovação.
+**Status**: Aprovado.
+**Approved**: 2026-12-21 - user: "Segue a TLC mais adequada para implementar a spec 3. [...] Pode iniciar."
 **Slice gate**: `dotnet test api/tests/Finny.Tests --filter FullyQualifiedName~AtribuirCompra --logger "console;verbosity=normal" && node web/node_modules/@playwright/test/cli.js test --config web/playwright.config.ts --reporter=list atribuir-compra.spec.ts`
 
 **Run backend**: `dotnet test api/tests/Finny.Tests --filter FullyQualifiedName~AtribuirCompra --logger "console;verbosity=normal"`
@@ -13,7 +14,7 @@ No Windows, executar os comandos do plano no Git Bash. As suítes novas entram n
 
 ## Slices
 
-- [ ] **S1** Atribuir uma compra a uma pessoa já disponível e conferir a Geral — ATR-01, ATR-02, ATR-08, ATR-19
+- [x] **S1** Atribuir uma compra a uma pessoa já disponível e conferir a Geral — ATR-01, ATR-02, ATR-08, ATR-19
   Entregar migração, consulta e escrita pelo contrato novo, com **Você** como valor inicial e uma pessoa fictícia semeada apenas na fixture do teste. Abrir o menu na Geral, salvar e conferir a linha e as colunas de **Totais**. Provar upgrade de um banco anterior, distribuição por categoria e o valor total de uma mesma leitura antes e depois da atribuição. A mesma resposta da API serve para preencher a linha e os totais.
 - [ ] **S2** Proteger a gravação e preservar a atribuição na leitura do banco — ATR-03, ATR-04, ATR-05, ATR-20, ATR-21
   Provar a troca de referência externa com o mesmo ID canônico, a leitura parcial e as recusas para IDs e sessão fora do escopo. Provar a precedência de origem, sessão e antifalsificação e confirmar que os casos recusados preservam o SQLite. Manter a proteção para todos os fluxos de escrita desde S1.
