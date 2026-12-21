@@ -72,7 +72,8 @@ const lancamentosDe = (cartoes: Cartao[]) => cartoes.flatMap(cartao => cartao.la
 /** O aviso de uma alteração fica na linha dela. Com a linha fora da lista, o problema passaria despercebido. */
 function alteracaoOculta(integral: Fatura, visiveis: Cartao[], { acompanhamentos, falha }: AcoesDaFatura) {
   const problemas = Object.values(acompanhamentos)
-    .filter(item => item?.situacao === 'falha' || item?.situacao === 'conflito' || item?.situacao === 'indeterminada')
+    // A falha de uma divisão já aparece acima de Totais.
+    .filter(item => (item?.situacao === 'falha' && item.envio.edicao.tipo === 'atribuir') || item?.situacao === 'conflito' || item?.situacao === 'indeterminada')
     .map(item => item!.envio.id);
   if (falha) problemas.push(falha);
   if (!problemas.length) return undefined;

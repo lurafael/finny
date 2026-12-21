@@ -1,10 +1,13 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { atualizarFatura, confirmarEstornoSugerido, consultarFatura, desfazerEstorno, type Categoria, type Fatura } from '../../shared/api/fatura';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
+import { AvisoDeGravacao, FalhaDaDivisao } from './AvisosDaDivisao';
 import type { AcoesDaFatura } from './CartaoDaFatura';
+import { versaoDe } from './divisao';
 import { ListaDeLancamentos } from './ListaDeLancamentos';
 import { faturaSemLancamentos, ResumoFatura } from './ResumoFatura';
-import { useAtribuicoes, type Envio } from './useAtribuicoes';
+import { idDoControle } from './MenuDoResponsavel';
+import { encontrar, useAtribuicoes, type Envio } from './useAtribuicoes';
 
 function PrimeiraLeitura() {
   return (
@@ -174,11 +177,24 @@ export function Geral() {
   }
 
   // Uma operação por vez nesta aba, para que as respostas sejam exibidas na ordem em que foram pedidas.
-  async function atribuir(envio: Envio) {
+  async function editar(envio: Envio) {
     if (ocupado) return;
     definirFalhaDoAjuste(null);
-    return atribuicoes.atribuir(envio);
+    return atribuicoes.editar(envio);
   }
+
+  function reverter(envio: Envio) {
+    // O aviso some com o botão, então o foco vai para a compra.
+    document.getElementById(idDoControle(envio.id))?.focus();
+    void editar(envio);
+  }
+
+  // Com filtro ativo, a leitura mais nova é a filtrada, mas a compra pode estar fora dela.
+  const compraAtual = (id: string) => encontrar(filtrada, id) ?? encontrar(integral, id);
+  const divisoesComFalha = Object.values(atribuicoes.acompanhamentos).flatMap(item => {
+    const atual = item?.situacao === 'falha' && item.envio.edicao.tipo !== 'atribuir' && compraAtual(item.envio.id);
+    return atual ? [{ envio: item!.envio, atual }] : [];
+  });
 
   const acoes: AcoesDaFatura = {
     responsaveis: fatura?.responsaveis ?? [],
@@ -188,8 +204,8 @@ export function Geral() {
     confirmar: id => ajustar(id, confirmarEstornoSugerido),
     desfazer: id => ajustar(id, desfazerEstorno),
     acompanhamentos: atribuicoes.acompanhamentos,
-    atribuir: (item, escolha) => atribuir({ id: item.id, versao: item.atribuicao!.versao, escolha }),
-    repetir: envio => void atribuir(envio),
+    editar: (compra, edicao) => editar({ id: compra.id, versao: versaoDe(compra)!, compra, edicao }),
+    repetir: envio => void editar(envio),
     conferir: envio => { if (!ocupado) void atribuicoes.conferir(envio); },
   };
 
@@ -217,10 +233,15 @@ export function Geral() {
               <IconeCanvas nome="aviso" />
               <div><strong>A compra saiu da fatura em aberto.</strong> Estes são os valores atuais.</div>
             </section>}
+            {divisoesComFalha.map(({ envio, atual }) => <FalhaDaDivisao key={envio.id} envio={envio} atual={atual}
+              bloqueado={ocupado} repetir={acoes.repetir} />)}
             <Totais fatura={fatura} />
             {fatura.total && integral && <ListaDeLancamentos integral={integral} acoes={acoes} contexto={contexto}
               aoConsultar={definirFiltrada} aoReler={exibirIntegral} />}
           </>}
+      {atribuicoes.confirmada && <AvisoDeGravacao confirmada={atribuicoes.confirmada} bloqueado={ocupado} desfazer={reverter}
+        podeDesfazer={versaoDe(compraAtual(atribuicoes.confirmada.reversao.id)) === atribuicoes.confirmada.reversao.versao}
+        fechar={atribuicoes.fecharConfirmada} />}
     </main>
   );
 }

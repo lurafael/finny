@@ -2,7 +2,10 @@ using Finny.Domain;
 
 namespace Finny.Application;
 
-/// <summary>Define um único responsável para cada ocorrência, sem mudar o valor nem o cartão dela.</summary>
+/// <summary>Quanto de uma ocorrência cabe a uma pessoa.</summary>
+public sealed record ParteDoResponsavel(Responsavel Responsavel, long Centavos);
+
+/// <summary>Distribui cada ocorrência entre os responsáveis, sem mudar o valor nem o cartão dela.</summary>
 public sealed class DistribuicaoPorResponsavel(LeituraPersistida leitura, IReadOnlyList<Ocorrencia> recorte)
 {
     private readonly Dictionary<Guid, Responsavel> responsaveis = leitura.Responsaveis.ToDictionary(item => item.Id);
@@ -11,13 +14,30 @@ public sealed class DistribuicaoPorResponsavel(LeituraPersistida leitura, IReadO
     public Atribuicao Atribuicao(Ocorrencia compra) =>
         leitura.Atribuicoes.GetValueOrDefault(compra.Id, Application.Atribuicao.Inicial);
 
-    /// <summary>A compra segue a escolha da ADM, e o estorno segue a parcela que ele devolve. O restante fica com Você.</summary>
-    public Responsavel De(Ocorrencia item)
+    public bool EstaDividida(Ocorrencia compra) => leitura.Divisoes.ContainsKey(compra.Id);
+
+    /// <summary>
+    /// A compra segue a escolha da ADM, inteira ou em duas partes. O estorno segue a parcela que ele devolve, na mesma
+    /// proporção. O restante fica com Você.
+    /// </summary>
+    public IReadOnlyList<ParteDoResponsavel> Partes(Ocorrencia item)
     {
-        var compra = item.Cobranca.Natureza == Natureza.Compra ? item : comprasEstornadas.GetValueOrDefault(item.Id);
-        return compra is null ? Responsavel.Voce
-            : responsaveis.GetValueOrDefault(Atribuicao(compra).ResponsavelId, Responsavel.Voce);
+        var centavos = item.Cobranca.Centavos;
+        var ehCompra = item.Cobranca.Natureza == Natureza.Compra;
+        var compra = ehCompra ? item : comprasEstornadas.GetValueOrDefault(item.Id);
+        if (compra is null) return [new(Responsavel.Voce, centavos)];
+        if (!leitura.Divisoes.TryGetValue(compra.Id, out var divisao))
+            return [new(Encontrar(Atribuicao(compra).ResponsavelId), centavos)];
+
+        var (primeira, segunda) = ehCompra
+            ? (divisao.PrimeiraParteCentavos, divisao.SegundaParteCentavos) : divisao.Ratear(centavos);
+        return [new(Encontrar(divisao.PrimeiroResponsavelId), primeira), new(Encontrar(divisao.SegundoResponsavelId), segunda)];
     }
+
+    /// <summary>Os nomes de quem responde pela ocorrência, como <c>Você e Gabi</c>.</summary>
+    public string Nomes(Ocorrencia item) => string.Join(" e ", Partes(item).Select(parte => parte.Responsavel.Nome));
+
+    private Responsavel Encontrar(Guid id) => responsaveis.GetValueOrDefault(id, Responsavel.Voce);
 
     /// <summary>Liga o estorno à parcela só quando há exatamente um de cada. Com outro igual, o vínculo seria um palpite.</summary>
     private static Dictionary<Guid, Ocorrencia> LigarEstornos(IEnumerable<Ocorrencia> recorte) => recorte

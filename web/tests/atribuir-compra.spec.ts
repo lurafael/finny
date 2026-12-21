@@ -349,11 +349,12 @@ test('ATR-09 em 375 px o menu longo rola sozinho e a página não rola para o la
   await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura({}, pessoas) }));
   await page.goto('/');
   await controle(page, 'Farmácia').click();
-  const lista = page.getByRole('group', { name: 'Responsáveis' });
+  // Responsáveis e divisões rolam juntos, acima de Adicionar responsável.
+  const lista = page.locator('.menu-lista');
   expect(await lista.evaluate(item => item.scrollHeight > item.clientHeight)).toBe(true);
   await page.keyboard.press('End');
   await page.keyboard.press('ArrowUp');
-  await expect(page.getByRole('menuitemradio', { name: 'Pessoa com um nome bem comprido 19' })).toBeInViewport();
+  await expect(page.getByRole('menuitem', { name: 'Dividir com Pessoa com um nome bem comprido 19' })).toBeInViewport();
   await expect(page.getByRole('menuitem', { name: 'Adicionar responsável' })).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

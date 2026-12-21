@@ -13,6 +13,7 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
     internal DbSet<ReferenciaAlternativa> Referencias => Set<ReferenciaAlternativa>();
     internal DbSet<ResponsavelPersistido> Responsaveis => Set<ResponsavelPersistido>();
     internal DbSet<AtribuicaoPersistida> Atribuicoes => Set<AtribuicaoPersistida>();
+    internal DbSet<DivisaoPersistida> Divisoes => Set<DivisaoPersistida>();
     internal DbSet<SessaoPersistida> Sessoes => Set<SessaoPersistida>();
 
     protected override void OnModelCreating(ModelBuilder modelo)
@@ -38,6 +39,14 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
             .HasPrincipalKey(item => new { item.ContaId, item.Id }).OnDelete(DeleteBehavior.Restrict);
         modelo.Entity<AtribuicaoPersistida>().HasOne<ResponsavelPersistido>().WithMany()
             .HasForeignKey(item => new { item.ContaId, item.ResponsavelId }).OnDelete(DeleteBehavior.Restrict);
+        // A divisão detalha a atribuição, que guarda a versão e o responsável a restaurar.
+        modelo.Entity<DivisaoPersistida>().ToTable("divisoes_lancamento").HasKey("ContaId", "LancamentoId");
+        modelo.Entity<DivisaoPersistida>().HasOne<AtribuicaoPersistida>().WithOne()
+            .HasForeignKey<DivisaoPersistida>(item => new { item.ContaId, item.LancamentoId }).OnDelete(DeleteBehavior.Restrict);
+        modelo.Entity<DivisaoPersistida>().HasOne<ResponsavelPersistido>().WithMany()
+            .HasForeignKey(item => new { item.ContaId, item.PrimeiroResponsavelId }).OnDelete(DeleteBehavior.Restrict);
+        modelo.Entity<DivisaoPersistida>().HasOne<ResponsavelPersistido>().WithMany()
+            .HasForeignKey(item => new { item.ContaId, item.SegundoResponsavelId }).OnDelete(DeleteBehavior.Restrict);
         modelo.Entity<SessaoPersistida>().ToTable("sessoes").HasKey(item => item.Chave);
         modelo.Entity<SessaoPersistida>().HasIndex(item => item.ExpiraEm);
         modelo.Entity<CicloPersistido>().HasOne<ContaPersistida>().WithMany().HasForeignKey(item => item.ContaId);
@@ -133,6 +142,20 @@ internal sealed class AtribuicaoPersistida
     public int Versao { get; set; }
 
     public Atribuicao ParaDominio() => new(ResponsavelId ?? Responsavel.Voce.Id, Versao);
+}
+
+internal sealed class DivisaoPersistida
+{
+    public Guid ContaId { get; set; }
+    public Guid LancamentoId { get; set; }
+    /// <summary>Nulo indica Você, como na atribuição.</summary>
+    public Guid? PrimeiroResponsavelId { get; set; }
+    public Guid? SegundoResponsavelId { get; set; }
+    public long PrimeiraParteCentavos { get; set; }
+    public long SegundaParteCentavos { get; set; }
+
+    public Divisao ParaDominio() => new(PrimeiroResponsavelId ?? Responsavel.Voce.Id,
+        SegundoResponsavelId ?? Responsavel.Voce.Id, PrimeiraParteCentavos, SegundaParteCentavos);
 }
 
 internal sealed class OrigemPersistida

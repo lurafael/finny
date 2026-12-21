@@ -1,12 +1,21 @@
 import { useState, type RefObject } from 'react';
 import { PedidoRecusado } from '../../shared/api/cliente';
-import { atribuirResponsavel, consultarFatura, type Escolha, type Fatura, type Lancamento } from '../../shared/api/fatura';
+import { atribuirResponsavel, consultarFatura, desfazerDivisao, dividirLancamento,
+  type Escolha, type Fatura, type Lancamento } from '../../shared/api/fatura';
+import { centavosDe, mesmasPartes, partesDe, versaoDe, type Partes } from './divisao';
 
-/** O que foi enviado. Uma repetição usa a mesma escolha e a mesma versão, por isso não produz outro efeito. */
+export type Edicao =
+  | { tipo: 'atribuir'; escolha: Escolha }
+  | { tipo: 'dividir'; partes: Partes }
+  | { tipo: 'desfazer' };
+
+/** O que foi enviado. Uma repetição usa a mesma edição e a mesma versão, por isso não produz outro efeito. */
 export interface Envio {
   id: string;
-  versao: NonNullable<Lancamento['atribuicao']>['versao'];
-  escolha: Escolha;
+  versao: NonNullable<ReturnType<typeof versaoDe>>;
+  /** A compra como a ADM a via ao pedir a edição. */
+  compra: Lancamento;
+  edicao: Edicao;
 }
 
 export interface Acompanhamento {
@@ -15,12 +24,19 @@ export interface Acompanhamento {
   situacao: 'salvando' | 'conferindo' | 'indeterminada' | 'conflito' | 'falha';
 }
 
+/** Uma divisão gravada. `reversao` volta ao estado anterior e só vale sobre a versão que esta gravação produziu. */
+export interface GravacaoConfirmada {
+  mensagem: string;
+  reversao: Envio;
+}
+
 type Acompanhamentos = Record<string, Acompanhamento | undefined>;
 
-/** Grava atribuições e descobre o estado confirmado quando a resposta não basta. */
+/** Grava atribuições e divisões e descobre o estado confirmado quando a resposta não basta. */
 export function useAtribuicoes(contexto: RefObject<AbortController | undefined>, exibir: (fatura: Fatura) => void) {
   const [acompanhamentos, definirAcompanhamentos] = useState<Acompanhamentos>({});
   const [saiuDaFatura, definirSaiuDaFatura] = useState(false);
+  const [confirmada, definirConfirmada] = useState<GravacaoConfirmada>();
 
   const acompanhar = (envio: Envio, situacao?: Acompanhamento['situacao']) =>
     definirAcompanhamentos(atuais => ({ ...atuais, [envio.id]: situacao && { envio, situacao } }));
@@ -28,6 +44,7 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
   /** Uma nova operação retira os avisos já resolvidos. O resultado indeterminado permanece até ser conferido. */
   function limparAvisos() {
     definirSaiuDaFatura(false);
+    definirConfirmada(undefined);
     definirAcompanhamentos(atuais => Object.fromEntries(
       Object.entries(atuais).filter(([, item]) => item?.situacao === 'indeterminada')));
   }
@@ -38,13 +55,15 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
       if (item?.situacao === 'indeterminada') concluir(item.envio, fatura);
   }
 
-  function concluir(envio: Envio, fatura: Fatura, recusada = false) {
+  function concluir(envio: Envio, fatura: Fatura, erro?: PedidoRecusado) {
     const compra = encontrar(fatura, envio.id);
+    const versao = versaoDe(compra);
     if (!compra) definirSaiuDaFatura(true);
     acompanhar(envio, !compra ? undefined
-      : recusada || !compra.atribuicao ? 'conflito'
-        : compra.atribuicao.versao === envio.versao ? 'indeterminada'
-          : chegouAoDestino(compra, envio.escolha) ? undefined : 'conflito');
+      : erro?.status === 409 || versao === undefined ? 'conflito'
+        // O servidor respondeu que falhou, e a compra não mudou. Sem resposta, a gravação ainda pode chegar.
+        : versao === envio.versao ? (erro && envio.edicao.tipo !== 'atribuir' ? 'falha' : 'indeterminada')
+          : chegouAoDestino(compra, envio.edicao) ? undefined : 'conflito');
   }
 
   function receber(fatura: Fatura) {
@@ -52,40 +71,44 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
     reavaliar(fatura);
   }
 
-  async function consultarEstado(envio: Envio, signal: AbortSignal, recusada = false) {
+  async function consultarEstado(envio: Envio, signal: AbortSignal, erro?: PedidoRecusado) {
     try {
       const fatura = await consultarFatura(signal);
       if (signal.aborted) return;
       receber(fatura);
-      concluir(envio, fatura, recusada);
+      concluir(envio, fatura, erro);
     } catch {
       if (!signal.aborted) acompanhar(envio, 'indeterminada');
     }
   }
 
   /** Devolve o motivo quando o servidor recusa o nome digitado. */
-  async function atribuir(envio: Envio): Promise<string | undefined> {
+  async function editar(envio: Envio): Promise<string | undefined> {
     const signal = contexto.current?.signal;
     if (!signal) return;
     const repetido = acompanhamentos[envio.id]?.situacao === 'indeterminada';
     limparAvisos();
     acompanhar(envio, 'salvando');
     try {
-      const fatura = await atribuirResponsavel(envio.id, { versao: envio.versao, ...envio.escolha }, signal);
+      const { fatura, versaoConfirmada } = await gravar(envio, signal);
       if (signal.aborted) return;
       receber(fatura);
       acompanhar(envio);
+      const compra = encontrar(fatura, envio.id);
+      // Se outra aba já gravou por cima, o aviso falaria de um estado que a tela não mostra.
+      if (compra && versaoConfirmada !== undefined && versaoDe(compra) === versaoConfirmada)
+        definirConfirmada(confirmar(envio, compra, versaoConfirmada));
     } catch (erro) {
       if (signal.aborted) return;
-      // Uma falha interna ou de rede pode ter acontecido depois da gravação.
-      const recusado = erro instanceof PedidoRecusado && erro.status < 500 ? erro : undefined;
+      const recusado = erro instanceof PedidoRecusado ? erro : undefined;
       if (recusado?.campos.nome) {
         acompanhar(envio);
         return recusado.campos.nome[0];
       }
-      if (recusado && recusado.status !== 409) acompanhar(envio, 'falha');
-      // Na repetição, o conflito pode ser a primeira tentativa, que foi gravada sem a tela saber.
-      else await consultarEstado(envio, signal, recusado !== undefined && !repetido);
+      if (recusado && recusado.status < 500 && recusado.status !== 409) acompanhar(envio, 'falha');
+      // Uma falha interna ou de rede pode ter acontecido depois da gravação. Na repetição, o conflito pode ser a
+      // primeira tentativa, que foi gravada sem a tela saber.
+      else await consultarEstado(envio, signal, recusado?.status === 409 && repetido ? undefined : recusado);
     }
   }
 
@@ -98,16 +121,34 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
 
   const emAndamento = Object.values(acompanhamentos)
     .some(item => item?.situacao === 'salvando' || item?.situacao === 'conferindo');
-  return { acompanhamentos, saiuDaFatura, emAndamento, atribuir, conferir, reavaliar, limparAvisos };
+  return { acompanhamentos, saiuDaFatura, confirmada, emAndamento, editar, conferir, reavaliar, limparAvisos,
+    fecharConfirmada: () => definirConfirmada(undefined) };
 }
 
-function encontrar(fatura: Fatura, id: string) {
-  return fatura.cartoes.flatMap(cartao => cartao.lancamentos).flatMap(item => item.itens ?? [item])
+async function gravar({ id, versao, compra, edicao }: Envio, signal: AbortSignal):
+  Promise<{ fatura: Fatura; versaoConfirmada?: Envio['versao'] }> {
+  if (edicao.tipo === 'atribuir') return { fatura: await atribuirResponsavel(id, { versao, ...edicao.escolha }, signal) };
+  const exibida = { versao, valorDoLancamentoCentavos: centavosDe(compra.valor) };
+  return edicao.tipo === 'dividir'
+    ? dividirLancamento(id, { ...exibida, ...edicao.partes }, signal) : desfazerDivisao(id, exibida, signal);
+}
+
+function confirmar({ id, compra: anterior, edicao }: Envio, compra: Lancamento, versao: Envio['versao']): GravacaoConfirmada {
+  const partes = partesDe(anterior);
+  const mensagem = edicao.tipo === 'desfazer' ? `Divisão desfeita. ${compra.descricao} voltou para ${compra.responsavel}`
+    : partes ? 'Divisão salva' : `${compra.descricao}: dividida com ${compra.divisao?.partes[1].nome}`;
+  return { mensagem, reversao: { id, versao, compra, edicao: partes ? { tipo: 'dividir', partes } : { tipo: 'desfazer' } } };
+}
+
+export function encontrar(fatura: Fatura | undefined, id: string) {
+  return fatura?.cartoes.flatMap(cartao => cartao.lancamentos).flatMap(item => item.itens ?? [item])
     .find(item => item.id === id);
 }
 
-function chegouAoDestino(compra: Lancamento, escolha: Escolha) {
+function chegouAoDestino(compra: Lancamento, edicao: Edicao) {
+  if (edicao.tipo === 'dividir') return mesmasPartes(partesDe(compra), edicao.partes);
+  if (edicao.tipo === 'desfazer') return !compra.divisao;
   const chave = (nome?: string | null) => nome?.normalize('NFC').trim().toUpperCase();
-  return 'nome' in escolha ? chave(compra.responsavel) === chave(escolha.nome)
-    : compra.atribuicao?.responsavelId === escolha.responsavelId;
+  return 'nome' in edicao.escolha ? !compra.divisao && chave(compra.responsavel) === chave(edicao.escolha.nome)
+    : compra.atribuicao?.responsavelId === edicao.escolha.responsavelId;
 }
