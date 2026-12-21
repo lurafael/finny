@@ -49,3 +49,5 @@ Proof: walk - em Chrome, abrir o Finny pelo endereço HTTPS registrado no Google
 Base da feature em `f96c046`, na branch `spec-02/login-google`. S1 a S4 implementadas, uma por commit.
 
 **Estados para as telas** — Gerar a web, compilar a API e iniciar `Finny.Api` com banco e chaves temporários, `Finny__PrazoDaTentativa=00:00:10` e valores fictícios em `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `GOOGLE_ADM_SUB`. Abrir `https://localhost:<porta>/` para a entrada. Clicar em **Entrar com o Google** para a espera, com a rota `/api/auth/tentativas/*/google` respondida por uma página local, porque o cliente fictício leva a uma página de erro do Google. **Cancelar** mostra o cancelamento. Esperar 10 s mostra a falha. Gravar um cookie `finny.sessao` qualquer e recarregar mostra a sessão encerrada.
+
+**Dispatched:** Verificador e telas, em paralelo, sobre o commit das S1 a S4.
