@@ -53,9 +53,47 @@ Entrega da [Spec 02](../.specs/features/login-google/spec.md). A conta ADM entra
 
 ### Configuração
 
-1. No Google Cloud Console, crie um cliente OAuth do tipo **Aplicativo da Web** e cadastre o redirecionamento `https://localhost:5183/signin-oidc`. Se a tela de consentimento estiver em teste, inclua a conta ADM entre os usuários de teste.
-2. Descubra o `sub` da conta ADM. No [OAuth Playground](https://developers.google.com/oauthplayground/), autorize o escopo `openid` com essa conta e consulte `https://openidconnect.googleapis.com/v1/userinfo`. O valor de `sub` identifica a conta e não muda com o e-mail.
-3. Preencha `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `GOOGLE_ADM_SUB` no `.env`, conforme o [.env.example](../.env.example), e reinicie o servidor. Enquanto faltar um deles, o login falha e as rotas privadas ficam fechadas.
+#### 1. Criar o cliente no Google
+
+No Google Cloud Console, crie um cliente OAuth do tipo **Aplicativo da Web**. Em **URIs de redirecionamento autorizados**, cadastre exatamente este endereço, sem barra no final:
+
+```text
+https://localhost:5183/signin-oidc
+```
+
+O campo **Origens JavaScript autorizadas** pode ficar vazio, porque o servidor conduz o login. Guarde o ID do cliente e a chave secreta. Se o app estiver em teste, inclua a conta ADM em **Público-alvo**, **Usuários de teste**.
+
+#### 2. Descobrir o `sub` da conta ADM
+
+O `sub` é o número que identifica a conta Google. Ele não é o e-mail e não muda se o e-mail mudar.
+
+1. Abra o [OAuth Playground](https://developers.google.com/oauthplayground/).
+2. No **Step 1**, digite `openid` em **Input your own scopes**, no fim da lista de APIs. Clique em **Authorize APIs** e entre com a conta ADM.
+3. No **Step 2**, clique em **Exchange authorization code for tokens**.
+4. No **Step 3**, cole `https://openidconnect.googleapis.com/v1/userinfo` em **Request URI** e clique em **Send the request**.
+5. Copie o número do campo `sub`, no fim da resposta à direita.
+
+A página do Playground mostra tokens da conta. Cubra esses valores antes de compartilhar uma captura.
+
+#### 3. Preencher o `.env`
+
+Preencha as três chaves, conforme o [.env.example](../.env.example), e reinicie o servidor, que só lê o arquivo ao iniciar. Enquanto faltar uma delas, o login falha e as rotas privadas ficam fechadas.
+
+```text
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+GOOGLE_ADM_SUB=
+```
+
+#### Problemas comuns
+
+| O que aparece | O que fazer |
+| --- | --- |
+| `Invalid Credentials` ao consultar o `userinfo` | O endereço foi aberto direto no navegador. Cole-o no **Step 3** do Playground, que envia o token. |
+| `redirect_uri_mismatch` na janela do Google | Compare o redirecionamento cadastrado com o endereço acima. Uma alteração recente pode levar alguns minutos para valer. |
+| **Esta conta Google não tem acesso ao Finny** com a conta ADM | Confira se `GOOGLE_ADM_SUB` tem o número da conta, e não o e-mail, e reinicie o servidor. |
+
+#### Configurações opcionais
 
 | Configuração opcional | Padrão |
 | --- | --- |
