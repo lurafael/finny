@@ -1,5 +1,6 @@
 using Finny.Application;
 using Finny.Domain;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
 namespace Finny.Infrastructure;
@@ -8,10 +9,20 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
 {
     public async Task<LeituraPersistida?> ConsultarAsync(ContaId conta, CancellationToken cancelamento)
     {
-        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
-        var leitura = await LerAsync(conta, cancelamento);
-        await transacao.CommitAsync(cancelamento);
-        return leitura;
+        // A transação adiada dá uma visão única dos dados sem reservar a escrita, que fica livre para as gravações.
+        await banco.Database.OpenConnectionAsync(cancelamento);
+        try
+        {
+            await using var adiada = ((SqliteConnection)banco.Database.GetDbConnection()).BeginTransaction(deferred: true);
+            await using var transacao = await banco.Database.UseTransactionAsync(adiada, cancelamento);
+            var leitura = await LerAsync(conta, cancelamento);
+            await adiada.CommitAsync(cancelamento);
+            return leitura;
+        }
+        finally
+        {
+            await banco.Database.CloseConnectionAsync();
+        }
     }
 
     private async Task<LeituraPersistida?> LerAsync(ContaId conta, CancellationToken cancelamento)

@@ -15,6 +15,22 @@
         "tags": [
           "Fatura"
         ],
+        "parameters": [
+          {
+            "name": "busca",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoria",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -32,6 +48,26 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/FaturaAberta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
                 }
               }
             }
@@ -595,6 +631,34 @@
           "semResponsavel": {
             "type": "boolean",
             "default": true
+          },
+          "quantidadeTotal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
+          },
+          "quantidadeVisivel": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
+          },
+          "subtotalVisivel": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ValorExibido"
+              }
+            ]
           }
         }
       },
@@ -736,6 +800,16 @@
             "items": {
               "$ref": "#/components/schemas/TotalDoResponsavel"
             }
+          },
+          "revisao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RevisaoExibida"
+              }
+            ]
           }
         }
       },
@@ -805,6 +879,10 @@
                 "$ref": "#/components/schemas/Atribuicao"
               }
             ]
+          },
+          "abertoPelaBusca": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -1047,6 +1125,66 @@
                 "type": "string"
               }
             }
+          }
+        }
+      },
+      "ContagemDaCategoria": {
+        "required": [
+          "chave",
+          "nome",
+          "quantidade"
+        ],
+        "type": "object",
+        "properties": {
+          "chave": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "quantidade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "RevisaoExibida": {
+        "required": [
+          "quantidadeTotal",
+          "quantidadeVisivel",
+          "categorias",
+          "subtotalVisivel"
+        ],
+        "type": "object",
+        "properties": {
+          "quantidadeTotal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "quantidadeVisivel": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "categorias": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContagemDaCategoria"
+            }
+          },
+          "subtotalVisivel": {
+            "$ref": "#/components/schemas/ValorExibido"
           }
         }
       }

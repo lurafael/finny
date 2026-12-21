@@ -17,6 +17,24 @@ nav a { display: block; border-radius: 8px; padding: 12px 18px; background: #101
 .sair { justify-self: end; }
 .geral { display: grid; gap: 32px; padding-block: 19px 48px; }
 .lista-cartoes { display: grid; gap: 24px; min-width: 0; }
+.lista-cartoes[aria-busy="true"] { opacity: .55; }
+.revisao { display: grid; gap: 24px; min-width: 0; margin-top: 16px; }
+.categorias { display: flex; flex-wrap: wrap; gap: 4px 28px; }
+.categorias button { padding: 8px 0; border: 0; border-bottom: 2px solid transparent; background: none; color: #666873; font: 600 15px/1.4 "Inter Variable", Inter, sans-serif; cursor: pointer; }
+.categorias button span { margin-left: 4px; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.categorias button[aria-pressed="true"] { border-color: #b39049; color: #101012; }
+.categorias button:focus-visible, .revisao .tentar:focus-visible { outline: 2px solid #b39049; outline-offset: 2px; }
+.campo-busca { position: relative; width: 100%; max-width: 360px; }
+.campo-busca .icone-canvas { position: absolute; left: 14px; top: 13px; color: #666873; pointer-events: none; }
+.campo-busca input { width: 100%; height: 44px; padding: 0 12px 0 42px; border: 1px solid #dcdce1; border-radius: 8px; background: #fff; color: #0e0e10; font: 500 15px/1 "Inter Variable", Inter, sans-serif; }
+.campo-busca input::placeholder { color: #666873; opacity: 1; }
+.campo-busca input:focus { outline: none; border-color: #0e0e10; box-shadow: 0 0 0 4px #c9a55a4d; }
+.situacao-revisao { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 52px; padding: 8px 8px 8px 16px; border: 1px solid #e0e0e8; border-radius: 8px; background: #fff; font-size: 14px; }
+.situacao-revisao p { display: block; }
+.situacao-revisao .giro { margin-right: 8px; vertical-align: -3px; }
+.revisao-vazia { display: grid; justify-items: center; gap: 12px; padding: 48px 18px; border: 1px solid #e0e0e8; border-radius: 8px; background: #fff; text-align: center; }
+.revisao-vazia strong { font: 650 20px/1.4 "Inter Tight Variable", Inter, sans-serif; }
+.revisao-vazia p { margin-top: 6px; color: #666873; overflow-wrap: anywhere; }
 .visualmente-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .vencimento { display: grid; justify-items: start; gap: 5px; border-bottom: 1px solid #d7d7df; padding-bottom: 18px; }
 .vencimento small { color: #666873; font-size: 12px; font-weight: 600; }
@@ -152,6 +170,10 @@ tfoot { font-weight: 650; }
 
 @media (max-width: 700px) {
   .largura { width: calc(100% - 28px); }
+  .categorias { gap: 0 20px; }
+  .categorias button, .revisao .tentar { min-height: 44px; }
+  .campo-busca { max-width: none; }
+  .campo-busca input { font-size: 16px; }
   .cartao-cabecalho { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; }
   .linhas, .linhas tbody, .linhas tr { display: block; }
   .linhas thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

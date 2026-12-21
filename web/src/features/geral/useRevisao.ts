@@ -1,0 +1,95 @@
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import { consultarFatura, type Criterios, type Fatura } from '../../shared/api/fatura';
+
+const SEM_FILTRO: Criterios = { busca: '', categoria: 'todos' };
+const PAUSA_DA_DIGITACAO = 300;
+
+interface Resultado {
+  fatura: Fatura;
+  criterios: Criterios;
+  /** A leitura integral vigente quando a consulta começou. */
+  integral: Fatura;
+}
+
+const temFiltro = ({ busca, categoria }: Criterios) => busca.trim() !== '' || categoria !== 'todos';
+
+/**
+ * Consulta a lista com os critérios da ADM. Um critério novo cancela a consulta anterior, e uma leitura integral
+ * nova, que chega ao atualizar ou editar, repete a consulta atual.
+ */
+export function useRevisao(integral: Fatura, contexto: RefObject<AbortController | undefined>,
+  aoConsultar: (fatura: Fatura | undefined) => void) {
+  const [criterios, definirCriterios] = useState(SEM_FILTRO);
+  const [resultado, definirResultado] = useState<Resultado>();
+  const [situacao, definirSituacao] = useState<'pronta' | 'consultando' | 'falha'>('pronta');
+  const consulta = useRef<AbortController>(undefined);
+  const pausa = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  function cancelar() {
+    clearTimeout(pausa.current);
+    consulta.current?.abort();
+  }
+
+  async function consultar(procurados: Criterios) {
+    const tela = contexto.current;
+    if (!tela) return;
+    const atual = new AbortController();
+    consulta.current = atual;
+    const signal = AbortSignal.any([tela.signal, atual.signal]);
+    try {
+      const fatura = await consultarFatura(signal, procurados);
+      if (signal.aborted) return;
+      definirResultado({ fatura, criterios: procurados, integral });
+      definirSituacao('pronta');
+      aoConsultar(fatura);
+    } catch {
+      if (!signal.aborted) definirSituacao('falha');
+    }
+  }
+
+  function iniciar(procurados: Criterios) {
+    cancelar();
+    definirSituacao('consultando');
+    void consultar(procurados);
+  }
+
+  function limpar() {
+    cancelar();
+    definirCriterios(SEM_FILTRO);
+    definirResultado(undefined);
+    definirSituacao('pronta');
+    aoConsultar(undefined);
+  }
+
+  function digitar(busca: string) {
+    const novos = { ...criterios, busca };
+    if (!temFiltro(novos)) limpar();
+    else {
+      cancelar();
+      definirSituacao('consultando');
+      // A leitura integral pode mudar durante a pausa. Nesse caso, o efeito abaixo assume a consulta.
+      pausa.current = setTimeout(() => void consultar(novos), PAUSA_DA_DIGITACAO);
+    }
+    definirCriterios(novos);
+  }
+
+  function escolherCategoria(categoria: Criterios['categoria']) {
+    const novos = { ...criterios, categoria };
+    if (!temFiltro(novos)) return limpar();
+    definirCriterios(novos);
+    iniciar(novos);
+  }
+
+  useEffect(() => {
+    if (temFiltro(criterios)) iniciar(criterios);
+    return cancelar;
+    // Os critérios têm o próprio caminho. Aqui só interessa a chegada de uma leitura integral.
+  }, [integral]);
+
+  return {
+    criterios, situacao, resultado, digitar, escolherCategoria, limpar,
+    repetir: () => iniciar(criterios),
+    /** A lista na tela é anterior à última atualização ou edição. */
+    desatualizada: resultado !== undefined && resultado.integral !== integral,
+  };
+}

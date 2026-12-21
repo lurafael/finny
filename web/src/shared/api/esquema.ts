@@ -13,7 +13,10 @@ export interface paths {
         };
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    busca?: string;
+                    categoria?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -29,6 +32,17 @@ export interface paths {
                         "text/plain": components["schemas"]["FaturaAberta"];
                         "application/json": components["schemas"]["FaturaAberta"];
                         "text/json": components["schemas"]["FaturaAberta"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -577,6 +591,17 @@ export interface components {
             lancamentos: components["schemas"]["LancamentoExibido"][];
             /** @default true */
             semResponsavel: boolean;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            quantidadeTotal: number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            quantidadeVisivel: number | string;
+            subtotalVisivel?: null | components["schemas"]["ValorExibido"];
         };
         CategoriaExibida: {
             nome: string;
@@ -602,6 +627,7 @@ export interface components {
             categorias?: null | components["schemas"]["CategoriaExibida"][];
             responsaveis?: null | components["schemas"]["Responsavel"][];
             totaisPorResponsavel?: null | components["schemas"]["TotalDoResponsavel"][];
+            revisao?: null | components["schemas"]["RevisaoExibida"];
         };
         LancamentoExibido: {
             /** Format: uuid */
@@ -621,6 +647,8 @@ export interface components {
             itens?: null | components["schemas"]["LancamentoExibido"][];
             responsavel?: null | string;
             atribuicao?: null | components["schemas"]["Atribuicao"];
+            /** @default false */
+            abertoPelaBusca: boolean;
         };
         ProblemDetails: {
             type?: null | string;
@@ -682,6 +710,20 @@ export interface components {
             errors?: {
                 [key: string]: string[];
             };
+        };
+        ContagemDaCategoria: {
+            chave: string;
+            nome: string;
+            /** Format: int32 */
+            quantidade: number | string;
+        };
+        RevisaoExibida: {
+            /** Format: int32 */
+            quantidadeTotal: number | string;
+            /** Format: int32 */
+            quantidadeVisivel: number | string;
+            categorias: components["schemas"]["ContagemDaCategoria"][];
+            subtotalVisivel: components["schemas"]["ValorExibido"];
         };
     };
     responses: never;

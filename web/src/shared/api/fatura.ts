@@ -8,6 +8,9 @@ export type Categoria = components['schemas']['CategoriaExibida'];
 export type Responsavel = components['schemas']['Responsavel'];
 /** Um responsável já disponível ou o nome de um novo. */
 export type Escolha = { responsavelId: string } | { nome: string };
+export type Revisao = components['schemas']['RevisaoExibida'];
+/** O que a ADM procura na lista. `categoria` é `todos` ou a chave de uma categoria da revisão. */
+export interface Criterios { busca: string; categoria: string }
 type EscolhaDeResponsavel = components['schemas']['EscolhaDeResponsavel'];
 
 const PRAZO_DA_RESPOSTA = 20_000;
@@ -23,8 +26,10 @@ async function comPrazo(signal: AbortSignal, chamar: (signal: AbortSignal) => Pr
   }
 }
 
-export function consultarFatura(signal: AbortSignal) {
-  return comPrazo(signal, limite => requisitar('/api/faturas/aberta', { signal: limite }));
+/** Sem critérios, traz a fatura integral. Com critérios, só a lista muda. */
+export function consultarFatura(signal: AbortSignal, criterios?: Criterios) {
+  const parametros = criterios ? '?' + new URLSearchParams({ ...criterios }) : '';
+  return comPrazo(signal, limite => requisitar('/api/faturas/aberta' + parametros, { signal: limite }));
 }
 
 export async function atualizarFatura(signal: AbortSignal) {
