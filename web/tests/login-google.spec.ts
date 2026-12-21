@@ -14,7 +14,7 @@ const fatura = {
 
 /** API controlada pelo teste. `tentativa` é o estado que o servidor devolve à aba. */
 async function servidor(page: Page) {
-  const api = { sessao: 'ausente', expiraEm: new Date(Date.now() + 3_600_000).toISOString(), tentativa: 'aguardando', privadas: 0, abertas: 0 };
+  const api = { sessao: 'ausente', expiraEm: new Date(Date.now() + 3_600_000).toISOString(), tentativa: 'aguardando', privadas: 0, abertas: 0, sairFalha: false, fatura, atualizacao: undefined as Promise<unknown> | undefined };
   await page.context().route(url => url.pathname.startsWith('/api/'), async route => {
     const caminho = new URL(route.request().url()).pathname;
     const escrita = route.request().method() === 'POST';
@@ -33,13 +33,21 @@ async function servidor(page: Page) {
       api.sessao = 'autenticada';
       return route.fulfill({ status: 204 });
     }
+    if (caminho === '/api/auth/sair') {
+      if (api.sairFalha) return route.abort();
+      api.sessao = 'ausente';
+      return route.fulfill({ status: 204 });
+    }
     if (caminho.endsWith('/cancelar')) {
       if (api.tentativa === 'aguardando' || api.tentativa === 'autorizada') api.tentativa = 'cancelada';
       return route.fulfill({ json: { estado: api.tentativa } });
     }
     if (caminho.startsWith('/api/auth/tentativas/')) return route.fulfill({ json: { estado: api.tentativa } });
     api.privadas++;
-    return api.sessao === 'autenticada' ? route.fulfill({ json: fatura }) : route.fulfill({ status: 401 });
+    if (api.sessao !== 'autenticada') return route.fulfill({ status: 401 });
+    const resposta = { json: api.fatura };
+    if (escrita) await api.atualizacao;
+    return route.fulfill(resposta).catch(() => {});
   });
   return api;
 }
@@ -140,4 +148,112 @@ test('AUTH-08 a falha do Google aparece na entrada e permite nova tentativa', as
   await expect(page.getByRole('alert')).toHaveCount(0);
   api.tentativa = 'autorizada';
   await expect(page.getByText('Livraria Central')).toBeVisible();
+});
+
+async function abrirGeral(page: Page) {
+  const api = await servidor(page);
+  api.sessao = 'autenticada';
+  await page.goto('/');
+  await expect(page.getByText('Livraria Central')).toBeVisible();
+  return api;
+}
+
+/** Deixa uma atualização da fatura pendente e devolve quem a libera. */
+async function atualizarSemResposta(page: Page, api: Awaited<ReturnType<typeof servidor>>) {
+  let liberar!: () => void;
+  api.atualizacao = new Promise<void>(resolver => { liberar = resolver; });
+  const antes = api.privadas;
+  await page.getByRole('button', { name: 'Atualizar dados do banco' }).click();
+  await expect.poll(() => api.privadas).toBe(antes + 1);
+  return liberar;
+}
+
+const comDescricao = (descricao: string) => {
+  const copia = structuredClone(fatura);
+  copia.cartoes[0].lancamentos[0].descricao = descricao;
+  return copia;
+};
+
+test('AUTH-11 Sair volta à entrada nesta e na outra aba e permite entrar de novo', async ({ page, context }) => {
+  const api = await abrirGeral(page);
+  const outra = await context.newPage();
+  await outra.goto('/');
+  await expect(outra.getByText('Livraria Central')).toBeVisible();
+
+  await page.getByRole('banner').getByRole('button', { name: 'Sair' }).click();
+  for (const aba of [page, outra]) {
+    await expect(botaoEntrar(aba)).toBeVisible();
+    await expect(aba.getByText('Livraria Central')).toHaveCount(0);
+    await expect(aba.getByText('Sua sessão terminou.')).toHaveCount(0);
+  }
+  expect(api.sessao).toBe('ausente');
+  await abrirJanela(page);
+  api.tentativa = 'autorizada';
+  await expect(page.getByText('Livraria Central')).toBeVisible();
+});
+
+test('AUTH-11 Sair sem resposta do servidor não confirma a saída e pode ser repetido', async ({ page }) => {
+  const api = await abrirGeral(page);
+  api.sairFalha = true;
+  await page.getByRole('button', { name: 'Sair' }).click();
+  await expect(page.getByText('Livraria Central')).toBeVisible();
+  await expect(botaoEntrar(page)).toHaveCount(0);
+  api.sairFalha = false;
+  await page.getByRole('button', { name: 'Sair' }).click();
+  await expect(botaoEntrar(page)).toBeVisible();
+});
+
+test('AUTH-13 a resposta pendente não volta à tela depois de Sair', async ({ page }) => {
+  const api = await abrirGeral(page);
+  api.fatura = comDescricao('Resposta atrasada');
+  const liberar = await atualizarSemResposta(page, api);
+  await page.getByRole('button', { name: 'Sair' }).click();
+  await expect(botaoEntrar(page)).toBeVisible();
+  liberar();
+  await page.waitForTimeout(300);
+  await expect(page.getByText(/Resposta atrasada|Livraria Central|R\$/)).toHaveCount(0);
+  await expect(botaoEntrar(page)).toBeVisible();
+});
+
+test('AUTH-13 a troca de sessão descarta os dados e as respostas da anterior', async ({ page, context }) => {
+  const api = await abrirGeral(page);
+  api.fatura = comDescricao('Resposta atrasada');
+  const liberar = await atualizarSemResposta(page, api);
+
+  api.sessao = 'ausente';
+  const outra = await context.newPage();
+  await outra.goto('/');
+  api.fatura = comDescricao('Padaria Nova');
+  api.expiraEm = new Date(Date.now() + 7_200_000).toISOString();
+  await abrirJanela(outra);
+  api.tentativa = 'autorizada';
+  await expect(page.getByText('Padaria Nova')).toBeVisible();
+  liberar();
+  await page.waitForTimeout(300);
+  await expect(page.getByText(/Resposta atrasada|Livraria Central/)).toHaveCount(0);
+  await expect(page.getByText('Padaria Nova')).toBeVisible();
+});
+
+test('AUTH-13 a expiração limpa os dados e ignora a resposta pendente', async ({ page }) => {
+  const api = await servidor(page);
+  api.sessao = 'autenticada';
+  api.expiraEm = new Date(Date.now() + 3_000).toISOString();
+  await page.goto('/');
+  await expect(page.getByText('Livraria Central')).toBeVisible();
+  api.fatura = comDescricao('Resposta atrasada');
+  const liberar = await atualizarSemResposta(page, api);
+  api.sessao = 'expirada';
+  await expect(page.getByRole('status')).toHaveText('Sua sessão terminou. Suas edições estão salvas. Entre de novo para continuar.');
+  liberar();
+  await page.waitForTimeout(300);
+  await expect(page.getByText(/Resposta atrasada|Livraria Central|R\$/)).toHaveCount(0);
+});
+
+test('AUTH-14 a chamada recusada por sessão expirada leva à entrada com o aviso', async ({ page }) => {
+  const api = await abrirGeral(page);
+  api.sessao = 'expirada';
+  await page.getByRole('button', { name: 'Atualizar dados do banco' }).click();
+  await expect(page.getByRole('status')).toHaveText('Sua sessão terminou. Suas edições estão salvas. Entre de novo para continuar.');
+  await expect(botaoEntrar(page)).toBeEnabled();
+  await expect(page.getByText('Livraria Central')).toHaveCount(0);
 });

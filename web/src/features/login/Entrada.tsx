@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { AvisoDeEntrada } from './AvisoDeEntrada';
+import { AvisoDeEntrada, type Aviso } from './AvisoDeEntrada';
 import { PilhaDeCartoes } from './PilhaDeCartoes';
 import { useEntrada } from './useEntrada';
 import './login.css';
@@ -15,8 +15,8 @@ function LogoGoogle() {
   );
 }
 
-export function Entrada({ aoEntrar }: { aoEntrar: () => void }) {
-  const { esperando, aviso, entrar, cancelar } = useEntrada(aoEntrar);
+export function Entrada({ aoEntrar, avisoInicial }: { aoEntrar: () => void; avisoInicial?: Aviso }) {
+  const { esperando, aviso, entrar, cancelar } = useEntrada(aoEntrar, avisoInicial);
   const acao = useRef<HTMLButtonElement>(null);
   const esperava = useRef(false);
 

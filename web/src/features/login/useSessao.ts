@@ -1,34 +1,90 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { consultarSessao, ouvirSessaoPerdida } from '../../shared/api/cliente';
+import { flushSync } from 'react-dom';
+import { consultarSessao, escrever, ouvirSessaoPerdida } from '../../shared/api/cliente';
 
 /** Só `autenticada` monta a área privada, e só a API leva a esse estado. */
 export type Acesso =
-  | { estado: 'verificando' | 'indisponivel' | 'ausente' | 'expirada' }
+  | { estado: 'verificando' | 'saindo' | 'indisponivel' | 'ausente' | 'expirada' }
   | { estado: 'autenticada'; expiraEm: string };
+
+const CANAL = 'finny.sessao';
 
 export function useSessao() {
   const [acesso, definirAcesso] = useState<Acesso>({ estado: 'verificando' });
   const ultimaConsulta = useRef(0);
+  const canal = useRef<BroadcastChannel>(undefined);
 
+  /** Desmonta a área privada, o que apaga os dados e cancela as chamadas, e só volta a montá-la se a API confirmar. */
   const confirmar = useCallback(async () => {
-    const consulta = ++ultimaConsulta.current;
     definirAcesso({ estado: 'verificando' });
-    let novo: Acesso;
+    await consultar(() => definirAcesso({ estado: 'indisponivel' }));
+  }, []);
+
+  /** Consulta sem esconder a tela. Uma falha de rede não diz que a sessão terminou. */
+  const revalidar = useCallback(() => consultar(() => {}), []);
+
+  async function consultar(aoFalhar: () => void) {
+    const consulta = ++ultimaConsulta.current;
     try {
       const sessao = await consultarSessao();
-      novo = sessao.estado === 'autenticada' && sessao.expiraEm
+      if (consulta !== ultimaConsulta.current) return;
+      definirAcesso(sessao.estado === 'autenticada' && sessao.expiraEm
         ? { estado: 'autenticada', expiraEm: sessao.expiraEm }
-        : { estado: sessao.estado === 'expirada' ? 'expirada' : 'ausente' };
+        : { estado: sessao.estado === 'expirada' ? 'expirada' : 'ausente' });
     } catch {
-      novo = { estado: 'indisponivel' };
+      if (consulta === ultimaConsulta.current) aoFalhar();
     }
-    if (consulta === ultimaConsulta.current) definirAcesso(novo);
-  }, []);
+  }
+
+  const avisarOutrasAbas = () => canal.current?.postMessage('mudou');
+
+  async function entrou() {
+    avisarOutrasAbas();
+    await confirmar();
+  }
+
+  async function sair() {
+    ultimaConsulta.current++;
+    definirAcesso({ estado: 'saindo' });
+    // Se o pedido falhar, a consulta mostra se a sessão continua ativa. Nesse caso, a Geral volta com Sair disponível.
+    await escrever('/api/auth/sair').catch(() => {});
+    avisarOutrasAbas();
+    await confirmar();
+  }
 
   useEffect(() => {
     void confirmar();
-    return ouvirSessaoPerdida(() => void confirmar());
-  }, [confirmar]);
+    const pararDeOuvir = ouvirSessaoPerdida(() => void confirmar());
+    canal.current = new BroadcastChannel(CANAL);
+    // O aviso não traz dados nem vale como prova: a aba confere na API.
+    canal.current.onmessage = () => void confirmar();
 
-  return { acesso, confirmar };
+    const aoVoltar = () => { if (document.visibilityState === 'visible') void revalidar(); };
+    // O histórico restaura a página como ela estava. Ela é guardada já sem dados e conferida na volta.
+    const aoGuardar = (evento: PageTransitionEvent) => {
+      if (evento.persisted) flushSync(() => definirAcesso({ estado: 'verificando' }));
+    };
+    const aoRestaurar = (evento: PageTransitionEvent) => { if (evento.persisted) void confirmar(); };
+    document.addEventListener('visibilitychange', aoVoltar);
+    window.addEventListener('pagehide', aoGuardar);
+    window.addEventListener('pageshow', aoRestaurar);
+    return () => {
+      pararDeOuvir();
+      canal.current?.close();
+      document.removeEventListener('visibilitychange', aoVoltar);
+      window.removeEventListener('pagehide', aoGuardar);
+      window.removeEventListener('pageshow', aoRestaurar);
+    };
+  }, [confirmar, revalidar]);
+
+  const expiraEm = acesso.estado === 'autenticada' ? acesso.expiraEm : undefined;
+  useEffect(() => {
+    if (!expiraEm) return;
+    const restante = Date.parse(expiraEm) - Date.now();
+    // O relógio do servidor decide. Se o deste aparelho estiver adiantado, a consulta se repete com folga.
+    const conferencia = setTimeout(confirmar, restante > 0 ? restante + 1_000 : 30_000);
+    return () => clearTimeout(conferencia);
+  }, [expiraEm, confirmar]);
+
+  return { acesso, confirmar, entrou, sair };
 }

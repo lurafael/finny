@@ -21,7 +21,7 @@ Use Git Bash para os comandos do plano no Windows. Os testes HTTP de autenticaç
   Where: decisão de ADM, callback e aviso de recusa no componente da entrada. Provar que e-mail igual com `sub` diferente não dá acesso, e que a ADM continua reconhecida pelo mesmo `sub` com outro e-mail. Provar nova tentativa pela entrada e rejeição de retorno inválido, não correlacionado, repetido ou concorrente.
 - [x] **S3** Cancelar uma tentativa e recuperar falhas — AUTH-06, AUTH-07, AUTH-08
   Where: coordenação da janela e transições de tentativa. Referências em `.specs/features/login-google/captures/Finny-6b-Aguardando.png`, `.specs/features/login-google/captures/Finny-6c-Cancelado.png` e `.specs/features/login-google/captures/Finny-6d-Falha.png`. Provar espera com botão de entrada indisponível, cancelamento explícito, fechamento antes do retorno, erro do Google e timeout. Entregar retorno tardio e verificar que a sessão continua ausente.
-- [ ] **S4** Sair, expirar e limpar o contexto privado — AUTH-11, AUTH-12, AUTH-13, AUTH-14
+- [x] **S4** Sair, expirar e limpar o contexto privado — AUTH-11, AUTH-12, AUTH-13, AUTH-14
   Where: cabeçalho, ticket de sessão, ciclo do cliente HTTP e documentação de operação. Referência em `.specs/features/login-google/captures/Finny-6e-Sessao-Terminou.png`. Provar revogação da sessão ativa para outra aba, expiração com relógio controlado e preservação da sessão válida ao reabrir o aplicativo no mesmo banco com as mesmas chaves. Cobrir respostas financeiras pendentes após saída, expiração e troca, e confirmar nova entrada após sair. Registrar a entrega em `docs/entregas.md` com o início do fluxo, a regra principal e a configuração local do Google sem valores reais.
 
 ## Checks
@@ -46,4 +46,6 @@ Proof: walk - em Chrome, abrir o Finny pelo endereço HTTPS registrado no Google
 
 ## Handoff
 
-Base da feature em `f96c046`, na branch `spec-02/login-google`. Sessão atual encerra o trabalho depois do planejamento e da aprovação do plano. A próxima sessão retoma no Execute a partir da S1 após o gate `validate_tasks.py login-google --execute`. A verificação final inclui `check_proofs.py`, a comparação das telas e o Verifier conforme a skill.
+Base da feature em `f96c046`, na branch `spec-02/login-google`. S1 a S4 implementadas, uma por commit.
+
+**Estados para as telas** — Gerar a web, compilar a API e iniciar `Finny.Api` com banco e chaves temporários, `Finny__PrazoDaTentativa=00:00:10` e valores fictícios em `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `GOOGLE_ADM_SUB`. Abrir `https://localhost:<porta>/` para a entrada. Clicar em **Entrar com o Google** para a espera, com a rota `/api/auth/tentativas/*/google` respondida por uma página local, porque o cliente fictício leva a uma página de erro do Google. **Cancelar** mostra o cancelamento. Esperar 10 s mostra a falha. Gravar um cookie `finny.sessao` qualquer e recarregar mostra a sessão encerrada.

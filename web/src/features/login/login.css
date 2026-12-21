@@ -1,9 +1,9 @@
-.tela-entrada { position: relative; min-height: 100vh; overflow: hidden; display: flex; align-items: center; padding: 48px 0; background: #f2f2f7; }
+.tela-entrada { position: relative; min-height: 100vh; overflow: hidden; display: flex; align-items: center; padding: 48px 0 76px; background: #f2f2f7; letter-spacing: -.176px; }
 .entrada { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 72px; align-items: center; }
 .entrada > div:first-child { position: relative; z-index: 1; }
 .entrada h1 { margin: 0; color: #0e0e10; font: 600 clamp(34px, 4vw, 48px)/1.06 "Inter Tight Variable", Inter, sans-serif; letter-spacing: -.025em; text-wrap: balance; }
 .entrada h1 + p { margin: 14px 0 28px; font-size: 16px; color: #6e6e73; text-wrap: balance; }
-.aviso-info { background: #fff; border-color: #e3e3e8; color: #2a2a2e; }
+.aviso.aviso-info { background: #fff; border-color: #e3e3e8; color: #2a2a2e; }
 .aviso-entrada { max-width: 400px; margin-bottom: 16px; }
 .entrada-acao { display: grid; gap: 12px; max-width: 320px; }
 .entrada-acao p { font-size: 13px; color: #6e6e73; }

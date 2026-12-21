@@ -252,6 +252,74 @@ public sealed class LoginGoogleApiTests : IDisposable
         await Entrar(navegador);
     }
 
+    [Fact(DisplayName = "AUTH-11 Sair revoga a sessão também para outra aba e permite novo login")]
+    public async Task RevogarAoSair()
+    {
+        await using var host = Host();
+        using var navegador = Navegador(host);
+        using var outraAba = host.CreateClient(new() { BaseAddress = new("https://localhost"), HandleCookies = false });
+        outraAba.DefaultRequestHeaders.Add("Cookie", await Entrar(navegador));
+        using (var antes = await outraAba.GetAsync("/api/faturas/aberta")) Assert.Equal(HttpStatusCode.OK, antes.StatusCode);
+
+        for (var vez = 0; vez < 2; vez++)
+        {
+            using var saida = await Escrever(navegador, "/api/auth/sair");
+            Assert.Equal(HttpStatusCode.NoContent, saida.StatusCode);
+        }
+        using var depois = await outraAba.GetAsync("/api/faturas/aberta");
+        Assert.Equal(HttpStatusCode.Unauthorized, depois.StatusCode);
+        Assert.Equal("ausente", (await Sessao(navegador)).GetProperty("estado").GetString());
+        Assert.Equal(0, await ContarSessoes());
+
+        await Entrar(navegador);
+        using var novamente = await navegador.GetAsync("/api/faturas/aberta");
+        Assert.Equal(HttpStatusCode.OK, novamente.StatusCode);
+    }
+
+    [Fact(DisplayName = "AUTH-12 a sessão termina no prazo absoluto, mesmo em uso")]
+    public async Task ExpirarNoPrazo()
+    {
+        await using var host = Host();
+        using var navegador = Navegador(host);
+        await Entrar(navegador);
+        relogio.Agora += TimeSpan.FromHours(8) - TimeSpan.FromSeconds(2);
+        using (var emUso = await navegador.GetAsync("/api/faturas/aberta")) Assert.Equal(HttpStatusCode.OK, emUso.StatusCode);
+        relogio.Agora += TimeSpan.FromSeconds(2);
+        using var expirada = await navegador.GetAsync("/api/faturas/aberta");
+        Assert.Equal(HttpStatusCode.Unauthorized, expirada.StatusCode);
+        using var escrita = await Escrever(navegador, "/api/pluggy/atualizacoes");
+        Assert.Equal(HttpStatusCode.Unauthorized, escrita.StatusCode);
+        Assert.Equal(0, origem.Leituras);
+        Assert.Equal("expirada", (await Sessao(navegador)).GetProperty("estado").GetString());
+
+        await Entrar(navegador);
+        Assert.Equal(1, await ContarSessoes());
+    }
+
+    [Fact(DisplayName = "AUTH-12 a sessão válida continua após reiniciar com o mesmo banco e as mesmas chaves")]
+    public async Task PreservarNoReinicio()
+    {
+        string cookie;
+        await using (var host = Host())
+        {
+            using var navegador = Navegador(host);
+            cookie = await Entrar(navegador);
+        }
+        async Task<HttpStatusCode> ConsultarEm(string subDaAdm)
+        {
+            await using var host = Host(subDaAdm);
+            using var cliente = host.CreateClient(new() { BaseAddress = new("https://localhost"), HandleCookies = false });
+            cliente.DefaultRequestHeaders.Add("Cookie", cookie);
+            using var fatura = await cliente.GetAsync("/api/faturas/aberta");
+            return fatura.StatusCode;
+        }
+        Assert.Equal(HttpStatusCode.OK, await ConsultarEm(Adm));
+        // Trocar a ADM configurada encerra o acesso da anterior.
+        Assert.Equal(HttpStatusCode.Unauthorized, await ConsultarEm("outra-adm"));
+        relogio.Agora += TimeSpan.FromHours(8);
+        Assert.Equal(HttpStatusCode.Unauthorized, await ConsultarEm(Adm));
+    }
+
     private async Task ExigirSemSessao(HttpClient navegador, string tentativa)
     {
         using var conclusao = await Escrever(navegador, $"/api/auth/tentativas/{tentativa}/concluir");
@@ -271,12 +339,14 @@ public sealed class LoginGoogleApiTests : IDisposable
         return (long)(await consulta.ExecuteScalarAsync())!;
     }
 
-    private async Task Entrar(HttpClient navegador)
+    /// <summary>Faz o login completo e devolve o cookie da sessão, para outra aba ou outro processo.</summary>
+    private async Task<string> Entrar(HttpClient navegador)
     {
         var tentativa = await AbrirNoGoogle(navegador);
         using var janela = await navegador.GetAsync(google.Autorizar(tentativa.Desafio, Adm, EmailDaAdm));
         using var conclusao = await Escrever(navegador, $"/api/auth/tentativas/{tentativa.Id}/concluir");
         Assert.Equal(HttpStatusCode.NoContent, conclusao.StatusCode);
+        return conclusao.Headers.GetValues("Set-Cookie").Single(item => item.StartsWith("finny.sessao=")).Split(';')[0];
     }
 
     private static async Task<(string Id, Uri Desafio)> AbrirNoGoogle(HttpClient navegador)

@@ -27,7 +27,7 @@ Validar o caminho da Pluggy até a Geral. A pessoa importa a fatura em aberto, v
 
 O [guia de telas](guia-de-telas.md) registra a mudança de canvas que dá base a essa primeira spec. As specs serão publicadas no índice do projeto.
 
-## Execução local da Spec 01
+## Execução local
 
 Na raiz do Finny, instale as dependências da interface, gere o build e inicie o servidor.
 
@@ -37,6 +37,40 @@ npm.cmd --prefix web run build
 dotnet run --project api/src/Finny.Api
 ```
 
-Abra [a Geral em localhost](http://localhost:5183). A primeira abertura importa as conexões Pluggy configuradas no `.env` e guarda a leitura em `dados/finny.db`. Use **Atualizar dados do banco** para consultar a origem novamente.
+O servidor atende em HTTPS no endereço de loopback, com o certificado de desenvolvimento do .NET. Se o navegador não confiar nele, rode uma vez:
 
-O fluxo começa em [Geral.tsx](../web/src/features/geral/Geral.tsx). As regras de [conciliação](../api/src/Finny.Application/ConciliarCobrancas.cs) e [consulta da fatura](../api/src/Finny.Application/FaturaAberta.cs) ficam na aplicação.
+```powershell
+dotnet dev-certs https --trust
+```
+
+Configure o [login com Google](#login-com-google) e abra [o Finny em localhost](https://localhost:5183). Depois do login, a primeira abertura importa as conexões Pluggy configuradas no `.env` e guarda a leitura em `dados/finny.db`. Use **Atualizar dados do banco** para consultar a origem novamente.
+
+O fluxo da fatura começa em [Geral.tsx](../web/src/features/geral/Geral.tsx). As regras de [conciliação](../api/src/Finny.Application/ConciliarCobrancas.cs) e [consulta da fatura](../api/src/Finny.Application/FaturaAberta.cs) ficam na aplicação.
+
+## Login com Google
+
+Entrega da [Spec 02](../.specs/features/login-google/spec.md). A conta ADM entra com o Google, abre a Geral e encerra a sessão em **Sair**. Outras contas recebem o aviso de recusa. As rotas privadas da API respondem `401` sem sessão válida.
+
+### Configuração
+
+1. No Google Cloud Console, crie um cliente OAuth do tipo **Aplicativo da Web** e cadastre o redirecionamento `https://localhost:5183/signin-oidc`. Se a tela de consentimento estiver em teste, inclua a conta ADM entre os usuários de teste.
+2. Descubra o `sub` da conta ADM. No [OAuth Playground](https://developers.google.com/oauthplayground/), autorize o escopo `openid` com essa conta e consulte `https://openidconnect.googleapis.com/v1/userinfo`. O valor de `sub` identifica a conta e não muda com o e-mail.
+3. Preencha `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `GOOGLE_ADM_SUB` no `.env`, conforme o [.env.example](../.env.example), e reinicie o servidor. Enquanto faltar um deles, o login falha e as rotas privadas ficam fechadas.
+
+| Configuração opcional | Padrão |
+| --- | --- |
+| `Finny__PrazoDaTentativa` | `00:05:00` |
+| `Finny__PrazoDaSessao` | `08:00:00`, sem renovação por uso |
+| `Finny__Chaves` | `dados/chaves` |
+
+As sessões ficam em `dados/finny.db`. Para que continuem válidas depois de um reinício, conserve o banco e o diretório de chaves. No Windows, o DPAPI protege as chaves em repouso para o usuário que executa o servidor. Em outro sistema, a proteção do diretório faz parte do deploy.
+
+### Janela do Google
+
+Verificado no Chrome em 21/12/2026: a tela de login do Google preserva o vínculo com a aba, então o Finny percebe quando a janela fecha. A página de erro do Google, exibida quando o cliente ou o redirecionamento está mal configurado, corta esse vínculo. Nesse caso, a entrada mostra **Você não entrou** com a janela de erro ainda aberta. Leia a mensagem nela para corrigir a configuração.
+
+### Leitura do código
+
+O fluxo começa em [Entrada.tsx](../web/src/features/login/Entrada.tsx) e [useEntrada.ts](../web/src/features/login/useEntrada.ts), que acompanham a janela do Google. No servidor, siga por [AuthController.cs](../api/src/Finny.Api/Auth/AuthController.cs).
+
+A regra principal está em [ConfiguracaoDoLogin.cs](../api/src/Finny.Api/Auth/ConfiguracaoDoLogin.cs), que reconhece a ADM, e em [TentativasDeLogin.cs](../api/src/Finny.Api/Auth/TentativasDeLogin.cs), que só deixa uma tentativa autorizada abrir uma sessão uma vez. A proteção padrão das rotas fica em [AutenticacaoDoFinny.cs](../api/src/Finny.Api/Auth/AutenticacaoDoFinny.cs). O ciclo da sessão na interface fica em [useSessao.ts](../web/src/features/login/useSessao.ts). Verifique as regras em [LoginGoogleApiTests.cs](../api/tests/Finny.Tests/LoginGoogleApiTests.cs) e [login-google.spec.ts](../web/tests/login-google.spec.ts).

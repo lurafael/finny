@@ -94,6 +94,15 @@ public sealed class AuthController(IServiceProvider servicos) : ControllerBase
         return Resultado(id);
     }
 
+    /// <summary>Remove o ticket no servidor. Vale também para uma sessão que já terminou.</summary>
+    [HttpPost("sair")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Sair()
+    {
+        await HttpContext.SignOutAsync(AutenticacaoDoFinny.Sessao);
+        return NoContent();
+    }
+
     private ActionResult<ResultadoDaTentativa> Resultado(string id) => tentativas.Consultar(id, Vinculo) switch
     {
         null => NotFound(),
