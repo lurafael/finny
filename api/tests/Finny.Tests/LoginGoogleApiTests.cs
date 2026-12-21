@@ -84,6 +84,129 @@ public sealed class LoginGoogleApiTests : IDisposable
         Assert.Equal(0, origem.Leituras);
     }
 
+    [Fact(DisplayName = "AUTH-02 o sub configurado identifica a ADM mesmo com outro e-mail")]
+    public async Task ReconhecerPeloSub()
+    {
+        await using var host = Host();
+        using var navegador = Navegador(host);
+        var tentativa = await AbrirNoGoogle(navegador);
+        using var janela = await navegador.GetAsync(google.Autorizar(tentativa.Desafio, Adm, "novo-endereco@exemplo.com"));
+        Assert.Equal("autorizada", await Estado(navegador, tentativa.Id));
+    }
+
+    [Fact(DisplayName = "AUTH-02 sem ADM configurada nenhuma conta abre tentativa nem é promovida")]
+    public async Task ExigirAdmConfigurada()
+    {
+        await using var host = Host(subDaAdm: "");
+        using var navegador = Navegador(host);
+        using var criada = await Escrever(navegador, "/api/auth/tentativas");
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, criada.StatusCode);
+        using var fatura = await navegador.GetAsync("/api/faturas/aberta");
+        Assert.Equal(HttpStatusCode.Unauthorized, fatura.StatusCode);
+    }
+
+    [Theory(DisplayName = "AUTH-04 outra identidade não recebe sessão, mesmo com o e-mail da ADM")]
+    [InlineData("outra-conta")]
+    [InlineData("SUB-DA-ADM")]
+    public async Task RecusarOutraConta(string sub)
+    {
+        await using var host = Host();
+        using var navegador = Navegador(host);
+        var tentativa = await AbrirNoGoogle(navegador);
+        using var janela = await navegador.GetAsync(google.Autorizar(tentativa.Desafio, sub, EmailDaAdm));
+        Assert.Equal("recusada", await Estado(navegador, tentativa.Id));
+        await ExigirSemSessao(navegador, tentativa.Id);
+
+        await Entrar(navegador);
+        Assert.Equal("autenticada", (await Sessao(navegador)).GetProperty("estado").GetString());
+    }
+
+    [Fact(DisplayName = "AUTH-05 um retorno inválido do Google não cria sessão")]
+    public async Task RecusarRetornoInvalido()
+    {
+        await using var host = Host();
+        using var navegador = Navegador(host);
+        var tentativa = await AbrirNoGoogle(navegador);
+        var pedido = ProvedorDeTeste.LerPedido(tentativa.Desafio);
+        foreach (var retorno in new[]
+        {
+            "/signin-oidc",
+            "/signin-oidc?code=inventado",
+            "/signin-oidc?code=inventado&state=inventado",
+            $"/signin-oidc?code=inventado&state={Uri.EscapeDataString(pedido["state"])}",
+        })
+        {
+            using var janela = await navegador.GetAsync(retorno);
+        }
+        Assert.Equal("falha", await Estado(navegador, tentativa.Id));
+        await ExigirSemSessao(navegador, tentativa.Id);
+    }
+
+    [Fact(DisplayName = "AUTH-05 o retorno de outra tentativa ou de outro navegador é rejeitado")]
+    public async Task RecusarRetornoNaoCorrelacionado()
+    {
+        await using var host = Host();
+        using var navegador = Navegador(host);
+        using var estranho = Navegador(host);
+        var tentativa = await AbrirNoGoogle(navegador);
+        var retorno = google.Autorizar(tentativa.Desafio, Adm);
+
+        var propria = await AbrirNoGoogle(estranho);
+        using var janela = await estranho.GetAsync(retorno);
+        Assert.Equal("aguardando", await Estado(estranho, propria.Id));
+        await ExigirSemSessao(estranho, propria.Id);
+        await ExigirSemSessao(estranho, tentativa.Id);
+        using var espiada = await estranho.GetAsync($"/api/auth/tentativas/{tentativa.Id}");
+        Assert.Equal(HttpStatusCode.NotFound, espiada.StatusCode);
+        Assert.Equal("aguardando", await Estado(navegador, tentativa.Id));
+    }
+
+    [Fact(DisplayName = "AUTH-05 repetir o retorno ou a conclusão não abre outra sessão")]
+    public async Task ConsumirUmaVez()
+    {
+        await using var host = Host();
+        using var navegador = Navegador(host);
+        var tentativa = await AbrirNoGoogle(navegador);
+        var retorno = google.Autorizar(tentativa.Desafio, Adm);
+        using var primeira = await navegador.GetAsync(retorno);
+        using var repetida = await navegador.GetAsync(retorno);
+        Assert.Equal("autorizada", await Estado(navegador, tentativa.Id));
+
+        var token = (await Sessao(navegador)).GetProperty("antifalsificacao").GetString()!;
+        var respostas = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ =>
+        {
+            var pedido = new HttpRequestMessage(HttpMethod.Post, $"/api/auth/tentativas/{tentativa.Id}/concluir");
+            pedido.Headers.Add("X-Finny-Antifalsificacao", token);
+            return navegador.SendAsync(pedido);
+        }));
+        Assert.Single(respostas, item => item.IsSuccessStatusCode);
+        Assert.Equal(1, await ContarSessoes());
+
+        using var tardia = await navegador.GetAsync(retorno);
+        using var novaConclusao = await Escrever(navegador, $"/api/auth/tentativas/{tentativa.Id}/concluir");
+        Assert.Equal(HttpStatusCode.Conflict, novaConclusao.StatusCode);
+        Assert.Equal(1, await ContarSessoes());
+    }
+
+    private async Task ExigirSemSessao(HttpClient navegador, string tentativa)
+    {
+        using var conclusao = await Escrever(navegador, $"/api/auth/tentativas/{tentativa}/concluir");
+        Assert.Equal(HttpStatusCode.Conflict, conclusao.StatusCode);
+        Assert.Equal("ausente", (await Sessao(navegador)).GetProperty("estado").GetString());
+        using var fatura = await navegador.GetAsync("/api/faturas/aberta");
+        Assert.Equal(HttpStatusCode.Unauthorized, fatura.StatusCode);
+        Assert.Equal(0, await ContarSessoes());
+    }
+
+    private async Task<long> ContarSessoes()
+    {
+        await using var conexao = new SqliteConnection($"Data Source={banco}");
+        await conexao.OpenAsync();
+        await using var consulta = conexao.CreateCommand();
+        consulta.CommandText = "SELECT COUNT(*) FROM sessoes";
+        return (long)(await consulta.ExecuteScalarAsync())!;
+    }
+
     private async Task Entrar(HttpClient navegador)
     {
         var tentativa = await AbrirNoGoogle(navegador);

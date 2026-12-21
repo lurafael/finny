@@ -76,3 +76,18 @@ test('AUTH-10 a visita direta sem sessão mostra a entrada e não pede a fatura'
   await page.waitForLoadState('networkidle');
   expect(api.privadas).toBe(0);
 });
+
+test('AUTH-04 a conta recusada vê o aviso e tenta com outra conta', async ({ page }) => {
+  const api = await servidor(page);
+  await page.goto('/');
+  const janela = await abrirJanela(page);
+  api.tentativa = 'recusada';
+  await expect(page.getByRole('alert')).toContainText('Esta conta Google não tem acesso ao Finny');
+  await expect.poll(() => janela.isClosed()).toBe(true);
+  expect(api.privadas).toBe(0);
+  api.tentativa = 'aguardando';
+  await abrirJanela(page);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  api.tentativa = 'autorizada';
+  await expect(page.getByText('Livraria Central')).toBeVisible();
+});

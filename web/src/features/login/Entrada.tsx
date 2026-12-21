@@ -1,3 +1,4 @@
+import { AvisoDeEntrada } from './AvisoDeEntrada';
 import { PilhaDeCartoes } from './PilhaDeCartoes';
 import { useEntrada } from './useEntrada';
 import './login.css';
@@ -14,13 +15,14 @@ function LogoGoogle() {
 }
 
 export function Entrada({ aoEntrar }: { aoEntrar: () => void }) {
-  const { esperando, entrar } = useEntrada(aoEntrar);
+  const { esperando, aviso, entrar } = useEntrada(aoEntrar);
   return (
     <main className="tela-entrada">
       <section className="largura entrada" aria-labelledby="entrada-titulo">
         <div>
           <h1 id="entrada-titulo">Quanto deu a fatura?</h1>
           <p>Entre para ver o total do mês e a parte de cada um.</p>
+          {aviso && <AvisoDeEntrada aviso={aviso} />}
           <div className="entrada-acao">
             <button className="botao-google" type="button" onClick={entrar} disabled={esperando}>
               <LogoGoogle />Entrar com o Google
