@@ -21,6 +21,7 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | 08 · Conferir uma fatura fechada | Selecionar um vencimento e comparar o valor oficial com os lançamentos persistidos do mesmo ciclo. |
 | 09 · Compartilhar por responsável para leitura | A conta ADM concede e revoga a leitura por responsável. Com uma segunda conta, confira os cartões vinculados, os valores atribuídos em outras faturas e o bloqueio após a revogação. |
 | 10 · Delegar a revisão por responsável | A conta ADM concede a edição dos cartões de um responsável e verifica que a pessoa pode atribuir ou dividir lançamentos no recorte concedido. |
+| 11 · Animar a interface conforme o canvas | Conferir no Finny as animações e transições da [folha de estilo do canvas](../design/finny-canvas/project/finny.css) nas telas já entregues: entrada de elementos, menus, botões, campos, carregamento, janelas, painel lateral e avisos. Com a redução de movimento ativa no sistema, as telas funcionam sem animação. |
 
 ## Primeira spec
 
