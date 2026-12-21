@@ -1,7 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import type { Lancamento, Responsavel } from '../../shared/api/fatura';
-
-export type Escolha = { responsavelId: string } | { nome: string };
+import type { Escolha, Lancamento, Responsavel } from '../../shared/api/fatura';
 
 interface Props {
   item: Lancamento;

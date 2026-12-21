@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
-import { atribuirResponsavel, atualizarFatura, confirmarEstornoSugerido, consultarFatura, desfazerEstorno, type Cartao, type Categoria, type Fatura, type Lancamento, type Responsavel } from '../../shared/api/fatura';
-import { PedidoRecusado } from '../../shared/api/cliente';
+import { memo, useEffect, useRef, useState } from 'react';
+import { atualizarFatura, confirmarEstornoSugerido, consultarFatura, desfazerEstorno, type Cartao, type Categoria, type Escolha, type Fatura, type Lancamento, type Responsavel } from '../../shared/api/fatura';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
-import { MenuDoResponsavel, type Escolha } from './MenuDoResponsavel';
+import { MenuDoResponsavel } from './MenuDoResponsavel';
 import { faturaSemLancamentos, ResumoFatura } from './ResumoFatura';
+import { useAtribuicoes, type Acompanhamento, type Envio } from './useAtribuicoes';
 
 function PrimeiraLeitura() {
   return (
@@ -32,7 +32,7 @@ function PrimeiraLeitura() {
   );
 }
 
-function Totais({ fatura }: { fatura: Fatura }) {
+const Totais = memo(function Totais({ fatura }: { fatura: Fatura }) {
   const vazia = faturaSemLancamentos(fatura);
   const categorias = fatura.categorias ?? [];
   const celulas = (valores: Categoria[]) => valores.map(categoria => (
@@ -56,7 +56,7 @@ function Totais({ fatura }: { fatura: Fatura }) {
       ) : <p className="vazio">Sem lançamentos recebidos, não dá para calcular quanto cabe a cada um nas faturas.</p>}
     </section>
   );
-}
+});
 
 const listaDeOrigens = new Intl.ListFormat('pt-BR');
 
@@ -118,7 +118,10 @@ interface AcoesDaFatura {
   falha: string | null;
   confirmar: (id: string) => void;
   desfazer: (id: string) => void;
+  acompanhamentos: Record<string, Acompanhamento | undefined>;
   atribuir: (item: Lancamento, escolha: Escolha) => Promise<string | undefined>;
+  repetir: (envio: Envio) => void;
+  conferir: (envio: Envio) => void;
 }
 
 function descreverLancamento(item: Lancamento) {
@@ -127,10 +130,29 @@ function descreverLancamento(item: Lancamento) {
   return item.data;
 }
 
+function AvisoDaAtribuicao({ acompanhamento: { envio, situacao }, acoes }: {
+  acompanhamento: Acompanhamento; acoes: AcoesDaFatura;
+}) {
+  if (situacao === 'salvando') return null;
+  if (situacao === 'conflito') return <small role="alert">A atribuição mudou. Revise a compra e tente de novo.</small>;
+  if (situacao === 'falha') return <small role="alert">Não deu para salvar. Recarregue a Geral e tente de novo.</small>;
+  return (
+    <div className="aviso-atribuicao">
+      <small role="alert">Não deu para confirmar a alteração.</small>
+      <button className="desfazer-ajuste" type="button" disabled={acoes.bloqueado}
+        onClick={() => acoes.conferir(envio)}>{situacao === 'conferindo' ? 'Conferindo…' : 'Conferir alteração'}</button>
+      <button className="desfazer-ajuste" type="button" disabled={acoes.bloqueado}
+        onClick={() => acoes.repetir(envio)}>Repetir alteração</button>
+    </div>
+  );
+}
+
 function LinhaDoLancamento({ item, acoes, agrupado = false }: { item: Lancamento; acoes: AcoesDaFatura; agrupado?: boolean }) {
   const classes = [agrupado && 'linha-agrupada', item.sugestao && 'estorno-sugerido', item.emConferencia && 'ajuste-em-conferencia'];
   const semEtiqueta = item.tipo === 'Compra do mês' || item.tipo === 'Compra' || item.tipo === 'Recorrente';
   const salvando = acoes.salvando === item.id;
+  const acompanhamento = acoes.acompanhamentos[item.id];
+  const semResultado = acompanhamento?.situacao === 'indeterminada' || acompanhamento?.situacao === 'conferindo';
   return (
     <tr className={classes.filter(Boolean).join(' ') || undefined}>
       <th scope="row">
@@ -139,6 +161,7 @@ function LinhaDoLancamento({ item, acoes, agrupado = false }: { item: Lancamento
         {item.manual && <button className="desfazer-ajuste" type="button" disabled={acoes.bloqueado}
           onClick={() => acoes.desfazer(item.id)}>{salvando ? 'Desfazendo…' : 'Desfazer'}</button>}
         {acoes.falha === item.id && <small role="alert">Não deu para salvar. Recarregue a Geral e tente de novo.</small>}
+        {acompanhamento && <AvisoDaAtribuicao acompanhamento={acompanhamento} acoes={acoes} />}
       </th>
       <td className={item.valor.decimal.startsWith('-') ? 'numero negativo' : 'numero'} data-rotulo="Valor"><strong>{item.valor.formatado}</strong></td>
       <td data-rotulo="Tipo">{semEtiqueta ? item.tipo
@@ -148,8 +171,8 @@ function LinhaDoLancamento({ item, acoes, agrupado = false }: { item: Lancamento
           ? <button className="confirmar-estorno" type="button" disabled={acoes.bloqueado}
               onClick={() => acoes.confirmar(item.id)}>{salvando ? 'Confirmando…' : 'Confirmar'}</button>
           : item.atribuicao
-            ? <MenuDoResponsavel item={item} responsaveis={acoes.responsaveis} bloqueado={acoes.bloqueado}
-                salvando={salvando} escolher={escolha => acoes.atribuir(item, escolha)} />
+            ? <MenuDoResponsavel item={item} responsaveis={acoes.responsaveis} bloqueado={acoes.bloqueado || semResultado}
+                salvando={acompanhamento?.situacao === 'salvando'} escolher={escolha => acoes.atribuir(item, escolha)} />
             : item.responsavel}
       </td>
     </tr>
@@ -221,6 +244,11 @@ export function Geral() {
   const [ajustando, definirAjustando] = useState<string | null>(null);
   const [falhaDoAjuste, definirFalhaDoAjuste] = useState<string | null>(null);
   const contexto = useRef<AbortController>(undefined);
+  const atribuicoes = useAtribuicoes(contexto, leitura => {
+    definirFatura(leitura);
+    definirErro(false);
+  });
+  const ocupado = atualizando || ajustando !== null || atribuicoes.emAndamento;
 
   useEffect(() => {
     // Vale para todas as chamadas desta montagem. Ao sair da área privada, as respostas pendentes são descartadas.
@@ -243,14 +271,16 @@ export function Geral() {
 
   async function atualizar() {
     const signal = contexto.current?.signal;
-    if (atualizando || ajustando || !signal) return;
+    if (ocupado || !signal) return;
     definirAtualizando(true);
     definirFalhaDoAjuste(null);
+    atribuicoes.limparAvisos();
     try {
       const leitura = await atualizarFatura(signal);
       if (signal.aborted) return;
       definirFatura(leitura);
       definirErro(false);
+      atribuicoes.reavaliar(leitura);
     } catch {
       if (!signal.aborted) definirErro(true);
     } finally {
@@ -260,14 +290,16 @@ export function Geral() {
 
   async function ajustar(id: string, salvar: (id: string, signal: AbortSignal) => Promise<Fatura>) {
     const signal = contexto.current?.signal;
-    if (atualizando || ajustando || !signal) return;
+    if (ocupado || !signal) return;
     definirAjustando(id);
     definirFalhaDoAjuste(null);
+    atribuicoes.limparAvisos();
     try {
       const leitura = await salvar(id, signal);
       if (signal.aborted) return;
       definirFatura(leitura);
       definirErro(false);
+      atribuicoes.reavaliar(leitura);
     } catch {
       if (!signal.aborted) definirFalhaDoAjuste(id);
     } finally {
@@ -275,29 +307,24 @@ export function Geral() {
     }
   }
 
-  /** Devolve o motivo quando o servidor recusa o nome digitado. */
-  async function atribuir(item: Lancamento, escolha: Escolha) {
-    let motivo: string | undefined;
-    await ajustar(item.id, async (id, signal) => {
-      try {
-        return await atribuirResponsavel(id, { versao: item.atribuicao!.versao, ...escolha }, signal);
-      } catch (erro) {
-        if (erro instanceof PedidoRecusado) motivo = erro.campos.nome?.[0];
-        throw erro;
-      }
-    });
-    if (motivo) definirFalhaDoAjuste(null);
-    return motivo;
+  // Uma operação por vez nesta aba, para que as respostas sejam exibidas na ordem em que foram pedidas.
+  async function atribuir(envio: Envio) {
+    if (ocupado) return;
+    definirFalhaDoAjuste(null);
+    return atribuicoes.atribuir(envio);
   }
 
   const acoes: AcoesDaFatura = {
     responsaveis: fatura?.responsaveis ?? [],
-    bloqueado: atualizando || ajustando !== null,
+    bloqueado: ocupado,
     salvando: ajustando,
     falha: falhaDoAjuste,
     confirmar: id => ajustar(id, confirmarEstornoSugerido),
     desfazer: id => ajustar(id, desfazerEstorno),
-    atribuir,
+    acompanhamentos: atribuicoes.acompanhamentos,
+    atribuir: (item, escolha) => atribuir({ id: item.id, versao: item.atribuicao!.versao, escolha }),
+    repetir: envio => void atribuir(envio),
+    conferir: envio => { if (!ocupado) void atribuicoes.conferir(envio); },
   };
 
   return (
@@ -318,8 +345,12 @@ export function Geral() {
             {fatura.vencimentoExibicao && (
               <div className="vencimento"><small>Vencimento</small><strong>{fatura.vencimentoExibicao}</strong></div>
             )}
-            <ResumoFatura fatura={fatura} atualizando={atualizando} bloqueado={ajustando !== null} atualizar={atualizar} />
+            <ResumoFatura fatura={fatura} atualizando={atualizando} bloqueado={ocupado} atualizar={atualizar} />
             {!erro && <AvisoDeCobertura fatura={fatura} atualizando={atualizando} tentar={atualizar} />}
+            {atribuicoes.saiuDaFatura && <section className="aviso aviso-parcial" role="alert">
+              <IconeCanvas nome="aviso" />
+              <div><strong>A compra saiu da fatura em aberto.</strong> Estes são os valores atuais.</div>
+            </section>}
             <Totais fatura={fatura} />
             {fatura.total && <div className="lista-cartoes">
               {fatura.cartoes?.map(cartao => <CartaoDaFatura key={cartao.id} cartao={cartao} acoes={acoes} />)}

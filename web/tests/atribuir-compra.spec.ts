@@ -141,3 +141,181 @@ test('ATR-12 o nome recusado mostra o motivo no campo e mantém o texto para cor
   await nome.press('Enter');
   await expect(controle(page)).toHaveText('Ana');
 });
+
+/** Escolhe Ana para o Mercado pelo menu. */
+async function escolherAna(page: Page) {
+  await controle(page).click();
+  await page.getByRole('menuitemradio', { name: 'Ana' }).click();
+}
+
+const bia = { id: 'b0000000-0000-0000-0000-000000000002', nome: 'Bia' };
+const semConfirmacao = 'Não deu para confirmar a alteração.';
+
+test('ATR-06 o conflito recarrega a fatura e pede revisão antes de outra tentativa', async ({ page }) => {
+  let gravadaEmOutraAba = false;
+  const versoes: number[] = [];
+  const comBia = { mercado: { responsavel: bia, versao: 1 } };
+  await page.route('**/api/faturas/aberta', route => route.fulfill({
+    json: gravadaEmOutraAba ? fatura(comBia, [voce, ana, bia]) : fatura() }));
+  await page.route('**/lancamentos/mercado/atribuicao', route => {
+    versoes.push(route.request().postDataJSON().versao);
+    if (gravadaEmOutraAba) return route.fulfill({ json: fatura({ mercado: { responsavel: ana, versao: 2 } }, [voce, ana, bia]) });
+    gravadaEmOutraAba = true;
+    return route.fulfill({ status: 409 });
+  });
+  await page.goto('/');
+  await escolherAna(page);
+  await expect(page.getByRole('alert')).toHaveText('A atribuição mudou. Revise a compra e tente de novo.');
+  await expect(controle(page)).toContainText('Bia');
+  await expect(totais(page).getByRole('row', { name: 'Bia R$ 100,00 R$ 100,00' })).toBeVisible();
+  await escolherAna(page);
+  await expect(controle(page)).toHaveText('Ana');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  expect(versoes).toEqual([0, 1]);
+});
+
+test('ATR-06 a compra que saiu da fatura em aberto mostra a fatura atual com aviso', async ({ page }) => {
+  let fechou = false;
+  await page.route('**/api/faturas/aberta', route => route.fulfill({
+    json: fechou ? fatura({}, [voce, ana], [compras[1]]) : fatura() }));
+  await page.route('**/lancamentos/mercado/atribuicao', route => { fechou = true; return route.fulfill({ status: 409 }); });
+  await page.goto('/');
+  await escolherAna(page);
+  await expect(page.getByRole('alert')).toContainText('A compra saiu da fatura em aberto.');
+  await expect(controle(page)).toHaveCount(0);
+  await expect(controle(page, 'Farmácia')).toBeVisible();
+});
+
+test('ATR-07 a falha depois da gravação mostra a atribuição confirmada pela consulta', async ({ page }) => {
+  let gravada = false;
+  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura(gravada ? comAna : {}) }));
+  await page.route('**/lancamentos/mercado/atribuicao', route => { gravada = true; return route.fulfill({ status: 500 }); });
+  await page.goto('/');
+  await escolherAna(page);
+  await expect(controle(page)).toHaveText('Ana');
+  await expect(totais(page).getByRole('row', { name: 'Ana R$ 100,00 R$ 100,00' })).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('ATR-07 sem resposta no prazo, a escolha fica indeterminada até a consulta confirmar', async ({ page }) => {
+  let gravada = false;
+  await page.clock.install();
+  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura(gravada ? comAna : {}) }));
+  await page.route('**/lancamentos/mercado/atribuicao', () => { /* O servidor não responde. */ });
+  await page.goto('/');
+  const envio = page.waitForRequest('**/atribuicao');
+  await escolherAna(page);
+  await envio;
+  await expect(controle(page)).toContainText('Você');
+  await page.clock.fastForward(21_000);
+  await expect(page.getByRole('alert')).toHaveText(semConfirmacao);
+  await expect(controle(page)).toHaveText('Você');
+  await expect(controle(page)).toBeDisabled();
+  await expect(controle(page, 'Farmácia')).toBeEnabled();
+
+  await page.getByRole('button', { name: 'Conferir alteração' }).click();
+  await expect(page.getByRole('alert')).toHaveText(semConfirmacao);
+  gravada = true;
+  await page.getByRole('button', { name: 'Conferir alteração' }).click();
+  await expect(controle(page)).toHaveText('Ana');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(controle(page)).toBeEnabled();
+});
+
+test('ATR-07 repetir envia a mesma escolha e reconhece a primeira gravação tardia', async ({ page }) => {
+  let gravada = false;
+  const pedidos: unknown[] = [];
+  await page.route('**/api/faturas/aberta', route => pedidos.length === 1 ? route.abort() : route.fulfill({ json: fatura(gravada ? comAna : {}) }));
+  await page.route('**/lancamentos/mercado/atribuicao', route => {
+    pedidos.push(route.request().postDataJSON());
+    if (pedidos.length === 1) return route.abort();
+    gravada = true;
+    return route.fulfill({ status: 409 });
+  });
+  await page.goto('/');
+  await escolherAna(page);
+  await expect(page.getByRole('alert')).toHaveText(semConfirmacao);
+  await page.getByRole('button', { name: 'Repetir alteração' }).click();
+  await expect(controle(page)).toHaveText('Ana');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  expect(pedidos).toEqual([{ versao: 0, responsavelId: ana.id }, { versao: 0, responsavelId: ana.id }]);
+});
+
+test('ATR-07 a atualização do banco também resolve o resultado indeterminado', async ({ page }) => {
+  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura() }));
+  await page.route('**/lancamentos/mercado/atribuicao', route => route.fulfill({ status: 503 }));
+  await page.route('**/api/pluggy/atualizacoes', route => route.fulfill({ json: fatura(comAna) }));
+  await page.goto('/');
+  await escolherAna(page);
+  await expect(page.getByRole('alert')).toHaveText(semConfirmacao);
+  await page.getByRole('button', { name: 'Atualizar dados do banco' }).click();
+  await expect(controle(page)).toHaveText('Ana');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('ATR-07 a recusa do servidor aparece na linha e mantém a atribuição', async ({ page }) => {
+  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura() }));
+  await page.route('**/lancamentos/mercado/atribuicao', route => route.fulfill({ status: 404 }));
+  await page.goto('/');
+  await escolherAna(page);
+  await expect(page.getByRole('row', { name: /Mercado/ }).getByRole('alert')).toContainText('Não deu para salvar.');
+  await expect(controle(page)).toHaveText('Você');
+});
+
+test('ATR-18 enquanto salva, mostra o andamento com o último estado e não reenvia', async ({ page }) => {
+  let pedidos = 0;
+  let responder = () => {};
+  const espera = new Promise<void>(resolve => { responder = resolve; });
+  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura() }));
+  await page.route('**/lancamentos/mercado/atribuicao', async route => {
+    pedidos++;
+    await espera;
+    await route.fulfill({ json: fatura(comAna) });
+  });
+  await page.goto('/');
+  await escolherAna(page);
+  await expect(controle(page).getByText('Salvando…')).toBeVisible();
+  await expect(controle(page)).toContainText('Você');
+  await expect(totais(page).getByRole('row', { name: 'Você R$ 150,00 R$ 150,00' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Atualizar dados do banco' })).toBeDisabled();
+  await controle(page).click({ force: true });
+  await controle(page).press('Enter');
+  await controle(page, 'Farmácia').click({ force: true });
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  responder();
+  await expect(controle(page)).toHaveText('Ana');
+  expect(pedidos).toBe(1);
+});
+
+test('ATR-18 cancelar o menu ou o cadastro devolve o foco sem alterar dados', async ({ page }) => {
+  let pedidos = 0;
+  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura() }));
+  await page.route('**/atribuicao', route => { pedidos++; return route.abort(); });
+  await page.goto('/');
+  await controle(page).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await expect(controle(page)).toBeFocused();
+  for (const cancelar of [() => page.getByRole('button', { name: 'Cancelar' }).click(), () => page.keyboard.press('Escape')]) {
+    await controle(page).click();
+    await page.getByRole('menuitem', { name: 'Adicionar responsável' }).click();
+    await page.getByLabel('Nome').fill('Bia');
+    await cancelar();
+    await expect(page.getByLabel('Nome')).toHaveCount(0);
+    await expect(controle(page)).toBeFocused();
+  }
+  await expect(controle(page)).toHaveText('Você');
+  expect(pedidos).toBe(0);
+});
+
+test('ATR-04 perder a sessão ao salvar descarta a fatura e leva à entrada', async ({ page }) => {
+  let encerrada = false;
+  await page.route('**/api/auth/sessao', route => route.fulfill({ json: encerrada ? { estado: 'expirada', antifalsificacao: 'token' }
+    : { estado: 'autenticada', expiraEm: new Date(Date.now() + 3_600_000).toISOString(), antifalsificacao: 'token' } }));
+  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura() }));
+  await page.route('**/lancamentos/mercado/atribuicao', route => { encerrada = true; return route.fulfill({ status: 401 }); });
+  await page.goto('/');
+  await escolherAna(page);
+  await expect(page.getByRole('button', { name: 'Entrar com o Google' })).toBeVisible();
+  await expect(page.getByText('Mercado')).toHaveCount(0);
+});

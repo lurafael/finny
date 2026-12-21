@@ -20,7 +20,7 @@ No Windows, executar os comandos do plano no Git Bash. As suítes novas entram n
   Provar a troca de referência externa com o mesmo ID canônico, a leitura parcial e as recusas para IDs e sessão fora do escopo. Provar a precedência de origem, sessão e antifalsificação e confirmar que os casos recusados preservam o SQLite. Manter a proteção para todos os fluxos de escrita desde S1.
 - [x] **S3** Oferecer cadastro, seleção e retorno a Você pelo menu — ATR-09, ATR-10, ATR-11, ATR-12, ATR-13
   Exercitar lista inicialmente só com **Você**, cadastro válido e inválido, nome reservado, equivalência Unicode e cadastro concorrente do mesmo nome em duas compras. No navegador, conferir menu com a opção atual identificada e voltar a **Você**.
-- [ ] **S4** Mostrar salvamento e recuperar conflito ou resposta indeterminada — ATR-06, ATR-07, ATR-18
+- [x] **S4** Mostrar salvamento e recuperar conflito ou resposta indeterminada — ATR-06, ATR-07, ATR-18
   Provar duas edições com a mesma versão, rollback de um cadastro quando a atribuição falha, retorno 5xx depois de confirmar a gravação e timeout enquanto a consulta ainda enxerga a versão anterior. Exercitar foco, cancelamento, clique repetido e o descarte de resultado ao perder a sessão.
   Gate also runs: `node web/node_modules/@playwright/test/cli.js test --config web/playwright.config.ts --reporter=list login-google.spec.ts geral.spec.ts`.
 - [ ] **S5** Editar a ocorrência certa em parcelas e distribuir estornos — ATR-14, ATR-15, ATR-16, ATR-17
