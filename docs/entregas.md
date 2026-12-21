@@ -10,7 +10,7 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 
 | Spec | Resultado verificável |
 | --- | --- |
-| 01 · Importar a fatura em aberto | Importar cobranças pela Pluggy e conferir vencimento, cobertura, **Totais** e lançamentos agrupados por cartão na Geral. As compras entram como **Você**. |
+| 01 · [Importar a fatura em aberto](../.specs/features/importar-fatura-aberta/spec.md) | Importar cobranças pela Pluggy e conferir vencimento, cobertura, **Totais** e lançamentos agrupados por cartão na Geral. As compras entram como **Você**. |
 | 02 · [Entrar com o Google](../.specs/features/login-google/spec.md) | Entrar com a conta ADM, encerrar a sessão e verificar que outra conta fica bloqueada, inclusive em chamadas diretas à API. |
 | 03 · Atribuir uma compra | Atribuir uma cobrança a outra pessoa e conferir a distribuição atualizada em **Totais** após salvar. |
 | 04 · Encontrar uma compra | Buscar na lista e usar os recortes **Compras do mês** e **Parcelados e recorrentes**. |
@@ -26,3 +26,17 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 Validar o caminho da Pluggy até a Geral. A pessoa importa a fatura em aberto, vê o vencimento e a cobertura dos dados, confere o total e consulta os lançamentos por cartão a partir da leitura persistida. Use uma origem fictícia compatível com o piloto nos testes e valide uma leitura real em ambiente local. O login é a segunda entrega e precisa estar ativo antes de disponibilizar o Finny com dados reais fora do ambiente local.
 
 O [guia de telas](guia-de-telas.md) registra a mudança de canvas que dá base a essa primeira spec. As specs serão publicadas no índice do projeto.
+
+## Execução local da Spec 01
+
+Na raiz do Finny, instale as dependências da interface, gere o build e inicie o servidor.
+
+```powershell
+npm.cmd --prefix web ci
+npm.cmd --prefix web run build
+dotnet run --project api/src/Finny.Api
+```
+
+Abra [a Geral em localhost](http://localhost:5183). A primeira abertura importa as conexões Pluggy configuradas no `.env` e guarda a leitura em `dados/finny.db`. Use **Atualizar dados do banco** para consultar a origem novamente.
+
+O fluxo começa em [Geral.tsx](../web/src/features/geral/Geral.tsx). As regras de [conciliação](../api/src/Finny.Application/ConciliarCobrancas.cs) e [consulta da fatura](../api/src/Finny.Application/FaturaAberta.cs) ficam na aplicação.

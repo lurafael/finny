@@ -1,0 +1,104 @@
+using Finny.Application;
+using Finny.Domain;
+using Microsoft.EntityFrameworkCore;
+
+namespace Finny.Infrastructure;
+
+public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext(options)
+{
+    internal DbSet<ContaPersistida> Contas => Set<ContaPersistida>();
+    internal DbSet<CicloPersistido> Ciclos => Set<CicloPersistido>();
+    internal DbSet<CobrancaPersistida> Cobrancas => Set<CobrancaPersistida>();
+    internal DbSet<OrigemPersistida> Origens => Set<OrigemPersistida>();
+    internal DbSet<ReferenciaAlternativa> Referencias => Set<ReferenciaAlternativa>();
+
+    protected override void OnModelCreating(ModelBuilder modelo)
+    {
+        modelo.Entity<ContaPersistida>().ToTable("contas_finny");
+        modelo.Entity<CicloPersistido>().ToTable("ciclos_cartao");
+        modelo.Entity<CobrancaPersistida>().ToTable("lancamentos")
+            .HasIndex("ContaId", "Conexao", "Referencia").IsUnique();
+        modelo.Entity<OrigemPersistida>().ToTable("cobertura");
+        modelo.Entity<ReferenciaAlternativa>().ToTable("referencias_alternativas")
+            .HasKey("ContaId", "Conexao", "Referencia");
+        modelo.Entity<ReferenciaAlternativa>().HasOne<CobrancaPersistida>().WithMany()
+            .HasForeignKey(item => new { item.ContaId, item.LancamentoId })
+            .HasPrincipalKey(item => new { item.ContaId, item.Id });
+        modelo.Entity<CicloPersistido>().HasOne<ContaPersistida>().WithMany().HasForeignKey(item => item.ContaId);
+        modelo.Entity<CobrancaPersistida>().HasOne<ContaPersistida>().WithMany().HasForeignKey(item => item.ContaId);
+        modelo.Entity<OrigemPersistida>().HasOne<ContaPersistida>().WithMany().HasForeignKey(item => item.ContaId);
+    }
+}
+
+internal sealed class ContaPersistida
+{
+    public Guid Id { get; set; }
+    public DateTimeOffset? UltimaLeituraUtil { get; set; }
+    public DateTimeOffset? UltimaTentativa { get; set; }
+    public bool HouveDadosNaTentativa { get; set; }
+}
+
+internal sealed class CicloPersistido
+{
+    public Guid Id { get; set; }
+    public Guid ContaId { get; set; }
+    public string Conexao { get; set; } = "";
+    public string Credito { get; set; } = "";
+    public string Instituicao { get; set; } = "";
+    public string? Final { get; set; }
+    public string? Bandeira { get; set; }
+    public string Mes { get; set; } = "";
+    public DateOnly? Vencimento { get; set; }
+    public bool Aberto { get; set; } = true;
+    public bool DadosConfirmados { get; set; }
+
+    public CicloBancario ParaDominio() =>
+        new(Conexao, Credito, Instituicao, Final, Bandeira, Mes, Vencimento, Aberto, DadosConfirmados);
+}
+
+internal sealed class CobrancaPersistida
+{
+    public Guid Id { get; set; }
+    public Guid ContaId { get; set; }
+    public string Conexao { get; set; } = "";
+    public string Credito { get; set; } = "";
+    public string Referencia { get; set; } = "";
+    public string? IdentificadorInstituicao { get; set; }
+    public string? Final { get; set; }
+    public string? Bandeira { get; set; }
+    public string Descricao { get; set; } = "";
+    public DateOnly Data { get; set; }
+    public long Centavos { get; set; }
+    public Natureza Natureza { get; set; }
+    public string? Mes { get; set; }
+    public string? FaturaOficial { get; set; }
+    public int? Parcela { get; set; }
+    public int? TotalParcelas { get; set; }
+    public string? DescricaoOrigem { get; set; }
+    public string? MotivoPendente { get; set; }
+
+    public Ocorrencia ParaDominio() => new(Id, new(
+        Conexao, Credito, Referencia, IdentificadorInstituicao, Final, Bandeira, Descricao, Data,
+        Centavos, Natureza, Mes, FaturaOficial, Parcela, TotalParcelas, DescricaoOrigem), MotivoPendente);
+}
+
+internal sealed class ReferenciaAlternativa
+{
+    public Guid ContaId { get; set; }
+    public string Conexao { get; set; } = "";
+    public string Referencia { get; set; } = "";
+    public Guid LancamentoId { get; set; }
+}
+
+internal sealed class OrigemPersistida
+{
+    public Guid Id { get; set; }
+    public Guid ContaId { get; set; }
+    public string Conexao { get; set; } = "";
+    public string? Credito { get; set; }
+    public string Nome { get; set; } = "";
+    public bool Completa { get; set; }
+    public string? Motivo { get; set; }
+
+    public CoberturaBancaria ParaDominio() => new(Conexao, Credito, Nome, Completa, Motivo);
+}
