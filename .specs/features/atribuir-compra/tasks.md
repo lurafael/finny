@@ -30,13 +30,13 @@ No Windows, executar os comandos do plano no Git Bash. As suítes novas entram n
 ## Checks
 
 **C1** — Menu, cadastro e Totais na Geral (ATR-09, ATR-11, ATR-19).
-Proof: browser — com dados fictícios, capturar a Geral com menu aberto em 1.280 × 900 e com o cadastro aberto em 375 × 844. Comparar alinhamento e estilos com as referências do [contexto](context.md#specific-references). Conferir navegação por teclado, volta de foco, rolagem restrita ao menu longo e ausência de rolagem horizontal na página. Guardar as capturas em `captures/` com o sufixo `.running.png`.
+Proof: browser - `.specs/features/atribuir-compra/captures/menu-1280.running.png` e `.specs/features/atribuir-compra/captures/cadastro-375.running.png`. Com dados fictícios, capturar a Geral com menu aberto em 1.280 × 900 e com o cadastro aberto em 375 × 844. Comparar alinhamento e estilos com as referências do [contexto](context.md#specific-references). Conferir navegação por teclado, volta de foco, rolagem restrita ao menu longo e ausência de rolagem horizontal na página. Guardar as capturas em `captures/` com o sufixo `.running.png`.
 
 **C2** — Renderizações entre linhas, menu e Totais (ATR-09, ATR-18, ATR-19).
-Proof: browser — usar React Profiler com uma fatura fictícia representativa, abrir e fechar o menu, digitar um nome e salvar. Registrar se **Totais** e as linhas com dados inalterados renderizam nas interações locais. Na confirmação, conferir atualização da linha editada e da distribuição.
+Proof: walk - usar React Profiler com uma fatura fictícia representativa, abrir e fechar o menu, digitar um nome e salvar. Registrar se **Totais** e as linhas com dados inalterados renderizam nas interações locais. Na confirmação, conferir atualização da linha editada e da distribuição.
 
 **C3** — Jornada principal com persistência (ATR-01, ATR-03, ATR-10, ATR-11).
-Proof: walk — abrir a Geral com duas compras fictícias de R$ 100,00 e R$ 50,00. Cadastrar um responsável no menu da primeira, conferir a transferência em **Totais**, recarregar, atualizar a origem simulada e conferir de novo. Voltar a atribuição a **Você** e verificar a soma.
+Proof: walk - abrir a Geral com duas compras fictícias de R$ 100,00 e R$ 50,00. Cadastrar um responsável no menu da primeira, conferir a transferência em **Totais**, recarregar, atualizar a origem simulada e conferir de novo. Voltar a atribuição a **Você** e verificar a soma.
 
 ## Handoff
 
@@ -47,3 +47,5 @@ O agente executor começa por S1 após o registro das aprovações e a validaç�
 **Pictures:** [menu em 1.280 × 900](captures/menu-1280.running.png) e [cadastro com nome recusado em 375 × 844](captures/cadastro-375.running.png).
 
 **Renders (C2):** Fatura com 60 linhas. Abrir e fechar o menu renderiza só a célula da compra, e digitar o nome não renderiza componente. Ao enviar, as linhas renderizam porque todos os controles ficam bloqueados, e **Totais** não renderiza. Na confirmação, **Totais** renderiza uma vez.
+
+**Dispatched:** Verifier sobre o commit que contém esta linha.
