@@ -11,7 +11,7 @@
 
 **Review:** 2026-12-21, revisor independente sobre o commit `57e0833`. Nenhum bloqueio, 2 achados importantes e 6 menores.
 
-**Fix pass:** os oito achados foram corrigidos.
+**Fix pass:** done - os oito achados foram corrigidos em `8883562`.
 
 - **Limpar filtros** relê a fatura integral quando a busca trouxe uma leitura mais nova.
 - A falha de uma alteração escondida pelo filtro aparece acima da lista, com **Mostrar lançamento**.
@@ -20,7 +20,7 @@
 - Uma leitura integral que chega durante a digitação respeita a pausa de 300 ms.
 - Novas provas cobrem a leitura consistente durante uma gravação, o estorno com filtro ativo e a jornada por toque.
 
-**Verificação:** 146 testes em `dotnet test api/Finny.slnx`, 68 testes Playwright e build da web. Com 150 lançamentos fictícios, digitar e trocar de categoria renderizam só os controles, e os cartões renderizam quando a resposta chega. A medição usou os commits do React no modo de desenvolvimento, sem a extensão React Profiler. As telas foram comparadas com as capturas em 1280 px e conferidas em 375 px. A conferência com dados reais está pendente.
+**Verificação** · Na abertura do PR #6, passaram 146 testes em `dotnet test api/Finny.slnx` com saída de build isolada, 68 testes Playwright e o build da web. Na revisão com 150 lançamentos fictícios, digitar e trocar de categoria renderizaram apenas os controles. Os cartões renderizaram quando a resposta chegou. A medição usou os commits do React no modo de desenvolvimento, sem a extensão React Profiler. As telas foram comparadas com as capturas em 1280 px e conferidas em 375 px. A conferência com dados reais está pendente. [PR #6](https://github.com/lurafael/finny/pull/6)
 
 **Break the plan:** round 1 - critical: 1, high: 4 - recorrência sem representação virou Q6. O plano abre o grupo quando a correspondência está nos detalhes, combina categoria e texto sobre o mesmo item, usa um exemplo que o agrupador existente produz e exige que as consultas coexistam com gravações.
 

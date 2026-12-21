@@ -54,15 +54,15 @@
 ## Handoff
 
 - **Spec 03**: [Atribuir uma compra](features/atribuir-compra/spec.md) implementada e verificada. Integrada à `main` pelo [PR #5](https://github.com/lurafael/finny/pull/5).
-- **Feature**: [Spec 04 · Encontrar uma compra](features/encontrar-compra/plan.md).
-- **Phase / Slice**: S1 e S2 implementadas, revisadas e verificadas com dados fictícios.
-- **Next step**: O usuário confere a busca com a fatura real e abre o PR para a `main`. Depois do merge, a próxima é a Spec 05, **Dividir um lançamento**.
-- **Blockers**: Nenhum.
+- **Feature**: [Spec 04 · Encontrar uma compra](features/encontrar-compra/plan.md). [PR #6 aberto para a `main`](https://github.com/lurafael/finny/pull/6).
+- **Phase / Slice**: S1 e S2 implementadas e revisadas. O plano registra a rodada de correções e a verificação com dados fictícios.
+- **Next step**: Conferir a busca com a fatura real. Depois da integração, a próxima entrega do roteiro é a Spec 05, **Dividir um lançamento**.
 - **Branch**: `spec-04/encontrar-compra`, publicada no GitHub.
+- **Roadmap**: A Spec 11, **Animar a interface conforme o canvas**, está prevista após a Spec 10. [Sequência de entregas](../docs/entregas.md#sequência-de-specs)
 
 ## Testing
 
-Proposta para a primeira base executável do Finny. A profundidade segue a [arquitetura](../docs/arquitetura.md#verificação-para-as-specs). O projeto de testes e os manifests entram na primeira etapa.
+O Finny verifica as regras no servidor e as jornadas na interface. A profundidade de cada entrega segue os [critérios de verificação](../docs/arquitetura.md#verificação-para-as-specs).
 
 | Camada | Teste | Local |
 | --- | --- | --- |
@@ -70,4 +70,4 @@ Proposta para a primeira base executável do Finny. A profundidade segue a [arqu
 | API e persistência | xUnit com `WebApplicationFactory`, transporte Pluggy fictício e SQLite temporário por cenário. | `api/tests/Finny.Tests` |
 | Geral | Playwright com o Chrome local em sessão de teste, respostas da API controladas, larguras do canvas e uma largura estreita. | `web/tests` |
 
-O nome exibido pelo executor começa com o ID, como `FAT-09 mantém a identidade na reimportação`. Os comandos que publicam esses nomes ficam no [plano da Spec 01](features/importar-fatura-aberta/tasks.md). A checagem TypeScript faz parte do build da web.
+Nas specs que usam IDs de requisito, o nome do teste inclui o ID, como `FAT-09 mantém a identidade na reimportação`. Os comandos para a Spec 01 estão em seu [plano de implementação](features/importar-fatura-aberta/tasks.md). O build da web inclui a checagem TypeScript.

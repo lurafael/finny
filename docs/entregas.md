@@ -14,14 +14,14 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | 01.1 · [Ajustar um estorno parcelado](../.specs/features/ajuste-estorno-parcelado/spec.md) | Confirmar um crédito que o banco mostra e a Pluggy omitiu, conferir o total, desfazer e trocar o ajuste pelo crédito importado. |
 | 02 · [Entrar com o Google](../.specs/features/login-google/spec.md) | Entrar com a conta ADM, encerrar a sessão e verificar que outra conta fica bloqueada, inclusive em chamadas diretas à API. |
 | 03 · [Atribuir uma compra](../.specs/features/atribuir-compra/spec.md) | Atribuir uma cobrança a outra pessoa e conferir a distribuição atualizada em **Totais** após salvar. |
-| 04 · [Encontrar uma compra](../.specs/features/encontrar-compra/plan.md) | Buscar na lista por nome ou valor e usar os recortes **Parcelados e recorrentes**, **Compras do mês** e **Estornos e encargos**. |
+| 04 · [Encontrar uma compra](#encontrar-uma-compra) | Buscar por nome ou valor, combinar a busca com uma categoria e conferir o subtotal dos resultados. |
 | 05 · Dividir um lançamento | Dividir o valor de um lançamento entre duas pessoas, conferir **Totais** e desfazer a divisão. |
 | 06 · Editar todas as parcelas | Ao atribuir ou dividir uma compra parcelada, escolher **Só esta parcela** ou **Todas as parcelas** e conferir o resultado. |
 | 07 · Ver a fatura por pessoa | Vincular um cartão a um responsável em **Configurações**. Na Geral, conferir os cartões vinculados e reconciliar o valor que cabe à pessoa com **Totais**, inclusive em compras de outros cartões. |
 | 08 · Conferir uma fatura fechada | Selecionar um vencimento e comparar o valor oficial com os lançamentos persistidos do mesmo ciclo. |
 | 09 · Compartilhar por responsável para leitura | A conta ADM concede e revoga a leitura por responsável. Com uma segunda conta, confira os cartões vinculados, os valores atribuídos em outras faturas e o bloqueio após a revogação. |
 | 10 · Delegar a revisão por responsável | A conta ADM concede a edição dos cartões de um responsável e verifica que a pessoa pode atribuir ou dividir lançamentos no recorte concedido. |
-| 11 · Animar a interface conforme o canvas | Conferir no Finny as animações e transições da [folha de estilo do canvas](../design/finny-canvas/project/finny.css) nas telas já entregues: entrada de elementos, menus, botões, campos, carregamento, janelas, painel lateral e avisos. Com a redução de movimento ativa no sistema, as telas funcionam sem animação. |
+| 11 · Animar a interface conforme o canvas | Conferir as animações e transições de elementos, menus, botões, campos, carregamento, janelas, painel lateral e avisos nas telas entregues. Com a redução de movimento ativa no sistema, as telas funcionam sem animação. [Folha de estilo do canvas](../design/finny-canvas/project/finny.css) |
 
 ## Primeira spec
 
@@ -63,9 +63,13 @@ A leitura da interface começa em [MenuDoResponsavel.tsx](../web/src/features/ge
 
 ## Encontrar uma compra
 
-Entrega da [Spec 04](../.specs/features/encontrar-compra/plan.md). Na Geral, abaixo de **Totais**, digite parte do nome ou o começo do valor em **Buscar por valor ou lançamento**. As categorias **Parcelados e recorrentes**, **Compras do mês** e **Estornos e encargos** se combinam com a busca. O total da fatura, **Totais** e o subtotal de cada cartão continuam integrais. O que está na lista aparece como **Subtotal visível**. **Limpar filtros** volta à lista completa.
+Na Geral, abaixo de **Totais**, digite parte do nome ou o início do valor em **Buscar por valor ou lançamento**. As categorias mostram contagens e se combinam com a busca. **Subtotal visível** soma os resultados. O total da fatura, **Totais** e o subtotal integral de cada cartão continuam considerando a fatura completa. **Limpar filtros** volta à lista completa. [Plano da Spec 04](../.specs/features/encontrar-compra/plan.md)
 
-Um grupo de parcelas e estornos conta como um lançamento nas categorias e no resultado. Ele abre sozinho quando o que foi encontrado está nos detalhes. **Parcelados e recorrentes** traz só as parcelas identificadas, porque o Finny ainda não reconhece recorrências.
+Um grupo de parcelas e estornos conta uma vez em cada categoria à qual pertence e uma vez no resultado. Se a correspondência estiver nos detalhes, o grupo abre automaticamente. **Parcelados e recorrentes** reúne as parcelas identificadas nesta entrega.
+
+O PR #6 inclui a busca, a leitura da fatura no SQLite com transação adiada e a inclusão da Spec 11 no roteiro. A transação de leitura mantém uma visão consistente da fatura sem reservar a trava de escrita ao começar. [PR #6](https://github.com/lurafael/finny/pull/6) · [LeiturasFatura.cs](../api/src/Finny.Infrastructure/LeiturasFatura.cs)
+
+**Verificação.** Passaram 146 testes do servidor e 68 da interface com dados fictícios, além do build da web. A conferência com a fatura real permanece pendente.
 
 A leitura da interface começa em [ListaDeLancamentos.tsx](../web/src/features/geral/ListaDeLancamentos.tsx) e segue para [useRevisao.ts](../web/src/features/geral/useRevisao.ts), que espera a pausa da digitação, descarta respostas superadas e repete a consulta depois de uma edição. A regra principal, que define o que corresponde e o que soma, está em [RevisaoDaFatura.cs](../api/src/Finny.Application/RevisaoDaFatura.cs). Verifique as regras em [EncontrarCompraTests.cs](../api/tests/Finny.Tests/EncontrarCompraTests.cs) e a interação em [encontrar-compra.spec.ts](../web/tests/encontrar-compra.spec.ts).
 
