@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { PedidoRecusado } from '../../shared/api/cliente';
-import { preverParcelas, type ConfirmacaoDeParcelas, type Escolha, type Lancamento, type PreviaDeParcelas } from '../../shared/api/fatura';
+import { preverParcelas, type ConfirmacaoDeParcelas, type Lancamento, type PreviaDeParcelas } from '../../shared/api/fatura';
+import { contarParcelas, type EdicaoComAlcance } from './parcelas';
 
 type Etapa =
   | { tipo: 'buscando' }
@@ -14,12 +15,11 @@ type Etapa =
   | { tipo: 'indeterminada'; pedido: ConfirmacaoDeParcelas; previa: PreviaDeParcelas };
 
 /** Mostra as parcelas alcançadas e só grava depois que a ADM confirma que são da mesma compra. */
-export function JanelaDasParcelas({ compra, escolha, nome, bloqueado, gravar, soEsta, recusarNome, reler, fechar }: {
+export function JanelaDasParcelas({ compra, edicao: { serie, titulo, explicacao, verbo, resultado }, bloqueado, gravar, soEsta, recusarNome, reler, fechar }: {
   compra: Lancamento;
-  escolha: Escolha;
-  nome: string;
+  edicao: EdicaoComAlcance;
   bloqueado: boolean;
-  gravar: (id: string, pedido: ConfirmacaoDeParcelas, nome: string) => Promise<void>;
+  gravar: (id: string, pedido: ConfirmacaoDeParcelas, resultado: EdicaoComAlcance['resultado']) => Promise<void>;
   soEsta: () => void;
   recusarNome: (motivo: string) => void;
   reler: () => void;
@@ -32,13 +32,12 @@ export function JanelaDasParcelas({ compra, escolha, nome, bloqueado, gravar, so
   const caixa = useRef<HTMLInputElement>(null);
   const id = useId();
   const salvando = etapa.tipo === 'salvando';
-  const edicao = { acao: 'atribuir', ...escolha };
 
   useLayoutEffect(() => { janela.current!.showModal(); }, []);
 
   useEffect(() => {
     const consulta = new AbortController();
-    preverParcelas(compra.id, edicao, consulta.signal).then(
+    preverParcelas(compra.id, serie, consulta.signal).then(
       previa => { if (!consulta.signal.aborted) definirEtapa({ tipo: 'conferindo', previa }); },
       (erro: unknown) => {
         if (consulta.signal.aborted) return;
@@ -48,7 +47,7 @@ export function JanelaDasParcelas({ compra, escolha, nome, bloqueado, gravar, so
         else definirEtapa({ tipo: 'semResposta' });
       });
     return () => consulta.abort();
-    // A escolha não muda com a janela aberta. Só uma nova tentativa repete a prévia.
+    // A edição não muda com a janela aberta. Só uma nova tentativa repete a prévia.
   }, [tentativa]);
 
   useEffect(() => { if (etapa.tipo === 'conferindo') caixa.current?.focus(); }, [etapa.tipo]);
@@ -62,7 +61,7 @@ export function JanelaDasParcelas({ compra, escolha, nome, bloqueado, gravar, so
   async function enviar(pedido: ConfirmacaoDeParcelas, previa: PreviaDeParcelas) {
     definirEtapa({ tipo: 'salvando', previa });
     try {
-      await gravar(compra.id, pedido, nome);
+      await gravar(compra.id, pedido, resultado);
       fechar();
     } catch (erro) {
       const recusado = erro instanceof PedidoRecusado && erro.status < 500 ? erro : undefined;
@@ -74,7 +73,7 @@ export function JanelaDasParcelas({ compra, escolha, nome, bloqueado, gravar, so
     evento.preventDefault();
     if (bloqueado || etapa.tipo !== 'conferindo' || !mesmaCompra) return;
     const { previa } = etapa;
-    void enviar({ operacaoId: crypto.randomUUID(), edicao, mesmaCompra, retrato: previa.retrato }, previa);
+    void enviar({ operacaoId: crypto.randomUUID(), edicao: serie, mesmaCompra, retrato: previa.retrato }, previa);
   }
 
   function sair() {
@@ -93,8 +92,8 @@ export function JanelaDasParcelas({ compra, escolha, nome, bloqueado, gravar, so
       <form onSubmit={confirmar}>
         <header>
           <div>
-            <h2 id={id + '-titulo'}>Atribuir todas as parcelas</h2>
-            <p>Cada parcela passa inteira para {nome}.</p>
+            <h2 id={id + '-titulo'}>{titulo}</h2>
+            <p>{explicacao}</p>
           </div>
           <button className="fechar-janela" type="button" aria-label="Fechar" disabled={salvando} onClick={sair}>
             <svg className="icone-canvas" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12 M18 6L6 18" /></svg>
@@ -108,7 +107,7 @@ export function JanelaDasParcelas({ compra, escolha, nome, bloqueado, gravar, so
           {etapa.tipo === 'indeterminada' && <p role="alert">
             Não deu para confirmar a alteração. Tente de novo para concluir ou recuperar a confirmação.</p>}
           {previa && <Parcelas previa={previa} />}
-          {previa && quantidade === 0 && <p role="status">As parcelas já estão com {nome}. Não há o que alterar.</p>}
+          {previa && quantidade === 0 && <p role="status">As parcelas já têm o resultado escolhido. Não há o que alterar.</p>}
           {previa && quantidade > 0 && etapa.tipo !== 'indeterminada' && <label className="confirmar-parcelas">
             <input type="checkbox" ref={caixa} checked={mesmaCompra} disabled={salvando}
               onChange={evento => definirMesmaCompra(evento.target.checked)} />
@@ -125,7 +124,7 @@ export function JanelaDasParcelas({ compra, escolha, nome, bloqueado, gravar, so
             onClick={() => void enviar(etapa.pedido, etapa.previa)}>Tentar de novo</button>}
           {(etapa.tipo === 'conferindo' || salvando) && quantidade > 0 &&
             <button className="aplicar-divisao" type="submit" disabled={bloqueado || salvando || !mesmaCompra}>
-              {salvando ? 'Salvando…' : `Atribuir ${quantidade} ${quantidade === 1 ? 'parcela' : 'parcelas'}`}</button>}
+              {salvando ? 'Salvando…' : `${verbo} ${contarParcelas(quantidade)}`}</button>}
         </footer>
       </form>
     </dialog>
@@ -139,12 +138,12 @@ function Parcelas({ previa: { cartao, loja, dataCompra, totalParcelas, parcelas,
       <div><strong>{loja}</strong><span>{cartao} · Compra em {dataCompra}</span></div>
     </div>
     <table className="parcelas-previa">
-      <thead><tr><th scope="col">Parcela</th><th scope="col">Responsável</th><th scope="col" className="numero">Valor</th></tr></thead>
+      <thead><tr><th scope="col">Parcela</th><th scope="col">Como fica</th><th scope="col" className="numero">Valor</th></tr></thead>
       <tbody>{parcelas.map(item => (
         <tr key={item.id}>
           <th scope="row">{item.numero}/{totalParcelas}<small>{item.vencimento}</small></th>
-          <td>{item.altera ? `${item.responsavelAtual} → ${item.responsavelProposto}` : item.responsavelAtual}
-            {!item.altera && <small>Sem alteração</small>}</td>
+          <td>{item.altera ? <><Partes partes={item.proposto} /><small>Antes: {descrever(item.atual)}</small></>
+            : <><Partes partes={item.atual} /><small>Sem alteração</small></>}</td>
           <td className="numero">{item.valor.formatado}</td>
         </tr>
       ))}</tbody>
@@ -155,5 +154,17 @@ function Parcelas({ previa: { cartao, loja, dataCompra, totalParcelas, parcelas,
     </ul>}
   </>;
 }
+
+type Parte = PreviaDeParcelas['parcelas'][number]['atual'][number];
+
+/** Uma pessoa com a parcela inteira ou as duas partes, uma por linha. */
+function Partes({ partes }: { partes: Parte[] }) {
+  return partes.length === 1 ? <span>{partes[0].nome}</span>
+    : partes.map(({ responsavelId, nome, valor }) => <span key={responsavelId}>{nome} <span className="valor-da-parte">{valor.formatado}</span></span>);
+}
+
+const descrever = (partes: Parte[]) => partes.length === 1 ? partes[0].nome
+  // O espaço fixo mantém o símbolo da moeda junto do valor.
+  : partes.map(({ nome, valor }) => `${nome} ${valor.formatado.replace(' ', '\u00a0')}`).join(' e ');
 
 const motivoDe = ({ detalhe }: PedidoRecusado) => detalhe ?? 'A compra não está mais disponível para edição.';

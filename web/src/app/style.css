@@ -190,6 +190,20 @@ tfoot { font-weight: 650; }
 .janela-divisao footer button { height: 44px; padding: 0 18px; border-radius: 8px; font: 600 14px/1 "Inter Variable", Inter, sans-serif; cursor: pointer; }
 .janela-divisao button:focus-visible, .aviso-gravacao button:focus-visible { outline: 2px solid #b39049; outline-offset: 2px; }
 .janela-divisao button:disabled { opacity: .6; cursor: progress; }
+.segmento { margin: 0; padding: 0; border: 0; }
+.segmento legend { margin-bottom: 7px; padding: 0; color: #2a2a2e; font-size: 13px; font-weight: 500; }
+.segmento > div { display: flex; gap: 3px; height: 44px; padding: 3px; border: 1px solid #e3e3e8; border-radius: 8px; background: #ededf2; }
+.segmento label { position: relative; flex: 1; display: grid; place-content: center; border: 1px solid transparent; border-radius: 6px; color: #4a4a50; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.segmento label:has(:checked) { background: #fff; border-color: #d9d9e2; color: #533b0b; box-shadow: 0 1px 2px #0e0e100f; }
+.segmento label:has(:focus-visible) { outline: 2px solid #b39049; }
+.linhas .parcelas-previa th:nth-child(n), .linhas .parcelas-previa td:nth-child(n) { display: table-cell; width: auto; padding: 9px 8px 9px 0; border-bottom: 1px solid #ededf1; }
+/* A janela fica dentro da lista, que vira blocos em telas estreitas. Esta tabela continua com colunas. */
+.linhas .parcelas-previa tr { display: table-row; }
+.linhas .parcelas-previa tbody { display: table-row-group; }
+.linhas .parcelas-previa thead { display: table-header-group; position: static; clip-path: none; }
+.linhas .parcelas-previa .numero { text-align: right; }
+.parcelas-previa td > span { display: block; }
+.parcelas-previa .valor-da-parte { white-space: nowrap; }
 .parcelas-previa { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .parcelas-previa th, .parcelas-previa td { padding: 9px 8px 9px 0; border-bottom: 1px solid #ededf1; text-align: left; font-weight: 500; vertical-align: top; }
 .parcelas-previa thead th { color: #666873; font-size: 13px; }

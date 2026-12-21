@@ -174,6 +174,7 @@ internal sealed class DivisaoPersistida
 internal static class EstadoDaOperacao
 {
     public const string Confirmada = "confirmada";
+    public const string Desfeita = "desfeita";
 }
 
 /// <summary>Uma edição de todas as parcelas. O pedido permite reconhecer uma repetição.</summary>
@@ -203,6 +204,10 @@ internal sealed class AlvoDeParcelasPersistido
     /// <summary>As partes ficam nulas quando a parcela estava inteira.</summary>
     public long? PrimeiraParteAnterior { get; set; }
     public long? SegundaParteAnterior { get; set; }
+
+    public EstadoDaParcela EstadoAnterior() => new(ResponsavelAnteriorId ?? Responsavel.Voce.Id,
+        PrimeiraParteAnterior is { } primeira && SegundaParteAnterior is { } segunda
+            ? new(PrimeiroAnteriorId ?? Responsavel.Voce.Id, SegundoAnteriorId ?? Responsavel.Voce.Id, primeira, segunda) : null);
 }
 
 internal sealed class OrigemPersistida

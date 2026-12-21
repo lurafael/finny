@@ -64,7 +64,15 @@ public sealed class SerieDeParcelas
             TotalParcelas: > 1 and int total } cobranca } && EstornosParcelados.Loja(cobranca) is { Length: > 0 } loja
             ? new(cobranca.Conexao, cobranca.Credito, final, loja, data, total) : null;
 
-    private static SituacaoDaParcela Situar(LeituraPersistida leitura, Ocorrencia item)
+    /// <summary>A última tentativa leu por completo a conta de crédito e a conexão dela.</summary>
+    public static bool TemCoberturaCompleta(LeituraPersistida leitura, CobrancaBancaria cobranca)
+    {
+        var origens = leitura.Cobertura.Where(item => item.Conexao == cobranca.Conexao &&
+            (item.Credito is null || item.Credito == cobranca.Credito)).ToArray();
+        return origens.Any(item => item.Credito is not null) && origens.All(item => item.Completa);
+    }
+
+    public static SituacaoDaParcela Situar(LeituraPersistida leitura, Ocorrencia item)
     {
         if (!AtribuirCompra.Aceita(item)) return SituacaoDaParcela.Pendente;
         var cobranca = item.Cobranca;

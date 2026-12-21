@@ -128,6 +128,16 @@ public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consulta
         Guid id, ConfirmacaoDeParcelas pedido, CancellationToken cancelamento) => pedido.Recusar() is { } recusa
             ? Recusar(recusa) : Responder(await editarParcelas.ConfirmarAsync(conta.Id, id, pedido, cancelamento));
 
+    /// <summary>Restaura todas as parcelas da operação ou nenhuma.</summary>
+    [HttpPost("/api/faturas/aberta/operacoes-de-parcelas/{id:guid}/desfazer")]
+    [ProducesResponseType<OperacaoDeParcelas>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<OperacaoDeParcelas>> DesfazerParcelas(Guid id, CancellationToken cancelamento) =>
+        Responder(await editarParcelas.DesfazerAsync(conta.Id, id, cancelamento));
+
     private ActionResult Recusar((string Campo, string Motivo) recusa)
     {
         ModelState.AddModelError(recusa.Campo, recusa.Motivo);

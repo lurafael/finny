@@ -1,13 +1,13 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { atualizarFatura, confirmarEstornoSugerido, consultarFatura, desfazerEstorno, type Categoria, type Fatura } from '../../shared/api/fatura';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
-import { AvisoDeGravacao, FalhaDaDivisao } from './AvisosDaDivisao';
+import { AvisoDeGravacao, FalhaDaDivisao, FalhaDoDesfazimento } from './AvisosDaDivisao';
 import type { AcoesDaFatura } from './CartaoDaFatura';
 import { versaoDe } from './divisao';
 import { ListaDeLancamentos } from './ListaDeLancamentos';
 import { faturaSemLancamentos, ResumoFatura } from './ResumoFatura';
 import { idDoControle } from './MenuDoResponsavel';
-import { encontrar, useAtribuicoes, type Envio } from './useAtribuicoes';
+import { encontrar, useAtribuicoes, type Envio, type GravacaoConfirmada, type Lote } from './useAtribuicoes';
 
 function PrimeiraLeitura() {
   return (
@@ -183,16 +183,26 @@ export function Geral() {
     return atribuicoes.editar(envio);
   }
 
-  function reverter(envio: Envio) {
+  function desfazerLote(lote: Lote) {
+    if (ocupado) return;
+    definirFalhaDoAjuste(null);
+    document.getElementById(idDoControle(lote.ancora))?.focus();
+    void atribuicoes.desfazerLote(lote);
+  }
+
+  function reverter({ reversao, lote }: GravacaoConfirmada) {
+    if (lote) return desfazerLote(lote);
+    if (!reversao) return;
     // O aviso some com o botão, então o foco vai para a compra.
-    document.getElementById(idDoControle(envio.id))?.focus();
-    void editar(envio);
+    document.getElementById(idDoControle(reversao.id))?.focus();
+    void editar(reversao);
   }
 
   // Com filtro ativo, a leitura mais nova é a filtrada, mas a compra pode estar fora dela.
   const compraAtual = (id: string) => encontrar(filtrada, id) ?? encontrar(integral, id);
-  const podeReverter = (reversao?: Envio) =>
-    reversao !== undefined && versaoDe(compraAtual(reversao.id)) === reversao.versao;
+  const podeReverter = ({ reversao, lote }: GravacaoConfirmada) =>
+    reversao ? versaoDe(compraAtual(reversao.id)) === reversao.versao
+      : lote !== undefined && versaoDe(compraAtual(lote.ancora)) === lote.versao;
   const divisoesComFalha = Object.values(atribuicoes.acompanhamentos).flatMap(item => {
     const atual = item?.situacao === 'falha' && item.envio.edicao.tipo !== 'atribuir' && compraAtual(item.envio.id);
     return atual ? [{ envio: item!.envio, atual }] : [];
@@ -207,9 +217,9 @@ export function Geral() {
     desfazer: id => ajustar(id, desfazerEstorno),
     acompanhamentos: atribuicoes.acompanhamentos,
     editar: (compra, edicao) => editar({ id: compra.id, versao: versaoDe(compra)!, compra, edicao }),
-    editarParcelas: async (id, pedido, nome) => {
+    editarParcelas: async (id, pedido, resultado) => {
       definirFalhaDoAjuste(null);
-      await atribuicoes.editarParcelas(id, pedido, nome);
+      await atribuicoes.editarParcelas(id, pedido, resultado);
     },
     reler: () => void atribuicoes.reler(),
     repetir: envio => void editar(envio),
@@ -242,12 +252,14 @@ export function Geral() {
             </section>}
             {divisoesComFalha.map(({ envio, atual }) => <FalhaDaDivisao key={envio.id} envio={envio} atual={atual}
               bloqueado={ocupado} repetir={acoes.repetir} />)}
+            {atribuicoes.desfazimento && <FalhaDoDesfazimento desfazimento={atribuicoes.desfazimento} bloqueado={ocupado}
+              repetir={desfazerLote} />}
             <Totais fatura={fatura} />
             {fatura.total && integral && <ListaDeLancamentos integral={integral} acoes={acoes} contexto={contexto}
               aoConsultar={definirFiltrada} aoReler={exibirIntegral} />}
           </>}
       {atribuicoes.confirmada && <AvisoDeGravacao confirmada={atribuicoes.confirmada} bloqueado={ocupado} desfazer={reverter}
-        podeDesfazer={podeReverter(atribuicoes.confirmada.reversao)}
+        podeDesfazer={podeReverter(atribuicoes.confirmada)}
         fechar={atribuicoes.fecharConfirmada} />}
     </main>
   );

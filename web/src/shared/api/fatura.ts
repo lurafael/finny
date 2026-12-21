@@ -15,7 +15,7 @@ export type DivisaoConfirmada = components['schemas']['DivisaoConfirmada'];
 export type PreviaDeParcelas = components['schemas']['PreviaDeParcelas'];
 export type OperacaoDeParcelas = components['schemas']['OperacaoDeParcelas'];
 export type ConfirmacaoDeParcelas = components['schemas']['ConfirmacaoDeParcelas'];
-type EdicaoDeParcelas = components['schemas']['EdicaoDeParcelas'];
+export type EdicaoDeParcelas = components['schemas']['EdicaoDeParcelas'];
 type EscolhaDeDivisao = components['schemas']['EscolhaDeDivisao'];
 type DesfazimentoDaDivisao = components['schemas']['DesfazimentoDaDivisao'];
 type EscolhaDeResponsavel = components['schemas']['EscolhaDeResponsavel'];
@@ -62,6 +62,12 @@ export function preverParcelas(id: string, edicao: EdicaoDeParcelas, signal: Abo
 /** Repetir o mesmo pedido devolve a confirmação já gravada. */
 export function confirmarParcelas(id: string, pedido: ConfirmacaoDeParcelas, signal: AbortSignal) {
   return comPrazo<OperacaoDeParcelas>(signal, limite => escrever(rotaDasParcelas(id), limite, 'POST', pedido));
+}
+
+/** Restaura todas as parcelas da operação ou nenhuma. Repetir devolve o desfazimento já gravado. */
+export function desfazerParcelas(operacao: string, signal: AbortSignal) {
+  return comPrazo<OperacaoDeParcelas>(signal, limite => escrever(
+    '/api/faturas/aberta/operacoes-de-parcelas/' + encodeURIComponent(operacao) + '/desfazer', limite));
 }
 
 export function dividirLancamento(id: string, escolha: EscolhaDeDivisao, signal: AbortSignal) {

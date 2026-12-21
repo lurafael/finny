@@ -28,8 +28,7 @@ public sealed partial class AtribuirCompraApiTests
             previa.GetProperty("quantidadeAAlterar").GetInt32()));
         Assert.Equal(["3 Dezembro de 2026 10.00 Você Ana", "4 Janeiro de 2027 10.01 Você Ana"],
             previa.GetProperty("parcelas").EnumerateArray().Select(item => string.Join(' ', item.GetProperty("numero"),
-                item.GetProperty("vencimento"), Decimal(item.GetProperty("valor")), item.GetProperty("responsavelAtual"),
-                item.GetProperty("responsavelProposto"))));
+                item.GetProperty("vencimento"), Decimal(item.GetProperty("valor")), Pessoas(item, "atual"), Pessoas(item, "proposto"))));
         Assert.Equal(["1 ausente", "2 ausente"], Excluidas(previa));
         Assert.Equal(0, await Contar("atribuicoes_lancamento"));
 
@@ -212,7 +211,7 @@ public sealed partial class AtribuirCompraApiTests
 
         previa = await Prever(cliente, ancora, Ana);
         Assert.Equal(0, previa.GetProperty("quantidadeAAlterar").GetInt32());
-        await ConferirMotivo(await Confirmar(cliente, ancora, previa, Ana), "já têm o responsável");
+        await ConferirMotivo(await Confirmar(cliente, ancora, previa, Ana), "já têm o resultado");
         Assert.Equal(1, await Contar("operacoes_parcelas"));
 
         // As duas estão com Ana, a origem da âncora, por isso podem seguir juntas para Você.
@@ -314,9 +313,9 @@ public sealed partial class AtribuirCompraApiTests
     {
         await using var host = Host(_ => { });
         using var cliente = host.CreateClient();
-        foreach (var rota in new[] { "parcelas/previa", "parcelas" })
+        foreach (var rota in new[] { $"lancamentos/{Guid.NewGuid()}/parcelas/previa", $"lancamentos/{Guid.NewGuid()}/parcelas", $"operacoes-de-parcelas/{Guid.NewGuid()}/desfazer" })
         {
-            using var resposta = await cliente.PostAsJsonAsync($"/api/faturas/aberta/lancamentos/{Guid.NewGuid()}/{rota}", new { });
+            using var resposta = await cliente.PostAsJsonAsync($"/api/faturas/aberta/{rota}", new { });
             Assert.Equal(HttpStatusCode.Unauthorized, resposta.StatusCode);
         }
     }
@@ -397,6 +396,9 @@ public sealed partial class AtribuirCompraApiTests
             Assert.Contains(motivo, (await resposta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("detail").GetString());
         }
     }
+
+    private static string Pessoas(JsonElement parcela, string estado) => string.Join(" e ",
+        parcela.GetProperty(estado).EnumerateArray().Select(parte => parte.GetProperty("nome").GetString()));
 
     private static string[] Excluidas(JsonElement previa) => [.. previa.GetProperty("excluidas").EnumerateArray()
         .Select(item => $"{item.GetProperty("numero")} {item.GetProperty("situacao").GetString()}")];

@@ -1,8 +1,9 @@
 import { useState, type RefObject } from 'react';
 import { PedidoRecusado } from '../../shared/api/cliente';
-import { atribuirResponsavel, confirmarParcelas, consultarFatura, desfazerDivisao, dividirLancamento,
+import { atribuirResponsavel, confirmarParcelas, consultarFatura, desfazerDivisao, desfazerParcelas, dividirLancamento,
   type ConfirmacaoDeParcelas, type Escolha, type Fatura, type Lancamento } from '../../shared/api/fatura';
 import { centavosDe, mesmasPartes, partesDe, versaoDe, type Partes } from './divisao';
+import { contarParcelas, type EdicaoComAlcance } from './parcelas';
 
 export type Edicao =
   | { tipo: 'atribuir'; escolha: Escolha }
@@ -28,7 +29,19 @@ export interface Acompanhamento {
 export interface GravacaoConfirmada {
   mensagem: string;
   reversao?: Envio;
+  /** O lote de parcelas que o aviso pode desfazer. */
+  lote?: Lote;
 }
+
+export interface Lote {
+  operacao: string;
+  /** A parcela em que a ADM abriu o menu, com a versão que ela tinha depois da gravação. */
+  ancora: string;
+  versao?: Envio['versao'];
+}
+
+/** Um desfazimento que não terminou. Sem `motivo`, a resposta se perdeu, e repetir recupera o resultado. */
+export interface DesfazimentoPendente { lote: Lote; motivo?: string }
 
 type Acompanhamentos = Record<string, Acompanhamento | undefined>;
 
@@ -37,6 +50,7 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
   const [acompanhamentos, definirAcompanhamentos] = useState<Acompanhamentos>({});
   const [saiuDaFatura, definirSaiuDaFatura] = useState(false);
   const [confirmada, definirConfirmada] = useState<GravacaoConfirmada>();
+  const [desfazimento, definirDesfazimento] = useState<DesfazimentoPendente>();
   const [salvandoParcelas, definirSalvandoParcelas] = useState(false);
 
   const acompanhar = (envio: Envio, situacao?: Acompanhamento['situacao']) =>
@@ -46,6 +60,7 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
   function limparAvisos() {
     definirSaiuDaFatura(false);
     definirConfirmada(undefined);
+    definirDesfazimento(undefined);
     definirAcompanhamentos(atuais => Object.fromEntries(
       Object.entries(atuais).filter(([, item]) => item?.situacao === 'indeterminada')));
   }
@@ -114,17 +129,40 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
   }
 
   /** Uma falha segue para a janela, que guarda o pedido e pode repeti-lo sem gravar duas vezes. */
-  async function editarParcelas(id: string, pedido: ConfirmacaoDeParcelas, nome: string) {
+  async function editarParcelas(id: string, pedido: ConfirmacaoDeParcelas, [singular, plural]: EdicaoComAlcance['resultado']) {
     const signal = contexto.current?.signal;
     if (!signal) return;
     limparAvisos();
     definirSalvandoParcelas(true);
     try {
-      const { fatura, quantidadeAlterada } = await confirmarParcelas(id, pedido, signal);
+      const { fatura, quantidadeAlterada, estado, operacaoId } = await confirmarParcelas(id, pedido, signal);
       if (signal.aborted) return;
       receber(fatura);
       const quantidade = Number(quantidadeAlterada);
-      definirConfirmada({ mensagem: `${quantidade} ${quantidade === 1 ? 'parcela atribuída' : 'parcelas atribuídas'} a ${nome}` });
+      // Uma repetição pode encontrar o lote já desfeito em outra aba.
+      definirConfirmada(estado === 'desfeita' ? { mensagem: 'Esta edição já foi desfeita' }
+        : { mensagem: `${quantidade} ${quantidade === 1 ? singular : plural}`,
+          lote: { operacao: operacaoId, ancora: id, versao: versaoDe(encontrar(fatura, id)) } });
+    } finally {
+      if (!signal.aborted) definirSalvandoParcelas(false);
+    }
+  }
+
+  async function desfazerLote(lote: Lote) {
+    const signal = contexto.current?.signal;
+    if (!signal) return;
+    limparAvisos();
+    definirSalvandoParcelas(true);
+    try {
+      const { fatura, quantidadeAlterada } = await desfazerParcelas(lote.operacao, signal);
+      if (signal.aborted) return;
+      receber(fatura);
+      definirConfirmada({ mensagem: `Edição desfeita em ${contarParcelas(Number(quantidadeAlterada))}` });
+    } catch (erro) {
+      if (signal.aborted) return;
+      const recusado = erro instanceof PedidoRecusado && erro.status < 500 ? erro : undefined;
+      definirDesfazimento({ lote, motivo: recusado && (recusado.detalhe ?? 'Esta edição não está mais disponível.') });
+      await reler();
     } finally {
       if (!signal.aborted) definirSalvandoParcelas(false);
     }
@@ -147,7 +185,7 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
 
   const emAndamento = salvandoParcelas || Object.values(acompanhamentos)
     .some(item => item?.situacao === 'salvando' || item?.situacao === 'conferindo');
-  return { acompanhamentos, saiuDaFatura, confirmada, emAndamento, editar, editarParcelas, reler, conferir, reavaliar, limparAvisos,
+  return { acompanhamentos, saiuDaFatura, confirmada, desfazimento, emAndamento, editar, editarParcelas, desfazerLote, reler, conferir, reavaliar, limparAvisos,
     fecharConfirmada: () => definirConfirmada(undefined) };
 }
 

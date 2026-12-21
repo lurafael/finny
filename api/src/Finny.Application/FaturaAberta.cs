@@ -24,6 +24,8 @@ public interface ILeiturasFatura
         ContaId conta, Guid lancamento, DesfazimentoDaDivisao pedido, CancellationToken cancelamento);
     Task<RespostaDeParcelas<GravacaoDeParcelas>> EditarParcelasAsync(ContaId conta, Guid ancora,
         ConfirmacaoDeParcelas pedido, bool atualizacaoEmAndamento, CancellationToken cancelamento);
+    Task<RespostaDeParcelas<GravacaoDeParcelas>> DesfazerParcelasAsync(
+        ContaId conta, Guid operacao, bool atualizacaoEmAndamento, CancellationToken cancelamento);
 }
 
 public sealed record Ocorrencia(Guid Id, CobrancaBancaria Cobranca, string? MotivoPendente = null,

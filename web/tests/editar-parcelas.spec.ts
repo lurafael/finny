@@ -8,7 +8,8 @@ const dinheiro = (centavos: number) => ({
 const voce = { id: '00000000-0000-0000-0000-000000000000', nome: 'Você' };
 const gabi = { id: 'a0000000-0000-0000-0000-000000000001', nome: 'Gabi' };
 
-interface Parcela { id: string; numero: number; mes: string; centavos: number; dono: string; versao: number }
+interface Parcela { id: string; numero: number; mes: string; centavos: number; dono: string; versao: number;
+  partes?: { primeiro: string; segundo: string; primeira: number } }
 
 /** Uma compra com a parcela 4/10 em dezembro e a 5/10 já importada em janeiro. */
 class Servidor {
@@ -17,7 +18,10 @@ class Servidor {
     { id: 'p4', numero: 4, mes: 'Dezembro de 2026', centavos: 32000, dono: voce.id, versao: 0 },
     { id: 'p5', numero: 5, mes: 'Janeiro de 2027', centavos: 32001, dono: voce.id, versao: 0 },
   ];
-  confirmadas = new Map<string, number>();
+  confirmadas = new Map<string, { quantidade: number; anteriores: Parcela[]; desfeita?: boolean }>();
+  edicoes: Record<string, unknown>[] = [];
+  desfazimentos = 0;
+  intervirNoDesfazer?: (route: Route, desfazer: () => void) => Promise<unknown>;
   previas: Record<string, unknown>[] = [];
   confirmacoes: { operacaoId: string; retrato: string; mesmaCompra: boolean }[] = [];
   individuais: unknown[] = [];
@@ -25,19 +29,36 @@ class Servidor {
   intervir?: (route: Route, gravar: () => void) => Promise<unknown>;
 
   nome(id: string) { return this.pessoas.find(pessoa => pessoa.id === id)!.nome; }
+  partes({ dono, centavos, partes }: Parcela) {
+    const parte = (id: string, valor: number) => ({ responsavelId: id, nome: this.nome(id), valor: dinheiro(valor) });
+    return partes ? [parte(partes.primeiro, partes.primeira), parte(partes.segundo, centavos - partes.primeira)] : [parte(dono, centavos)];
+  }
+
+  /** A parcela depois da edição, pelas regras do servidor. */
+  propor(item: Parcela, edicao: any): Parcela {
+    const { primeiroResponsavelId: primeiro, segundoResponsavelId: segundo } = edicao;
+    if (edicao.acao === 'atribuir') return { ...item, dono: edicao.responsavelId ?? 'nova', partes: undefined };
+    if (edicao.acao === 'desfazerDivisao') return { ...item, partes: undefined };
+    return { ...item, partes: { primeiro, segundo, primeira: edicao.acao === 'dividir' ? Math.ceil(item.centavos / 2)
+      : Math.ceil(edicao.primeiraParteCentavos * item.centavos / edicao.valorDoLancamentoCentavos) } };
+  }
+
   retrato() { return this.parcelas.map(item => item.versao).join('-'); }
 
   fatura(busca = '') {
     const [p4] = this.parcelas;
     const linhas = [
       { id: 'p4', descricao: 'Notebook', data: 'Compra 08/09/2026', tipo: 'Parcela 4/10', valor: dinheiro(p4.centavos),
-        responsavel: this.nome(p4.dono), atribuicao: { responsavelId: p4.dono, versao: p4.versao }, parcelamento: { numero: 4, total: 10 } },
+        responsavel: this.partes(p4).map(parte => parte.nome).join(' e '),
+        atribuicao: p4.partes ? null : { responsavelId: p4.dono, versao: p4.versao },
+        divisao: p4.partes ? { versao: p4.versao, categoria: 'Parcelados e recorrentes', partes: this.partes(p4) } : null, parcelamento: { numero: 4, total: 10 } },
       { id: 'mercado', descricao: 'Mercado', data: '18/12/2026', tipo: 'Compra do mês', valor: dinheiro(1000),
         responsavel: 'Você', atribuicao: { responsavelId: voce.id, versao: 0 }, parcelamento: null },
     ];
     const visiveis = linhas.filter(linha => linha.descricao.toLowerCase().includes(busca.toLowerCase()));
     const total = dinheiro(33000);
-    const cabe = (id: string) => dinheiro((p4.dono === id ? p4.centavos : 0) + (id === voce.id ? 1000 : 0));
+    const cabe = (id: string) => dinheiro(this.partes(p4).filter(parte => parte.responsavelId === id)
+      .reduce((soma, parte) => soma + Math.round(Number(parte.valor.decimal) * 100), 0) + (id === voce.id ? 1000 : 0));
     return {
       situacao: 'completa', vencimento: '2026-12', vencimentoExibicao: 'Dezembro de 2026',
       ultimaLeituraUtil: '2026-12-21T17:02:00Z', ultimaLeituraExibicao: '21/12/2026 às 14:02',
@@ -61,14 +82,19 @@ class Servidor {
       return route.fulfill({ json: this.fatura() });
     });
     await page.route('**/lancamentos/*/parcelas/previa', async route => {
-      const { responsavelId, nome } = route.request().postDataJSON();
-      this.previas.push({ responsavelId, nome });
+      const edicao = route.request().postDataJSON();
+      this.previas.push(edicao);
       const intervir = this.intervirNaPrevia;
       this.intervirNaPrevia = undefined;
       if (intervir) return intervir(route);
-      const parcelas = this.parcelas.map(({ id, numero, mes, centavos, dono, versao }) => ({
-        id, numero, ciclo: mes, vencimento: mes, valor: dinheiro(centavos), versao, responsavelAtual: this.nome(dono),
-        responsavelProposto: nome ?? this.nome(responsavelId), altera: dono !== responsavelId }));
+      const parcelas = this.parcelas.map(item => {
+        const { id, numero, mes, centavos, versao } = item;
+        const proposta = this.propor(item, edicao);
+        const atual = this.partes(item);
+        const proposto = edicao.nome ? [{ ...atual[0], responsavelId: 'nova', nome: edicao.nome }] : this.partes(proposta);
+        return { id, numero, ciclo: mes, vencimento: mes, valor: dinheiro(centavos), versao, atual, proposto,
+          altera: JSON.stringify(atual) !== JSON.stringify(proposto) };
+      });
       return route.fulfill({ json: { cartao: 'Itaú •• 2345', loja: 'Notebook', dataCompra: '08/09/2026', totalParcelas: 10, parcelas,
         excluidas: [
           { numero: 3, situacao: 'fechada', vencimento: 'Novembro de 2026', motivo: 'Fatura fechada' },
@@ -79,12 +105,16 @@ class Servidor {
       const pedido = route.request().postDataJSON();
       this.confirmacoes.push(pedido);
       const gravar = () => {
-        const { responsavelId, nome } = pedido.edicao;
-        const destino = responsavelId ?? 'nova';
-        if (nome) this.pessoas = [...this.pessoas, { id: destino, nome }];
-        const alteradas = this.parcelas.filter(item => item.dono !== destino);
-        alteradas.forEach(item => Object.assign(item, { dono: destino, versao: item.versao + 1 }));
-        this.confirmadas.set(pedido.operacaoId, alteradas.length);
+        const { nome } = pedido.edicao;
+        if (nome) this.pessoas = [...this.pessoas, { id: 'nova', nome }];
+        const anteriores = this.parcelas;
+        this.parcelas = anteriores.map(item => {
+          const proposta = this.propor(item, pedido.edicao);
+          return JSON.stringify(proposta) === JSON.stringify(item) ? item : { ...proposta, versao: item.versao + 1 };
+        });
+        this.edicoes.push(pedido.edicao);
+        this.confirmadas.set(pedido.operacaoId, { anteriores,
+          quantidade: this.parcelas.filter((item, indice) => item !== anteriores[indice]).length });
       };
       const intervir = this.intervir;
       this.intervir = undefined;
@@ -93,17 +123,37 @@ class Servidor {
         if (pedido.retrato !== this.retrato()) return conflito(route, 'As parcelas mudaram desde a conferência. Confira de novo.');
         gravar();
       }
-      return route.fulfill({ json: { operacaoId: pedido.operacaoId, estado: 'confirmada',
-        quantidadeAlterada: this.confirmadas.get(pedido.operacaoId), fatura: this.fatura() } });
+      return this.responder(route, pedido.operacaoId);
+    });
+    await page.route('**/operacoes-de-parcelas/*/desfazer', route => {
+      const id = route.request().url().split('/').at(-2)!;
+      const operacao = this.confirmadas.get(id)!;
+      this.desfazimentos++;
+      const desfazer = () => {
+        if (operacao.desfeita) return;
+        operacao.desfeita = true;
+        this.parcelas = operacao.anteriores.map((item, indice) => ({ ...item, versao: this.parcelas[indice].versao + 1 }));
+      };
+      const intervir = this.intervirNoDesfazer;
+      this.intervirNoDesfazer = undefined;
+      if (intervir) return intervir(route, desfazer);
+      desfazer();
+      return this.responder(route, id);
     });
     await page.goto('/');
+  }
+
+  responder(route: Route, operacaoId: string) {
+    const { quantidade, desfeita } = this.confirmadas.get(operacaoId)!;
+    return route.fulfill({ json: { operacaoId, estado: desfeita ? 'desfeita' : 'confirmada',
+      quantidadeAlterada: quantidade, fatura: this.fatura() } });
   }
 }
 
 const conflito = (route: Route, detail: string) =>
   route.fulfill({ status: 409, contentType: 'application/problem+json', json: { status: 409, detail } });
 const controle = (page: Page, compra = 'Notebook') => page.getByRole('button', { name: `Responsável por ${compra}` });
-const janela = (page: Page) => page.getByRole('dialog', { name: 'Atribuir todas as parcelas' });
+const janela = (page: Page) => page.getByRole('dialog', { name: /todas as parcelas/ });
 const caixa = (page: Page) => janela(page).getByRole('checkbox');
 const aviso = (page: Page) => page.locator('.aviso-gravacao');
 const botao = (page: Page, name: string) => janela(page).getByRole('button', { name });
@@ -174,7 +224,7 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
     await page.getByRole('menuitem', { name: 'Todas as parcelas' }).click();
     await expect(janela(page)).toContainText('Itaú •• 2345 · Compra em 08/09/2026');
     await expect(janela(page).locator('tbody tr')).toHaveText([
-      /4\/10Dezembro de 2026Você → GabiR\$ 320,00/, /5\/10Janeiro de 2027Você → GabiR\$ 320,01/]);
+      /4\/10Dezembro de 2026GabiAntes: VocêR\$ 320,00/, /5\/10Janeiro de 2027GabiAntes: VocêR\$ 320,01/]);
     await expect(janela(page).getByRole('listitem')).toHaveText(['Fatura fechada: 3/10 (Novembro de 2026)', 'Não importada: 6/10, 7/10']);
     await expect(caixa(page)).toBeFocused();
     await expect(botao(page, 'Atribuir 2 parcelas')).toBeDisabled();
@@ -182,7 +232,7 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
     if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/previa-${largura}.png` });
     expect(await janela(page).evaluate(item => item.scrollWidth <= item.clientWidth)).toBe(true);
     await page.keyboard.press('Enter');
-    await expect(aviso(page)).toHaveText('2 parcelas atribuídas a Gabi');
+    await expect(aviso(page)).toContainText('2 parcelas atribuídas a Gabi');
     await expect(janela(page)).toHaveCount(0);
     await expect(controle(page)).toHaveText('Gabi');
     await expect(controle(page)).toBeFocused();
@@ -241,7 +291,7 @@ test('PAR-05 o nome novo passa pelo alcance, e a recusa volta ao campo', async (
   await page.keyboard.press('Enter');
   await page.getByRole('menuitem', { name: 'Todas as parcelas' }).click();
   await confirmar(page);
-  await expect(aviso(page)).toHaveText('2 parcelas atribuídas a Bia');
+  await expect(aviso(page)).toContainText('2 parcelas atribuídas a Bia');
   await expect(controle(page)).toHaveText('Bia');
 });
 
@@ -266,7 +316,7 @@ test('PAR-08 mostra o salvamento, impede sair e confirmar de novo e avisa quando
   expect(servidor.confirmacoes).toHaveLength(1);
 
   await abrirJanela(page);
-  await expect(janela(page)).toContainText('As parcelas já estão com Gabi');
+  await expect(janela(page)).toContainText('As parcelas já têm o resultado escolhido');
   await expect(caixa(page)).toHaveCount(0);
   await expect(janela(page).getByRole('button', { name: /^Atribuir/ })).toHaveCount(0);
 });
@@ -294,7 +344,7 @@ test('PAR-10 a resposta perdida é recuperada com o mesmo pedido', async ({ page
   await confirmar(page);
   await expect(janela(page).getByRole('alert')).toContainText('Não deu para confirmar a alteração');
   await botao(page, 'Tentar de novo').click();
-  await expect(aviso(page)).toHaveText('2 parcelas atribuídas a Gabi');
+  await expect(aviso(page)).toContainText('2 parcelas atribuídas a Gabi');
   expect(servidor.confirmacoes[1]).toEqual(servidor.confirmacoes[0]);
   expect(servidor.parcelas.map(item => item.versao)).toEqual([1, 1]);
 });
@@ -331,4 +381,128 @@ test('PAR abrir o seletor e conferir a lista não renderiza cartões nem Totais'
   const local = await contagem();
   expect(local.JanelaDasParcelas).toBeGreaterThan(0);
   expect(Object.keys(local).filter(item => ['Geral', 'Totais', 'CartaoDaFatura', 'LinhaDoLancamento'].includes(item))).toEqual([]);
+});
+
+const editor = (page: Page) => page.getByRole('dialog', { name: 'Editar divisão', exact: true });
+const gabiEm = (page: Page, valor: string) =>
+  expect(page.getByRole('region', { name: 'Totais' }).getByRole('row', { name: /^Gabi/ })).toContainText(valor);
+
+/** As duas parcelas já divididas ao meio entre Você e Gabi. */
+async function comDivisao(page: Page) {
+  const servidor = new Servidor();
+  for (const item of servidor.parcelas)
+    Object.assign(item, { versao: 1, partes: { primeiro: voce.id, segundo: gabi.id, primeira: Math.ceil(item.centavos / 2) } });
+  await servidor.instalar(page);
+  return servidor;
+}
+
+async function abrirEditor(page: Page) {
+  await controle(page).click();
+  await page.getByRole('menuitem', { name: 'Editar divisão' }).click();
+}
+
+test('PAR-01 PAR-06 PAR-12 dividir com alcança as duas parcelas, e o aviso desfaz o lote', async ({ page }) => {
+  const servidor = await instalar(page);
+  await controle(page).click();
+  await page.getByRole('menuitem', { name: 'Dividir com Gabi' }).click();
+  const menu = page.getByRole('menu', { name: 'Dividir com Gabi: escolher parcelas' });
+  await expect(menu.getByRole('menuitem')).toHaveText(['Só esta parcela', 'Todas as parcelas', 'Voltar']);
+  expect(servidor.previas).toEqual([]);
+  await menu.getByRole('menuitem', { name: 'Todas as parcelas' }).click();
+  await expect(janela(page).locator('tbody tr')).toHaveText([
+    /Você R\$ 160,00Gabi R\$ 160,00Antes: Você/, /Você R\$ 160,01Gabi R\$ 160,00Antes: Você/]);
+  await caixa(page).check();
+  await botao(page, 'Dividir 2 parcelas').click();
+  await expect(aviso(page)).toContainText('2 parcelas divididas com Gabi');
+  await gabiEm(page, 'R$ 160,00');
+  expect(servidor.edicoes).toEqual([{ acao: 'dividir', primeiroResponsavelId: voce.id, segundoResponsavelId: gabi.id }]);
+
+  await aviso(page).getByRole('button', { name: 'Desfazer' }).click();
+  await expect(aviso(page)).toHaveText('Edição desfeita em 2 parcelas');
+  await expect(controle(page)).toHaveText('Você');
+  await expect(controle(page)).toBeFocused();
+  expect(servidor.parcelas.map(item => item.partes)).toEqual([undefined, undefined]);
+});
+
+for (const [largura, altura] of [[1280, 900], [375, 844]])
+  test(`PAR-01 PAR-06 a janela inicia em uma parcela e leva a proporção a todas em ${largura}`, async ({ page }) => {
+    await page.setViewportSize({ width: largura, height: altura });
+    const servidor = await comDivisao(page);
+    await abrirEditor(page);
+    await expect(editor(page).getByRole('radio', { name: 'Só esta parcela' })).toBeChecked();
+    await editor(page).getByLabel('Valor', { exact: true }).fill('200');
+    await editor(page).getByRole('radio', { name: 'Só esta parcela' }).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(editor(page).getByRole('radio', { name: 'Todas as parcelas' })).toBeChecked();
+    if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/divisao-${largura}.png` });
+    expect(await editor(page).evaluate(item => item.scrollWidth <= item.clientWidth)).toBe(true);
+    await editor(page).getByRole('button', { name: 'Aplicar' }).click();
+    await expect(janela(page).locator('tbody tr')).toHaveText([
+      /Você R\$ 200,00Gabi R\$ 120,00Antes: Você R\$\s160,00 e Gabi R\$\s160,00/, /Você R\$ 200,01Gabi R\$ 120,00/]);
+    await caixa(page).check();
+    if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/previa-divisao-${largura}.png` });
+    await botao(page, 'Aplicar em 2 parcelas').click();
+    await expect(aviso(page)).toContainText('2 parcelas com a nova divisão');
+    await expect(controle(page)).toBeFocused();
+    await gabiEm(page, 'R$ 120,00');
+    expect(servidor.edicoes).toEqual([{ acao: 'editarDivisao', primeiroResponsavelId: voce.id, segundoResponsavelId: gabi.id,
+      primeiraParteCentavos: 20000, valorDoLancamentoCentavos: 32000 }]);
+  });
+
+for (const origem of ['menu', 'janela'])
+  test(`PAR-12 desfazer divisão pelo ${origem} segue o alcance escolhido`, async ({ page }) => {
+    const servidor = await comDivisao(page);
+    await controle(page).click();
+    if (origem === 'menu') {
+      await page.getByRole('menuitem', { name: 'Desfazer divisão' }).click();
+      await page.getByRole('menuitem', { name: 'Todas as parcelas' }).click();
+    } else {
+      await page.getByRole('menuitem', { name: 'Editar divisão' }).click();
+      await editor(page).getByText('Todas as parcelas').click();
+      await editor(page).getByRole('button', { name: 'Desfazer divisão' }).click();
+    }
+    await caixa(page).check();
+    await botao(page, 'Desfazer em 2 parcelas').click();
+    await expect(aviso(page)).toContainText('2 parcelas com a divisão desfeita');
+    await expect(controle(page)).toHaveText('Você');
+    expect(servidor.edicoes).toEqual([{ acao: 'desfazerDivisao' }]);
+  });
+
+test('PAR-07 a divisão incompatível explica o motivo e cancelar devolve o foco', async ({ page }) => {
+  const servidor = await comDivisao(page);
+  servidor.intervirNaPrevia = route => conflito(route, 'A parcela 5/10 tem uma divisão diferente. Edite uma parcela por vez.');
+  await abrirEditor(page);
+  await editor(page).getByText('Todas as parcelas').click();
+  await editor(page).getByRole('button', { name: 'Aplicar' }).click();
+  await expect(janela(page).getByRole('alert')).toContainText('A parcela 5/10 tem uma divisão diferente');
+  await botao(page, 'Cancelar').click();
+  await expect(controle(page)).toBeFocused();
+  expect(servidor.edicoes).toEqual([]);
+});
+
+test('PAR-12 o conflito ao desfazer mantém o lote e mostra o motivo', async ({ page }) => {
+  const servidor = await instalar(page);
+  await abrirJanela(page);
+  await confirmar(page);
+  servidor.intervirNoDesfazer = route => conflito(route, 'Uma das parcelas mudou depois desta edição.');
+  await aviso(page).getByRole('button', { name: 'Desfazer' }).click();
+  const falha = page.getByRole('alert').filter({ hasText: 'As parcelas não foram desfeitas.' });
+  await expect(falha).toContainText('Uma das parcelas mudou depois desta edição. Nenhuma parcela foi alterada.');
+  await expect(falha.getByRole('button')).toHaveCount(0);
+  await expect(controle(page)).toHaveText('Gabi');
+});
+
+test('PAR-12 a resposta perdida ao desfazer é recuperada repetindo o pedido', async ({ page }) => {
+  const servidor = await instalar(page);
+  await abrirJanela(page);
+  await confirmar(page);
+  servidor.intervirNoDesfazer = (route, desfazer) => { desfazer(); return route.abort(); };
+  await aviso(page).getByRole('button', { name: 'Desfazer' }).click();
+  const falha = page.getByRole('alert').filter({ hasText: 'Não deu para confirmar o desfazimento' });
+  await expect(controle(page)).toHaveText('Você');
+  await falha.getByRole('button', { name: 'Tentar de novo' }).click();
+  await expect(aviso(page)).toHaveText('Edição desfeita em 2 parcelas');
+  await expect(falha).toHaveCount(0);
+  expect(servidor.desfazimentos).toBe(2);
+  expect(servidor.parcelas.map(item => item.versao)).toEqual([2, 2]);
 });

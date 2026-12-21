@@ -1,9 +1,10 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import type { ConfirmacaoDeParcelas, Escolha, Lancamento, Responsavel } from '../../shared/api/fatura';
+import type { ConfirmacaoDeParcelas, Lancamento, Responsavel } from '../../shared/api/fatura';
 import { centavosDe, metade, podeDividir } from './divisao';
 import { JanelaDaDivisao } from './JanelaDaDivisao';
 import { JanelaDasParcelas } from './JanelaDasParcelas';
+import { atribuir, desfazerDivisao, dividirAoMeio, editarDivisao, type EdicaoComAlcance } from './parcelas';
 import type { Edicao } from './useAtribuicoes';
 
 /** Permite devolver o foco à compra a partir de um aviso fora da lista. */
@@ -17,17 +18,21 @@ interface Props {
   salvando: boolean;
   /** Devolve o motivo quando o nome é recusado. */
   editar: (compra: Lancamento, edicao: Edicao) => Promise<string | undefined>;
-  editarParcelas: (id: string, pedido: ConfirmacaoDeParcelas, nome: string) => Promise<void>;
+  editarParcelas: (id: string, pedido: ConfirmacaoDeParcelas, resultado: EdicaoComAlcance['resultado']) => Promise<void>;
   reler: () => void;
 }
 
-/** Quem a ADM escolheu para uma parcela, antes de decidir o alcance. `motivo` explica um nome recusado. */
-interface Rascunho { escolha: Escolha; nome: string; motivo?: string }
+/** A edição de uma parcela antes de a ADM decidir o alcance, com a compra que ela estava vendo. */
+interface Rascunho { edicao: EdicaoComAlcance; compra: Lancamento }
+
+/** O nome digitado, quando a ADM volta do alcance ou o servidor o recusa. */
+interface NomeDigitado { nome: string; motivo?: string }
 
 /** O responsável de uma compra e o menu para trocá-lo ou dividir o valor. Abrir e fechar atualiza só esta célula. */
 export function MenuDoResponsavel({ item, cartao, responsaveis, bloqueado, salvando, editar, editarParcelas, reler }: Props) {
   const [aberto, definirAberto] = useState<'menu' | 'cadastro' | 'alcance' | 'parcelas' | null>(null);
   const [rascunho, definirRascunho] = useState<Rascunho>();
+  const [digitado, definirDigitado] = useState<NomeDigitado>();
   // Guarda a compra como estava ao abrir, para que uma leitura nova não troque a versão do rascunho.
   const [emEdicao, definirEmEdicao] = useState<Lancamento>();
   const celula = useRef<HTMLDivElement>(null);
@@ -45,7 +50,7 @@ export function MenuDoResponsavel({ item, cartao, responsaveis, bloqueado, salva
 
   function fechar() {
     // Atrás da janela aberta, o botão não recebe foco. Ela precisa sair da tela antes.
-    flushSync(() => { definirAberto(null); definirEmEdicao(undefined); definirRascunho(undefined); });
+    flushSync(() => { definirAberto(null); definirEmEdicao(undefined); definirRascunho(undefined); definirDigitado(undefined); });
     botao.current?.focus();
   }
 
@@ -54,38 +59,47 @@ export function MenuDoResponsavel({ item, cartao, responsaveis, bloqueado, salva
     void editar(compra, edicao);
   }
 
-  function dividirCom(segundoResponsavelId: string) {
-    enviar({ tipo: 'dividir', partes: {
-      primeiroResponsavelId: atual!, segundoResponsavelId, primeiraParteCentavos: metade(centavosDe(item.valor)),
-    } });
-  }
-
-  function escolherAlcance(escolha: Escolha, nome: string) {
-    definirRascunho({ escolha, nome });
+  /** Uma compra parcelada passa pela escolha do alcance. As outras são gravadas na hora. */
+  function pedir(edicao: EdicaoComAlcance) {
+    if (!item.parcelamento) return enviar(edicao.individual);
+    definirRascunho({ edicao, compra: item });
     definirAberto('alcance');
   }
 
-  function selecionar(id: string) {
-    if (item.parcelamento) escolherAlcance({ responsavelId: id }, responsaveis.find(pessoa => pessoa.id === id)!.nome);
-    else if (id === atual) fechar();
-    else enviar({ tipo: 'atribuir', escolha: { responsavelId: id } });
+  function dividirCom(segundoResponsavelId: string) {
+    pedir(dividirAoMeio({ tipo: 'dividir', partes: {
+      primeiroResponsavelId: atual!, segundoResponsavelId, primeiraParteCentavos: metade(centavosDe(item.valor)),
+    } }, responsaveis));
   }
 
-  async function editarSoEsta({ escolha, nome }: Rascunho) {
+  function selecionar(id: string) {
+    if (id === atual && !item.parcelamento) fechar();
+    else pedir(atribuir({ responsavelId: id }, responsaveis.find(pessoa => pessoa.id === id)!.nome));
+  }
+
+  function editarTodas(edicao: EdicaoComAlcance, compra: Lancamento) {
+    definirEmEdicao(undefined);
+    definirRascunho({ edicao, compra });
+    definirAberto('parcelas');
+  }
+
+  async function editarSoEsta({ edicao: { individual }, compra }: Rascunho) {
+    const nome = digitado?.nome;
     fechar();
-    if ('responsavelId' in escolha && escolha.responsavelId === atual) return;
-    const motivo = await editar(item, { tipo: 'atribuir', escolha });
-    if (motivo) recusarNome(nome, motivo);
+    if (individual.tipo === 'atribuir' && 'responsavelId' in individual.escolha && individual.escolha.responsavelId === atual) return;
+    const motivo = await editar(compra, individual);
+    if (motivo) recusarNome(nome!, motivo);
   }
 
   function recusarNome(nome: string, motivo: string) {
-    definirRascunho({ escolha: { nome }, nome, motivo });
+    definirDigitado({ nome, motivo });
     definirAberto('cadastro');
   }
 
   async function cadastrar(nome: string) {
     if (item.parcelamento) {
-      escolherAlcance({ nome }, nome.trim());
+      definirDigitado({ nome });
+      pedir(atribuir({ nome }, nome.trim()));
       return;
     }
     const motivo = await editar(item, { tipo: 'atribuir', escolha: { nome } });
@@ -99,7 +113,7 @@ export function MenuDoResponsavel({ item, cartao, responsaveis, bloqueado, salva
         aria-disabled={bloqueado} aria-label={`Responsável por ${item.descricao}: ${item.responsavel}`}
         onClick={() => {
           if (bloqueado) return;
-          definirRascunho(undefined);
+          definirDigitado(undefined);
           definirAberto(aberto ? null : 'menu');
         }}>
         <span>{item.responsavel}</span>
@@ -107,20 +121,21 @@ export function MenuDoResponsavel({ item, cartao, responsaveis, bloqueado, salva
       </button>
       {aberto === 'menu' && (item.divisao
         ? <OpcoesDaDivisao compra={item} editar={() => { definirAberto(null); definirEmEdicao(item); }}
-            desfazer={() => enviar({ tipo: 'desfazer' })} fechar={fechar} sair={() => definirAberto(null)} />
+            desfazer={() => pedir(desfazerDivisao())} fechar={fechar} sair={() => definirAberto(null)} />
         : <Opcoes rotulo={`Responsável por ${item.descricao}`} responsaveis={responsaveis} atual={atual} selecionar={selecionar}
             dividirCom={podeDividir(item) ? dividirCom : undefined} adicionar={() => definirAberto('cadastro')}
             fechar={fechar} sair={() => definirAberto(null)} />)}
       {emEdicao && <JanelaDaDivisao compra={emEdicao} cartao={cartao} responsaveis={responsaveis} bloqueado={bloqueado}
-        aplicar={partes => enviar({ tipo: 'dividir', partes }, emEdicao)}
-        desfazer={() => enviar({ tipo: 'desfazer' }, emEdicao)} fechar={fechar} />}
-      {aberto === 'alcance' && rascunho && <OpcoesDeAlcance compra={item} nome={rascunho.nome}
+        aplicar={(partes, todas) => todas ? editarTodas(editarDivisao({ tipo: 'dividir', partes }, emEdicao), emEdicao)
+          : enviar({ tipo: 'dividir', partes }, emEdicao)}
+        desfazer={todas => todas ? editarTodas(desfazerDivisao(), emEdicao) : enviar({ tipo: 'desfazer' }, emEdicao)} fechar={fechar} />}
+      {aberto === 'alcance' && rascunho && <OpcoesDeAlcance compra={item} acao={rascunho.edicao.acao}
         soEsta={() => void editarSoEsta(rascunho)} todas={() => definirAberto('parcelas')}
-        voltar={() => definirAberto('nome' in rascunho.escolha ? 'cadastro' : 'menu')} fechar={fechar} sair={() => definirAberto(null)} />}
-      {aberto === 'parcelas' && rascunho && <JanelaDasParcelas compra={item} escolha={rascunho.escolha} nome={rascunho.nome}
+        voltar={() => definirAberto(digitado ? 'cadastro' : 'menu')} fechar={fechar} sair={() => definirAberto(null)} />}
+      {aberto === 'parcelas' && rascunho && <JanelaDasParcelas compra={rascunho.compra} edicao={rascunho.edicao}
         bloqueado={bloqueado} gravar={editarParcelas} soEsta={() => void editarSoEsta(rascunho)}
-        recusarNome={motivo => recusarNome(rascunho.nome, motivo)} reler={reler} fechar={fechar} />}
-      {aberto === 'cadastro' && <Cadastro inicial={rascunho?.nome} recusa={rascunho?.motivo} salvando={salvando} bloqueado={bloqueado} cadastrar={cadastrar} cancelar={fechar} />}
+        recusarNome={motivo => recusarNome(digitado!.nome, motivo)} reler={reler} fechar={fechar} />}
+      {aberto === 'cadastro' && <Cadastro inicial={digitado?.nome} recusa={digitado?.motivo} salvando={salvando} bloqueado={bloqueado} cadastrar={cadastrar} cancelar={fechar} />}
     </div>
   );
 }
@@ -208,14 +223,14 @@ function OpcoesDaDivisao({ compra: { descricao, divisao }, editar, desfazer, fec
 }
 
 /** A escolha entre uma parcela e a compra inteira. Nada é gravado antes dela. */
-function OpcoesDeAlcance({ compra: { descricao, tipo, valor }, nome, soEsta, todas, voltar, fechar, sair }: {
-  compra: Lancamento; nome: string;
+function OpcoesDeAlcance({ compra: { descricao, tipo, valor }, acao, soEsta, todas, voltar, fechar, sair }: {
+  compra: Lancamento; acao: string;
   soEsta: () => void; todas: () => void; voltar: () => void; fechar: () => void; sair: () => void;
 }) {
   return (
-    <Menu rotulo={`Atribuir a ${nome}: escolher parcelas`} fechar={fechar} sair={sair}>
+    <Menu rotulo={`${acao}: escolher parcelas`} fechar={fechar} sair={sair}>
       <div className="menu-alcance" role="presentation">
-        <strong>Atribuir a {nome}</strong><span>{descricao} · {tipo} de {valor.formatado}</span>
+        <strong>{acao}</strong><span>{descricao} · {tipo} de {valor.formatado}</span>
       </div>
       <div className="menu-lista" role="presentation">
         <button className="menu-opcao" type="button" role="menuitem" tabIndex={-1} onClick={soEsta}>Só esta parcela</button>

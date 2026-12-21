@@ -130,17 +130,7 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
 
         // O responsável da atribuição não muda: é para ele que o valor volta quando a divisão for desfeita.
         var atribuicao = await AvancarVersaoAsync(conta, lancamento, cancelamento);
-        var divisao = await banco.Divisoes.SingleOrDefaultAsync(
-            item => item.ContaId == conta.Valor && item.LancamentoId == lancamento, cancelamento);
-        if (divisao is null)
-        {
-            divisao = new() { ContaId = conta.Valor, LancamentoId = lancamento };
-            banco.Divisoes.Add(divisao);
-        }
-        divisao.PrimeiroResponsavelId = ParaBanco(partes.PrimeiroResponsavelId);
-        divisao.SegundoResponsavelId = ParaBanco(partes.SegundoResponsavelId);
-        divisao.PrimeiraParteCentavos = partes.PrimeiraParteCentavos;
-        divisao.SegundaParteCentavos = partes.SegundaParteCentavos;
+        await GravarPartesAsync(conta, lancamento, partes, cancelamento);
         await banco.SaveChangesAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);
         return new(ResultadoDaAtribuicao.Salva, atribuicao.Versao);
@@ -185,23 +175,26 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
         if (resposta.Valor is not { } plano) return new(resposta.Resultado, Motivo: resposta.Motivo);
         if (plano.Retrato != pedido.Retrato) return Conflito("As parcelas mudaram desde a conferência. Confira de novo.");
         var alterados = plano.Alvos.Where(alvo => alvo.Altera).ToArray();
-        if (alterados.Length == 0) return Conflito("As parcelas já têm o responsável escolhido.");
+        if (alterados.Length == 0) return Conflito("As parcelas já têm o resultado escolhido.");
 
-        CadastrarSeForNovo(conta, leitura, plano.Responsavel);
+        if (plano.Novo is { } novo) CadastrarSeForNovo(conta, leitura, novo);
         banco.OperacoesDeParcelas.Add(new()
         {
             ContaId = conta.Valor, OperacaoId = pedido.OperacaoId, Acao = pedido.Edicao.Acao, AncoraId = ancora,
             Pedido = conteudo, Estado = EstadoDaOperacao.Confirmada,
         });
-        foreach (var (ocorrencia, atual, _) in alterados)
+        foreach (var (ocorrencia, _, atual, proposto) in alterados)
         {
-            var atribuicao = await AvancarVersaoAsync(conta, ocorrencia.Id, cancelamento);
-            atribuicao.ResponsavelId = ParaBanco(plano.Responsavel.Id);
+            var versao = await GravarEstadoAsync(conta, ocorrencia.Id, proposto, cancelamento);
             banco.AlvosDeParcelas.Add(new()
             {
                 ContaId = conta.Valor, OperacaoId = pedido.OperacaoId, LancamentoId = ocorrencia.Id,
                 Mes = ocorrencia.Cobranca.Mes!, Centavos = ocorrencia.Cobranca.Centavos,
-                VersaoConfirmada = atribuicao.Versao, ResponsavelAnteriorId = ParaBanco(atual.ResponsavelId),
+                VersaoConfirmada = versao, ResponsavelAnteriorId = ParaBanco(atual.ResponsavelId),
+                PrimeiroAnteriorId = atual.Divisao is { } primeira ? ParaBanco(primeira.PrimeiroResponsavelId) : null,
+                SegundoAnteriorId = atual.Divisao is { } segunda ? ParaBanco(segunda.SegundoResponsavelId) : null,
+                PrimeiraParteAnterior = atual.Divisao?.PrimeiraParteCentavos,
+                SegundaParteAnterior = atual.Divisao?.SegundaParteCentavos,
             });
         }
         await banco.SaveChangesAsync(cancelamento);
@@ -210,6 +203,60 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
 
         static RespostaDeParcelas<GravacaoDeParcelas> Conflito(string motivo) =>
             RespostaDeParcelas<GravacaoDeParcelas>.Conflito(motivo);
+    }
+
+    public async Task<RespostaDeParcelas<GravacaoDeParcelas>> DesfazerParcelasAsync(
+        ContaId conta, Guid operacao, bool atualizacaoEmAndamento, CancellationToken cancelamento)
+    {
+        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        var registro = await banco.OperacoesDeParcelas.SingleOrDefaultAsync(
+            item => item.ContaId == conta.Valor && item.OperacaoId == operacao, cancelamento);
+        var leitura = await LerAsync(conta, cancelamento);
+        if (registro is null || leitura is null) return RespostaDeParcelas<GravacaoDeParcelas>.NaoEncontrada;
+        var alvos = await banco.AlvosDeParcelas.AsNoTracking().Where(
+            item => item.ContaId == conta.Valor && item.OperacaoId == operacao).ToListAsync(cancelamento);
+        var desfeita = new RespostaDeParcelas<GravacaoDeParcelas>(
+            ResultadoDaAtribuicao.Salva, new(EstadoDaOperacao.Desfeita, alvos.Count));
+        if (registro.Estado == EstadoDaOperacao.Desfeita) return desfeita;
+        if (PlanoDeParcelas.RecusarDesfazer(leitura, alvos.Select(alvo => new AlvoGravado(
+                alvo.LancamentoId, alvo.Mes, alvo.Centavos, alvo.VersaoConfirmada)), atualizacaoEmAndamento) is { } motivo)
+            return RespostaDeParcelas<GravacaoDeParcelas>.Conflito(motivo);
+
+        foreach (var alvo in alvos)
+            await GravarEstadoAsync(conta, alvo.LancamentoId, alvo.EstadoAnterior(), cancelamento);
+        registro.Estado = EstadoDaOperacao.Desfeita;
+        await banco.SaveChangesAsync(cancelamento);
+        await transacao.CommitAsync(cancelamento);
+        return desfeita;
+    }
+
+    /// <summary>Deixa a parcela no estado pedido e devolve a versão dessa escrita.</summary>
+    private async Task<int> GravarEstadoAsync(
+        ContaId conta, Guid lancamento, EstadoDaParcela estado, CancellationToken cancelamento)
+    {
+        var atribuicao = await AvancarVersaoAsync(conta, lancamento, cancelamento);
+        atribuicao.ResponsavelId = ParaBanco(estado.ResponsavelId);
+        if (estado.Divisao is { } partes)
+            await GravarPartesAsync(conta, lancamento, partes, cancelamento);
+        else if (await banco.Divisoes.SingleOrDefaultAsync(
+            item => item.ContaId == conta.Valor && item.LancamentoId == lancamento, cancelamento) is { } divisao)
+            banco.Divisoes.Remove(divisao);
+        return atribuicao.Versao;
+    }
+
+    private async Task GravarPartesAsync(ContaId conta, Guid lancamento, Divisao partes, CancellationToken cancelamento)
+    {
+        var divisao = await banco.Divisoes.SingleOrDefaultAsync(
+            item => item.ContaId == conta.Valor && item.LancamentoId == lancamento, cancelamento);
+        if (divisao is null)
+        {
+            divisao = new() { ContaId = conta.Valor, LancamentoId = lancamento };
+            banco.Divisoes.Add(divisao);
+        }
+        divisao.PrimeiroResponsavelId = ParaBanco(partes.PrimeiroResponsavelId);
+        divisao.SegundoResponsavelId = ParaBanco(partes.SegundoResponsavelId);
+        divisao.PrimeiraParteCentavos = partes.PrimeiraParteCentavos;
+        divisao.SegundaParteCentavos = partes.SegundaParteCentavos;
     }
 
     private void CadastrarSeForNovo(ContaId conta, LeituraPersistida leitura, Responsavel responsavel)

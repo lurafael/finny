@@ -153,6 +153,11 @@ Usar Problem Details para dados inválidos e conflitos, com motivo que permita �
 
 O canvas é a referência para a escolha de alcance e a edição da parcela. A prévia acrescenta a confirmação dos alvos após **Todas as parcelas**. O protótipo guarda o rótulo do alcance na ocorrência selecionada e o produto deve gravar cada parcela confirmada. Os critérios 3, 4 e 8 descrevem os estados adicionais sem alterar os quadros nesta etapa de documentação.
 
+## Notas da implementação
+
+- **Critério 7, mesma proporção.** O arredondamento pode deixar um centavo de diferença entre parcelas gravadas juntas. Duas divisões são iguais quando uma só proporção explica as duas pela regra do critério 6. Assim, o lote continua editável por qualquer parcela, e uma diferença real, como 80/20 e 60/40, segue bloqueada. [RegraDaEdicao.cs](../../../api/src/Finny.Application/RegraDaEdicao.cs)
+- **Critério 7, desfazer.** Uma parcela inteira já está no resultado de **Desfazer divisão** e aparece como sem alteração.
+
 ## Sources
 
 - [Roteiro](../../../docs/entregas.md#sequência-de-specs) · escopo da Spec 06.

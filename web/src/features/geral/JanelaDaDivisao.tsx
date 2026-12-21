@@ -9,8 +9,9 @@ export function JanelaDaDivisao({ compra, cartao, responsaveis, bloqueado, aplic
   cartao: string;
   responsaveis: Responsavel[];
   bloqueado: boolean;
-  aplicar: (partes: Partes) => void;
-  desfazer: () => void;
+  /** `todas` indica que a ADM escolheu **Todas as parcelas**. */
+  aplicar: (partes: Partes, todas: boolean) => void;
+  desfazer: (todas: boolean) => void;
   fechar: () => void;
 }) {
   const salvas = partesDe(compra)!;
@@ -18,6 +19,7 @@ export function JanelaDaDivisao({ compra, cartao, responsaveis, bloqueado, aplic
   const [primeiro, definirPrimeiro] = useState(salvas.primeiroResponsavelId);
   const [segundo, definirSegundo] = useState(salvas.segundoResponsavelId);
   const [valor, definirValor] = useState(paraCampo(salvas.primeiraParteCentavos));
+  const [todas, definirTodas] = useState(false);
   const janela = useRef<HTMLDialogElement>(null);
   const campoDoValor = useRef<HTMLInputElement>(null);
   const campoDoSegundo = useRef<HTMLSelectElement>(null);
@@ -38,8 +40,8 @@ export function JanelaDaDivisao({ compra, cartao, responsaveis, bloqueado, aplic
     if (primeiraParte === undefined) return campoDoValor.current!.focus();
     if (mesmaPessoa) return campoDoSegundo.current!.focus();
     const partes = { primeiroResponsavelId: primeiro, segundoResponsavelId: segundo, primeiraParteCentavos: primeiraParte };
-    if (mesmasPartes(partes, salvas)) fechar();
-    else aplicar(partes);
+    if (mesmasPartes(partes, salvas) && !todas) fechar();
+    else aplicar(partes, todas);
   }
 
   const opcoes = responsaveis.map(({ id: responsavel, nome }) => <option key={responsavel} value={responsavel}>{nome}</option>);
@@ -84,13 +86,22 @@ export function JanelaDaDivisao({ compra, cartao, responsaveis, bloqueado, aplic
           {primeiraParte === undefined &&
             <p className="erro-divisao" id={id + '-erro-valor'} role="alert">Informe um valor entre R$ 0,01 e {reais(total - 1)}.</p>}
           {mesmaPessoa && <p className="erro-divisao" id={id + '-erro-pessoa'} role="alert">Escolha duas pessoas diferentes.</p>}
+          {compra.parcelamento && <fieldset className="segmento">
+            <legend>Aplicar em</legend>
+            <div>
+              <label><input className="visualmente-oculto" type="radio" name={id + '-alcance'} checked={!todas}
+                onChange={() => definirTodas(false)} />Só esta parcela</label>
+              <label><input className="visualmente-oculto" type="radio" name={id + '-alcance'} checked={todas}
+                onChange={() => definirTodas(true)} />Todas as parcelas</label>
+            </div>
+          </fieldset>}
           <div className="dica-divisao">
             <span>As duas partes entram em {compra.divisao!.categoria}.</span>
             <button className="tentar" type="button" onClick={() => definirValor(paraCampo(metade(total)))}>Metade para cada</button>
           </div>
         </div>
         <footer>
-          <button className="desfazer-divisao" type="button" disabled={bloqueado} onClick={desfazer}>Desfazer divisão</button>
+          <button className="desfazer-divisao" type="button" disabled={bloqueado} onClick={() => desfazer(todas)}>Desfazer divisão</button>
           <button className="tentar" type="button" onClick={fechar}>Cancelar</button>
           <button className="aplicar-divisao" type="submit" disabled={bloqueado}>Aplicar</button>
         </footer>
