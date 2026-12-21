@@ -12,9 +12,16 @@ public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consulta
 {
     [HttpGet("/api/faturas/aberta")]
     [ProducesResponseType<FaturaAberta>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public Task<FaturaAberta> Consultar(CancellationToken cancelamento) =>
-        consultar.ExecutarAsync(conta.Id, cancelamento);
+    public async Task<ActionResult<FaturaAberta>> Consultar(
+        [FromQuery] string? busca, [FromQuery] string? categoria, CancellationToken cancelamento)
+    {
+        if (CriteriosDaRevisao.Ler(busca, categoria) is { } criterios)
+            return await consultar.ExecutarAsync(conta.Id, criterios, cancelamento);
+        ModelState.AddModelError("categoria", "Escolha uma categoria da lista.");
+        return ValidationProblem();
+    }
 
     [HttpPost("/api/faturas/aberta/estornos-sugeridos/{id:guid}")]
     [ProducesResponseType<FaturaAberta>(StatusCodes.Status200OK)]

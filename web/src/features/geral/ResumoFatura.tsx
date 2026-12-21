@@ -1,9 +1,11 @@
 import type { Fatura } from '../../shared/api/fatura';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
 
+/** A lista pode estar filtrada, por isso a contagem integral decide. */
 export function faturaSemLancamentos(fatura: Fatura) {
   return fatura.situacao === 'completa' && fatura.total?.decimal === '0.00'
-    && fatura.cartoes?.every(cartao => !cartao.lancamentos?.length);
+    && (fatura.revisao ? fatura.revisao.quantidadeTotal === 0
+      : fatura.cartoes?.every(cartao => !cartao.lancamentos?.length));
 }
 
 export function ResumoFatura({ fatura, atualizando, bloqueado, atualizar }: {

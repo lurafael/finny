@@ -51,7 +51,7 @@ O contrato da consulta identifica o recorte, informa a situação da cobertura e
 - `features/` reúne Geral, revisão de lançamentos e Configurações. Geral e a visão por responsável compartilham uma lista agrupada por cartão, os filtros e as ações de revisão.
 - `shared/` reúne o cliente HTTP, os tipos gerados e os componentes reutilizados.
 
-O mês, o estado da fatura e a visão selecionada são parte do recorte navegável. A consulta carrega apenas o recorte ativo e cancela ou descarta respostas de seleções anteriores. **Totais** e a lista vêm do mesmo recorte.
+O mês, o estado da fatura e a visão selecionada são parte do recorte navegável. A consulta carrega esse recorte e cancela ou descarta respostas de seleções anteriores. **Totais** e a lista partem do mesmo recorte. Na Geral, busca e categoria filtram apenas a lista de revisão. A API devolve o subtotal visível em campo próprio e preserva os valores integrais da fatura. [Contrato da Spec 04](../.specs/features/encontrar-compra/plan.md#surface)
 
 ### Renderizações
 
@@ -67,6 +67,7 @@ O mês, o estado da fatura e a visão selecionada são parte do recorte navegáv
 | A importação é repetida | A identidade interna e as restrições do banco mantêm uma ocorrência por cobrança identificada. A transação de gravação começa depois da chamada externa. |
 | Duas alterações atingem o mesmo lançamento | A coluna `versao`, gerida pela aplicação, faz o EF Core detectar a gravação sobre uma versão desatualizada. A API informa o conflito, e a interface pode recarregar o lançamento para revisão. [Concorrência no EF Core](https://learn.microsoft.com/en-us/ef/core/saving/concurrency) |
 | Uma gravação falha | A fronteira transacional mantém a última edição inteira. O tratamento HTTP devolve Problem Details e associa falhas inesperadas a um identificador de correlação. Os registros técnicos usam esse identificador e metadados operacionais. |
+| A fatura é consultada durante uma gravação | A leitura no SQLite usa uma transação adiada para ler um retrato consistente dos dados confirmados sem reservar a trava de escrita ao iniciar. [Consulta da fatura](../api/src/Finny.Infrastructure/LeiturasFatura.cs) |
 
 ## Operação local e compartilhada
 

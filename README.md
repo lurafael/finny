@@ -2,7 +2,7 @@
 
 O Finny reúne a fatura de cartão, os totais por responsável e a revisão dos lançamentos na tela inicial. A Pluggy abastece os lançamentos. O resumo reflete o que está salvo no Finny.
 
-A fatura em aberto e o login com Google estão integrados à `main`. A atribuição de compras a outro responsável está implementada na branch `spec-03/atribuir-compra`. A [sequência de entregas](docs/entregas.md) traz as próximas etapas, e o [andamento](.specs/STATE.md#handoff), o ponto atual.
+A fatura em aberto, o login com Google e a atribuição de compras a outro responsável estão integrados à `main`. A busca de compras está em revisão no PR #6, com os testes em dados fictícios concluídos e a conferência da fatura real pendente. [PR #6](https://github.com/lurafael/finny/pull/6) · [Andamento](.specs/STATE.md#handoff)
 
 | Documento | Conteúdo |
 | --- | --- |
@@ -12,8 +12,9 @@ A fatura em aberto e o login com Google estão integrados à `main`. A atribuiç
 | [Arquitetura](docs/arquitetura.md) | Responsabilidades da aplicação e fronteiras do acesso compartilhado. |
 | [Guia de telas](docs/guia-de-telas.md) | Referências do canvas e proposta para os próximos quadros. |
 | [Design](design/README.md) | Links do canvas, folha de estilo e como gerar os quadros. |
-| [Entregas](docs/entregas.md) | Ordem de implementação e resultado verificável de cada spec. |
+| [Entregas](docs/entregas.md) | Roteiro e resultado de cada spec, incluindo a Spec 11 de animações do canvas. |
 | [Importar a fatura em aberto](.specs/features/importar-fatura-aberta/spec.md) | Primeira leitura, conciliação e conferência da fatura na Geral. |
 | [Ajustar um estorno parcelado](.specs/features/ajuste-estorno-parcelado/spec.md) | Correção da Spec 01: compra agrupada, ajuste manual e troca pelo crédito do banco. |
 | [Login com Google](.specs/features/login-google/spec.md) | Entrada da conta ADM, sessão e proteção dos dados. |
 | [Atribuir uma compra](.specs/features/atribuir-compra/spec.md) | Spec 03. Requisitos, [design](.specs/features/atribuir-compra/design.md) e [plano de implementação](.specs/features/atribuir-compra/tasks.md). |
+| [Encontrar uma compra](.specs/features/encontrar-compra/plan.md) | Spec 04. Plano aprovado e verificação da busca por nome ou valor, categorias com contagem e subtotal visível. |

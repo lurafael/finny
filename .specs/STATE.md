@@ -42,18 +42,27 @@
 - **Date**: 2026-12-21
 - **Status**: AD-005 active
 
+### Spec 04 · Encontrar uma compra
+
+| ID | Decision | Rationale | Status | Date |
+| --- | --- | --- | --- | --- |
+| AD-006 | A Geral oferece busca por descrição e valor, contagens, limpeza e as abas **Todos**, **Parcelados e recorrentes**, **Compras do mês** e **Estornos e encargos**. As ações já entregues continuam disponíveis. | À recomendação “Entregar busca por descrição e valor, contagens, limpeza e as abas **Todos**, **Parcelados e recorrentes**, **Compras do mês** e **Estornos e encargos**. Preservar as ações atuais da Geral e deixar os demais controles do canvas para suas entregas”, o usuário respondeu “confirmo”. | active | 2026-12-21 |
+| AD-007 | Usar os dados fictícios do canvas nas fixtures de teste e na conferência visual. Verificar a jornada também em 375 × 844. A Geral em uso lê os dados persistidos da conta. | À recomendação “Usar os dados fictícios do canvas nos testes e conferir também a jornada em **375 × 844**”, o usuário respondeu “confirmo”. As capturas são reproduzíveis com fixtures. | active | 2026-12-21 |
+| AD-008 | Manter o nome **Parcelados e recorrentes** e incluir as parcelas que já podem ser identificadas. O reconhecimento de cobranças recorrentes fica para uma etapa própria. | À recomendação “Manter o rótulo **Parcelados e recorrentes** do canvas e incluir nesta etapa as parcelas que o Finny já identifica. Hoje o modelo trata recorrências e compras avulsas da mesma forma. Recomendo definir a identificação de recorrências numa etapa própria”, o usuário respondeu “confirmo”. | active | 2026-12-21 |
+| AD-009 | A API aplica os critérios de busca e categoria à lista de revisão e expõe os subtotais visíveis em campos próprios. Os valores integrais continuam nos campos financeiros existentes. | A decisão faz parte do [contrato do plano da Spec 04](features/encontrar-compra/plan.md#landing), aprovado pelo usuário com “aprovo”. | active | 2026-12-21 |
+
 ## Handoff
 
-- **Feature**: [Spec 03 · Atribuir uma compra](features/atribuir-compra/spec.md).
-- **Phase / Slice**: Execute · Concluída. S1 a S5 implementadas e verificadas.
-- **Completed**: Atribuição, cadastro, distribuição em **Totais**, recuperação de conflito e estornos por parcela.
-- **Next step**: Integrar a branch à `main` com autorização do usuário.
-- **Blockers**: Nenhum.
-- **Branch**: `spec-03/atribuir-compra`, local.
+- **Spec 03**: [Atribuir uma compra](features/atribuir-compra/spec.md) implementada e verificada. Integrada à `main` pelo [PR #5](https://github.com/lurafael/finny/pull/5).
+- **Feature**: [Spec 04 · Encontrar uma compra](features/encontrar-compra/plan.md). [PR #6 aberto para a `main`](https://github.com/lurafael/finny/pull/6).
+- **Phase / Slice**: S1 e S2 implementadas e revisadas. O plano registra a rodada de correções e a verificação com dados fictícios.
+- **Next step**: Conferir a busca com a fatura real. Depois da integração, a próxima entrega do roteiro é a Spec 05, **Dividir um lançamento**.
+- **Branch**: `spec-04/encontrar-compra`, publicada no GitHub.
+- **Roadmap**: A Spec 11, **Animar a interface conforme o canvas**, está prevista após a Spec 10. [Sequência de entregas](../docs/entregas.md#sequência-de-specs)
 
 ## Testing
 
-Proposta para a primeira base executável do Finny. A profundidade segue a [arquitetura](../docs/arquitetura.md#verificação-para-as-specs). O projeto de testes e os manifests entram na primeira etapa.
+O Finny verifica as regras no servidor e as jornadas na interface. A profundidade de cada entrega segue os [critérios de verificação](../docs/arquitetura.md#verificação-para-as-specs).
 
 | Camada | Teste | Local |
 | --- | --- | --- |
@@ -61,4 +70,4 @@ Proposta para a primeira base executável do Finny. A profundidade segue a [arqu
 | API e persistência | xUnit com `WebApplicationFactory`, transporte Pluggy fictício e SQLite temporário por cenário. | `api/tests/Finny.Tests` |
 | Geral | Playwright com o Chrome local em sessão de teste, respostas da API controladas, larguras do canvas e uma largura estreita. | `web/tests` |
 
-O nome exibido pelo executor começa com o ID, como `FAT-09 mantém a identidade na reimportação`. Os comandos que publicam esses nomes ficam no [plano da Spec 01](features/importar-fatura-aberta/tasks.md). A checagem TypeScript faz parte do build da web.
+Nas specs que usam IDs de requisito, o nome do teste inclui o ID, como `FAT-09 mantém a identidade na reimportação`. Os comandos para a Spec 01 estão em seu [plano de implementação](features/importar-fatura-aberta/tasks.md). O build da web inclui a checagem TypeScript.

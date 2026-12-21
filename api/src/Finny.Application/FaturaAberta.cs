@@ -35,24 +35,36 @@ public sealed record TotalDoResponsavel(
     Responsavel Responsavel, IReadOnlyList<CategoriaExibida> Categorias, ValorExibido Valor);
 public sealed record LancamentoExibido(Guid Id, string Descricao, string Data, string Tipo, ValorExibido Valor,
     bool Manual = false, bool Sugestao = false, bool EmConferencia = false, bool Pendente = false,
-    IReadOnlyList<LancamentoExibido>? Itens = null, string? Responsavel = null, Atribuicao? Atribuicao = null);
+    IReadOnlyList<LancamentoExibido>? Itens = null, string? Responsavel = null, Atribuicao? Atribuicao = null,
+    bool AbertoPelaBusca = false);
 public sealed record CartaoExibido(
     string Id, string Nome, string? Bandeira, ValorExibido? Subtotal, string Situacao,
-    string? VencimentoExibicao, IReadOnlyList<LancamentoExibido> Lancamentos, bool SemResponsavel = true);
+    string? VencimentoExibicao, IReadOnlyList<LancamentoExibido> Lancamentos, bool SemResponsavel = true,
+    int QuantidadeTotal = 0, int QuantidadeVisivel = 0, ValorExibido? SubtotalVisivel = null);
+/// <summary>Quantas linhas da fatura integral têm ocorrências da categoria. Um grupo pode contar em mais de uma.</summary>
+public sealed record ContagemDaCategoria(string Chave, string Nome, int Quantidade);
+/// <summary>O que a lista mostra. <c>QuantidadeTotal</c> e <c>Categorias</c> são da fatura integral.</summary>
+public sealed record RevisaoExibida(
+    int QuantidadeTotal, int QuantidadeVisivel, IReadOnlyList<ContagemDaCategoria> Categorias, ValorExibido SubtotalVisivel);
 public sealed record FaturaAberta(
     string Situacao, string? Vencimento, string? VencimentoExibicao, DateTimeOffset? UltimaLeituraUtil,
     string? UltimaLeituraExibicao, IReadOnlyList<CoberturaExibida> Cobertura,
     ValorExibido? Total, IReadOnlyList<CartaoExibido> Cartoes,
     string? CoberturaExibicao = null, string? UltimaTentativaExibicao = null,
     IReadOnlyList<CategoriaExibida>? Categorias = null,
-    IReadOnlyList<Responsavel>? Responsaveis = null, IReadOnlyList<TotalDoResponsavel>? TotaisPorResponsavel = null);
+    IReadOnlyList<Responsavel>? Responsaveis = null, IReadOnlyList<TotalDoResponsavel>? TotaisPorResponsavel = null,
+    RevisaoExibida? Revisao = null);
 
 public sealed class ConsultarFaturas(ILeiturasFatura leituras)
 {
     private static readonly CultureInfo Portugues = CultureInfo.GetCultureInfo("pt-BR");
-    private static readonly string[] Categorias = ["Parcelados e recorrentes", "Compras do mês", "Estornos e encargos"];
 
-    public async Task<FaturaAberta> ExecutarAsync(ContaId conta, CancellationToken cancelamento)
+    /// <summary>A fatura integral, com a lista completa.</summary>
+    public Task<FaturaAberta> ExecutarAsync(ContaId conta, CancellationToken cancelamento) =>
+        ExecutarAsync(conta, CriteriosDaRevisao.Nenhum, cancelamento);
+
+    /// <summary>Os critérios escolhem o que a lista mostra. O total, os saldos e os subtotais continuam integrais.</summary>
+    public async Task<FaturaAberta> ExecutarAsync(ContaId conta, CriteriosDaRevisao criterios, CancellationToken cancelamento)
     {
         var leitura = await leituras.ConsultarAsync(conta, cancelamento);
         if (leitura is null)
@@ -80,7 +92,7 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
                     ? "Há cobranças aguardando conciliação." : "Há cobranças aguardando confirmação do vencimento."));
         }
 
-        var cartoes = new List<CartaoExibido>(ciclos.Length);
+        var cartoes = new List<CartaoDaRevisao>(ciclos.Length);
         var temValor = false;
         foreach (var ciclo in ciclos)
         {
@@ -111,11 +123,12 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
         var instante = leitura.UltimaLeituraUtil;
         var responsaveis = Ordenar(leitura.Responsaveis.Append(Responsavel.Voce));
         var totais = total is null ? [] : TotalizarPorResponsavel(recorte, distribuicao);
+        var (revisao, visiveis) = RevisaoDaFatura.Projetar(cartoes, criterios, Dinheiro);
         return new(situacao, mes,
             exibicao is null ? null : Portugues.TextInfo.ToTitleCase(exibicao).Replace(" De ", " de "),
-            instante, ExibirInstante(instante), cobertura.Distinct().ToArray(), total, cartoes,
-            ExibirCobertura(situacao, recorte.Length, cartoes), ExibirInstante(leitura.UltimaTentativa),
-            TotalizarCategorias(totais), responsaveis, [.. totais.Select(ExibirTotal)]);
+            instante, ExibirInstante(instante), cobertura.Distinct().ToArray(), total, visiveis,
+            ExibirCobertura(situacao, recorte.Length, [.. cartoes.Select(cartao => cartao.Exibido)]), ExibirInstante(leitura.UltimaTentativa),
+            TotalizarCategorias(totais), responsaveis, [.. totais.Select(ExibirTotal)], revisao);
     }
 
     public static string? MesAberto(LeituraPersistida leitura) =>
@@ -142,17 +155,18 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
     public static Ocorrencia[] OrdenarLancamentos(IEnumerable<Ocorrencia> cobrancas) =>
         cobrancas.OrderByDescending(item => item.Cobranca.Data).ThenBy(item => item.Id).ToArray();
 
-    private static CartaoExibido PrepararCartao(
+    private static CartaoDaRevisao PrepararCartao(
         CicloBancario ciclo, IEnumerable<Ocorrencia> cobrancas, IEnumerable<Ocorrencia> emConferencia,
         DistribuicaoPorResponsavel distribuicao, ValorExibido? subtotal, string situacao)
     {
         var linhas = EstornosParcelados.Organizar(OrdenarLancamentos(cobrancas))
-            .Select(bloco => bloco.Agrupado ? ExibirCompra(bloco, distribuicao) : ExibirLancamento(bloco.Itens[0], distribuicao))
-            .Concat(emConferencia.Select(item => ExibirLancamento(item, distribuicao))).ToArray();
+            .Select(bloco => new LinhaDaRevisao(bloco.Agrupado
+                ? ExibirCompra(bloco, distribuicao) : ExibirLancamento(bloco.Itens[0], distribuicao), bloco.Itens))
+            .Concat(emConferencia.Select(item => new LinhaDaRevisao(ExibirLancamento(item, distribuicao), [item]))).ToArray();
         var nome = ciclo.Final is null ? ciclo.Instituicao + " · Sem final" : ciclo.Instituicao + " •• " + ciclo.Final;
-        return new($"{ciclo.Conexao}/{ciclo.Credito}/{ciclo.Final}", nome, ciclo.Bandeira,
+        return new(new($"{ciclo.Conexao}/{ciclo.Credito}/{ciclo.Final}", nome, ciclo.Bandeira,
             subtotal, situacao,
-            ciclo.Vencimento?.ToString("dd/MM/yyyy", Portugues), linhas);
+            ciclo.Vencimento?.ToString("dd/MM/yyyy", Portugues), [.. linhas.Select(linha => linha.Exibida)]), linhas);
     }
 
     private static LancamentoExibido ExibirCompra(EstornosParcelados.Bloco bloco, DistribuicaoPorResponsavel distribuicao)
@@ -198,10 +212,10 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
 
     private static Parte[] TotalizarPorResponsavel(Ocorrencia[] recorte, DistribuicaoPorResponsavel distribuicao)
     {
-        var valores = recorte.ToLookup(item => (distribuicao.De(item), Categoria(item)), item => (decimal)item.Cobranca.Centavos);
+        var valores = recorte.ToLookup(item => (distribuicao.De(item), CategoriaDaFatura.De(item).Nome), item => (decimal)item.Cobranca.Centavos);
         var responsaveis = Ordenar(recorte.Select(distribuicao.De).Append(Responsavel.Voce).Distinct());
         // A coluna continua visível quando os valores das pessoas se cancelam no total.
-        var exibidas = Categorias.Where(categoria =>
+        var exibidas = CategoriaDaFatura.Todas.Select(categoria => categoria.Nome).Where(categoria =>
             responsaveis.Any(responsavel => valores[(responsavel, categoria)].Sum() != 0)).ToArray();
         return [.. responsaveis.Select(responsavel => new Parte(responsavel,
             [.. exibidas.Select(categoria => (categoria, valores[(responsavel, categoria)].Sum()))]))];
@@ -214,10 +228,6 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
     private static CategoriaExibida[] TotalizarCategorias(Parte[] partes) =>
         [.. partes.SelectMany(parte => parte.Categorias).GroupBy(item => item.Categoria)
             .Select(categoria => new CategoriaExibida(categoria.Key, Dinheiro(categoria.Sum(item => item.Centavos))))];
-
-    private static string Categoria(Ocorrencia item) =>
-        item.Cobranca.Natureza is Natureza.Estorno or Natureza.Encargo ? Categorias[2]
-            : item.Cobranca.TotalParcelas > 1 ? Categorias[0] : Categorias[1];
 
     private static Responsavel[] Ordenar(IEnumerable<Responsavel> responsaveis) =>
         [.. responsaveis.OrderBy(item => item != Responsavel.Voce)
