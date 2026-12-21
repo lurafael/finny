@@ -44,12 +44,12 @@
 
 ## Handoff
 
-- **Feature**: [Spec 03 · Atribuir uma compra](features/atribuir-compra/spec.md).
-- **Phase / Slice**: Execute · Concluída. S1 a S5 implementadas e verificadas.
-- **Completed**: Atribuição, cadastro, distribuição em **Totais**, recuperação de conflito e estornos por parcela.
-- **Next step**: Integrar a branch à `main` com autorização do usuário.
-- **Blockers**: Nenhum.
-- **Branch**: `spec-03/atribuir-compra`, local.
+- **Spec 03**: [Atribuir uma compra](features/atribuir-compra/spec.md) implementada e verificada. O [PR #5](https://github.com/lurafael/finny/pull/5) está aberto para integração à `main`.
+- **Feature**: [Spec 04 · Encontrar uma compra](features/encontrar-compra/plan.md).
+- **Phase / Slice**: Plan · TLC Spec Lean.
+- **Next step**: Registrar as respostas de produto e validar o plano antes de submetê-lo à aprovação. O desenvolvimento depende da aprovação explícita do plano.
+- **Blockers**: Decisões abertas no plano.
+- **Branch**: `spec-04/encontrar-compra`, local, baseada na branch do PR #5.
 
 ## Testing
 

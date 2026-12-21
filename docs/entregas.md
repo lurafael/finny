@@ -14,7 +14,7 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | 01.1 · [Ajustar um estorno parcelado](../.specs/features/ajuste-estorno-parcelado/spec.md) | Confirmar um crédito que o banco mostra e a Pluggy omitiu, conferir o total, desfazer e trocar o ajuste pelo crédito importado. |
 | 02 · [Entrar com o Google](../.specs/features/login-google/spec.md) | Entrar com a conta ADM, encerrar a sessão e verificar que outra conta fica bloqueada, inclusive em chamadas diretas à API. |
 | 03 · [Atribuir uma compra](../.specs/features/atribuir-compra/spec.md) | Atribuir uma cobrança a outra pessoa e conferir a distribuição atualizada em **Totais** após salvar. |
-| 04 · Encontrar uma compra | Buscar na lista e usar os recortes **Compras do mês** e **Parcelados e recorrentes**. |
+| 04 · [Encontrar uma compra](../.specs/features/encontrar-compra/plan.md) | Buscar na lista e usar os recortes **Compras do mês** e **Parcelados e recorrentes**. |
 | 05 · Dividir um lançamento | Dividir o valor de um lançamento entre duas pessoas, conferir **Totais** e desfazer a divisão. |
 | 06 · Editar todas as parcelas | Ao atribuir ou dividir uma compra parcelada, escolher **Só esta parcela** ou **Todas as parcelas** e conferir o resultado. |
 | 07 · Ver a fatura por pessoa | Vincular um cartão a um responsável em **Configurações**. Na Geral, conferir os cartões vinculados e reconciliar o valor que cabe à pessoa com **Totais**, inclusive em compras de outros cartões. |

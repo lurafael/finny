@@ -1,0 +1,248 @@
+- main:
+  - heading "Geral" [level=1]
+  - text: Vencimento Dezembro
+  - link "Janeiro":
+    - /url: Finny-3b-Proxima-Fatura.dc.html
+  - link "Fevereiro":
+    - /url: Finny-3b-Fevereiro.dc.html
+  - button "Escolher outro vencimento"
+  - text: Visão dos cartões
+  - group "Visão dos cartões":
+    - button "Geral"
+    - button "Você"
+    - button "Gabi"
+    - button "Mãe"
+    - button "Todos os cartões"
+  - region "Faturas em aberto":
+    - heading "Faturas em aberto" [level=2]
+    - status:
+      - text: "Dados do banco: hoje às 14:02"
+      - button "Atualizar dados do banco"
+    - text: 16 lançamentos em 7 de 8 cartões R$ 1.793,97
+    - button "Copiar resumo"
+  - region "Fora do cartão":
+    - heading "Fora do cartão" [level=2]
+    - text: R$ 85,00 2 lançamentos, à parte da fatura
+  - status:
+    - text: "Cartão novo: Nubank •• 6120. As compras dele já entram como Você. Falta dizer quem é o responsável pelo cartão."
+    - link "Definir em Configurações":
+      - /url: Finny-1-Cartoes.dc.html
+  - region "Totais":
+    - heading "Totais" [level=2]
+    - table "Totais por responsável":
+      - rowgroup:
+        - row "Responsável Parcelados e recorrentes Compras do mês Estornos e encargos Total das faturas Fora do cartão":
+          - columnheader "Responsável"
+          - columnheader "Parcelados e recorrentes"
+          - columnheader "Compras do mês"
+          - columnheader "Estornos e encargos"
+          - columnheader "Total das faturas"
+          - columnheader "Fora do cartão"
+      - rowgroup:
+        - row "Você R$ 649,80 R$ 708,90 -R$ 38,73 R$ 1.319,97 R$ 25,00":
+          - rowheader "Você"
+          - cell "R$ 649,80"
+          - cell "R$ 708,90"
+          - cell "-R$ 38,73"
+          - cell "R$ 1.319,97":
+            - strong: R$ 1.319,97
+          - cell "R$ 25,00":
+            - strong: R$ 25,00
+        - row "Gabi R$ 90,00 R$ 30,00 — R$ 120,00 R$ 60,00":
+          - rowheader "Gabi"
+          - cell "R$ 90,00"
+          - cell "R$ 30,00"
+          - cell "—"
+          - cell "R$ 120,00":
+            - strong: R$ 120,00
+          - cell "R$ 60,00":
+            - strong: R$ 60,00
+        - row "Mãe R$ 210,00 R$ 144,00 — R$ 354,00 —":
+          - rowheader "Mãe"
+          - cell "R$ 210,00"
+          - cell "R$ 144,00"
+          - cell "—"
+          - cell "R$ 354,00":
+            - strong: R$ 354,00
+          - cell "—"
+      - rowgroup:
+        - row "Total R$ 949,80 R$ 882,90 -R$ 38,73 R$ 1.793,97 R$ 85,00":
+          - rowheader "Total"
+          - cell "R$ 949,80"
+          - cell "R$ 882,90"
+          - cell "-R$ 38,73"
+          - cell "R$ 1.793,97":
+            - strong: R$ 1.793,97
+          - cell "R$ 85,00":
+            - strong: R$ 85,00
+  - region "Lançamentos":
+    - heading "Lançamentos" [level=2]
+    - group "Categoria":
+      - button "Todos 18"
+      - button "Parcelados e recorrentes 7" [pressed]
+      - button "Compras do mês 9"
+      - button "Estornos e encargos 2"
+    - button "Adicionar lançamento"
+    - searchbox "Buscar por valor ou lançamento"
+    - group "Origem":
+      - button "Tudo" [pressed]
+      - button "Cartões"
+      - button "Fora do cartão"
+    - checkbox "Selecionar visíveis"
+    - text: Selecionar visíveis
+    - status:
+      - text: Mostrando 7 de 18 lançamentos · subtotal visível na fatura R$ 949,80 · fora do cartão R$ 25,00
+      - button "Limpar filtros"
+    - region "Itaú •• 2345":
+      - checkbox "Selecionar todos de Itaú •• 2345"
+      - heading "Itaú •• 2345 Mastercard" [level=3]:
+        - text: Itaú •• 2345
+        - img "Mastercard"
+      - text: Seu cartão · 2 de 4 lançamentos Subtotal visível
+      - strong: R$ 189,90
+      - text: de R$ 334,40
+      - table "Lançamentos de Itaú •• 2345":
+        - rowgroup:
+          - row "Lançamento Valor Tipo Responsável":
+            - columnheader "Lançamento"
+            - columnheader "Valor"
+            - columnheader "Tipo"
+            - columnheader "Responsável"
+        - rowgroup:
+          - 'row "Selecionar Plano de celular Plano de celular 10/12 R$ 100,00 Tipo de Plano de celular: Recorrente Responsável por Plano de celular: Você e Gabi"':
+            - cell "Selecionar Plano de celular Plano de celular 10/12":
+              - checkbox "Selecionar Plano de celular"
+              - button "Plano de celular"
+              - text: 10/12
+            - cell "R$ 100,00"
+            - 'cell "Tipo de Plano de celular: Recorrente"':
+              - 'button "Tipo de Plano de celular: Recorrente"': Recorrente
+            - 'cell "Responsável por Plano de celular: Você e Gabi"':
+              - 'button "Responsável por Plano de celular: Você e Gabi"': Você e Gabi
+          - 'row "Selecionar Academia Academia 05/12 R$ 89,90 Tipo de Academia: Recorrente Responsável por Academia: Você"':
+            - cell "Selecionar Academia Academia 05/12":
+              - checkbox "Selecionar Academia"
+              - button "Academia"
+              - text: 05/12
+            - cell "R$ 89,90"
+            - 'cell "Tipo de Academia: Recorrente"':
+              - 'button "Tipo de Academia: Recorrente"': Recorrente
+            - 'cell "Responsável por Academia: Você"':
+              - 'button "Responsável por Academia: Você"': Você
+    - region "Nubank •• 5530":
+      - checkbox "Selecionar todos de Nubank •• 5530"
+      - heading "Nubank •• 5530 Mastercard" [level=3]:
+        - text: Nubank •• 5530
+        - img "Mastercard"
+      - text: Seu cartão · 1 de 4 lançamentos Subtotal visível
+      - strong: R$ 320,00
+      - text: de R$ 686,97
+      - table "Lançamentos de Nubank •• 5530":
+        - rowgroup:
+          - row "Lançamento Valor Tipo Responsável":
+            - columnheader "Lançamento"
+            - columnheader "Valor"
+            - columnheader "Tipo"
+            - columnheader "Responsável"
+        - rowgroup:
+          - 'row "Selecionar Notebook Notebook Compra 05/09/2026 R$ 320,00 Parcela 4/10 Responsável por Notebook: Você"':
+            - cell "Selecionar Notebook Notebook Compra 05/09/2026":
+              - checkbox "Selecionar Notebook"
+              - button "Notebook"
+              - text: Compra 05/09/2026
+            - cell "R$ 320,00"
+            - cell "Parcela 4/10"
+            - 'cell "Responsável por Notebook: Você"':
+              - 'button "Responsável por Notebook: Você"': Você
+    - region "Santander •• 4021":
+      - checkbox "Selecionar todos de Santander •• 4021"
+      - heading "Santander •• 4021 VISA" [level=3]
+      - text: Seu cartão · 1 de 3 lançamentos Subtotal visível
+      - strong: R$ 149,90
+      - text: de R$ 285,30
+      - table "Lançamentos de Santander •• 4021":
+        - rowgroup:
+          - row "Lançamento Valor Tipo Responsável":
+            - columnheader "Lançamento"
+            - columnheader "Valor"
+            - columnheader "Tipo"
+            - columnheader "Responsável"
+        - rowgroup:
+          - 'row "Selecionar Curso online Curso online Compra 02/02/2026 R$ 149,90 Parcela 11/12 Responsável por Curso online: Você"':
+            - cell "Selecionar Curso online Curso online Compra 02/02/2026":
+              - checkbox "Selecionar Curso online"
+              - button "Curso online"
+              - text: Compra 02/02/2026
+            - cell "R$ 149,90"
+            - cell "Parcela 11/12"
+            - 'cell "Responsável por Curso online: Você"':
+              - 'button "Responsável por Curso online: Você"': Você
+    - region "Itaú •• 1234":
+      - checkbox "Selecionar todos de Itaú •• 1234"
+      - heading "Itaú •• 1234" [level=3]
+      - text: Cartão de Gabi · 1 lançamento Subtotal visível
+      - strong: R$ 80,00
+      - table "Lançamentos de Itaú •• 1234":
+        - rowgroup:
+          - row "Lançamento Valor Tipo Responsável":
+            - columnheader "Lançamento"
+            - columnheader "Valor"
+            - columnheader "Tipo"
+            - columnheader "Responsável"
+        - rowgroup:
+          - 'row "Selecionar Fone de ouvido Fone de ouvido Compra 20/11/2026 R$ 80,00 Parcela 2/3 Responsável por Fone de ouvido: Você e Gabi"':
+            - cell "Selecionar Fone de ouvido Fone de ouvido Compra 20/11/2026":
+              - checkbox "Selecionar Fone de ouvido"
+              - button "Fone de ouvido"
+              - text: Compra 20/11/2026
+            - cell "R$ 80,00"
+            - cell "Parcela 2/3"
+            - 'cell "Responsável por Fone de ouvido: Você e Gabi"':
+              - 'button "Responsável por Fone de ouvido: Você e Gabi"': Você e Gabi
+    - region "Santander •• 7788":
+      - checkbox "Selecionar todos de Santander •• 7788"
+      - heading "Santander •• 7788 VISA" [level=3]
+      - text: Cartão de Mãe · 1 de 2 lançamentos Subtotal visível
+      - strong: R$ 210,00
+      - text: de R$ 305,30
+      - table "Lançamentos de Santander •• 7788":
+        - rowgroup:
+          - row "Lançamento Valor Tipo Responsável":
+            - columnheader "Lançamento"
+            - columnheader "Valor"
+            - columnheader "Tipo"
+            - columnheader "Responsável"
+        - rowgroup:
+          - 'row "Selecionar Fogão Fogão Compra 08/10/2026 R$ 210,00 Parcela 3/6 Responsável por Fogão: Mãe"':
+            - cell "Selecionar Fogão Fogão Compra 08/10/2026":
+              - checkbox "Selecionar Fogão"
+              - button "Fogão"
+              - text: Compra 08/10/2026
+            - cell "R$ 210,00"
+            - cell "Parcela 3/6"
+            - 'cell "Responsável por Fogão: Mãe"':
+              - 'button "Responsável por Fogão: Mãe"': Mãe
+    - region "Fora do cartão":
+      - checkbox "Selecionar todos de Fora do cartão"
+      - heading "Fora do cartão" [level=3]
+      - text: À parte da fatura · 1 de 2 lançamentos Subtotal visível
+      - strong: R$ 25,00
+      - text: de R$ 85,00
+      - table "Lançamentos de Fora do cartão":
+        - rowgroup:
+          - row "Lançamento Valor Tipo Responsável":
+            - columnheader "Lançamento"
+            - columnheader "Valor"
+            - columnheader "Tipo"
+            - columnheader "Responsável"
+        - rowgroup:
+          - 'row "Selecionar Streaming no cartão do Rafael Streaming no cartão do Rafael Manual Sua parte · vence em 28/12 R$ 25,00 Tipo de Streaming no cartão do Rafael: Recorrente Responsável por Streaming no cartão do Rafael: Você"':
+            - cell "Selecionar Streaming no cartão do Rafael Streaming no cartão do Rafael Manual Sua parte · vence em 28/12":
+              - checkbox "Selecionar Streaming no cartão do Rafael"
+              - button "Streaming no cartão do Rafael"
+              - text: Manual Sua parte · vence em 28/12
+            - cell "R$ 25,00"
+            - 'cell "Tipo de Streaming no cartão do Rafael: Recorrente"':
+              - 'button "Tipo de Streaming no cartão do Rafael: Recorrente"': Recorrente
+            - 'cell "Responsável por Streaming no cartão do Rafael: Você"':
+              - 'button "Responsável por Streaming no cartão do Rafael: Você"': Você
