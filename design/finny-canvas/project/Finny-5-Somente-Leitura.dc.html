@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finny · Conta de Rafael, somente leitura</title>
+<script src="./support.js"></script>
+<script src="./finny.js"></script>
+<link rel="stylesheet" href="./finny.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400;0,14..32,500;0,14..32,600;0,14..32,700;1,14..32,800&amp;family=Inter+Tight:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F2F2F7}
+</style>
+</helmet>
+<div class="f col" data-estado="{&quot;conta&quot;:{&quot;nome&quot;:&quot;Rafael&quot;,&quot;dono&quot;:&quot;Bruno&quot;},&quot;pessoas&quot;:[{&quot;id&quot;:&quot;v&quot;,&quot;n&quot;:&quot;Bruno&quot;},{&quot;id&quot;:&quot;m&quot;,&quot;n&quot;:&quot;Mãe&quot;}],&quot;cards&quot;:[{&quot;id&quot;:&quot;sa7788&quot;,&quot;b&quot;:&quot;santander&quot;,&quot;n&quot;:&quot;Santander&quot;,&quot;f&quot;:&quot;7788&quot;,&quot;m&quot;:&quot;visa&quot;,&quot;dono&quot;:&quot;m&quot;,&quot;perm&quot;:&quot;le&quot;}],&quot;lancs&quot;:[{&quot;id&quot;:&quot;feira&quot;,&quot;c&quot;:&quot;sa7788&quot;,&quot;d&quot;:&quot;Feira de sábado&quot;,&quot;q&quot;:&quot;13/12&quot;,&quot;v&quot;:9530,&quot;t&quot;:&quot;mes&quot;,&quot;r&quot;:[[&quot;m&quot;,9530]],&quot;ed&quot;:true},{&quot;id&quot;:&quot;fogao&quot;,&quot;c&quot;:&quot;sa7788&quot;,&quot;d&quot;:&quot;Fogão&quot;,&quot;q&quot;:&quot;08/10/2026&quot;,&quot;v&quot;:21000,&quot;t&quot;:&quot;parc&quot;,&quot;p&quot;:&quot;3/6&quot;,&quot;info&quot;:&quot;total R$ 1.260,00&quot;,&quot;r&quot;:[[&quot;m&quot;,21000]],&quot;ed&quot;:true,&quot;alcance&quot;:&quot;todas&quot;}]}" style="min-height: 100vh; position: relative">
+<header class="topo"><div class="wrap">
+  <span class="row"><span class="logo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3z M3 10h18 M7 15h4"></path></svg></span><strong class="dsp" style="font-size: 21px">Finny</strong></span>
+  <nav class="menu-topo" aria-label="Principal"><a href="#conteudo" aria-current="page">Geral</a></nav>
+  <span class="chip chip-topo" role="status"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6"></path></svg>Conta de Rafael</span>
+</div></header>
+<main id="conteudo" class="grow"><div class="wrap"><div class="col resumo-relatorio"><h1 class="vis">Geral</h1><div class="resumo-navegacao"><div class="resumo-filtro resumo-filtro-mes"><span class="resumo-filtro-label">Vencimento</span><div class="resumo-abas"><span class="btn sm" aria-current="true">Dezembro</span></div></div><div class="resumo-filtro resumo-filtro-visao"><span class="resumo-filtro-label" id="rot-visao">Visão dos cartões</span><div class="resumo-abas" role="group" aria-labelledby="rot-visao"><button class="btn sm" type="button" data-acao="visao" data-v="geral" data-k="visao-geral" aria-current="true">Geral</button><button class="btn sm" type="button" data-acao="visao" data-v="m" data-k="visao-m">Mãe</button><div class="cartoes-filtro"><button class="btn sm" type="button" data-acao="menu" data-q="cartoes" data-id="cartoes" data-k="cartoes" aria-expanded="false" disabled=""><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16 M7 12h10 M10 18h4"></path></svg>Todos os cartões</button></div></div></div></div><div class="blocos um"><section class="hero bloco" aria-label="Faturas em aberto"><div class="bl-topo"><h2>Faturas em aberto</h2><div class="bl-dados"><p class="bl-sinc" role="status">Dados do banco: hoje às 14:02</p><span>2 lançamentos em 1 de 1 cartão</span></div></div><div class="bl-pe"><span class="dsp tn bl-valor">R$ 305,30</span><button class="btn gold" type="button" data-acao="copiar" data-k="copiar" title="Copia a fatura, os totais e o que ficou fora do cartão"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9z M5 15H4V4h11v1"></path></svg>Copiar resumo</button></div></section>
+</div><div class="alert a-info" role="status"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M12 11v5 M12 8v.5"></path></svg><span class="grow"><b style="font-weight: 600">1 cartão compartilhado por Bruno.</b> Seu acesso é somente leitura: dá para consultar e filtrar, sem alterar.</span></div><section class="card resumo-secao" id="totais" aria-label="Totais"><div class="row resumo-titulo"><h2 class="dsp grow">Totais</h2></div><table class="resumo-tabela empilha" role="table" aria-label="Totais por responsável"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Responsável</th><th role="columnheader" scope="col" class="valor">Parcelados e recorrentes</th><th role="columnheader" scope="col" class="valor">Compras do mês</th><th role="columnheader" scope="col" class="valor">Total das faturas</th></tr>
+</thead>
+<tbody role="rowgroup"><tr role="row" data-k="tot-m"><th role="rowheader" scope="row">Mãe</th><td role="cell" class="valor" data-r="Parcelados e recorrentes">R$ 210,00</td><td role="cell" class="valor" data-r="Compras do mês">R$ 95,30</td><td role="cell" class="valor" data-r="Total das faturas"><strong>R$ 305,30</strong></td></tr>
+</tbody><tfoot role="rowgroup"><tr role="row"><th role="rowheader" scope="row">Total</th><td role="cell" class="valor" data-r="Parcelados e recorrentes">R$ 210,00</td><td role="cell" class="valor" data-r="Compras do mês">R$ 95,30</td><td role="cell" class="valor" data-r="Total das faturas"><strong>R$ 305,30</strong></td></tr>
+</tfoot></table></section>
+<section class="col revisao" aria-labelledby="lancamentos"><div class="revisao-topo"><h2 class="vis" id="lancamentos" tabindex="-1">Lançamentos</h2><div class="tabs" role="group" aria-label="Categoria"><button class="tab" type="button" data-acao="categoria" data-v="todos" data-k="cat-todos" aria-pressed="true"><span>Todos</span><span class="conta tn">2</span></button><button class="tab" type="button" data-acao="categoria" data-v="fixos" data-k="cat-fixos" aria-pressed="false"><span>Parcelados e recorrentes</span><span class="conta tn">1</span></button><button class="tab" type="button" data-acao="categoria" data-v="mes" data-k="cat-mes" aria-pressed="false"><span>Compras do mês</span><span class="conta tn">1</span></button><button class="tab" type="button" data-acao="categoria" data-v="outros" data-k="cat-outros" aria-pressed="false"><span>Estornos e encargos</span><span class="conta tn">0</span></button></div></div>
+<div class="filtros"><div class="busca"><svg class="ic bandeira" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14 M20 20l-4-4"></path></svg><input class="inp" type="search" id="busca" data-k="busca" data-muda="busca" placeholder="Buscar por valor ou lançamento" aria-label="Buscar por valor ou lançamento" value=""></div></div><section class="cardsec" id="cartao-sa7788" data-k="g-sa7788" aria-label="Santander •• 7788" tabindex="-1"><div class="sechead b-santander"><span class="mini-b"></span><div class="grow"><h3 class="sec-cartao">Santander •• 7788<span class="marca marca-visa">VISA</span><span class="chip"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6"></path></svg>Somente leitura</span></h3><div class="mut sec-info">Cartão de Mãe · 2 lançamentos</div></div><div class="sec-sub"><span class="mut">Subtotal</span><strong class="dsp tn">R$ 305,30</strong></div></div><table class="tb tbsec" role="table" aria-label="Lançamentos de Santander •• 7788"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" style="width: 43%">Lançamento</th><th role="columnheader" scope="col" style="width: 15%; text-align: right">Valor</th><th role="columnheader" scope="col" style="width: 19%">Tipo</th><th role="columnheader" scope="col" style="width: 23%">Responsável</th></tr>
+</thead>
+<tbody role="rowgroup"><tr role="row" data-k="l-feira" class=""><td role="cell" class="c-nome"><div class="row lancamento-celula"><div class="grow"><button class="lancamento-nome" type="button" data-acao="abrir" data-id="feira" data-k="nome-feira" aria-expanded="false">Feira de sábado</button><div class="mut lancamento-info tn">13/12</div></div></div></td><td role="cell" class="num tn c-valor">R$ 95,30</td><td role="cell" class="c-tipo"><span class="chip">Compra do mês</span></td><td role="cell" class="c-resp"><span class="so-le">Mãe</span></td></tr>
+<tr role="row" data-k="l-fogao" class=""><td role="cell" class="c-nome"><div class="row lancamento-celula"><div class="grow"><button class="lancamento-nome" type="button" data-acao="abrir" data-id="fogao" data-k="nome-fogao" aria-expanded="false">Fogão</button><div class="mut lancamento-info tn">Compra 08/10/2026</div></div></div></td><td role="cell" class="num tn c-valor">R$ 210,00</td><td role="cell" class="c-tipo"><span class="chip">Parcela 3/6</span></td><td role="cell" class="c-resp"><span class="so-le">Mãe</span></td></tr>
+</tbody></table></section>
+</section>
+</div></div></main><div class="janela"></div><div role="status"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1126}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

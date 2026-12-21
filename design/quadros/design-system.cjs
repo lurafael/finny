@@ -1,0 +1,235 @@
+/* Folha de estilo do Finny: Main e os quadros DS.
+   Cada seção é um componente, com o nome sugerido para o React, as props e os estados.
+   As amostras saem das mesmas funções que desenham as telas, então a folha e os quadros não se separam.
+   Ordem de leitura: fundamentos, componentes base, componentes da Geral, janelas e Configurações, login, quadros. */
+const Finny = require('../finny-canvas/project/finny.js');
+const D = require('./dados.cjs');
+const P = Finny.partes;
+const { ic, b, giro, marca, alerta, avatar, escolha, erro, osso } = P;
+
+/* ---------- Montagem ---------- */
+let contador = 0;
+/* A mesma peça aparece várias vezes na página: cada amostra ganha ids próprios. */
+function semRepetirIds(html) {
+  const n = ++contador;
+  return html
+    .replace(/ (id|for|name|aria-describedby|aria-controls|aria-labelledby)="([^"]+)"/g, (_, atributo, id) => ` ${atributo}="ds${n}-${id}"`)
+    .replace(/ role="(status|alert)"| tabindex="-1"| aria-modal="true"/g, '');
+}
+const amostra = (html, legenda) => `<div class="ds-ex">${semRepetirIds(html)}${legenda ? `<span class="ds-cap">${legenda}</span>` : ''}</div>`;
+const lado = (...xs) => `<div class="ds-linha">${xs.join('')}</div>`;
+const grade = (colunas, ...xs) => `<div class="ds-grade" style="--n: ${colunas}">${xs.join('')}</div>`;
+
+const secoes = [];
+function secao(grupo, nome, texto, props, conteudo) {
+  const id = nome.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '');
+  secoes.push({ grupo, nome, id, html: `<section class="card ds-sec" id="ds-${id}">
+<div class="ds-topo"><div><h3 class="dsp">${nome}</h3><p>${texto}</p></div>${props ? `<code>${props}</code>` : ''}</div>
+${conteudo}
+</section>` });
+}
+/* Recorta o primeiro elemento que começa em `inicio`, com o fechamento certo. */
+function recortar(html, inicio) {
+  const i = html.indexOf(inicio), tag = inicio.match(/^<(\w+)/)[1], marcas = new RegExp(`<(/?)${tag}\\b[^>]*>`, 'g');
+  marcas.lastIndex = i;
+  for (let nivel = 0, m; (m = marcas.exec(html));) {
+    nivel += m[1] ? -1 : 1;
+    if (!nivel) return html.slice(i, marcas.lastIndex);
+  }
+  throw new Error('Peça não encontrada: ' + inicio);
+}
+
+/* ---------- Estados que alimentam as amostras ---------- */
+const estado = extra => Finny.completar(D.dezembro(extra));
+const config = extra => Finny.completar(D.configuracoes(extra));
+const geral = estado(), ajustes = config(), janeiro = Finny.completar(D.janeiroAberto());
+const lancamento = (s, id) => s.lancs.find(l => l.id === id);
+const cartao = (s, id) => s.cards.find(c => c.id === id);
+const grupo = (s, id) => P.grupo(s, cartao(s, id), s.lancs.filter(l => l.c === id));
+const botao = (classe, texto, extra = '') => `<button class="btn ${classe}" type="button"${extra}>${texto}</button>`;
+const DESABILITADO = ' disabled=""', CARREGANDO = ' aria-busy="true" disabled=""';
+
+/* ---------- Fundamentos ---------- */
+const F = 'Fundamentos';
+const CORES = [
+  ['preto', '#0E0E10', 'Texto e item ativo'], ['grafite', '#1C1C1F', 'Botão escuro e toast'], ['cinza-escuro', '#2A2A2E', 'Ícones e rótulos'],
+  ['cinza', '#6E6E73', 'Texto de apoio'], ['linha-forte', '#DCDCE1', 'Borda de campo'], ['linha', '#E7E7EC', 'Borda de cartão'],
+  ['nevoa', '#F2F2F7', 'Fundo da página'], ['superficie', '#FFFFFF', 'Cartões e campos'], ['ouro', '#B39049', 'Ação principal e ativo'],
+  ['ouro-fundo', '#FBF6EA', 'Selecionado e vaga'], ['ouro-texto', '#6A4F1C', 'Texto sobre ouro claro'], ['sucesso', '#2F7D4F', 'Dentro do limite'],
+  ['atencao', '#D08A1E', 'Pendente ou perto'], ['erro', '#C4352B', 'Inválido ou acima']
+];
+secao(F, 'Cores', 'Ouro só em ação principal e estado ativo.', 'tokens: --cor-*', `<div class="ds-grade" style="--n: 7">${CORES.map(([nome, hex, uso]) => `<div class="ds-cor"><i style="background: ${hex}"></i><strong>${nome}</strong><span class="ds-cap tn">${hex}<br>${uso}</span></div>`).join('')}</div>`);
+
+const BANCOS = [['itau', 'Itaú', '#12307A'], ['nubank', 'Nubank', '#7A12C4'], ['santander', 'Santander', '#C30F23'], ['inter', 'Inter', '#FF7A00'], ['outro', 'Outro banco', '#3A3A40']];
+secao(F, 'Bancos', 'A cor do banco fica só no cartão e nunca aparece sem o nome e o final.', 'classes: b-itau, b-nubank, b-santander, b-inter, b-outro', `<div class="ds-grade" style="--n: 5">${BANCOS.map(([id, nome, hex]) => `<div class="ds-ex"><div class="ds-banco b-${id}">${nome}</div><span class="ds-cap tn">${hex}</span></div>`).join('')}</div>`);
+
+const TEXTOS = [
+  ['Entrada', '48/51 · 600 · Inter Tight', 'dsp', 'font-size: clamp(34px, 4vw, 48px); line-height: 1.06; font-weight: 600', 'Quanto deu a fatura?'],
+  ['Valor grande', '48/53 · 600 · Inter Tight', 'dsp tn', 'font-size: 48px; line-height: 1.1; font-weight: 600', 'R$ 1.793,97'],
+  ['Título', '32/37 · 600 · Inter Tight', 'dsp', 'font-size: 32px; line-height: 1.15; font-weight: 600', 'Configurações'],
+  ['Subtítulo', '20/24 · 600 · Inter Tight', 'dsp', 'font-size: 20px; line-height: 1.2; font-weight: 600', 'Totais'],
+  ['Corpo', '15/22 · 400 · Inter', '', 'font-size: 15px', 'As compras já entram como Você.'],
+  ['Item', '14/19 · 600 · Inter', '', 'font-size: 14px; font-weight: 600', 'Plano de celular'],
+  ['Rótulo', '13/16 · 500 · Inter', '', 'font-size: 13px; font-weight: 500', 'Quem acessa estes cartões'],
+  ['Apoio', '12/16 · 500 · Inter', 'mut', 'font-size: 12px; font-weight: 500', '7 de 18 lançamentos']
+];
+secao(F, 'Tipografia', 'Inter Tight em títulos e valores. Números sempre com largura fixa.', '', `<div class="ds-textos">${TEXTOS.map(([nome, medida, classe, estilo, texto]) => `<div><strong>${nome}</strong><span class="ds-cap">${medida}</span><span class="${classe}" style="${estilo}">${texto}</span></div>`).join('')}</div>`);
+
+const ESPACOS = [['4', 'dentro de etiqueta'], ['8', 'ícone e texto'], ['12', 'itens da linha'], ['16', 'dentro do cartão'], ['24', 'entre cartões'], ['32', 'entre seções']];
+secao(F, 'Espaços, cantos e sombras', 'Seções a 32 px, cartões da mesma seção a 24 px.', 'token: --radius', `<div class="ds-grade" style="--n: 6">${ESPACOS.map(([n, uso]) => `<div class="ds-ex"><i class="ds-barra" style="width: ${n * 2}px"></i><strong class="tn">${n} px</strong><span class="ds-cap">${uso}</span></div>`).join('')}</div>
+<div class="ds-grade" style="--n: 4">${[['border-radius: 8px', 'Raio 8', 'cartão, campo, botão e menu'], ['border-radius: 4px', 'Raio 4', 'caixa de seleção e cor do cartão'], ['border-radius: 8px; box-shadow: 0 14px 36px rgba(14,14,16,.14), 0 2px 6px rgba(14,14,16,.06)', 'Sombra de menu', 'menus e calendário'], ['border-radius: 8px; box-shadow: 0 22px 44px rgba(14,14,16,.3)', 'Sombra de arraste', 'cartão no ar']].map(([estilo, nome, uso]) => `<div class="ds-ex"><i class="ds-forma" style="${estilo}"></i><strong>${nome}</strong><span class="ds-cap">${uso}</span></div>`).join('')}</div>`);
+
+secao(F, 'Ícones', 'Traço de 1,8 em 24 × 24. Ícone sozinho leva nome acessível.', 'Icone · nome', `<div class="ds-icones">${Object.keys(P.ICONES).map(nome => `<div>${ic(nome)}<span class="ds-cap">${nome}</span></div>`).join('')}</div>`);
+
+const MOVIMENTOS = [['Toque', '150 ms', 'hover, foco e pressionar'], ['Menu', '200 ms', 'menu e cartões que abrem espaço'], ['Pouso', '180 ms', 'cartão solto desce na vaga'], ['Janela', '300 ms', 'janela e gaveta'], ['Barra', '800 ms', 'limite cresce ao abrir']];
+secao(F, 'Movimento', 'Curva (.2, .8, .2, 1). Desliga quando o sistema pede menos movimento.', '', `<div class="ds-grade" style="--n: 5">${MOVIMENTOS.map(([nome, ms, uso]) => `<div class="ds-ex"><strong class="dsp tn" style="font-size: 22px">${ms}</strong><strong>${nome}</strong><span class="ds-cap">${uso}</span></div>`).join('')}</div>`);
+
+/* ---------- Componentes base ---------- */
+const B = 'Componentes base';
+const VARIANTES = [['Primário', 'gold', 'Aplicar', 'Salvando…'], ['Escuro', 'dark', 'Atribuir a', 'Salvando…'], ['Contorno', 'line', 'Cancelar', 'Salvando…'], ['Fantasma', 'ghost', 'Ver', 'Abrindo…'], ['Perigo', 'perigo', 'Excluir', 'Excluindo…'], ['Perigo leve', 'ghost red', 'Desfazer divisão', 'Desfazendo…']];
+secao(B, 'Botao', 'Altura de 44 px. O tamanho pequeno tem 34 px e volta a 44 no celular.', 'variante · tamanho · carregando · desabilitado', `<div class="ds-rolagem"><table class="ds-matriz"><thead><tr><th></th><th>Normal</th><th>Foco</th><th>Pequeno</th><th>Carregando</th><th>Desabilitado</th></tr></thead><tbody>${VARIANTES.map(([nome, classe, texto, fazendo]) => `<tr><th>${nome}</th><td>${botao(classe, texto)}</td><td>${botao(classe + ' ds-foco', texto)}</td><td>${botao(classe + ' sm', texto)}</td><td>${botao(classe, giro + fazendo, CARREGANDO)}</td><td>${botao(classe, texto, DESABILITADO)}</td></tr>`).join('')}</tbody></table></div>`);
+secao(B, 'BotaoIcone', 'Quadrado de 36 px, com 44 px de toque no celular.', 'icone · rotulo · variante', lado(
+  amostra(botao('line ib', ic('config'), ' aria-label="Configurar"'), 'Contorno'), amostra(botao('ghost ib', ic('fechar'), ' aria-label="Fechar"'), 'Fantasma'),
+  amostra(`<span class="ds-escuro">${botao('hghost ib', ic('atualizar'), ' aria-label="Atualizar"')}</span>`, 'Sobre fundo escuro'), amostra(botao('line ib ds-foco', ic('config'), ' aria-label="Configurar, em foco"'), 'Foco'), amostra(botao('line ib', ic('config'), ' aria-label="Configurar, desabilitado"' + DESABILITADO), 'Desabilitado')));
+
+const campo = (rotulo, atributos, depois = '', classe = '') => `<div class="fld"><label class="lab" for="campo">${rotulo}</label><input id="campo" class="inp ${classe}"${atributos}>${depois}</div>`;
+const dinheiro = (rotulo, atributos, depois = '', classe = '') => `<div class="fld"><label class="lab" for="valor">${rotulo}</label><div class="money"><span>R$</span><input id="valor" class="inp tn ${classe}"${atributos}></div>${depois}</div>`;
+secao(B, 'Campo', 'O erro fica logo abaixo e é lido junto com o campo.', 'rotulo · valor · erro · desabilitado', grade(5,
+  amostra(campo('Nome', ' placeholder="Escreva um nome"'), 'Vazio'), amostra(campo('Nome', ' value="Gabi"'), 'Preenchido'), amostra(campo('Nome', ' value="Gabi"', '', 'ds-foco-campo'), 'Foco'), amostra(campo('Nome', ' value="Gabi"' + DESABILITADO), 'Desabilitado'),
+  amostra(campo('Nome', ' value="Mãe" aria-invalid="true" aria-describedby="e"', erro('e', 'Já existe um responsável com esse nome.')), 'Erro')));
+secao(B, 'CampoDinheiro', 'Aceita 60, 60,00 e 1.600,00.', 'rotulo · centavos · erro · somenteLeitura', grade(4,
+  amostra(dinheiro('Limite', ' placeholder="Sem limite"'), 'Vazio'), amostra(dinheiro('Valor', ' value="60,00"'), 'Preenchido'),
+  amostra(dinheiro('Valor restante', ' value="40,00" readonly="" style="background: #F7F7FA"'), 'Somente leitura'), amostra(dinheiro('Valor', ' value="120,00" aria-invalid="true" aria-describedby="e"', erro('e', 'Informe um valor entre R$ 0,01 e R$ 99,99.')), 'Erro')));
+const busca = (atributos, classe = '') => `<div class="filtros"><div class="busca">${ic('busca', 'ic bandeira')}<input class="inp ${classe}" type="search" aria-label="Buscar por valor ou lançamento" placeholder="Buscar por valor ou lançamento"${atributos}></div></div>`;
+secao(B, 'CampoBusca', 'Procura pelo nome ou pelo começo do valor. “64” e “64,5” acham R$ 64,50.', 'valor · aoMudar', grade(3, amostra(busca(''), 'Vazio'), amostra(busca(' value="80"', 'ds-foco-campo'), 'Por valor'), amostra(busca(' value="padaria"'), 'Por lançamento')));
+
+const OPCOES = [['a', 'Itaú •• 2345'], ['b', 'Nubank •• 5530']];
+const gatilho = (texto, classe = '', extra = '') => `<div class="quem ${classe}"><button class="selb" type="button"${extra}><span class="v">${texto}</span>${ic('chev', 'chev')}</button></div>`;
+secao(B, 'Seletor', 'No formulário tem 44 px. Na tabela, 34 px.', 'opcoes · valor · tamanho · destaque', grade(5,
+  amostra(escolha('sel', OPCOES, 'a', {}, ' aria-label="Cartão"'), 'Formulário'), amostra(escolha('sel', OPCOES, 'a', {}, ' aria-label="Cartão indisponível"' + DESABILITADO), 'Desabilitado'), amostra(gatilho('Você'), 'Na tabela'), amostra(gatilho('Você', '', ' aria-expanded="true"'), 'Aberto'), amostra(gatilho('Mãe', 'outro'), 'Destaque: outra pessoa')));
+secao(B, 'Menu', 'Setas percorrem, Enter escolhe e Esc fecha.', 'itens · selecionado · aoEscolher', grade(3,
+  amostra(`<div class="quem-menu"><button class="opt" type="button">Você${ic('ok', 'ck')}</button><button class="opt" type="button">Gabi</button><button class="opt" type="button">Mãe</button></div>`, 'Escolha única'),
+  amostra(`<div class="quem-menu"><button class="opt" type="button">Editar divisão</button><button class="opt ds-sobre" type="button">Item com ponteiro ou foco</button><div class="quem-linha"></div><button class="opt desfazer" type="button">Desfazer divisão</button></div>`, 'Ações'),
+  amostra(recortar(P.navegacao(estado({ recorte: ['sa7788'], menu: { q: 'cartoes', id: 'cartoes' } })), '<div class="quem-menu cartoes-menu"'), 'Escolha múltipla')));
+const caixa = (rotulo, atributos) => `<label class="row" style="gap: 10px; min-height: 44px; font-size: 14px"><input class="cb" type="checkbox"${atributos}>${rotulo}</label>`;
+secao(B, 'Caixa', 'A área de toque tem 44 px.', 'marcada · parcial · desabilitada', lado(caixa('Desmarcada', ''), caixa('Marcada', ' checked=""'), `<label class="row" style="gap: 10px; min-height: 44px; font-size: 14px"><input class="cb ds-parcial" type="checkbox">Parcial</label>`, caixa('Foco', ' data-foco="1"').replace('class="cb"', 'class="cb ds-foco-caixa"'), caixa('Desabilitada', ' checked=""' + DESABILITADO)));
+const segmento = (itens, atual) => `<div class="segmento" role="group"><div>${itens.map(x => `<label><input class="vis" type="radio" name="seg"${x === atual ? ' checked=""' : ''}>${x}</label>`).join('')}</div></div>`;
+secao(B, 'Segmento', 'Para duas ou três escolhas curtas dentro de um formulário.', 'opcoes · valor', grade(2, amostra(segmento(['Só esta parcela', 'Todas as parcelas'], 'Só esta parcela'), 'Duas opções'), amostra(segmento(['Compra do mês', 'Parcelado', 'Recorrente'], 'Parcelado'), 'Três opções')));
+secao(B, 'Tabs', 'Só o texto e o traço em ouro, sem caixa. A contagem acompanha o vencimento.', 'itens · atual · aoMudar', recortar(P.ferramentas(geral), '<div class="tabs"') + lado(
+  amostra('<button class="tab" type="button" aria-pressed="true"><span>Ativa</span></button>', 'Ativa'), amostra('<button class="tab" type="button" aria-pressed="false"><span>Inativa</span></button>', 'Inativa'), amostra('<button class="tab ds-foco-tab" type="button" aria-pressed="false"><span>Em foco</span></button>', 'Foco')));
+secao(B, 'Etiqueta', 'Cor sempre acompanhada de texto.', 'tom · tamanho · icone', lado('<span class="chip">Parcela 4/10</span>', '<span class="chip">Estorno</span>', '<span class="chip">Encargo</span>', '<span class="chip c-warn">Sem responsável</span>', '<span class="chip c-warn">Quase no limite</span>', '<span class="chip c-ok">No limite</span>', '<span class="chip c-err">Estourou</span>', `<span class="chip c-gold">${ic('lapis')}Você pode editar</span>`, `<span class="chip">${ic('olho')}Somente leitura</span>`, '<span class="chip chip-mini">Manual</span>', '<span class="chip chip-mini c-gold">Última parcela</span>'));
+secao(B, 'Bandeira e Avatar', 'Sem confirmação da Pluggy, nenhuma bandeira aparece.', 'Bandeira · tipo &nbsp; Avatar · nome', lado(amostra(marca('mc'), 'Mastercard'), amostra(marca('visa'), 'Visa'), amostra(marca('elo'), 'Elo'), amostra(avatar('Gabi'), 'Usuário')));
+secao(B, 'Aviso', 'Fica na página até a situação mudar.', 'tom · titulo · acao', grade(2, ...[
+  alerta('info', b('Você está vendo 5 de 8 cartões.') + ' A lista e Totais usam só os marcados.', botao('line sm', 'Mostrar todos')), alerta('warn', b('Faltam lançamentos de Inter •• 3456.') + ' O que chegou continua na lista.', botao('line sm', 'Tentar de novo')),
+  alerta('err', b('A edição não foi salva.') + ' A versão anterior continua valendo.', botao('line sm', 'Tentar de novo')), alerta('ok', b('Detalhamento completo.') + ' Os lançamentos somam o valor oficial.')].map(x => amostra(x))));
+const toast = (texto, acao) => `<div class="toast ds-parado"><span class="ok-dot">${ic('ok')}</span><span>${texto}</span>${acao ? botao('hghost sm', acao) : ''}</div>`;
+secao(B, 'Toast', 'Confirma o que foi salvo e some em 9 segundos.', 'texto · aoDesfazer', lado(toast('Itaú •• 1234 agora é de Mãe', 'Desfazer'), toast('Resumo copiado')));
+secao(B, 'Carregando', 'Giro dentro do botão ou da frase. Esqueleto na primeira leitura.', 'Giro &nbsp; Esqueleto · largura · altura', grade(2, amostra(`<p class="row" style="margin: 0">${giro}Buscando a fatura em aberto no banco…</p>`, 'Giro'), amostra(`<div class="col" style="gap: 12px">${osso('100%', 14)}${osso('86%', 14)}${osso('94%', 14)}</div>`, 'Esqueleto')));
+secao(B, 'EstadoVazio', 'Diz o que aconteceu e oferece a saída.', 'titulo · texto · acao', amostra(`<div class="card vazio"><strong class="dsp" style="font-size: 20px; font-weight: 600">Nenhum lançamento encontrado</strong><span class="mut">Nada com “padoca” neste vencimento e nesta visão. O total da fatura não muda.</span>${botao('line', 'Limpar filtros')}</div>`));
+
+/* ---------- Componentes da Geral ---------- */
+const G = 'Componentes da Geral';
+const topo = extra => P.cabecalho(estado(extra)), situacao = extra => recortar(topo(extra), '<span class="chip chip-topo');
+secao(G, 'Cabecalho', 'Duas áreas e a situação das edições.', 'area · situacao', amostra(topo()) + lado(amostra(situacao(), 'Parado'), amostra(situacao({ salvo: 'salvando' }), 'Salvando'), amostra(situacao({ salvo: 'às 14:20' }), 'Salvo'), amostra(situacao({ salvo: 'erro' }).replace('chip-topo c-err', 'chip-topo c-err'), 'Falhou')));
+secao(G, 'FiltrosDaGeral', 'Vencimento, visão e cartões mudam o recorte da página inteira.', 'vencimento · visao · cartoes', amostra(P.navegacao(geral)) + grade(3, amostra(recortar(P.calendario(estado({ cal: { ano: 2026 } })), '<div class="cal-pop"'), 'Calendario')));
+const comLimite = Finny.completar(D.novembroFechado());
+secao(G, 'ResumoDaFatura', 'O total da fatura e, à parte, o que ficou fora do cartão.', 'situacao · total · lidoEm · foraDoCartao', amostra(P.blocos(geral), 'Em aberto') + amostra(P.blocos(comLimite), 'Fechada') + amostra(P.blocos(Finny.completar(D.semResposta(D.dezembro()))), 'Banco não respondeu'));
+const limite = l => P.limites(estado({ visao: 'v', limites: { v: l } }));
+secao(G, 'CartaoDeLimite', 'Barra e alerta só na categoria com limite.', 'categoria · gasto · limite', amostra(limite({ fixos: 160000, mes: 68000 }), 'No limite e quase no limite') + amostra(limite({ fixos: 50000, mes: 0 }), 'Estourou e sem limite definido'));
+secao(G, 'TabelaDeTotais', 'Só aparecem as colunas que têm valor.', 'linhas · colunas · rodape', amostra(P.quadroTotais(geral)));
+secao(G, 'BarraDeRevisao', 'A barra em ouro só aparece quando há compras marcadas na lista. Serve para atribuir várias a uma pessoa de uma vez.', 'categoria · busca · origem · selecao', amostra(`<div class="col" style="gap: 20px">${P.ferramentas(estado({ cat: 'fixos', sel: ['plano', 'academia'] }))}</div>`));
+secao(G, 'GrupoDoCartao', 'Um cartão, o subtotal e os lançamentos dele.', 'cartao · lancamentos · permissao', [[geral, 'nu6120', 'Cartão novo, ainda sem responsável'], [geral, 'c69012', 'Sem lançamentos'], [Finny.completar(D.semResposta(D.dezembro(), ['sa4021'])), 'sa4021', 'O banco não entregou'], [Finny.completar(D.contaCompartilhada('Gabi', { it1234: 'le' }, [{ id: 'v', n: 'Bruno' }, { id: 'g', n: 'Gabi (você)' }])), 'it1234', 'Somente leitura: texto no lugar dos seletores']].map(([s, id, legenda]) => amostra(grupo(s, id), legenda)).join(''));
+const tabela = linhas => `<div class="cardsec"><table class="tb tbsec" role="table" aria-label="Exemplos de lançamento"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" style="width: 43%">Lançamento</th><th role="columnheader" scope="col" style="width: 15%; text-align: right">Valor</th><th role="columnheader" scope="col" style="width: 19%">Tipo</th><th role="columnheader" scope="col" style="width: 23%">Responsável</th></tr></thead><tbody role="rowgroup">${linhas}</tbody></table></div>`;
+const linha = (s, id) => P.linhaLancamento(s, lancamento(s, id));
+secao(G, 'LinhaDoLancamento', 'O destaque em ouro aparece quando a compra é de alguém que não é o responsável pelo cartão.', 'lancamento · selecionado · aberto · editavel', amostra(tabela([linha(geral, 'livraria'), linha(geral, 'plano'), linha(geral, 'farmacia'), linha(geral, 'notebook'), linha(geral, 'estorno'), linha(geral, 'praca'), linha(janeiro, 'aurorast'), P.linhaAusente(janeiro.ausentes[0])].join('')), 'Inteira, dividida, de outra pessoa, parcelada, estorno, manual, com sugestão e lembrete') + amostra(tabela(linha(estado({ aberta: 'mercado' }), 'mercado')), 'Aberta, com detalhe'));
+const menuDaCompra = (id, passo) => { const s = estado({ menu: { q: 'resp', id, passo } }); return P.menuResponsavel(s, lancamento(s, id)); };
+secao(G, 'MenuDoResponsavel', 'Escolher uma pessoa ou dividir. Dividir separa em duas metades e já salva.', 'responsaveis · partes · parcela', grade(3, amostra(menuDaCompra('academia'), 'Compra inteira'), amostra(menuDaCompra('plano'), 'Compra dividida'), amostra(menuDaCompra('notebook', { acao: 'dividir', v: 'g' }), 'Parcelada: pergunta o alcance')));
+/* ---------- Janelas e Configurações ---------- */
+const J = 'Janelas e Configurações';
+const divisao = (id, valor, extra) => recortar(P.janelaDividir(estado({ modal: { q: 'dividir', id, a: 'v', b: 'g', va: valor, alcance: 'uma', ...extra } })), '<div class="dialog"');
+secao(J, 'JanelaEditarDivisao', 'O segundo valor é sempre o que resta. Metade para cada divide por igual.', 'lancamento · partes · salvando · erro', grade(2, amostra(divisao('plano', '60,00'), 'Normal'), amostra(divisao('plano', '120,00'), 'Valor inválido: Aplicar leva de volta ao campo'), amostra(divisao('plano', '60,00', { salvando: true }), 'Salvando'), amostra(divisao('notebook', '160,00'), 'Parcelada')));
+const adicionar = campos => recortar(P.janelaLancar(Finny.completar(D.adicionando(campos))), '<div class="dialog"');
+secao(J, 'JanelaAdicionarLancamento', 'Para o que não chegou do banco ou ficou fora do cartão.', 'onde · tipo · valores · erro', grade(2, amostra(adicionar({ t: 'parc', desc: 'Cadeira de escritório', valor: '150,00', cartao: 'nu5530' }), 'Cartão, parcelado'), amostra(adicionar({ onde: 'fora', desc: 'Presente de aniversário', valor: '90,00' }), 'Fora do cartão'), amostra(adicionar({ desc: 'Feira do livro', valor: '0,00', tocado: true }), 'Com erro')));
+
+const faixa = (id, extra) => P.faixaCartao(config(extra), cartao(ajustes, id));
+const noAr = recortar(P.faixaNoAr(ajustes, cartao(ajustes, 'nu5530'), { x: 0, y: 0, w: 0 }), '<div class="faixa arrastando');
+secao(J, 'FaixaDoCartao', 'Arraste a faixa inteira. No toque, segure os pontinhos. No teclado, Enter abre Mover para.', 'cartao · arrastando · aoMover', grade(3,
+  amostra(faixa('it2345'), 'Parada'), amostra(faixa('it2345').replace('class="faixa ', 'class="faixa ds-foco-faixa '), 'Foco'), amostra(faixa('it1234'), 'Sem bandeira confirmada'),
+  amostra(noAr, 'No ar, seguindo o ponteiro'), amostra(P.vaga('Gabi'), 'Vaga: mostra onde o cartão cai'), amostra(faixa('sa7788', { menu: { q: 'mover', id: 'sa7788' } }), 'Mover para')));
+const acesso = (extra, id = 'g') => { const s = config(extra); return P.acessoDaColuna(s, s.pessoas.find(p => p.id === id)); };
+secao(J, 'CampoDeAcesso', 'O acesso é da conta Google. Digite o e-mail para liberar alguém novo. Quem já está no Finny também aparece pelo nome.', 'usuarios · acessos · aoLiberar · aoRemover', grade(3,
+  amostra(acesso({ acessos: {} }), 'Ninguém além de você'), amostra(acesso({ digitando: { p: 'g', t: 'raf' } }), 'Quem já está no Finny'), amostra(acesso({ digitando: { p: 'g', t: 'joana@exemplo.com' } }), 'E-mail novo'), amostra(acesso(), 'Com acesso'), amostra(acesso(D.comPendente()), 'Liberado, ainda não entrou'), amostra(acesso({ digitando: { p: 'g', t: 'joana' } }), 'E-mail incompleto')));
+const coluna = (id, extra) => { const s = config(extra); return P.colunaResponsavel(s, s.pessoas.find(p => p.id === id)); };
+secao(J, 'ColunaDoResponsavel', 'Total, quem acessa, cartões e limites em um lugar só. A engrenagem abre nome e limites.', 'responsavel · cartoes · acessos · limites', grade(3,
+  amostra(coluna('g'), 'Normal'), amostra(coluna('g', { arrasto: { id: 'it2345', origem: 'v', dono: 'g', antes: 'in3456' } }), 'Recebendo um cartão'), amostra(coluna('m', { cards: [] }), 'Sem cartões')));
+secao(J, 'CartoesSemResponsavel', 'Some quando todos os cartões têm responsável.', 'cartoes · aoMover', amostra(P.semResponsavel(ajustes)));
+secao(J, 'GavetaDoResponsavel', 'Abre pela engrenagem.', 'responsavel · limites · erro', grade(2, amostra(recortar(P.gavetaDono(config({ modal: { q: 'dono', p: 'g', nome: 'Gabi', lf: '200,00', lc: '' } })), '<aside class="drawer"'), 'Normal'), amostra(recortar(P.gavetaDono(config({ modal: { q: 'dono', p: 'g', nome: 'Mãe', lf: '2,0,0', lc: '' } })), '<aside class="drawer"'), 'Com erro')));
+secao(J, 'JanelaExcluirResponsavel', 'Mostra o que está ligado à pessoa. O que fazer com o histórico ainda precisa ser decidido.', 'responsavel · cartoes · compras', grade(2, amostra(recortar(P.janelaExcluir(config({ modal: { q: 'excluir', p: 'g' } })), '<div class="dialog"'), 'Decisão pendente')));
+
+/* ---------- Login ---------- */
+const L = 'Login';
+secao(L, 'BotaoGoogle', 'O botão escuro com o G nas cores do Google. É a única forma de entrar.', 'esperando · aoEntrar', lado(
+  amostra(P.botaoGoogle(false), 'Normal'), amostra(P.botaoGoogle(false).replace('google"', 'google ds-foco"'), 'Foco'), amostra(P.botaoGoogle(true), 'Aguardando')));
+secao(L, 'TelaDeEntrada', 'Texto e botão de um lado, PilhaDeCartoes do outro. No celular, a pilha sobe e o botão fica perto do polegar.', 'esperando · aviso · aoEntrar · aoCancelar', amostra(`<div class="ds-entrada">${P.blocoEntrada({})}</div>`, 'Normal') + amostra(`<div class="ds-entrada">${P.blocoEntrada({ esperando: true })}</div>`, 'Aguardando o Google'));
+secao(L, 'PilhaDeCartoes', 'Quatro cartões nas cores dos bancos. Atrás, um cartão ouro e um preto inclinados e contornos que se abrem pela página. É ilustração fixa: nada da pessoa aparece antes de entrar.', '', grade(2, amostra(`<div class="ds-entrada">${P.pilhaDeCartoes()}</div>`)));
+secao(L, 'AvisoDeEntrada', 'O componente Aviso, logo acima do botão. Some quando a pessoa tenta de novo.', 'motivo: cancelado · falha · expirado', grade(3, ...Object.values(P.AVISOS_LOGIN).map(aviso => amostra(aviso()))));
+secao(L, 'SemCartoesLiberados', 'O EstadoVazio de quem entrou e ainda não recebeu acesso. Mostra o e-mail que precisa ser liberado em Configurações.', 'usuario · verificando · aoVerificar · aoTrocarConta', amostra(P.semCartoes({ email: 'gabi@exemplo.com' })));
+
+/* ---------- Quadros ---------- */
+const FOCO = 'box-shadow:0 0 0 3px #F2F2F7,0 0 0 5px #B39049';
+const css = `
+.ds{min-height:100vh;padding:64px 64px 80px;display:flex;flex-direction:column;gap:32px}
+.ds-grupo{margin:0;font-size:40px;font-weight:600;line-height:1.15}
+.ds-indice{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px;padding:24px 28px}
+.ds-indice strong{display:block;margin-bottom:8px}
+.ds-indice a{display:inline-block;margin:0 14px 6px 0;font-size:13px;color:#4A4A50;text-decoration:none}.ds-indice a:hover{color:#0E0E10;text-decoration:underline}
+.ds-sec{padding:28px;display:flex;flex-direction:column;gap:24px;min-width:0;scroll-margin-top:16px}
+.ds-topo{display:flex;align-items:flex-start;justify-content:space-between;gap:8px 24px;flex-wrap:wrap}
+.ds-topo h3{margin:0;font-size:20px;line-height:1.2;font-weight:600}.ds-topo p{margin:4px 0 0;font-size:14px;color:#6E6E73;max-width:620px}
+.ds-topo code{padding:5px 9px;border-radius:6px;background:#F2F2F7;font:500 12px/1.4 ui-monospace,Consolas,monospace;color:#4A4A50}
+.ds-cap{display:block;font:500 12px/1.4 Inter,sans-serif;color:#6E6E73}
+.ds-ex{display:flex;flex-direction:column;gap:10px;min-width:0}
+.ds-linha{display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px}
+.ds-grade{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:24px;align-items:start}
+.ds-cor{font-size:13px}.ds-cor i{display:block;height:60px;margin-bottom:8px;border-radius:8px;border:1px solid rgba(14,14,16,.08)}
+.ds-banco{height:76px;border-radius:8px;background:var(--b);color:var(--bt);padding:12px 14px;font-weight:600}
+.ds-textos>div{display:grid;grid-template-columns:120px 200px minmax(0,1fr);gap:16px;align-items:baseline;padding:14px 0;border-top:1px solid #F0F0F3;font-size:14px}.ds-textos>div:first-child{border:0}
+.ds-barra{display:block;height:16px;border-radius:2px;background:#B39049}.ds-forma{display:block;height:64px;background:#FFF;border:1px solid #DCDCE1}
+.ds-icones{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:20px 8px;text-align:center}.ds-icones .ic{margin:0 auto 6px;display:block}
+.ds-matriz{border-collapse:collapse;width:100%;font-size:13px}.ds-matriz th{padding:0 12px 12px 0;text-align:left;font-weight:500;color:#6E6E73;white-space:nowrap}.ds-matriz td{padding:0 12px 14px 0}
+.ds-escuro{display:inline-block;padding:10px;border-radius:8px;background:#0E0E10;width:fit-content}
+.ds .quem-menu,.ds .cal-pop{position:static;width:100%}
+.ds .faixa-caixa .quem-menu,.ds .sugestoes{margin-top:6px}
+.ds .toast,.ds .drawer{position:static;transform:none;animation:none;width:fit-content;max-width:100%}
+.ds .drawer{width:100%;border:1px solid #E7E7EC;border-radius:8px;box-shadow:none}
+.ds .dialog{border:1px solid #E7E7EC;box-shadow:none;animation:none}.ds .dialog-cabeca,.ds .gaveta-cabeca{padding-top:18px}
+.ds .lote{position:static}
+.ds-entrada{padding:72px 64px;border-radius:8px;background:#F2F2F7;overflow:hidden}
+.ds .topo{padding:0}.ds .topo .wrap{padding:0}
+.ds-foco{${FOCO}}.ds-foco-campo{border-color:#0E0E10;box-shadow:0 0 0 4px rgba(201,165,90,.3)}.ds-foco-caixa{box-shadow:0 0 0 4px rgba(201,165,90,.35)}
+.ds-foco-tab{outline:2px solid #B39049;outline-offset:4px;border-radius:4px}.ds-foco-faixa{box-shadow:0 0 0 2px #FFF,0 0 0 4px #B39049}
+.ds-sobre{background:#F2F2F7}
+.ds-parcial{background:#B39049;border-color:#B39049}.ds-parcial::after{content:'';width:10px;height:2px;border-radius:2px;background:#FFF}
+.cb:disabled{opacity:.42;cursor:not-allowed}
+@media(max-width:900px){.ds{padding:28px 14px 40px}.ds-sec{padding:20px 14px}.ds-grade,.ds-indice{grid-template-columns:minmax(0,1fr)}.ds-textos>div{grid-template-columns:minmax(0,1fr);gap:2px}.ds-rolagem{overflow-x:auto}}`;
+
+/* Um quadro por grupo: o canvas aceita até 8.000 px de altura. */
+const QUADROS = [
+  { grupo: F, arquivo: 'Main' },
+  { grupo: B, arquivo: 'Finny-DS-Base' },
+  { grupo: G, arquivo: 'Finny-DS-Geral' },
+  { grupo: J, arquivo: 'Finny-DS-Janelas-E-Configuracoes' },
+  { grupo: L, arquivo: 'Finny-DS-Login' }
+];
+const doGrupo = grupo => secoes.filter(s => s.grupo === grupo);
+const indice = `<nav class="card ds-indice" aria-label="Componentes">${QUADROS.map(q => `<div><strong>${q.grupo}</strong>${doGrupo(q.grupo).map(s => `<a href="${q.arquivo === 'Main' ? '' : q.arquivo + '.dc.html'}#ds-${s.id}">${s.nome}</a>`).join('')}</div>`).join('')}</nav>`;
+const abertura = `<header><span class="row"><span class="logo" style="width: 44px; height: 44px">${ic('cartao')}</span><span class="dsp" style="font-size: 26px; font-weight: 700">Finny</span></span>
+<h1 class="dsp" style="margin: 16px 0 0; font-size: clamp(38px, 5vw, 52px); line-height: 1.04; font-weight: 600">Folha de estilo</h1>
+<p style="margin: 14px 0 0; max-width: 640px; font-size: 16px; color: #4A4A50">Preto e grafite para estrutura, névoa como fundo e ouro fosco só onde há ação. Tudo o que o Finny mostra sai desta folha. Cada bloco é um componente, com o nome e as props para o React.</p></header>
+${indice}`;
+const quadros = QUADROS.map(({ grupo, arquivo }) => ({
+  arquivo, titulo: grupo,
+  corpo: `<div class="f ds">\n${arquivo === 'Main' ? abertura + `\n<h2 class="dsp ds-grupo">${grupo}</h2>` : `<h1 class="dsp ds-grupo">${grupo}</h1>`}\n${doGrupo(grupo).map(s => s.html).join('\n')}\n</div>`
+}));
+
+module.exports = { quadros, css };

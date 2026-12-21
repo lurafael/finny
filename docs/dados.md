@@ -2,7 +2,7 @@
 
 [Índice do Finny](../README.md) · [Domínio](dominio.md) · [Arquitetura](arquitetura.md)
 
-SQLite guarda os dados normalizados da Pluggy, a situação da leitura e as edições financeiras. A tela consulta o banco do Finny. O modelo distingue a conta do Finny, a conexão bancária, a conta de crédito e o cartão. Isso permite que um cartão principal e um adicional compartilhem a fatura da mesma conta de crédito e mantenham seus próprios lançamentos e subtotais.
+SQLite guarda os dados normalizados da Pluggy, a situação da leitura e as edições financeiras. O servidor consulta o banco e devolve à tela os dados prontos para exibição pela API. O modelo distingue a conta do Finny, a conexão bancária, a conta de crédito e o cartão. Isso permite que um cartão principal e um adicional compartilhem a fatura da mesma conta de crédito e mantenham seus próprios lançamentos e subtotais.
 
 ## Tipos e convenções
 
@@ -66,7 +66,7 @@ A série é vinculada quando cartão, loja normalizada, data da compra, total de
 | --- | --- |
 | Revisão de lançamentos | `responsaveis` pertence à conta Finny e identifica pessoas ou grupos. A conta tem **Você** como responsável inicial das compras. A atribuição vincula o ID interno do lançamento ao responsável. Uma divisão registra duas partes ordenadas, com responsáveis distintos e centavos, e guarda a atribuição anterior para permitir desfazer. |
 | Configurações | O vínculo liga cartão e responsável da mesma conta Finny. O vínculo pode estar ausente enquanto um cartão novo aguarda configuração. As compras desse cartão começam com **Você**. |
-| Compartilhamento | A identidade de usuário e o responsável financeiro são entidades distintas. A concessão de acesso liga usuário e cartão no escopo da conta Finny, com capacidade de leitura ou edição. Um responsável pode existir sem usuário associado. |
+| Compartilhamento | A identidade de usuário e o responsável financeiro são entidades distintas. A concessão de acesso liga usuário e responsável no escopo da conta Finny, com capacidade de leitura ou edição. Um responsável pode existir sem usuário associado. |
 
 A validação de uma divisão exige duas partes positivas que somem o valor do lançamento. A alteração e suas duas partes formam uma única gravação. A importação aplica a atualização bancária sobre a cobrança identificada e preserva a edição financeira quando o valor permanece igual.
 

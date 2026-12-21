@@ -1,0 +1,115 @@
+/* Lista dos quadros, na ordem do canvas: grupo > fileiras > [arquivo, título, estado, altura].
+   Sem altura, vale a de alturas.json. Janelas usam altura fixa porque cobrem só a área visível. */
+const D = require('./dados.cjs');
+const { dezembro, alterar, comGabi, configuracoes, adicionando } = D;
+
+const JANELA = 938, GAVETA = 1010;
+const menuDe = (id, extra) => ({ menu: { q: 'resp', id, ...extra } });
+const dividindo = (id, valor, alcance) => ({ modal: { q: 'dividir', id, a: 'v', b: 'g', va: valor, alcance, volta: 'resp-' + id } });
+
+/* O Plano de celular de R$ 100,00 percorre os quadros de divisão: R$ 60,00 de Você e R$ 40,00 de Gabi. */
+const planoMeioAMeio = extra => alterar(dezembro(extra), 'plano', comGabi(5000, 5000));
+
+function semLancamentos() {
+  const s = dezembro();
+  s.lancs = [];
+  s.cards = s.cards.filter(c => c.id !== 'nu6120');
+  return s;
+}
+function feiraAdicionada() {
+  const depois = dezembro();
+  depois.lancs.unshift(D.lancamento('livro', 'it2345', 'Feira do livro', '20/12', 4200, 'mes', { manual: true, novo: true }));
+  return D.comAviso(depois, dezembro(), 'Feira do livro adicionado em Itaú •• 2345');
+}
+const divisaoAplicada = D.comAviso(dezembro(menuDe('plano')), planoMeioAMeio(), 'Divisão salva');
+const falhaAoSalvar = planoMeioAMeio({
+  salvo: 'erro',
+  erroSalvar: 'Plano de celular continua em R$ 50,00 para Você e R$ 50,00 para Gabi. Os 60/40 que você aplicou estão guardados para tentar de novo.',
+  pendente: { id: 'plano', t: 'Divisão salva', r: [['v', 6000], ['g', 4000]] }
+});
+
+const BRUNO = { id: 'v', n: 'Bruno' }, MAE = { id: 'm', n: 'Mãe' };
+
+module.exports = [
+  { id: 'g', titulo: 'Geral e vencimentos', fileiras: [
+    [
+      ['Finny-3-Geral', '3 · Geral, fatura em aberto', dezembro()],
+      ['Finny-3-Escolher-Mes', '3 · Calendário aberto', dezembro({ cal: { ano: 2026 } })],
+      ['Finny-3b-Proxima-Fatura', '3b · Janeiro previsto', D.previsao('2027-01')],
+      ['Finny-3b-Fevereiro', '3b · Fevereiro previsto', D.previsao('2027-02')],
+      ['Finny-3c-Mes-Escolhido', '3c · Março, escolhido no calendário', D.previsao('2027-03')],
+      ['Finny-3d-Fatura-Fechada', '3d · Novembro fechado, valor oficial', D.novembroFechado()]
+    ], [
+      ['Finny-3-Dois-Limites', '3 · Visão Você, dois limites', dezembro({ visao: 'v' })],
+      ['Finny-3-Um-Limite', '3 · Visão Gabi, um limite', dezembro({ visao: 'g', limites: { ...D.LIMITES, g: { fixos: 20000 } } })],
+      ['Finny-3-Sem-Limite', '3 · Visão Gabi, sem limite', dezembro({ visao: 'g' })],
+      ['Finny-3-Mae', '3 · Visão Mãe, nada fora do cartão', dezembro({ visao: 'm' })],
+      ['Finny-3-Geral-Parcial', '3 · Recorte de cartões', dezembro({ recorte: ['nu6120', 'sa4021', 'c69012'] })]
+    ], [
+      ['Finny-3-Geral-Incompleta', '3 · Leitura parcial, faltam cartões', D.semResposta(dezembro(), ['sa4021', 'in3456'])],
+      ['Finny-3e-Indisponivel', '3e · Falha ao carregar, total indisponível', D.semResposta(dezembro({ hora: 'hoje às 14:02' }))],
+      ['Finny-3f-Primeira-Leitura', '3f · Primeira leitura', { leitura: 'primeira' }],
+      ['Finny-3g-Atualizando', '3g · Atualizando com dados na tela', dezembro({ leitura: 'atualizando' })],
+      ['Finny-3h-Sem-Lancamentos', '3h · Fatura zerada e lista vazia', semLancamentos()]
+    ]
+  ] },
+  { id: 'r', titulo: 'Revisão na Geral', fileiras: [
+    [
+      ['Finny-2-Revisao', '2 · Filtro por Parcelados e recorrentes', dezembro({ cat: 'fixos' })],
+      ['Finny-2i-Busca-Por-Valor', '2i · Busca por valor', dezembro({ busca: '80' })],
+      ['Finny-2m-Busca-Vazia', '2m · Busca sem resultado', dezembro({ busca: 'padoca' })],
+      ['Finny-2n-Selecao-Em-Lote', '2n · Filtro com seleção em lote', dezembro({ cat: 'mes', sel: ['livraria', 'mercado'] })],
+      ['Finny-2h-Compra-Aberta', '2h · Compra em foco', dezembro({ aberta: 'mercado' })],
+      ['Finny-2d-Pessoa-Desligada', '2d · Recorte sem o cartão da Mãe', dezembro({ recorte: ['sa7788'] })],
+      ['Finny-2c-Lembradas', '2c · Sugestão, lembrete e edição salva', D.janeiroAberto()]
+    ], [
+      ['Finny-2f-Menu-Pessoa', '2f · Menu aberto, dividir com alguém', dezembro(menuDe('academia'))],
+      ['Finny-2g-Menu-Dividida', '2g · Menu aberto, compra dividida', dezembro(menuDe('plano'))],
+      ['Finny-2b-Dividir', '2b · Editar divisão', dezembro(dividindo('plano', '60,00', 'uma')), JANELA],
+      ['Finny-2e-Valor-Invalido', '2e · Valor inválido na divisão', dezembro(dividindo('plano', '120,00', 'uma')), JANELA],
+      ['Finny-2o-Divisao-Aplicada', '2o · Divisão salva', divisaoAplicada],
+      ['Finny-2p-Falha-Ao-Salvar', '2p · Falha ao salvar a edição', falhaAoSalvar]
+    ], [
+      ['Finny-2q-Escolher-Parcelas', '2q · Só esta parcela ou todas, no menu', dezembro(menuDe('notebook', { passo: { acao: 'dividir', v: 'g' } }))],
+      ['Finny-2r-Dividir-Parcela', '2r · Só esta parcela ou todas, na divisão', alterar(dezembro(dividindo('notebook', '200,00', 'todas')), 'notebook', { ...comGabi(16000, 16000), alcance: 'uma' }), JANELA]
+    ]
+  ] },
+  { id: 'c', titulo: 'Configurações e acesso', fileiras: [
+    [
+      ['Finny-1-Cartoes', '1 · Configurações', configuracoes()],
+      ['Finny-1f-Dar-Acesso', '1f · Digitando o e-mail de quem vai acessar', configuracoes({ digitando: { p: 'g', t: 'joana@exemplo.com' } })],
+      ['Finny-1j-Ainda-Nao-Entrou', '1j · Acesso liberado, ainda não entrou', configuracoes(D.comPendente())],
+      ['Finny-1g-Arrastando', '1g · Arrastando um cartão', configuracoes({ arrasto: { id: 'nu5530', origem: 'v', dono: 'g', antes: 'in3456', w: 293, x: 540, y: 690 } })],
+      ['Finny-1h-Mover-Para', '1h · Mover sem arrastar', configuracoes({ menu: { q: 'mover', id: 'sa7788' } })],
+      ['Finny-1b-Responsavel', '1b · Editar responsável', configuracoes({ modal: { q: 'dono', p: 'g', nome: 'Gabi', lf: '200,00', lc: '', volta: 'editar-g' } }), GAVETA],
+      ['Finny-1e-Excluir', '1e · Excluir responsável, decisão pendente', configuracoes({ modal: { q: 'excluir', p: 'g', volta: 'editar-g' } }), JANELA]
+    ], [
+      ['Finny-1c-Carregando', '1c · Carregando Configurações', configuracoes({ leitura: 'carregando' })],
+      ['Finny-1d-Dados-Parciais', '1d · Acessos não carregaram', configuracoes({ semAcessos: true })],
+      ['Finny-1i-Falha', '1i · Configurações não abriram', configuracoes({ leitura: 'falha' })],
+      ['Finny-5-Somente-Leitura', '5 · Conta de Rafael, somente leitura', D.contaCompartilhada('Rafael', { sa7788: 'le' }, [BRUNO, MAE])],
+      ['Finny-5b-Edicao-Por-Cartao', '5b · Conta de Gabi, edita os cartões dela', D.contaCompartilhada('Gabi', { it2345: 'le', nu5530: 'le', sa4021: 'le', it1234: 'edita', in3456: 'edita' }, [BRUNO, { id: 'g', n: 'Gabi (você)' }, MAE])]
+    ]
+  ] },
+  { id: 'm', titulo: 'Lançamentos manuais', fileiras: [
+    [
+      ['Finny-4-Lancamento-Cartao', '4 · Cartão, compra do mês', adicionando({ desc: 'Feira do livro', valor: '42,00' }), JANELA],
+      ['Finny-4b-Lancamento-Parcelado', '4b · Cartão, parcelado', adicionando({ t: 'parc', desc: 'Cadeira de escritório', valor: '150,00', cartao: 'nu5530' }), JANELA],
+      ['Finny-4c-Lancamento-Pix', '4c · Fora do cartão, gasto por Pix', adicionando({ onde: 'fora', desc: 'Presente de aniversário', valor: '90,00' }), JANELA],
+      ['Finny-4d-Lancamento-Recorrente', '4d · Fora do cartão, recorrente', adicionando({ onde: 'fora', t: 'rec', desc: 'Aula de violão', valor: '120,00', data: '27/12/2026' }), JANELA],
+      ['Finny-4e-Lancamento-Invalido', '4e · Valor inválido, Adicionar bloqueado', adicionando({ desc: 'Feira do livro', valor: '0,00', tocado: true }), JANELA],
+      ['Finny-4f-Salvando', '4f · Salvando', adicionando({ desc: 'Feira do livro', valor: '42,00', salvando: true }), JANELA],
+      ['Finny-4g-Adicionado', '4g · De volta à lista, lançamento inserido', feiraAdicionada()]
+    ]
+  ] },
+  { id: 'l', titulo: 'Login', fileiras: [
+    [
+      ['Finny-6-Entrar', '6 · Entrar com o Google', D.login()],
+      ['Finny-6b-Aguardando', '6b · Aguardando o Google', D.login({ esperando: true })],
+      ['Finny-6c-Cancelado', '6c · Janela do Google fechada', D.login({ aviso: 'cancelado' })],
+      ['Finny-6d-Falha', '6d · Google não respondeu', D.login({ aviso: 'falha' })],
+      ['Finny-6e-Sessao-Terminou', '6e · Sessão terminou', D.login({ aviso: 'expirado' })],
+      ['Finny-6f-Sem-Cartoes', '6f · Entrou, mas ninguém liberou cartões', D.login({ dentro: true, email: 'gabi@exemplo.com' })]
+    ]
+  ] }
+];

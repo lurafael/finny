@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finny · Aguardando o Google</title>
+<script src="./support.js"></script>
+<script src="./finny.js"></script>
+<link rel="stylesheet" href="./finny.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400;0,14..32,500;0,14..32,600;0,14..32,700;1,14..32,800&amp;family=Inter+Tight:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F2F2F7}
+</style>
+</helmet>
+<div class="f col" data-estado="{&quot;login&quot;:{&quot;esperando&quot;:true}}" style="min-height: 100vh; position: relative">
+<main id="conteudo" class="grow tela-entrada"><div class="wrap"><section class="entrada" aria-labelledby="entrada-titulo"><div><h1 class="dsp" id="entrada-titulo">Quanto deu a fatura?</h1><p>Entre para ver o total do mês e a parte de cada um.</p><div class="entrada-acao"><button class="btn dark google" type="button" data-acao="entrar" data-k="entrar" aria-busy="true" disabled=""><span class="spin"></span>Aguardando o Google…</button><p role="status">Termine na janela que abriu. <button class="entrada-link" type="button" data-acao="cancelar-login" data-k="cancelar-login">Cancelar</button></p></div></div><div class="pilha" aria-hidden="true"><div class="pilha-fundo"><svg viewBox="-700 -700 1400 1400"><rect x="-290" y="-310" width="580" height="620" rx="40"></rect><rect x="-370" y="-390" width="740" height="780" rx="62"></rect><rect x="-450" y="-470" width="900" height="940" rx="84"></rect><rect x="-530" y="-550" width="1060" height="1100" rx="106"></rect><rect x="-610" y="-630" width="1220" height="1260" rx="128"></rect></svg></div><i class="pilha-ouro"></i><i class="pilha-preto"></i><div class="pilha-cartao b-santander" style="--i: 0"><div><strong>Santander</strong><span>Sonia</span></div><div><span class="tn">•• 4021</span><span class="marca marca-visa">VISA</span></div></div><div class="pilha-cartao b-inter" style="--i: 1"><div><strong>Inter</strong><span>Gabrieli</span></div><div><span class="tn">•• 3456</span><span class="marca" role="img" aria-label="Mastercard"><svg width="24" height="15" viewBox="0 0 24 15" aria-hidden="true"><circle cx="8.5" cy="7.5" r="6.5" fill="#EB001B"></circle><circle cx="15.5" cy="7.5" r="6.5" fill="#F79E1B" fill-opacity=".88"></circle></svg></span></div></div><div class="pilha-cartao b-nubank" style="--i: 2"><div><strong>Nubank</strong><span>Rivaldo</span></div><div><span class="tn">•• 5530</span><span class="marca" role="img" aria-label="Mastercard"><svg width="24" height="15" viewBox="0 0 24 15" aria-hidden="true"><circle cx="8.5" cy="7.5" r="6.5" fill="#EB001B"></circle><circle cx="15.5" cy="7.5" r="6.5" fill="#F79E1B" fill-opacity=".88"></circle></svg></span></div></div><div class="pilha-cartao b-itau" style="--i: 3"><div><strong>Itaú</strong><span>Lucas</span></div><div><span class="tn">•• 2345</span><span class="marca" role="img" aria-label="Mastercard"><svg width="24" height="15" viewBox="0 0 24 15" aria-hidden="true"><circle cx="8.5" cy="7.5" r="6.5" fill="#EB001B"></circle><circle cx="15.5" cy="7.5" r="6.5" fill="#F79E1B" fill-opacity=".88"></circle></svg></span></div></div></div></section>
+</div></main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
