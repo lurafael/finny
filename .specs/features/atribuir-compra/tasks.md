@@ -16,7 +16,7 @@ No Windows, executar os comandos do plano no Git Bash. As suítes novas entram n
 
 - [x] **S1** Atribuir uma compra a uma pessoa já disponível e conferir a Geral — ATR-01, ATR-02, ATR-08, ATR-19
   Entregar migração, consulta e escrita pelo contrato novo, com **Você** como valor inicial e uma pessoa fictícia semeada apenas na fixture do teste. Abrir o menu na Geral, salvar e conferir a linha e as colunas de **Totais**. Provar upgrade de um banco anterior, distribuição por categoria e o valor total de uma mesma leitura antes e depois da atribuição. A mesma resposta da API serve para preencher a linha e os totais.
-- [ ] **S2** Proteger a gravação e preservar a atribuição na leitura do banco — ATR-03, ATR-04, ATR-05, ATR-20, ATR-21
+- [x] **S2** Proteger a gravação e preservar a atribuição na leitura do banco — ATR-03, ATR-04, ATR-05, ATR-20, ATR-21
   Provar a troca de referência externa com o mesmo ID canônico, a leitura parcial e as recusas para IDs e sessão fora do escopo. Provar a precedência de origem, sessão e antifalsificação e confirmar que os casos recusados preservam o SQLite. Manter a proteção para todos os fluxos de escrita desde S1.
 - [ ] **S3** Oferecer cadastro, seleção e retorno a Você pelo menu — ATR-09, ATR-10, ATR-11, ATR-12, ATR-13
   Exercitar lista inicialmente só com **Você**, cadastro válido e inválido, nome reservado, equivalência Unicode e cadastro concorrente do mesmo nome em duas compras. No navegador, conferir menu com a opção atual identificada e voltar a **Você**.
