@@ -11,7 +11,8 @@ public sealed record CicloBancario(
 public sealed record CobrancaBancaria(
     string Conexao, string Credito, string Referencia, string? IdentificadorInstituicao,
     string? Final, string? Bandeira, string Descricao, DateOnly Data, long Centavos, Natureza Natureza,
-    string? Mes, string? FaturaOficial, int? Parcela, int? TotalParcelas, string? DescricaoOrigem);
+    string? Mes, string? FaturaOficial, int? Parcela, int? TotalParcelas, string? DescricaoOrigem,
+    DateOnly? DataCompra = null);
 
 public sealed record CoberturaBancaria(
     string Conexao, string? Credito, string Nome, bool Completa, string? Motivo);

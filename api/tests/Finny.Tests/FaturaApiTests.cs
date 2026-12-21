@@ -95,6 +95,110 @@ public sealed partial class FaturaApiTests : IDisposable
         Assert.DoesNotContain("Pagamento recebido", dados.GetRawText());
     }
 
+    [Theory(DisplayName = "EST-01 agrupa parcelas e estornos do mesmo ciclo quando a compra é identificável")]
+    [InlineData(false, true, false, 1)]
+    [InlineData(false, true, false, 2)]
+    [InlineData(true, true, false, 0)]
+    [InlineData(false, false, false, 0)]
+    [InlineData(false, true, true, 0)]
+    public async Task AgruparParcelasEEstornos(bool ambigua, bool temDataCompra, bool todosEstornosNoCiclo, int creditosRecebidos)
+    {
+        var leitura = LeituraComCartoes();
+        var avulsa = leitura.Cobrancas[0] with { Data = new(2026, 12, 4) };
+        var compra = avulsa with
+        {
+            Referencia = "compra-3", Descricao = "Loja Teste 03/04", Data = new(2026, 12, 1),
+            Centavos = 1000, Parcela = 3, TotalParcelas = 4,
+            DataCompra = temDataCompra ? new DateOnly(2026, 10, 8) : null,
+        };
+        var quarta = compra with { Referencia = "compra-4", Descricao = "Loja Teste 04/04", Parcela = 4, Data = new(2026, 12, 2) };
+        var estornos = Enumerable.Range(1, 4).Select(numero => compra with
+        {
+            Referencia = $"estorno-{numero}", Descricao = $"Est PCJ Loja Teste -0{numero}/04",
+            Parcela = numero, Data = new(2026, 12, 4 + numero), Natureza = Natureza.Estorno, Centavos = -1000,
+            Mes = numero == 1 && !todosEstornosNoCiclo ? "2026-11" : compra.Mes,
+            FaturaOficial = numero == 1 && !todosEstornosNoCiclo ? "fatura-anterior" : null,
+        });
+        List<CobrancaBancaria> cobrancas = [avulsa, compra, quarta, .. estornos];
+        if (ambigua)
+            cobrancas.Add(compra with { Referencia = "outra-compra-3", Descricao = "Loja Teste 03/04", Data = new(2026, 11, 30) });
+        var origem = new OrigemVariavel(leitura with { Cobrancas = cobrancas });
+        await using var host = Host(ContaLocal, origem: origem);
+        using var cliente = host.CreateClient();
+        using var fatura = await AtualizarEConsultar(cliente);
+
+        var cartao = Assert.Single(fatura.RootElement.GetProperty("cartoes").EnumerateArray(),
+            item => item.GetProperty("nome").GetString() == "Banco Exemplo •• 2345");
+        var linhas = LinhasDoCartao(cartao)
+            .Where(item => !item.GetProperty("sugestao").GetBoolean()).ToArray();
+        string?[] agrupadas = ["Compra de novembro", "Loja Teste 03/04", "Loja Teste 04/04",
+            "Est PCJ Loja Teste -02/04", "Est PCJ Loja Teste -03/04", "Est PCJ Loja Teste -04/04"];
+        if (todosEstornosNoCiclo)
+            agrupadas = [.. agrupadas[..3], "Est PCJ Loja Teste -01/04", .. agrupadas[3..]];
+        string?[] porData = ["Est PCJ Loja Teste -04/04", "Est PCJ Loja Teste -03/04", "Est PCJ Loja Teste -02/04",
+            "Compra de novembro", "Loja Teste 04/04", "Loja Teste 03/04"];
+        if (ambigua) porData = [.. porData, "Loja Teste 03/04"];
+        Assert.Equal(!ambigua && temDataCompra ? agrupadas : porData,
+            linhas.Select(item => item.GetProperty("descricao").GetString()));
+        Assert.All(linhas.Where(item => item.GetProperty("descricao").GetString()!.StartsWith("Est PCJ")),
+            item => Assert.StartsWith("Estorno ", item.GetProperty("tipo").GetString()));
+        Assert.Equal(ambigua ? "60.00" : todosEstornosNoCiclo ? "40.00" : "50.00",
+            fatura.RootElement.GetProperty("total").GetProperty("decimal").GetString());
+
+        var sugestoes = LinhasDoCartao(cartao)
+            .Where(item => item.GetProperty("sugestao").GetBoolean());
+        if (creditosRecebidos == 0)
+        {
+            Assert.Empty(sugestoes);
+            return;
+        }
+
+        var sugestao = Assert.Single(sugestoes);
+        var id = sugestao.GetProperty("id").GetGuid();
+        Assert.Equal("Estorno 1/4", sugestao.GetProperty("tipo").GetString());
+        var caminho = $"/api/faturas/aberta/estornos-sugeridos/{id}";
+        using var confirmada = await cliente.PostAsync(caminho, null);
+        using var repetida = await cliente.PostAsync(caminho, null);
+        Assert.Equal(HttpStatusCode.OK, confirmada.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, repetida.StatusCode);
+        using var aposConfirmacao = await Consultar(cliente);
+        var manual = Assert.Single(Lancamentos(aposConfirmacao), item => item.GetProperty("manual").GetBoolean());
+        Assert.Equal(id, manual.GetProperty("id").GetGuid());
+        Assert.DoesNotContain(Lancamentos(aposConfirmacao), item => item.GetProperty("sugestao").GetBoolean());
+        Assert.Equal("40.00", aposConfirmacao.RootElement.GetProperty("total").GetProperty("decimal").GetString());
+
+        using var semCreditoNovo = await AtualizarEConsultar(cliente);
+        Assert.Single(Lancamentos(semCreditoNovo), item => item.GetProperty("manual").GetBoolean());
+        var credito = estornos.First() with { Mes = compra.Mes, FaturaOficial = null };
+        origem.Leitura = leitura with
+        {
+            Cobrancas = [.. cobrancas, .. Enumerable.Range(1, creditosRecebidos)
+                .Select(numero => credito with { Referencia = $"credito-recebido-{numero}" })],
+        };
+        using var comCreditoNovo = await AtualizarEConsultar(cliente);
+        Assert.DoesNotContain(Lancamentos(comCreditoNovo), item => item.GetProperty("manual").GetBoolean() &&
+            !item.GetProperty("emConferencia").GetBoolean());
+        Assert.Equal(creditosRecebidos, Lancamentos(comCreditoNovo)
+            .Count(item => item.GetProperty("tipo").GetString() == "Estorno 1/4" &&
+                !item.GetProperty("manual").GetBoolean()));
+        Assert.Equal(creditosRecebidos == 1 ? "40.00" : "30.00",
+            comCreditoNovo.RootElement.GetProperty("total").GetProperty("decimal").GetString());
+        Assert.Equal(creditosRecebidos == 1 ? 0 : 1, await ContarPendencias("identidade"));
+        if (creditosRecebidos == 1)
+        {
+            using var desatualizada = await cliente.PostAsync(caminho, null);
+            Assert.Equal(HttpStatusCode.Conflict, desatualizada.StatusCode);
+        }
+
+        static IEnumerable<JsonElement> Lancamentos(JsonDocument consulta) =>
+            consulta.RootElement.GetProperty("cartoes").EnumerateArray()
+                .SelectMany(item => LinhasDoCartao(item));
+    }
+
+    private static IEnumerable<JsonElement> LinhasDoCartao(JsonElement cartao) =>
+        cartao.GetProperty("lancamentos").EnumerateArray().SelectMany<JsonElement, JsonElement>(item =>
+            item.GetProperty("itens") is { ValueKind: JsonValueKind.Array } itens ? itens.EnumerateArray() : [item]);
+
     [Fact(DisplayName = "FAT-07 reabre a última leitura mesmo quando a origem se torna indisponível")]
     public async Task ReabrirSemConsultarOrigem()
     {

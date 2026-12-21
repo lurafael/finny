@@ -48,6 +48,7 @@ test('FAT-04 apresenta vencimento, cobertura, totais e lançamentos agrupados', 
   await page.goto('/');
   await expect(page.getByText('Dezembro de 2026')).toBeVisible();
   await expect(page.getByText('Dados do banco: 21/12/2026 às 14:02')).toBeVisible();
+  await expect(page.getByText('Os valores podem mudar até o fechamento.')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Totais' }).getByRole('row', { name: 'Você R$ 64,50' })).toBeVisible();
   const cartao = page.getByRole('region', { name: 'Banco Exemplo •• 2345' });
   await expect(cartao.getByRole('row', { name: /Livraria Central.*R\$ 64,50/ })).toBeVisible();
@@ -65,6 +66,61 @@ test('FAT-08 mantém os dados enquanto Atualizar dados do banco aguarda', async 
   await page.getByRole('button', { name: 'Atualizar dados do banco' }).click();
   await expect(page.getByText('Dados do banco: 21/12/2026 às 15:02')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Atualizar dados do banco' })).toBeEnabled();
+});
+
+const parcela = { id: 'parcela-4', descricao: 'Loja Teste 04/04', data: 'Compra 08/10/2026',
+  tipo: 'Parcela 4/4', valor: { decimal: '10.00', formatado: 'R$ 10,00' } };
+const estorno = { id: 'estorno-1', descricao: 'Estorno Loja Teste 01/04', data: 'Compra 08/10/2026',
+  tipo: 'Estorno 1/4', valor: { decimal: '-10.00', formatado: '-R$ 10,00' } };
+const comCompra = (ajuste: object, pendente: boolean) => ({ ...fatura, cartoes: [{ ...fatura.cartoes[0],
+  lancamentos: [...fatura.cartoes[0].lancamentos, { ...parcela, descricao: 'Loja Teste', tipo: '1 parcela · 1 estorno',
+    valor: { decimal: '0.00', formatado: 'R$ 0,00' }, pendente, itens: [parcela, { ...estorno, ...ajuste }] }] }] });
+
+test('EST-04 EST-06 EST-12 a compra pendente abre sozinha, confirma e desfaz o ajuste', async ({ page }) => {
+  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: comCompra({ sugestao: true }, true) }));
+  await page.route('**/estornos-sugeridos/estorno-1', route => route.fulfill({
+    json: route.request().method() === 'DELETE' ? comCompra({ sugestao: true }, true) : comCompra({ manual: true }, false),
+  }));
+  await page.goto('/');
+  const compra = page.getByRole('button', { name: 'Loja Teste', exact: true });
+  const linha = page.getByRole('row', { name: /Estorno Loja Teste/ });
+  await expect(compra).toHaveAttribute('aria-expanded', 'true');
+  await expect(linha).toHaveCSS('outline-style', 'dashed');
+  await expect(linha.getByText('O banco ainda não enviou este crédito.', { exact: false })).toBeVisible();
+  await linha.getByRole('button', { name: 'Confirmar' }).click();
+  await expect(linha.getByRole('rowheader').getByText('Manual', { exact: true })).toBeVisible();
+  await linha.getByRole('button', { name: 'Desfazer' }).click();
+  await expect(linha.getByRole('button', { name: 'Confirmar' })).toBeVisible();
+});
+
+test('EST-12 a compra sem pendência começa fechada e abre no clique', async ({ page }) => {
+  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: comCompra({}, false) }));
+  await page.goto('/');
+  const linha = page.getByRole('row', { name: /Estorno Loja Teste/ });
+  await expect(page.getByText('3 lançamentos')).toBeVisible();
+  await expect(linha).toHaveCount(0);
+  await page.getByRole('button', { name: 'Loja Teste', exact: true }).click();
+  await expect(linha).toBeVisible();
+});
+
+test('EST-04 pede para recarregar quando a sugestão deixou de existir', async ({ page }) => {
+  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: comCompra({ sugestao: true }, true) }));
+  await page.route('**/estornos-sugeridos/estorno-1', route => route.fulfill({ status: 409 }));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Confirmar' }).click();
+  await expect(page.getByRole('alert')).toContainText('Recarregue a Geral');
+});
+
+test('EST-08 EST-11 mostra estorno verde e ajuste em conferência sem rolagem lateral', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: { ...fatura, cartoes: [{ ...fatura.cartoes[0],
+    lancamentos: [{ ...estorno, manual: true, emConferencia: true }, { ...estorno, id: 'sugerido', sugestao: true }] }] } }));
+  await page.goto('/');
+  const linha = page.getByRole('row').filter({ hasText: 'Em conferência.' });
+  await expect(linha.getByRole('button', { name: 'Desfazer' })).toBeVisible();
+  await expect(linha.getByText('Estorno 1/4')).toHaveCSS('color', 'rgb(33, 99, 67)');
+  await expect(linha.getByRole('cell').last()).toHaveText('Você');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test('FAT-24 empilha a lista em largura estreita sem rolagem lateral', async ({ page }) => {

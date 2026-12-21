@@ -249,7 +249,8 @@ public sealed class PluggyOrigem(
         var final = Final(meta?.CardNumber);
         var bandeira = final is not null && final == Final(conta.Number) ? Bandeira(conta.CreditData?.Brand) : null;
         return new(conexao, conta.Id!, tx.Id, tx.ProviderId, final, bandeira, descricao, data, centavos, natureza,
-            mes, oficial, meta?.InstallmentNumber, meta?.TotalInstallments, tx.DescriptionRaw);
+            mes, oficial, meta?.InstallmentNumber, meta?.TotalInstallments, tx.DescriptionRaw,
+            DataCivil(meta?.PurchaseDate));
     }
 
     private static Natureza Classificar(TransacaoPluggy tx, string descricao, long centavos)
@@ -304,5 +305,5 @@ public sealed class PluggyOrigem(
         string? Date, decimal? Amount, decimal? AmountInAccountCurrency, string? CurrencyCode,
         string? Type, string? Status, string? Category, string? OperationType, MetadadosCartao? CreditCardMetadata);
     private sealed record MetadadosCartao(string? BillId, string? BillForecastDate, string? CardNumber,
-        string? FeeType, int? InstallmentNumber, int? TotalInstallments);
+        string? FeeType, int? InstallmentNumber, int? TotalInstallments, string? PurchaseDate);
 }

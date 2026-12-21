@@ -71,6 +71,7 @@ public sealed class PluggyOrigemTests
                 billForecastDate = "2026-12",
                 installmentNumber = parcelada ? 2 : (int?)null,
                 totalInstallments = parcelada ? 3 : (int?)null,
+                purchaseDate = parcelada ? "2026-10-08" : null,
             },
         };
         var pagina = JsonSerializer.Serialize(new { results = new[] { transacao } });
@@ -89,6 +90,7 @@ public sealed class PluggyOrigemTests
         Assert.Equal(centavos, cobranca.Centavos);
         Assert.Equal(transacao.creditCardMetadata.installmentNumber, cobranca.Parcela);
         Assert.Equal(transacao.creditCardMetadata.totalInstallments, cobranca.TotalParcelas);
+        Assert.Equal(parcelada ? new DateOnly(2026, 10, 8) : (DateOnly?)null, cobranca.DataCompra);
     }
 
     private sealed class OrigemHttpFicticia(string? paginaFinal = null) : HttpMessageHandler

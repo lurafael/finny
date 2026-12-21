@@ -28,6 +28,19 @@ const falhaAoSalvar = planoMeioAMeio({
   pendente: { id: 'plano', t: 'Divisão salva', r: [['v', 6000], ['g', 4000]] }
 });
 
+/* O banco mostra quatro estornos e a Pluggy enviou três. */
+function compraComEstorno(falta) {
+  const item = (id, d, p, v, t, extra = {}) => ({ id, d, p, v, t, ...extra });
+  const estado = dezembro({ aberta: falta ? null : 'loja' });
+  estado.cards = estado.cards.filter(c => c.id === 'it2345');
+  estado.lancs = estado.lancs.filter(l => l.c === 'it2345');
+  const itens = [item('p3', 'Loja Exemplo 03/04', '3/4', 1500, 'parc'), item('p4', 'Loja Exemplo 04/04', '4/4', 1500, 'parc'),
+    item('e1', 'Estorno Loja Exemplo 01/04', '1/4', -1500, 'est', { falta, manual: !falta }),
+    ...[2, 3, 4].map(n => item('e' + n, `Est PCJ Loja Exemplo -0${n}/04`, n + '/4', -1500, 'est'))];
+  estado.lancs.unshift(D.lancamento('loja', 'it2345', 'Loja Exemplo', '08/10/2026', falta ? -1500 : -3000, 'est', { itens }));
+  return estado;
+}
+
 const BRUNO = { id: 'v', n: 'Bruno' }, MAE = { id: 'm', n: 'Mãe' };
 
 module.exports = [
@@ -51,6 +64,9 @@ module.exports = [
       ['Finny-3f-Primeira-Leitura', '3f · Primeira leitura', { leitura: 'primeira' }],
       ['Finny-3g-Atualizando', '3g · Atualizando com dados na tela', dezembro({ leitura: 'atualizando' })],
       ['Finny-3h-Sem-Lancamentos', '3h · Fatura zerada e lista vazia', semLancamentos()]
+    ], [
+      ['Finny-3i-Estorno-A-Confirmar', '3i · Compra agrupada, estorno a confirmar', compraComEstorno(true)],
+      ['Finny-3j-Ajuste-Manual', '3j · Compra agrupada, ajuste confirmado', compraComEstorno(false)]
     ]
   ] },
   { id: 'r', titulo: 'Revisão na Geral', fileiras: [

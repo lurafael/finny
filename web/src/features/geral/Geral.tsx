@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { atualizarFatura, consultarFatura, type Cartao, type Fatura } from '../../shared/api/fatura';
+import { atualizarFatura, confirmarEstornoSugerido, consultarFatura, desfazerEstorno, type Cartao, type Fatura, type Lancamento } from '../../shared/api/fatura';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
 import { faturaSemLancamentos, ResumoFatura } from './ResumoFatura';
 
@@ -106,8 +106,71 @@ const coresCartao: Record<string, string> = {
   itau: 'itau', nubank: 'nubank', santander: 'santander', inter: 'inter', c6: 'c6',
 };
 
-function CartaoDaFatura({ cartao }: { cartao: Cartao }) {
-  const quantidade = cartao.lancamentos?.length ?? 0;
+interface AcoesDoAjuste {
+  bloqueado: boolean;
+  salvando: string | null;
+  falha: string | null;
+  confirmar: (id: string) => void;
+  desfazer: (id: string) => void;
+}
+
+function descreverLancamento(item: Lancamento) {
+  if (item.sugestao) return 'O banco ainda não enviou este crédito. Se ele já aparece na sua fatura, confirme para descontar do total.';
+  if (item.emConferencia) return 'Em conferência. O banco enviou mais de um crédito igual, por isso este ajuste está fora do total.';
+  return item.data;
+}
+
+function LinhaDoLancamento({ item, acoes, agrupado = false }: { item: Lancamento; acoes: AcoesDoAjuste; agrupado?: boolean }) {
+  const classes = [agrupado && 'linha-agrupada', item.sugestao && 'estorno-sugerido', item.emConferencia && 'ajuste-em-conferencia'];
+  const semEtiqueta = item.tipo === 'Compra do mês' || item.tipo === 'Compra' || item.tipo === 'Recorrente';
+  const salvando = acoes.salvando === item.id;
+  return (
+    <tr className={classes.filter(Boolean).join(' ') || undefined}>
+      <th scope="row">
+        {item.descricao}{item.manual && <span className="estorno-manual">Manual</span>}
+        <small>{descreverLancamento(item)}</small>
+        {item.manual && <button className="desfazer-ajuste" type="button" disabled={acoes.bloqueado}
+          onClick={() => acoes.desfazer(item.id)}>{salvando ? 'Desfazendo…' : 'Desfazer'}</button>}
+        {acoes.falha === item.id && <small role="alert">Não deu para salvar. Recarregue a Geral e tente de novo.</small>}
+      </th>
+      <td className={item.valor.decimal.startsWith('-') ? 'numero negativo' : 'numero'} data-rotulo="Valor"><strong>{item.valor.formatado}</strong></td>
+      <td data-rotulo="Tipo">{semEtiqueta ? item.tipo
+        : <span className={item.tipo.startsWith('Estorno') ? 'tipo-lancamento tipo-estorno' : 'tipo-lancamento'}>{item.tipo}</span>}</td>
+      <td data-rotulo={item.sugestao ? 'Ação' : 'Responsável'}>
+        {item.sugestao
+          ? <button className="confirmar-estorno" type="button" disabled={acoes.bloqueado}
+              onClick={() => acoes.confirmar(item.id)}>{salvando ? 'Confirmando…' : 'Confirmar'}</button>
+          : 'Você'}
+      </td>
+    </tr>
+  );
+}
+
+function CompraAgrupada({ compra, acoes }: { compra: Lancamento; acoes: AcoesDoAjuste }) {
+  const [aberta, definirAberta] = useState(compra.pendente ?? false);
+  useEffect(() => {
+    if (compra.pendente) definirAberta(true);
+  }, [compra.pendente]);
+  return (
+    <>
+      <tr className="compra-agrupada">
+        <th scope="row">
+          <button type="button" aria-expanded={aberta} onClick={() => definirAberta(!aberta)}>{compra.descricao}</button>
+          <small>{compra.data}</small>
+        </th>
+        <td className={compra.valor.decimal.startsWith('-') ? 'numero negativo' : 'numero'} data-rotulo="Valor"><strong>{compra.valor.formatado}</strong></td>
+        <td data-rotulo="Tipo">{compra.tipo}</td>
+        <td data-rotulo="Responsável">Você</td>
+      </tr>
+      {aberta && compra.itens?.map(item => <LinhaDoLancamento key={item.id} item={item} acoes={acoes} agrupado />)}
+    </>
+  );
+}
+
+function CartaoDaFatura({ cartao, acoes }: { cartao: Cartao; acoes: AcoesDoAjuste }) {
+  const linhas = cartao.lancamentos?.length ?? 0;
+  const quantidade = cartao.lancamentos?.flatMap(item => item.itens ?? [item])
+    .filter(item => !item.sugestao && !item.emConferencia).length ?? 0;
   const indisponivel = cartao.situacao === 'indisponivel';
   const banco = cartao.nome?.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(' ')[0] ?? '';
   const cor = coresCartao[banco] ?? 'outro';
@@ -125,19 +188,13 @@ function CartaoDaFatura({ cartao }: { cartao: Cartao }) {
         </div>
         <div className="subtotal"><small>Subtotal</small><strong>{cartao.subtotal?.formatado ?? 'Indisponível'}</strong></div>
       </header>
-      {quantidade ? (
+      {linhas ? (
         <table className="linhas">
           <thead><tr><th scope="col">Lançamento</th><th scope="col" className="numero">Valor</th><th scope="col">Tipo</th><th scope="col">Responsável</th></tr></thead>
           <tbody>
-            {cartao.lancamentos?.map(item => (
-              <tr key={item.id}>
-                <th scope="row">{item.descricao}<small>{item.data}</small></th>
-                <td className={item.valor?.decimal?.startsWith('-') ? 'numero negativo' : 'numero'} data-rotulo="Valor"><strong>{item.valor?.formatado}</strong></td>
-                <td data-rotulo="Tipo">{item.tipo === 'Compra do mês' || item.tipo === 'Compra' || item.tipo === 'Recorrente'
-                  ? item.tipo : <span className="tipo-lancamento">{item.tipo}</span>}</td>
-                <td data-rotulo="Responsável">Você</td>
-              </tr>
-            ))}
+            {cartao.lancamentos?.map(item => item.itens
+              ? <CompraAgrupada key={'compra-' + item.id} compra={item} acoes={acoes} />
+              : <LinhaDoLancamento key={item.id} item={item} acoes={acoes} />)}
           </tbody>
         </table>
       ) : <p className="vazio">{cartao.subtotal
@@ -151,6 +208,8 @@ export function Geral() {
   const [fatura, definirFatura] = useState<Fatura>();
   const [erro, definirErro] = useState(false);
   const [atualizando, definirAtualizando] = useState(false);
+  const [ajustando, definirAjustando] = useState<string | null>(null);
+  const [falhaDoAjuste, definirFalhaDoAjuste] = useState<string | null>(null);
 
   useEffect(() => {
     const requisicao = new AbortController();
@@ -170,8 +229,9 @@ export function Geral() {
   }, []);
 
   async function atualizar() {
-    if (atualizando) return;
+    if (atualizando || ajustando) return;
     definirAtualizando(true);
+    definirFalhaDoAjuste(null);
     try {
       definirFatura(await atualizarFatura());
       definirErro(false);
@@ -181,6 +241,28 @@ export function Geral() {
       definirAtualizando(false);
     }
   }
+
+  async function ajustar(id: string, salvar: (id: string) => Promise<Fatura>) {
+    if (atualizando || ajustando) return;
+    definirAjustando(id);
+    definirFalhaDoAjuste(null);
+    try {
+      definirFatura(await salvar(id));
+      definirErro(false);
+    } catch {
+      definirFalhaDoAjuste(id);
+    } finally {
+      definirAjustando(null);
+    }
+  }
+
+  const acoes: AcoesDoAjuste = {
+    bloqueado: atualizando || ajustando !== null,
+    salvando: ajustando,
+    falha: falhaDoAjuste,
+    confirmar: id => ajustar(id, confirmarEstornoSugerido),
+    desfazer: id => ajustar(id, desfazerEstorno),
+  };
 
   return (
     <main className="largura geral">
@@ -200,11 +282,11 @@ export function Geral() {
             {fatura.vencimentoExibicao && (
               <div className="vencimento"><small>Vencimento</small><strong>{fatura.vencimentoExibicao}</strong></div>
             )}
-            <ResumoFatura fatura={fatura} atualizando={atualizando} atualizar={atualizar} />
+            <ResumoFatura fatura={fatura} atualizando={atualizando} bloqueado={ajustando !== null} atualizar={atualizar} />
             {!erro && <AvisoDeCobertura fatura={fatura} atualizando={atualizando} tentar={atualizar} />}
             <Totais fatura={fatura} />
             {fatura.total && <div className="lista-cartoes">
-              {fatura.cartoes?.map(cartao => <CartaoDaFatura key={cartao.id} cartao={cartao} />)}
+              {fatura.cartoes?.map(cartao => <CartaoDaFatura key={cartao.id} cartao={cartao} acoes={acoes} />)}
             </div>}
           </>}
     </main>
