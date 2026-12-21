@@ -1,6 +1,6 @@
 # Dividir um lançamento
 
-**Status** · Implementada em 21/12/2026 na branch `spec-05/dividir-lancamento`. A conferência com a fatura real está pendente.
+**Status** · Implementada em 21/12/2026 na branch `spec-05/dividir-lancamento`. A ADM conferiu a divisão, a edição e o desfazimento com a fatura real no mesmo dia. **Totais** fechou com a fatura.
 
 **Settled mid-build:**
 

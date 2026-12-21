@@ -64,8 +64,8 @@
 - **Spec 03**: [Atribuir uma compra](features/atribuir-compra/spec.md) implementada e verificada. Integrada à `main` pelo [PR #5](https://github.com/lurafael/finny/pull/5).
 - **Spec 04**: [Encontrar uma compra](features/encontrar-compra/plan.md) implementada, revisada e integrada à `main` pelo [PR #6](https://github.com/lurafael/finny/pull/6), no commit `366d44b`. O plano registra as correções e a verificação com dados fictícios. A conferência com a fatura real segue pendente.
 - **Feature**: [Spec 05 · Dividir um lançamento](features/dividir-lancamento/plan.md).
-- **Phase / Slice**: Implementada e verificada com dados fictícios na branch `spec-05/dividir-lancamento`.
-- **Next step**: Conferir a divisão com a fatura real e integrar a Spec 05.
+- **Phase / Slice**: Spec 05 implementada, verificada com dados fictícios e conferida com a fatura real na branch `spec-05/dividir-lancamento`.
+- **Next step**: Integrar a Spec 05 à `main` pelo PR e seguir para a Spec 06.
 - **Roadmap**: A Spec 11, **Animar a interface conforme o canvas**, está prevista após a Spec 10. [Sequência de entregas](../docs/entregas.md#sequência-de-specs)
 
 ## Testing

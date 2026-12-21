@@ -81,6 +81,8 @@ A primeira execução cria a tabela `divisoes_lancamento`, sem mudar lançamento
 
 Se o banco mudar o valor de uma compra já dividida, as partes salvas continuam iguais e **Totais** deixa de fechar com a fatura. Edite ou desfaça a divisão para corrigir. O tratamento automático ficou para quando houver um caso concreto.
 
+A ADM conferiu com a fatura real a divisão, a edição e o desfazimento. **Totais** fechou com a fatura.
+
 A leitura da interface começa em [MenuDoResponsavel.tsx](../web/src/features/geral/MenuDoResponsavel.tsx), segue para [JanelaDaDivisao.tsx](../web/src/features/geral/JanelaDaDivisao.tsx) e para [useAtribuicoes.ts](../web/src/features/geral/useAtribuicoes.ts), que grava e recupera falhas. A regra principal, que define quanto cabe a cada pessoa, está em [DistribuicaoPorResponsavel.cs](../api/src/Finny.Application/DistribuicaoPorResponsavel.cs). A validação está em [DividirLancamento.cs](../api/src/Finny.Application/DividirLancamento.cs), e a gravação, em `DividirAsync` de [LeiturasFatura.cs](../api/src/Finny.Infrastructure/LeiturasFatura.cs). Verifique as regras em [DividirLancamentoTests.cs](../api/tests/Finny.Tests/DividirLancamentoTests.cs) e a interação em [dividir-lancamento.spec.ts](../web/tests/dividir-lancamento.spec.ts).
 
 ## Login com Google

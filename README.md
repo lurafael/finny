@@ -2,7 +2,7 @@
 
 O Finny reúne a fatura de cartão, os totais por responsável e a revisão dos lançamentos na tela inicial. A Pluggy abastece os lançamentos. O resumo reflete o que está salvo no Finny.
 
-A fatura em aberto, o login com Google, a atribuição de compras e a busca estão integrados à `main`. A conferência da busca com a fatura real segue pendente. A divisão de um lançamento está implementada na branch `spec-05/dividir-lancamento`. [PR #6](https://github.com/lurafael/finny/pull/6) · [Andamento](.specs/STATE.md#handoff)
+A fatura em aberto, o login com Google, a atribuição de compras e a busca estão integrados à `main`. A conferência da busca com a fatura real segue pendente. A divisão de um lançamento foi conferida com a fatura real e aguarda integração pela branch `spec-05/dividir-lancamento`. [Busca: PR #6](https://github.com/lurafael/finny/pull/6) · [Andamento](.specs/STATE.md#handoff)
 
 | Documento | Conteúdo |
 | --- | --- |
