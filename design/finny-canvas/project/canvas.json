@@ -1,0 +1,401 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-19T14:44:30Z"
+ },
+ "title": "Finny: navegação por áreas",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 5560,
+   "title": "Design system",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-3-Geral.dc.html": {
+   "x": 1480,
+   "y": 0,
+   "w": 1280,
+   "h": 2382,
+   "title": "3 · Visão geral",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-3-Escolher-Mes.dc.html": {
+   "x": 2840,
+   "y": 0,
+   "w": 1280,
+   "h": 2382,
+   "title": "3 · Escolher outro mês",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-3-Geral-Incompleta.dc.html": {
+   "x": 4200,
+   "y": 0,
+   "w": 1280,
+   "h": 2069,
+   "title": "3 · Visão geral, fatura incompleta",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-3-Geral-Parcial.dc.html": {
+   "x": 5560,
+   "y": 0,
+   "w": 1280,
+   "h": 2246,
+   "title": "3 · Visão geral, seleção parcial",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-3-Dois-Limites.dc.html": {
+   "x": 6920,
+   "y": 0,
+   "w": 1280,
+   "h": 2259,
+   "title": "3 · Você, dois limites",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-3-Um-Limite.dc.html": {
+   "x": 8280,
+   "y": 0,
+   "w": 1280,
+   "h": 1571,
+   "title": "3 · Gabi, um limite",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-3-Sem-Limite.dc.html": {
+   "x": 9640,
+   "y": 0,
+   "w": 1280,
+   "h": 1247,
+   "title": "3 · Gabi, sem limite",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-3-Mae.dc.html": {
+   "x": 11000,
+   "y": 0,
+   "w": 1280,
+   "h": 1028,
+   "title": "3 · Mãe, sem itens fora do cartão",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-3-Geral-Grupos.dc.html": {
+   "x": 12360,
+   "y": 0,
+   "w": 1280,
+   "h": 2362,
+   "title": "3 · Totais por grupo, com Dependentes",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-3b-Proxima-Fatura.dc.html": {
+   "x": 13720,
+   "y": 0,
+   "w": 1280,
+   "h": 1372,
+   "title": "3b · Próxima fatura",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-3c-Mes-Escolhido.dc.html": {
+   "x": 15080,
+   "y": 0,
+   "w": 1280,
+   "h": 1275,
+   "title": "3c · Mês escolhido no calendário",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-2-Revisao.dc.html": {
+   "x": 1480,
+   "y": 2902,
+   "w": 1280,
+   "h": 2484,
+   "title": "2 · Transações",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-2h-Compra-Aberta.dc.html": {
+   "x": 2840,
+   "y": 2902,
+   "w": 1280,
+   "h": 2484,
+   "title": "2h · Compra aberta pela Visão geral",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-2b-Dividir.dc.html": {
+   "x": 4200,
+   "y": 2902,
+   "w": 1280,
+   "h": 938,
+   "title": "2b · Editar divisão",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-2e-Valor-Invalido.dc.html": {
+   "x": 5560,
+   "y": 2902,
+   "w": 1280,
+   "h": 938,
+   "title": "2e · Valor inválido na divisão",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-2c-Lembradas.dc.html": {
+   "x": 6920,
+   "y": 2902,
+   "w": 1280,
+   "h": 1487,
+   "title": "2c · Compras lembradas em janeiro",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-2d-Pessoa-Desligada.dc.html": {
+   "x": 8280,
+   "y": 2902,
+   "w": 1280,
+   "h": 2325,
+   "title": "2d · Pessoa desligada",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-4-Lancamento-Cartao.dc.html": {
+   "x": 1480,
+   "y": 5906,
+   "w": 1280,
+   "h": 938,
+   "title": "4 · Cartão, compra do mês",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-4b-Lancamento-Parcelado.dc.html": {
+   "x": 2840,
+   "y": 5906,
+   "w": 1280,
+   "h": 938,
+   "title": "4b · Cartão, parcelado",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-4c-Lancamento-Pix.dc.html": {
+   "x": 4200,
+   "y": 5906,
+   "w": 1280,
+   "h": 938,
+   "title": "4c · Fora do cartão, gasto por Pix",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-4d-Lancamento-Recorrente.dc.html": {
+   "x": 5560,
+   "y": 5906,
+   "w": 1280,
+   "h": 938,
+   "title": "4d · Fora do cartão, recorrente",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-4e-Lancamento-Invalido.dc.html": {
+   "x": 6920,
+   "y": 5906,
+   "w": 1280,
+   "h": 938,
+   "title": "4e · Valor inválido",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-2f-Menu-Pessoa.dc.html": {
+   "x": 1480,
+   "y": 7364,
+   "w": 1280,
+   "h": 1297,
+   "title": "2f · Menu aberto, dividir com alguém",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-2g-Menu-Dividida.dc.html": {
+   "x": 2840,
+   "y": 7364,
+   "w": 1280,
+   "h": 1297,
+   "title": "2g · Menu aberto, compra dividida",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-2i-Nova-Pessoa.dc.html": {
+   "x": 4200,
+   "y": 7364,
+   "w": 1280,
+   "h": 1297,
+   "title": "2i · Nova pessoa no seletor",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-2j-Pessoa-Atribuida.dc.html": {
+   "x": 5560,
+   "y": 7364,
+   "w": 1280,
+   "h": 1297,
+   "title": "2j · Compra já com Lia",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-2k-Novo-Grupo.dc.html": {
+   "x": 6920,
+   "y": 7364,
+   "w": 1280,
+   "h": 1297,
+   "title": "2k · Novo grupo no seletor",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-2l-Grupo-Atribuido.dc.html": {
+   "x": 8280,
+   "y": 7364,
+   "w": 1280,
+   "h": 1297,
+   "title": "2l · Compra já com Dependentes",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-1-Cartoes.dc.html": {
+   "x": 1480,
+   "y": 9181,
+   "w": 1280,
+   "h": 1010,
+   "title": "1 · Cartões por responsável",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-1b-Responsavel.dc.html": {
+   "x": 2840,
+   "y": 9181,
+   "w": 1280,
+   "h": 1010,
+   "title": "1b · Editar responsável",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-1c-Carregando.dc.html": {
+   "x": 4200,
+   "y": 9181,
+   "w": 1280,
+   "h": 900,
+   "title": "1c · Trocando o vencimento",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-1d-Dados-Parciais.dc.html": {
+   "x": 5560,
+   "y": 9181,
+   "w": 1280,
+   "h": 1105,
+   "title": "1d · Fatura incompleta",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-1e-Excluir.dc.html": {
+   "x": 6920,
+   "y": 9181,
+   "w": 1280,
+   "h": 1010,
+   "title": "1e · Excluir responsável",
+   "expand": "fill",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Finny-3-Geral.dc.html",
+  "Finny-3-Escolher-Mes.dc.html",
+  "Finny-3-Geral-Incompleta.dc.html",
+  "Finny-3-Geral-Parcial.dc.html",
+  "Finny-3-Dois-Limites.dc.html",
+  "Finny-3-Um-Limite.dc.html",
+  "Finny-3-Sem-Limite.dc.html",
+  "Finny-3-Mae.dc.html",
+  "Finny-3-Geral-Grupos.dc.html",
+  "Finny-3b-Proxima-Fatura.dc.html",
+  "Finny-3c-Mes-Escolhido.dc.html",
+  "Finny-2-Revisao.dc.html",
+  "Finny-2h-Compra-Aberta.dc.html",
+  "Finny-2b-Dividir.dc.html",
+  "Finny-2e-Valor-Invalido.dc.html",
+  "Finny-2c-Lembradas.dc.html",
+  "Finny-2d-Pessoa-Desligada.dc.html",
+  "Finny-4-Lancamento-Cartao.dc.html",
+  "Finny-4b-Lancamento-Parcelado.dc.html",
+  "Finny-4c-Lancamento-Pix.dc.html",
+  "Finny-4d-Lancamento-Recorrente.dc.html",
+  "Finny-4e-Lancamento-Invalido.dc.html",
+  "Finny-2f-Menu-Pessoa.dc.html",
+  "Finny-2g-Menu-Dividida.dc.html",
+  "Finny-2i-Nova-Pessoa.dc.html",
+  "Finny-2j-Pessoa-Atribuida.dc.html",
+  "Finny-2k-Novo-Grupo.dc.html",
+  "Finny-2l-Grupo-Atribuido.dc.html",
+  "Finny-1-Cartoes.dc.html",
+  "Finny-1b-Responsavel.dc.html",
+  "Finny-1c-Carregando.dc.html",
+  "Finny-1d-Dados-Parciais.dc.html",
+  "Finny-1e-Excluir.dc.html"
+ ],
+ "notes": {
+  "tDS": {
+   "x": 0,
+   "y": -300,
+   "text": "Folha de estilo",
+   "kind": "title1",
+   "maxW": 1280
+  },
+  "t1": {
+   "x": 1480,
+   "y": -300,
+   "text": "Visão geral",
+   "kind": "title1",
+   "maxW": 2640
+  },
+  "t2": {
+   "x": 1480,
+   "y": 2602,
+   "text": "Transações",
+   "kind": "title1",
+   "maxW": 2640
+  },
+  "t3": {
+   "x": 1480,
+   "y": 5606,
+   "text": "Adicionar lançamento",
+   "kind": "title1",
+   "maxW": 2640
+  },
+  "t4": {
+   "x": 1480,
+   "y": 7064,
+   "text": "Atribuir uma compra",
+   "kind": "title1",
+   "maxW": 2640
+  },
+  "t5": {
+   "x": 1480,
+   "y": 8881,
+   "text": "Cartões",
+   "kind": "title1",
+   "maxW": 2640
+  }
+ },
+ "designSystems": []
+}

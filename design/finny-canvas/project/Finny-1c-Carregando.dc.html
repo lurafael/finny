@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finny · Trocando o vencimento</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./finny.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400;0,14..32,500;0,14..32,600;0,14..32,700;1,14..32,800&amp;family=Inter+Tight:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F2F2F7}
+</style>
+</helmet>
+<div class="f col" style="min-height: 100vh; position: relative">
+<header class="topo"><div class="wrap">
+  <span class="row"><span class="logo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3z M3 10h18 M7 15h4"></path></svg></span><strong class="dsp" style="font-size: 21px">Finny</strong></span>
+  <nav class="menu-topo" aria-label="Principal"><a href="Finny-3-Geral.dc.html">Visão geral</a><a href="Finny-2-Revisao.dc.html">Transações</a><a href="Finny-1-Cartoes.dc.html" aria-current="page">Cartões</a></nav>
+  <span class="chip chip-topo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10V8a6 6 0 0 1 12 0v2 M5 10h14v10H5z"></path></svg>Salvo neste computador</span>
+</div></header>
+<main id="conteudo" class="grow"><div class="wrap">
+<section class="col" style="gap: 24px"><div class="row" style="justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap"><div><h1 class="h1">Organize os cartões</h1><p class="sub">Cada cartão fica com quem costuma pagar. Em Transações, dá para mudar uma compra específica.</p></div><button class="btn line" type="button"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14 M5 12h14"></path></svg>Novo responsável</button></div>
+<div class="card mes-barra"><div class="mes-troca"><button class="btn line" type="button" aria-label="Vencimento anterior"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button><div class="sel "><button class="selb" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Vencimento: janeiro de 2027"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4"></path></svg><span class="v">janeiro de 2027</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button></div><button class="btn line" type="button" aria-label="Próximo vencimento"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button></div><span class="mes-estado grow" role="status"><span class="row" style="gap: 8px"><span class="spin"></span>Buscando a fatura de janeiro…</span></span><button class="btn ghost" type="button">Ver demonstração</button></div>
+<div class="donos"><section class="card dono"><div class="dono-topo"><h2 class="dsp grow">Você</h2><label class="dono-mostrar"><input class="tg" type="checkbox" checked aria-label="Mostrar Você em Transações e na Visão geral">Mostrar</label></div><span class="sk" style="height: 28px; width: 55%"></span><div class="dono-cartoes"><span class="sk" style="height: 88px"></span><span class="sk" style="height: 88px"></span><span class="sk" style="height: 88px"></span></div></section>
+<section class="card dono"><div class="dono-topo"><h2 class="dsp grow">Gabi</h2><label class="dono-mostrar"><input class="tg" type="checkbox" checked aria-label="Mostrar Gabi em Transações e na Visão geral">Mostrar</label></div><span class="sk" style="height: 28px; width: 55%"></span><div class="dono-cartoes"><span class="sk" style="height: 88px"></span><span class="sk" style="height: 88px"></span></div></section>
+<section class="card dono"><div class="dono-topo"><h2 class="dsp grow">Mãe</h2><label class="dono-mostrar"><input class="tg" type="checkbox" checked aria-label="Mostrar Mãe em Transações e na Visão geral">Mostrar</label></div><span class="sk" style="height: 28px; width: 55%"></span><div class="dono-cartoes"><span class="sk" style="height: 88px"></span></div></section></div></section>
+</div></main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

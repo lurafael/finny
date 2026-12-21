@@ -1,0 +1,33 @@
+# Credenciais: nunca vão para o Git
+.env
+.env.*
+!.env.example
+
+# Banco local e arquivos auxiliares
+dados/
+*.db
+*.db-shm
+*.db-wal
+
+# Anotações locais
+*.local.md
+.claude/settings.local.json
+
+# .NET
+bin/
+obj/
+TestResults/
+*.user
+
+# Frontend
+node_modules/
+dist/
+
+# Ferramentas e sistema
+.vs/
+.vscode/
+.idea/
+__pycache__/
+*.log
+.DS_Store
+Thumbs.db
