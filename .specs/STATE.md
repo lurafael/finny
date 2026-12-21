@@ -73,7 +73,7 @@
 - **Spec 04**: [Encontrar uma compra](features/encontrar-compra/plan.md) implementada, revisada e integrada à `main` pelo [PR #6](https://github.com/lurafael/finny/pull/6), no commit `366d44b`. O plano registra as correções e a verificação com dados fictícios. A conferência com a fatura real segue pendente.
 - **Spec 05** · Divisão implementada, conferida com a fatura real, revisada e integrada à `main` no commit `77c8c37`. No fechamento, passaram 176 testes do servidor, 83 de interface e o build da web. [Revisão](features/dividir-lancamento/review.md) · [PR #7](https://github.com/lurafael/finny/pull/7)
 - **Feature** · [Spec 06 · Editar todas as parcelas](features/editar-todas-as-parcelas/plan.md).
-- **Next step** · Obter aprovação do plano completo e entregar o desenvolvimento em outro chat.
+- **Next step** · Desenvolver a Spec 06 em outro chat. O plano foi aprovado e o repasse começa pela atribuição de uma compra com parcelas já importadas em dois vencimentos. [Repasse](features/editar-todas-as-parcelas/plan.md#handoff)
 - **Roadmap**: A Spec 11, **Animar a interface conforme o canvas**, está prevista após a Spec 10. [Sequência de entregas](../docs/entregas.md#sequência-de-specs)
 
 ## Testing

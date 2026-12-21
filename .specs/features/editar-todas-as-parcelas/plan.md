@@ -1,6 +1,6 @@
 # Spec 06 · Editar todas as parcelas
 
-**Status:** Aguardando aprovação do plano completo.
+**Approved**: 2026-12-21 - user: "ok deixa pronto ai a documentação"
 
 **Break the plan:** round 1 - critical: 1, high: 2 - confirmar explicitamente a lista de parcelas candidatas, preservar divisões manuais com proporções diferentes e bloquear o lote quando a leitura local não confirmar a elegibilidade.
 
