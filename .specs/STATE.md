@@ -42,13 +42,21 @@
 - **Date**: 2026-12-21
 - **Status**: AD-005 active
 
+### Spec 04 · Encontrar uma compra
+
+| ID | Decision | Rationale | Status | Date |
+| --- | --- | --- | --- | --- |
+| AD-006 | A Geral oferece busca por descrição e valor, contagens, limpeza e as abas **Todos**, **Parcelados e recorrentes**, **Compras do mês** e **Estornos e encargos**. As ações já entregues continuam disponíveis. | À recomendação “Entregar busca por descrição e valor, contagens, limpeza e as abas **Todos**, **Parcelados e recorrentes**, **Compras do mês** e **Estornos e encargos**. Preservar as ações atuais da Geral e deixar os demais controles do canvas para suas entregas”, o usuário respondeu “confirmo”. | active | 2026-12-21 |
+| AD-007 | Usar os dados fictícios do canvas nas fixtures de teste e na conferência visual. Verificar a jornada também em 375 × 844. A Geral em uso lê os dados persistidos da conta. | À recomendação “Usar os dados fictícios do canvas nos testes e conferir também a jornada em **375 × 844**”, o usuário respondeu “confirmo”. As capturas são reproduzíveis com fixtures. | active | 2026-12-21 |
+| AD-008 | Manter o nome **Parcelados e recorrentes** e incluir as parcelas que já podem ser identificadas. O reconhecimento de cobranças recorrentes fica para uma etapa própria. | À recomendação “Manter o rótulo **Parcelados e recorrentes** do canvas e incluir nesta etapa as parcelas que o Finny já identifica. Hoje o modelo trata recorrências e compras avulsas da mesma forma. Recomendo definir a identificação de recorrências numa etapa própria”, o usuário respondeu “confirmo”. | active | 2026-12-21 |
+
 ## Handoff
 
 - **Spec 03**: [Atribuir uma compra](features/atribuir-compra/spec.md) implementada e verificada. O [PR #5](https://github.com/lurafael/finny/pull/5) está aberto para integração à `main`.
 - **Feature**: [Spec 04 · Encontrar uma compra](features/encontrar-compra/plan.md).
 - **Phase / Slice**: Plan · TLC Spec Lean.
-- **Next step**: Registrar as respostas de produto e validar o plano antes de submetê-lo à aprovação. O desenvolvimento depende da aprovação explícita do plano.
-- **Blockers**: Decisões abertas no plano.
+- **Next step**: Aprovação explícita do plano consolidado. Após registrar a aprovação, a Spec 04 fica pronta para começar por S1.
+- **Blockers**: Aprovação do plano. As seis decisões de produto foram confirmadas.
 - **Branch**: `spec-04/encontrar-compra`, local, baseada na branch do PR #5.
 
 ## Testing

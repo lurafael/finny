@@ -55,7 +55,7 @@ sequenceDiagram
 
 | Front | What changes |
 | --- | --- |
-| Domain | A categoria da revisão parte da classificação de cobranças existente. Grupos com créditos efetivos e o recorte de recorrências dependem de Q2 e Q6. |
+| Domain | A revisão usa a classificação das cobranças existentes e permite encontrar créditos efetivos dentro de grupos de compra. A categoria **Parcelados e recorrentes** inclui as parcelas identificadas, conforme AD-008. |
 | Stored data | A consulta usa os mesmos registros de ciclos, cobranças, responsáveis e atribuições. |
 | Readers | A Geral lê resultados e metadados de revisão. O contrato OpenAPI e os tipos gerados passam a descrever os campos opcionais. |
 | Shared code | `ConsultarFaturas.ExecutarAsync` atende a consulta da Geral, confirmação e desfazimento de estorno, atribuição e `ImportarCobrancas`. As operações de escrita retornam a fatura integral. A recuperação de atribuição em `useAtribuicoes` continua conferindo a compra na consulta integral, mesmo que a lista filtrada a oculte. Critérios 2, 3 e 9. |
@@ -93,7 +93,7 @@ stateDiagram-v2
 
 | Route | In | Out | Status | Who |
 | --- | --- | --- | --- | --- |
-| `GET /api/faturas/aberta` | Parâmetros opcionais `busca` e `categoria`. `categoria` aceita `todos`, `parcelados-e-recorrentes`, `compras-do-mes` e, se Q1 confirmar, `estornos-e-encargos`. | `FaturaAberta` com os valores integrais e a lista do filtro. Metadados opcionais `revisao` com contagem integral e visível, contagens por categoria e subtotal visível. Cada cartão visível traz contagem integral e subtotal visível próprios. | `200`, `400` com Validation Problem Details para categoria inválida e `401` sem sessão. | ADM autenticada. |
+| `GET /api/faturas/aberta` | Parâmetros opcionais `busca` e `categoria`. `categoria` aceita `todos`, `parcelados-e-recorrentes`, `compras-do-mes` e `estornos-e-encargos`. A categoria omitida equivale a `todos`. | `FaturaAberta` com valores integrais, lista correspondente aos critérios e metadados `revisao` com contagem integral e visível, contagens por categoria e subtotal visível. Cada cartão da lista traz a contagem integral e o subtotal visível. | `200`, `400` com Validation Problem Details para categoria inválida e `401` sem sessão. | ADM autenticada. |
 
 ## Landing
 
@@ -107,8 +107,8 @@ stateDiagram-v2
 
 **Acceptance Criteria**
 
-1. WHEN a ADM abre a Geral com uma fatura disponível THEN a interface SHALL exibir **Buscar por valor ou lançamento** acima dos cartões, abaixo de **Totais**, conforme o quadro inicial `captures/geral.png` (`captures/geral.aria.yml`), com os controles do recorte aprovado.
-2. WHEN a ADM digita um trecho da descrição THEN a lista SHALL mostrar apenas as linhas correspondentes, na ordem e no cartão de origem. A busca ignora caixa, acentos e espaços nas pontas. Exemplo: `  farmacia  ` → `Farmácia Popular` e `Compra na Farmácia`; `farmacía` → mesmos resultados; `Padaria` → outra descrição.
+1. WHEN a ADM abre ou recarrega a Geral com uma fatura disponível THEN a interface SHALL exibir **Buscar por valor ou lançamento** com o campo vazio e **Todos** selecionado, acima dos cartões e abaixo de **Totais**, conforme `captures/geral.png` (`captures/geral.aria.yml`) e AD-006.
+2. WHEN a ADM digita um trecho da descrição THEN a lista SHALL mostrar apenas as linhas correspondentes, na ordem e no cartão de origem. A busca ignora caixa, acentos e espaços nas pontas. As consultas `  farmacia  ` e `farmacía` encontram `Farmácia Popular` e `Compra na Farmácia`. A consulta `Padaria` encontra as descrições que contêm esse termo.
 3. WHEN a ADM consulta a lista THEN o servidor SHALL pesquisar somente o vencimento em aberto e os cartões da conta autorizada, sem gravar dados e sem acionar a Pluggy. A mesma consulta sem sessão retorna `401`, inclusive com parâmetros. Uma cobrança idêntica de outro ciclo fica fora das linhas e contagens.
 4. WHILE houver filtro ativo THEN a Geral SHALL exibir os valores integrais da fatura e de **Totais**, inclusive quando a lista estiver vazia. O rótulo **Subtotal visível** identifica a soma do recorte da lista, com o subtotal integral como referência quando os valores diferirem.
 5. IF a consulta ativa não encontrar correspondências THEN a Geral SHALL exibir **Nenhum lançamento encontrado** e **Limpar filtros**, conforme `captures/vazio.png` (`captures/vazio.aria.yml`), com a descrição da consulta. O estado vazio da própria fatura e os avisos de leitura indisponível continuam distintos.
@@ -121,10 +121,12 @@ stateDiagram-v2
 7. WHEN a ADM busca um valor THEN a lista SHALL considerar o início do valor em reais. `64`, `64,5`, `64.5` e `R$ 64,50` encontram R$ 64,50; `4,50` não o encontra. Um crédito de magnitude R$ 64,50 pode ser encontrado com ou sem sinal. O resultado segue `captures/valor.png` (`captures/valor.aria.yml`).
 8. IF a consulta atual ainda estiver pendente ou tiver falhado THEN a Geral SHALL informar o estado, preservar os critérios e oferecer nova tentativa na falha. Resposta anterior não substitui a consulta atual. Exemplo: completar `pada` depois de `mercado` mantém o resultado de `mercado`. `401` volta à entrada pelo fluxo existente.
 9. WHEN a ADM atualiza a fatura ou conclui uma ação existente em um lançamento com filtro ativo THEN a Geral SHALL reaplicar os critérios aos dados atualizados. A recuperação de uma atribuição confere a fatura integral e a lista continua no recorte escolhido.
-10. WHEN a ADM seleciona **Parcelados e recorrentes**, **Compras do mês**, **Todos** ou uma categoria confirmada em Q1 THEN a lista SHALL combinar a categoria com a busca atual. **Compras do mês** usa a classificação da cobrança na fatura em aberto, inclusive se a data de compra cair no mês anterior. O tratamento de recorrências depende de Q6. **Todos** remove somente a restrição de categoria. O filtro ativo segue `captures/recorte.png` (`captures/recorte.aria.yml`).
-11. WHILE houver correspondências THEN a interface SHALL apresentar as contagens integrais das categorias e, com filtro ativo, a contagem e o subtotal visíveis. Na proposta de Q2, um grupo com parcela de R$ 64,50 e estorno integral de −R$ 64,50 aparece uma vez por resultado. Ao buscar `64,50` em **Estornos e encargos**, o grupo já abre com o crédito visível e o subtotal do recorte é −R$ 64,50. Em **Todos**, ao achar o mesmo grupo pela descrição, o subtotal é R$ 0,00. Em um grupo pendente, a sugestão fica fora da correspondência em valor e do subtotal. Cartões sem correspondência ficam fora da lista filtrada.
+10. WHEN a ADM seleciona **Parcelados e recorrentes**, **Compras do mês**, **Estornos e encargos** ou **Todos** THEN a lista SHALL aplicar a categoria à busca atual. **Parcelados e recorrentes** inclui as parcelas identificadas. **Compras do mês** inclui compras classificadas como avulsas na fatura em aberto, inclusive quando a data da compra cai no mês anterior. **Estornos e encargos** inclui os créditos efetivos, mesmo quando agrupados, e os encargos. **Todos** remove somente a restrição de categoria. O filtro ativo segue `captures/recorte.png` (`captures/recorte.aria.yml`).
+11. WHILE houver correspondências THEN a interface SHALL mostrar as contagens das categorias para a fatura integral e, com filtro ativo, a contagem e o subtotal do resultado. Conta-se cada grupo uma vez por categoria em que tem ocorrências elegíveis, e uma vez em **Todos**. Quando só um item interno corresponde, o grupo aparece aberto e o subtotal soma as ocorrências efetivas que correspondem. Ao buscar `64,50` em **Estornos e encargos**, um grupo com uma parcela de R$ 64,50 e um crédito de −R$ 64,50 abre com o crédito visível e contribui com −R$ 64,50 para o subtotal. Em **Todos**, buscar pela descrição do grupo faz as duas ocorrências contribuírem com R$ 0,00. Sugestões ficam fora da correspondência em valor e do subtotal. Cartões sem correspondência ficam fora da lista filtrada.
 12. IF uma categoria inválida for enviada diretamente à API THEN ela SHALL retornar `400` com o erro de validação em `categoria`. Uma busca vazia ou composta apenas por espaços equivale a nenhuma restrição de texto.
 13. WHEN a ADM digita várias teclas em intervalos menores que 300 ms THEN a Geral SHALL enviar uma consulta para o termo final após 300 ms sem digitação, com no máximo uma consulta de busca em andamento por aba. Duas consultas simultâneas a partir de abas diferentes usam snapshots consistentes. Um teste de integração mantém aberta uma transação de escrita sem commit, consulta a fatura em outra conexão e recebe os valores já confirmados, sem disputar a reserva de escrita.
+14. WHILE a Geral estiver aberta a 375 × 844 THEN a ADM SHALL conseguir usar a busca, escolher qualquer categoria, limpar os filtros e abrir um lançamento com mouse, toque ou teclado, com os controles acessíveis na largura da janela.
+15. WHEN a ADM abre a Geral fora do ambiente de verificação THEN a lista SHALL usar os dados persistidos da sua conta. Os dados fictícios do canvas ficam nas fixtures de teste e de conferência visual, conforme AD-007.
 
 ### Verificação prevista
 
@@ -134,33 +136,39 @@ Cobrir as regras em xUnit com SQLite temporário e origem fictícia. Exercitar e
 
 | Excluded | Why |
 | --- | --- |
-| Seleção em lote, adição ou divisão de lançamento, edição de tipo, filtros de origem e fluxos fora do cartão | O roadmap da Spec 04 se concentra em localizar na lista da fatura em aberto. O contraste com o canvas aguarda Q1. |
-| Navegação por vencimento, faturas fechadas, futuras ou por responsável, vínculos de cartões e copiar resumo | São jornadas distintas da busca na Geral. O contraste com o canvas aguarda Q1. |
+| Seleção em lote, adição ou divisão de lançamento, edição de tipo, filtros de origem e fluxos fora do cartão | O recorte aprovado concentra-se na consulta da fatura em aberto, conforme AD-006. |
+| Navegação por vencimento, faturas fechadas, futuras ou por responsável, vínculos de cartões e copiar resumo | Essas jornadas têm fluxos próprios, conforme AD-006. |
+| Reconhecer cobranças recorrentes | A classificação atual das cobranças é a base da consulta nesta entrega. Reconhecer recorrências fica para uma etapa própria, conforme AD-008. |
 
 ## Assumptions
 
 | Assumption | Chosen default | Rationale | Confirmed? |
 | --- | --- | --- | --- |
-| Q1 · Recorte visual e categorias | **Todos**, **Parcelados e recorrentes**, **Compras do mês** e **Estornos e encargos**, com busca, contagens e limpeza. Preservar as ações que já existem na Geral. | Reaproveita as categorias do canvas e da fatura atual, com foco em consulta. | n |
-| Q2 · Grupos com parcelas e estornos | Buscar pelo grupo ou por ocorrências efetivas. Se o resultado vier de um item interno, já abrir o grupo. Caso haja categoria ativa, contar e somar só ocorrências da categoria que corresponderam. Com **Todos**, uma correspondência pelo grupo inteiro soma o grupo. | Um crédito efetivo continua encontrável em **Estornos e encargos** e a pessoa vê o item que encontrou, com o contexto da compra. | n |
-| Q3 · Estado dos critérios | Manter os critérios durante atualizações e edições na Geral. Ao recarregar ou reabrir a página, começar em **Todos** com campo vazio. | A consulta corrente acompanha o trabalho sem persistir histórico de busca. | n |
-| Q4 · Dados da referência e largura estreita | Usar os dados fictícios do canvas para testes e conferência visual, e validar as mesmas ações em 375 × 844. | O canvas usa dados ilustrativos e a largura estreita já foi conferida na entrega anterior. | n |
-| Q5 · O que deve ser impossível | Confirmar as garantias em **Must never** e registrar eventuais casos adicionais. | As regras protegem dinheiro, escopo autorizado e estado da consulta. | n |
-| Q6 · Identificação de recorrência | Manter o nome **Parcelados e recorrentes** do canvas e incluir as parcelas identificadas nesta entrega. Definir o reconhecimento de cobranças recorrentes numa etapa própria. | `CobrancaBancaria` tem informações de parcelas. O modelo e a importação atuais classificam cobranças únicas e recorrências da mesma forma, como compra. | n |
+| Q1 · Recorte visual e categorias | Aplicar AD-006. | A Spec 04 entrega os controles de consulta. | y |
+| Q2 · Grupos com parcelas e estornos | Aplicar o critério 11. | Um crédito efetivo continua encontrável em **Estornos e encargos** e a pessoa vê o item que encontrou no contexto da compra. | y |
+| Q3 · Estado dos critérios | Aplicar os critérios 1 e 9. | A consulta corrente acompanha o trabalho sem persistir histórico de busca. | y |
+| Q4 · Dados da referência e largura estreita | Aplicar os critérios 14 e 15. | O canvas usa dados ilustrativos e a largura estreita já foi conferida na entrega anterior. | y |
+| Q5 · O que deve ser impossível | Aplicar as garantias em **Must never**. | As regras protegem os valores, o escopo autorizado e o estado da consulta. | y |
+| Q6 · Identificação de recorrência | Aplicar AD-008. | `CobrancaBancaria` tem informações de parcelas. O modelo e a importação atuais classificam cobranças únicas e recorrências como compra. | y |
 
-**Open questions:** Q1 a Q6 bloqueiam a aprovação.
+**Open questions:** none - as seis decisões de produto estão registradas.
 
 ## Answers
 
-None - respostas pendentes.
+- Q1 Controles e categorias: "confirmo" - criteria 1, 2, 6, 7, 9, 10, 11 / AD-006 / Out of scope
+- Q2 Grupos de parcelas e estornos: "confirmo" - criteria 7, 10, 11
+- Q3 Estado dos filtros: "confirmo" - criteria 1, 9
+- Q4 Dados fictícios e largura estreita: "confirmo" - criteria 14, 15 / AD-007
+- Q5 Garantias da consulta: "confirmo" - criteria 3, 4, 8, 9, 11, 13
+- Q6 Recorrências na categoria: "confirmo" - criteria 10 / AD-008 / Out of scope
 
 ## Differences from the source
 
 | Source shows | Product shows | Confirmed |
 | --- | --- | --- |
-| Seletor de origem, fora do cartão, seleção, inclusão, edição de tipo, divisão, configurações, copiar resumo, seletor de vencimento e visões de cartões/pessoas | Controles de consulta aprovados para a fatura em aberto e ações já entregues da Geral. | n - Q1 |
-| Dados fictícios do canvas | Fixture para verificação. A Geral usa os dados persistidos da conta em uso. | n - Q4 |
-| Linhas com tipo **Recorrente** no filtro **Parcelados e recorrentes** | Proposta de usar apenas as parcelas que já podem ser identificadas pelo Finny nesta entrega. | n - Q6 |
+| Seletor de origem, fora do cartão, seleção, inclusão, edição de tipo, divisão, configurações, copiar resumo, seletor de vencimento e visões de cartões/pessoas | Controles de consulta da fatura em aberto e ações já entregues da Geral. | y - AD-006 |
+| Dados fictícios do canvas | Fixture para verificação. A Geral usa os dados persistidos da conta em uso. | y - AD-007 |
+| Linhas com tipo **Recorrente** no filtro **Parcelados e recorrentes** | A categoria inclui as parcelas que o Finny identifica nesta entrega. | y - AD-008 |
 
 ## Sources
 
