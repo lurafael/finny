@@ -11,6 +11,7 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
     internal DbSet<CobrancaPersistida> Cobrancas => Set<CobrancaPersistida>();
     internal DbSet<OrigemPersistida> Origens => Set<OrigemPersistida>();
     internal DbSet<ReferenciaAlternativa> Referencias => Set<ReferenciaAlternativa>();
+    internal DbSet<SessaoPersistida> Sessoes => Set<SessaoPersistida>();
 
     protected override void OnModelCreating(ModelBuilder modelo)
     {
@@ -24,6 +25,8 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
         modelo.Entity<ReferenciaAlternativa>().HasOne<CobrancaPersistida>().WithMany()
             .HasForeignKey(item => new { item.ContaId, item.LancamentoId })
             .HasPrincipalKey(item => new { item.ContaId, item.Id });
+        modelo.Entity<SessaoPersistida>().ToTable("sessoes").HasKey(item => item.Chave);
+        modelo.Entity<SessaoPersistida>().HasIndex(item => item.ExpiraEm);
         modelo.Entity<CicloPersistido>().HasOne<ContaPersistida>().WithMany().HasForeignKey(item => item.ContaId);
         modelo.Entity<CobrancaPersistida>().HasOne<ContaPersistida>().WithMany().HasForeignKey(item => item.ContaId);
         modelo.Entity<OrigemPersistida>().HasOne<ContaPersistida>().WithMany().HasForeignKey(item => item.ContaId);

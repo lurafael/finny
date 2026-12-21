@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { atualizarFatura, confirmarEstornoSugerido, consultarFatura, desfazerEstorno, type Cartao, type Fatura, type Lancamento } from '../../shared/api/fatura';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
 import { faturaSemLancamentos, ResumoFatura } from './ResumoFatura';
@@ -210,9 +210,12 @@ export function Geral() {
   const [atualizando, definirAtualizando] = useState(false);
   const [ajustando, definirAjustando] = useState<string | null>(null);
   const [falhaDoAjuste, definirFalhaDoAjuste] = useState<string | null>(null);
+  const contexto = useRef<AbortController>(undefined);
 
   useEffect(() => {
+    // Vale para todas as chamadas desta montagem. Ao sair da área privada, as respostas pendentes são descartadas.
     const requisicao = new AbortController();
+    contexto.current = requisicao;
 
     async function abrir() {
       const anterior = await consultarFatura(requisicao.signal);
@@ -229,30 +232,36 @@ export function Geral() {
   }, []);
 
   async function atualizar() {
-    if (atualizando || ajustando) return;
+    const signal = contexto.current?.signal;
+    if (atualizando || ajustando || !signal) return;
     definirAtualizando(true);
     definirFalhaDoAjuste(null);
     try {
-      definirFatura(await atualizarFatura());
+      const leitura = await atualizarFatura(signal);
+      if (signal.aborted) return;
+      definirFatura(leitura);
       definirErro(false);
     } catch {
-      definirErro(true);
+      if (!signal.aborted) definirErro(true);
     } finally {
-      definirAtualizando(false);
+      if (!signal.aborted) definirAtualizando(false);
     }
   }
 
-  async function ajustar(id: string, salvar: (id: string) => Promise<Fatura>) {
-    if (atualizando || ajustando) return;
+  async function ajustar(id: string, salvar: (id: string, signal: AbortSignal) => Promise<Fatura>) {
+    const signal = contexto.current?.signal;
+    if (atualizando || ajustando || !signal) return;
     definirAjustando(id);
     definirFalhaDoAjuste(null);
     try {
-      definirFatura(await salvar(id));
+      const leitura = await salvar(id, signal);
+      if (signal.aborted) return;
+      definirFatura(leitura);
       definirErro(false);
     } catch {
-      definirFalhaDoAjuste(id);
+      if (!signal.aborted) definirFalhaDoAjuste(id);
     } finally {
-      definirAjustando(null);
+      if (!signal.aborted) definirAjustando(null);
     }
   }
 

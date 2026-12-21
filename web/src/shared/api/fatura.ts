@@ -1,27 +1,22 @@
+import { escrever, requisitar } from './cliente';
 import type { components } from './esquema';
 
 export type Fatura = components['schemas']['FaturaAberta'];
 export type Cartao = components['schemas']['CartaoExibido'];
 export type Lancamento = components['schemas']['LancamentoExibido'];
 
-async function requisitar(caminho: string, init: RequestInit): Promise<Fatura> {
-  const resposta = await fetch(caminho, { ...init, headers: { accept: 'application/json' } });
-  if (!resposta.ok) throw new Error('Não deu para consultar a fatura.');
-  return resposta.json() as Promise<Fatura>;
+export async function consultarFatura(signal: AbortSignal) {
+  return (await requisitar('/api/faturas/aberta', { signal })).json() as Promise<Fatura>;
 }
 
-export function consultarFatura(signal: AbortSignal) {
-  return requisitar('/api/faturas/aberta', { signal });
+export async function atualizarFatura(signal: AbortSignal) {
+  return (await escrever('/api/pluggy/atualizacoes', signal)).json() as Promise<Fatura>;
 }
 
-export function atualizarFatura(signal?: AbortSignal) {
-  return requisitar('/api/pluggy/atualizacoes', { method: 'POST', signal });
+export async function confirmarEstornoSugerido(id: string, signal: AbortSignal) {
+  return (await escrever('/api/faturas/aberta/estornos-sugeridos/' + encodeURIComponent(id), signal)).json() as Promise<Fatura>;
 }
 
-export function confirmarEstornoSugerido(id: string) {
-  return requisitar('/api/faturas/aberta/estornos-sugeridos/' + encodeURIComponent(id), { method: 'POST' });
-}
-
-export function desfazerEstorno(id: string) {
-  return requisitar('/api/faturas/aberta/estornos-sugeridos/' + encodeURIComponent(id), { method: 'DELETE' });
+export async function desfazerEstorno(id: string, signal: AbortSignal) {
+  return (await escrever('/api/faturas/aberta/estornos-sugeridos/' + encodeURIComponent(id), signal, 'DELETE')).json() as Promise<Fatura>;
 }

@@ -1,4 +1,5 @@
 using Finny.Api;
+using Finny.Api.Auth;
 using Finny.Application;
 using Finny.Domain;
 using Finny.Infrastructure;
@@ -7,7 +8,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.WebHost.ConfigureKestrel(kestrel => kestrel.ListenLocalhost(builder.Configuration.GetValue("Finny:Porta", 5183)));
+builder.WebHost.ConfigureKestrel(kestrel => kestrel.ListenLocalhost(
+    builder.Configuration.GetValue("Finny:Porta", 5183), endereco => endereco.UseHttps()));
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
@@ -37,6 +39,10 @@ builder.Services.AddSingleton(sp => new AtualizacoesEmAndamento(async conta =>
 }));
 builder.Services.AddSingleton(sp => ConfiguracaoLocal.Ler(sp.GetRequiredService<IConfiguration>(),
     Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "../../../.env"))));
+builder.Services.AddSingleton(sp => ConfiguracaoLocal.LerLogin(sp.GetRequiredService<IConfiguration>(),
+    Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "../../../.env"))));
+builder.Services.AddLoginGoogle(Path.GetFullPath(builder.Configuration["Finny:Chaves"] ??
+    Path.Combine(builder.Environment.ContentRootPath, "../../../dados/chaves")));
 builder.Services.AddSingleton<SessaoPluggy>();
 builder.Services.AddHttpClient<IOrigemCobrancas, PluggyOrigem>(http =>
 {
@@ -54,22 +60,18 @@ app.Use(async (http, proximo) =>
         http.Response.StatusCode = StatusCodes.Status400BadRequest;
         return;
     }
-    if (HttpMethods.IsPost(http.Request.Method) && http.Request.Headers.TryGetValue("Origin", out var origem) &&
+    var alteracao = HttpMethods.IsPost(http.Request.Method) || HttpMethods.IsDelete(http.Request.Method);
+    if (alteracao && http.Request.Headers.TryGetValue("Origin", out var origem) &&
         !string.Equals(origem, $"{http.Request.Scheme}://{http.Request.Host}", StringComparison.OrdinalIgnoreCase))
     {
         http.Response.StatusCode = StatusCodes.Status403Forbidden;
         return;
     }
+    if (http.Request.Path.StartsWithSegments("/api")) http.Response.Headers.CacheControl = "no-store";
     await proximo(http);
 });
-app.MapControllers();
-app.MapOpenApi();
 
-await using (var escopo = app.Services.CreateAsyncScope())
-{
-    await escopo.ServiceProvider.GetRequiredService<BancoFinny>().Database.MigrateAsync();
-}
-
+// Os arquivos da interface são públicos e vêm antes da autorização.
 var dist = Path.GetFullPath(Path.Combine(app.Environment.ContentRootPath, "../../../web/dist"));
 if (Directory.Exists(dist))
 {
@@ -77,6 +79,20 @@ if (Directory.Exists(dist))
     app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = arquivos });
     app.UseStaticFiles(new StaticFileOptions { FileProvider = arquivos });
 }
+
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseProtecaoDasEscritas();
+app.MapControllers();
+app.MapOpenApi().AllowAnonymous();
+
+await using (var escopo = app.Services.CreateAsyncScope())
+{
+    await escopo.ServiceProvider.GetRequiredService<BancoFinny>().Database.MigrateAsync();
+}
+
+if (!app.Services.GetRequiredService<ConfiguracaoDoLogin>().Completa)
+    app.Logger.LogWarning("O login com Google não está configurado. As rotas privadas ficam fechadas.");
 
 await app.RunAsync();
 

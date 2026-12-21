@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 5,
+  "next_id": 7,
   "lessons": [
     {
       "id": "L-001",
@@ -76,6 +76,42 @@
       ],
       "created": "2026-12-21T05:25:55Z",
       "last_seen": "2026-12-21T05:25:55Z"
+    },
+    {
+      "id": "L-005",
+      "key": "ac_gap::teste o cancelamento enquanto cada chamada da conclusao esta pendente alem do cancelamento durante a espera",
+      "text": "Teste o cancelamento enquanto cada chamada da conclusão está pendente, além do cancelamento durante a espera.",
+      "signal": "ac_gap",
+      "scope": "login",
+      "status": "candidate",
+      "features": [
+        "login-google"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        ".specs/features/login-google/verification.md:13 (login)"
+      ],
+      "created": "2026-12-21T13:18:20Z",
+      "last_seen": "2026-12-21T13:18:20Z"
+    },
+    {
+      "id": "L-006",
+      "key": "ac_gap::teste eventos de visibilidade outra aba e 401 enquanto a saida aguarda o servidor",
+      "text": "Teste eventos de visibilidade, outra aba e 401 enquanto a saída aguarda o servidor.",
+      "signal": "ac_gap",
+      "scope": "sessao",
+      "status": "candidate",
+      "features": [
+        "login-google"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        ".specs/features/login-google/verification.md:14 (sessao)"
+      ],
+      "created": "2026-12-21T13:18:20Z",
+      "last_seen": "2026-12-21T13:18:20Z"
     }
   ]
 }

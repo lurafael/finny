@@ -38,6 +38,18 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: .specs/features/importar-fatura-aberta/verification.md:15 (importacao)
 - last seen: 2026-12-21T05:25:55Z
 
+### L-005 - Teste o cancelamento enquanto cada chamada da conclusão está pendente, além do cancelamento durante a espera.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `login` · harmful: 0
+- features: login-google
+- evidence: .specs/features/login-google/verification.md:13 (login)
+- last seen: 2026-12-21T13:18:20Z
+
+### L-006 - Teste eventos de visibilidade, outra aba e 401 enquanto a saída aguarda o servidor.
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `sessao` · harmful: 0
+- features: login-google
+- evidence: .specs/features/login-google/verification.md:14 (sessao)
+- last seen: 2026-12-21T13:18:20Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

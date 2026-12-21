@@ -30,6 +30,10 @@ const primeiraLeitura = {
   cartoes: [],
 };
 
+test.beforeEach(({ page }) => page.route('**/api/auth/sessao', route => route.fulfill({
+  json: { estado: 'autenticada', expiraEm: new Date(Date.now() + 3_600_000).toISOString(), antifalsificacao: 'token' },
+})));
+
 test('FAT-01 apresenta primeira leitura e abre a fatura quando a atualização conclui', async ({ page }) => {
   await page.route('**/api/faturas/aberta', route => route.fulfill({ json: primeiraLeitura }));
   await page.route('**/api/pluggy/atualizacoes', async route => {
@@ -78,9 +82,15 @@ const comCompra = (ajuste: object, pendente: boolean) => ({ ...fatura, cartoes: 
 
 test('EST-04 EST-06 EST-12 a compra pendente abre sozinha, confirma e desfaz o ajuste', async ({ page }) => {
   await page.route('**/api/faturas/aberta', route => route.fulfill({ json: comCompra({ sugestao: true }, true) }));
-  await page.route('**/estornos-sugeridos/estorno-1', route => route.fulfill({
-    json: route.request().method() === 'DELETE' ? comCompra({ sugestao: true }, true) : comCompra({ manual: true }, false),
-  }));
+  const escritas: string[] = [];
+  await page.route('**/estornos-sugeridos/estorno-1', route => {
+    const pedido = route.request();
+    expect(pedido.headers()['x-finny-antifalsificacao']).toBe('token');
+    escritas.push(pedido.method());
+    return route.fulfill({
+      json: pedido.method() === 'DELETE' ? comCompra({ sugestao: true }, true) : comCompra({ manual: true }, false),
+    });
+  });
   await page.goto('/');
   const compra = page.getByRole('button', { name: 'Loja Teste', exact: true });
   const linha = page.getByRole('row', { name: /Estorno Loja Teste/ });
@@ -91,6 +101,27 @@ test('EST-04 EST-06 EST-12 a compra pendente abre sozinha, confirma e desfaz o a
   await expect(linha.getByRole('rowheader').getByText('Manual', { exact: true })).toBeVisible();
   await linha.getByRole('button', { name: 'Desfazer' }).click();
   await expect(linha.getByRole('button', { name: 'Confirmar' })).toBeVisible();
+  expect(escritas).toEqual(['POST', 'DELETE']);
+});
+
+test('AUTH-13 a sessão encerrada ao confirmar estorno remove a fatura da tela', async ({ page }) => {
+  let sessaoEncerrada = false;
+  await page.route('**/api/auth/sessao', route => route.fulfill({
+    json: sessaoEncerrada
+      ? { estado: 'encerrada', antifalsificacao: 'token' }
+      : { estado: 'autenticada', expiraEm: new Date(Date.now() + 3_600_000).toISOString(), antifalsificacao: 'token' },
+  }));
+  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: comCompra({ sugestao: true }, true) }));
+  await page.route('**/estornos-sugeridos/estorno-1', route => {
+    sessaoEncerrada = true;
+    return route.fulfill({ status: 401 });
+  });
+  await page.goto('/');
+  await expect(page.getByText('Livraria Central')).toBeVisible();
+  await page.getByRole('button', { name: 'Confirmar' }).click();
+  await expect(page.getByRole('button', { name: 'Entrar com o Google' })).toBeVisible();
+  await expect(page.getByText('Livraria Central')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Confirmar' })).toHaveCount(0);
 });
 
 test('EST-12 a compra sem pendência começa fechada e abre no clique', async ({ page }) => {

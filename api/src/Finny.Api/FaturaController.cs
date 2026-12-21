@@ -11,11 +11,15 @@ public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consulta
     ILeiturasFatura leituras) : ControllerBase
 {
     [HttpGet("/api/faturas/aberta")]
+    [ProducesResponseType<FaturaAberta>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public Task<FaturaAberta> Consultar(CancellationToken cancelamento) =>
         consultar.ExecutarAsync(conta.Id, cancelamento);
 
     [HttpPost("/api/faturas/aberta/estornos-sugeridos/{id:guid}")]
     [ProducesResponseType<FaturaAberta>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<FaturaAberta>> ConfirmarEstorno(Guid id, CancellationToken cancelamento)
     {
@@ -25,6 +29,8 @@ public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consulta
 
     [HttpDelete("/api/faturas/aberta/estornos-sugeridos/{id:guid}")]
     [ProducesResponseType<FaturaAberta>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<FaturaAberta>> DesfazerEstorno(Guid id, CancellationToken cancelamento)
     {
@@ -34,6 +40,7 @@ public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consulta
 
     [HttpPost("/api/pluggy/atualizacoes")]
     [ProducesResponseType<FaturaAberta>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
     public Task<FaturaAberta> Atualizar(CancellationToken cancelamento) =>
         atualizacoes.AtualizarAsync(conta.Id, cancelamento);

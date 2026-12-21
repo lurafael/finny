@@ -3,8 +3,11 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Finny.Application;
 using Finny.Domain;
+using Finny.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -15,6 +18,41 @@ public sealed partial class FaturaApiTests : IDisposable
     private static readonly ContaId ContaLocal = new(Guid.Parse("8adfc530-38ad-408a-bd09-a936722277d2"));
     private static readonly ContaId OutraConta = new(Guid.Parse("9adfc530-38ad-408a-bd09-a936722277d2"));
     private readonly string banco = Path.Combine(Path.GetTempPath(), $"finny-teste-{Guid.NewGuid():N}.db");
+
+    [Fact(DisplayName = "AUTH-03 aplicar a migração de sessões preserva a fatura gravada antes do login")]
+    public async Task PreservarFaturaNaMigracaoDeSessoes()
+    {
+        Guid compra;
+        string? total;
+        await using (var host = Host(ContaLocal))
+        {
+            using var cliente = host.CreateClient();
+            using var fatura = await AtualizarEConsultar(cliente);
+            compra = IdDoLancamento(fatura, "Livraria Central");
+            total = fatura.RootElement.GetProperty("total").GetProperty("decimal").GetString();
+        }
+
+        // Reproduz, no banco temporário do teste, o esquema da main com os ajustes e antes do login.
+        await using (var conexao = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = banco }.ToString()))
+        {
+            await conexao.OpenAsync();
+            await using var comando = conexao.CreateCommand();
+            comando.CommandText = """
+                DROP TABLE sessoes;
+                DELETE FROM __EFMigrationsHistory WHERE MigrationId = '202612210006_SessoesPersistidas';
+                """;
+            await comando.ExecuteNonQueryAsync();
+        }
+
+        await using var aposMigracao = Host(ContaLocal, origem: new OrigemInterrompida());
+        using var navegador = aposMigracao.CreateClient();
+        using var preservada = await Consultar(navegador);
+        Assert.Equal(compra, IdDoLancamento(preservada, "Livraria Central"));
+        Assert.Equal(total, preservada.RootElement.GetProperty("total").GetProperty("decimal").GetString());
+        await using var escopo = aposMigracao.Services.CreateAsyncScope();
+        var contexto = escopo.ServiceProvider.GetRequiredService<BancoFinny>();
+        Assert.Empty(await contexto.Database.GetPendingMigrationsAsync());
+    }
 
     [Fact(DisplayName = "FAT-21 consulta e grava apenas na conta do servidor")]
     public async Task ObterContaNoServidor()
@@ -619,10 +657,12 @@ public sealed partial class FaturaApiTests : IDisposable
         {
             builder.UseSetting("Finny:Banco", banco);
             builder.UseSetting("Finny:Conta", conta.Valor.ToString());
+            builder.UseSetting("Finny:Chaves", banco + "-chaves");
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<IOrigemCobrancas>();
                 services.AddSingleton<IOrigemCobrancas>(origem ?? new OrigemFicticia(descricao));
+                services.EntrarComoAdm();
             });
         });
 
@@ -639,6 +679,7 @@ public sealed partial class FaturaApiTests : IDisposable
         File.Delete(banco);
         File.Delete(banco + "-wal");
         File.Delete(banco + "-shm");
+        if (Directory.Exists(banco + "-chaves")) Directory.Delete(banco + "-chaves", recursive: true);
     }
 
     private sealed class OrigemFicticia(string descricao) : IOrigemCobrancas
