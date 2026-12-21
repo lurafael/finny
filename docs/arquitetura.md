@@ -2,7 +2,7 @@
 
 [Índice do Finny](../README.md)
 
-A base técnica proposta reaproveita as escolhas do Finny anterior para a primeira entrega local: React e TypeScript na interface, ASP.NET Core no servidor e SQLite para persistência. Cada spec define os componentes e contratos que seu fluxo precisa.
+React e TypeScript permitem compartilhar a lista de lançamentos, os filtros e as ações entre **Geral** e a visão por responsável. ASP.NET Core concentra a importação, os cálculos e a gravação no servidor. SQLite guarda as faturas e as edições em um arquivo local, adequado para a primeira entrega em uma única máquina. Cada spec define os componentes e contratos que seu fluxo precisa.
 
 ## Responsabilidades
 
