@@ -38,6 +38,29 @@ public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consulta
         return await consultar.ExecutarAsync(conta.Id, cancelamento);
     }
 
+    [HttpPost("/api/faturas/aberta/lancamentos/{id:guid}/atribuicao")]
+    [ProducesResponseType<FaturaAberta>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<FaturaAberta>> Atribuir(
+        Guid id, EscolhaDeResponsavel escolha, CancellationToken cancelamento)
+    {
+        if (AtribuirCompra.Recusar(escolha) is { } recusa)
+        {
+            ModelState.AddModelError(recusa.Campo, recusa.Motivo);
+            return ValidationProblem();
+        }
+        return await leituras.AtribuirAsync(conta.Id, id, escolha, cancelamento) switch
+        {
+            ResultadoDaAtribuicao.NaoEncontrada => NotFound(),
+            ResultadoDaAtribuicao.Conflito => Conflict(),
+            _ => await consultar.ExecutarAsync(conta.Id, cancelamento),
+        };
+    }
+
     [HttpPost("/api/pluggy/atualizacoes")]
     [ProducesResponseType<FaturaAberta>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

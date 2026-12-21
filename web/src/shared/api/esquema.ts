@@ -463,6 +463,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/faturas/aberta/lancamentos/{id}/atribuicao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EscolhaDeResponsavel"];
+                    "text/json": components["schemas"]["EscolhaDeResponsavel"];
+                    "application/*+json": components["schemas"]["EscolhaDeResponsavel"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FaturaAberta"];
+                        "application/json": components["schemas"]["FaturaAberta"];
+                        "text/json": components["schemas"]["FaturaAberta"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -500,6 +600,8 @@ export interface components {
             coberturaExibicao?: null | string;
             ultimaTentativaExibicao?: null | string;
             categorias?: null | components["schemas"]["CategoriaExibida"][];
+            responsaveis?: null | components["schemas"]["Responsavel"][];
+            totaisPorResponsavel?: null | components["schemas"]["TotalDoResponsavel"][];
         };
         LancamentoExibido: {
             /** Format: uuid */
@@ -508,11 +610,17 @@ export interface components {
             data: string;
             tipo: string;
             valor: components["schemas"]["ValorExibido"];
-            manual?: boolean;
-            sugestao?: boolean;
-            emConferencia?: boolean;
-            pendente?: boolean;
+            /** @default false */
+            manual: boolean;
+            /** @default false */
+            sugestao: boolean;
+            /** @default false */
+            emConferencia: boolean;
+            /** @default false */
+            pendente: boolean;
             itens?: null | components["schemas"]["LancamentoExibido"][];
+            responsavel?: null | string;
+            atribuicao?: null | components["schemas"]["Atribuicao"];
         };
         ProblemDetails: {
             type?: null | string;
@@ -540,6 +648,40 @@ export interface components {
         ValorExibido: {
             decimal: string;
             formatado: string;
+        };
+        Atribuicao: {
+            /** Format: uuid */
+            responsavelId: string;
+            /** Format: int32 */
+            versao: number | string;
+        };
+        EscolhaDeResponsavel: {
+            /** Format: int32 */
+            versao: number | string;
+            /** Format: uuid */
+            responsavelId?: null | string;
+            nome?: null | string;
+        };
+        Responsavel: {
+            /** Format: uuid */
+            id: string;
+            nome: string;
+        };
+        TotalDoResponsavel: {
+            responsavel: components["schemas"]["Responsavel"];
+            categorias: components["schemas"]["CategoriaExibida"][];
+            valor: components["schemas"]["ValorExibido"];
+        };
+        ValidationProblemDetails: {
+            type?: null | string;
+            title?: null | string;
+            /** Format: int32 */
+            status?: null | number | string;
+            detail?: null | string;
+            instance?: null | string;
+            errors?: {
+                [key: string]: string[];
+            };
         };
     };
     responses: never;

@@ -13,13 +13,13 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | 01 · [Importar a fatura em aberto](../.specs/features/importar-fatura-aberta/spec.md) | Importar cobranças pela Pluggy e conferir vencimento, cobertura, **Totais** e lançamentos agrupados por cartão na Geral. As compras entram como **Você**. |
 | 01.1 · [Ajustar um estorno parcelado](../.specs/features/ajuste-estorno-parcelado/spec.md) | Confirmar um crédito que o banco mostra e a Pluggy omitiu, conferir o total, desfazer e trocar o ajuste pelo crédito importado. |
 | 02 · [Entrar com o Google](../.specs/features/login-google/spec.md) | Entrar com a conta ADM, encerrar a sessão e verificar que outra conta fica bloqueada, inclusive em chamadas diretas à API. |
-| 03 · Atribuir uma compra | Atribuir uma cobrança a outra pessoa e conferir a distribuição atualizada em **Totais** após salvar. |
+| 03 · [Atribuir uma compra](../.specs/features/atribuir-compra/spec.md) | Atribuir uma cobrança a outra pessoa e conferir a distribuição atualizada em **Totais** após salvar. |
 | 04 · Encontrar uma compra | Buscar na lista e usar os recortes **Compras do mês** e **Parcelados e recorrentes**. |
 | 05 · Dividir um lançamento | Dividir o valor de um lançamento entre duas pessoas, conferir **Totais** e desfazer a divisão. |
 | 06 · Editar todas as parcelas | Ao atribuir ou dividir uma compra parcelada, escolher **Só esta parcela** ou **Todas as parcelas** e conferir o resultado. |
-| 07 · Ver a fatura por pessoa | Vincular um cartão a um responsável em **Configurações** e abrir o recorte dessa pessoa na fatura em aberto. |
+| 07 · Ver a fatura por pessoa | Vincular um cartão a um responsável em **Configurações**. Na Geral, conferir os cartões vinculados e reconciliar o valor que cabe à pessoa com **Totais**, inclusive em compras de outros cartões. |
 | 08 · Conferir uma fatura fechada | Selecionar um vencimento e comparar o valor oficial com os lançamentos persistidos do mesmo ciclo. |
-| 09 · Compartilhar por responsável para leitura | A conta ADM concede e revoga a leitura dos cartões de um responsável. Com uma segunda conta, verifique o recorte recebido e o bloqueio após a revogação. |
+| 09 · Compartilhar por responsável para leitura | A conta ADM concede e revoga a leitura por responsável. Com uma segunda conta, confira os cartões vinculados, os valores atribuídos em outras faturas e o bloqueio após a revogação. |
 | 10 · Delegar a revisão por responsável | A conta ADM concede a edição dos cartões de um responsável e verifica que a pessoa pode atribuir ou dividir lançamentos no recorte concedido. |
 
 ## Primeira spec
@@ -51,6 +51,14 @@ Após atualizar o servidor com a correção da FAT-06, acione **Atualizar dados 
 Parcelas e estornos da mesma compra aparecem em um grupo com o resultado das linhas. O grupo abre sozinho quando falta um crédito. **Confirmar** inclui o crédito no total como **Manual** e **Desfazer** o retira. O crédito do banco substitui o ajuste quando chega. As regras e os casos ambíguos estão na [spec do ajuste](../.specs/features/ajuste-estorno-parcelado/spec.md). Comece a leitura por [EstornosParcelados.cs](../api/src/Finny.Application/EstornosParcelados.cs) e confira a regra em [AjusteEstornoTests.cs](../api/tests/Finny.Tests/AjusteEstornoTests.cs).
 
 O fluxo começa em [Geral.tsx](../web/src/features/geral/Geral.tsx). A [classificação das cobranças da Pluggy](../api/src/Finny.Infrastructure/PluggyOrigem.cs) acontece antes da [conciliação](../api/src/Finny.Application/ConciliarCobrancas.cs) e da [consulta da fatura](../api/src/Finny.Application/FaturaAberta.cs).
+
+## Atribuir uma compra
+
+Entrega da [Spec 03](../.specs/features/atribuir-compra/spec.md). Na Geral, abra o menu na coluna **Responsável** de uma compra, escolha a pessoa ou use **Adicionar responsável**. A escolha é salva na hora e **Totais** mostra uma linha por pessoa. Em um grupo parcelado, abra o grupo e escolha na linha da parcela. Para desfazer, escolha **Você**.
+
+A primeira execução cria as tabelas `responsaveis` e `atribuicoes_lancamento`, sem mudar os lançamentos. Antes de atualizar uma instalação com dados reais, copie `dados/finny.db`.
+
+A leitura da interface começa em [MenuDoResponsavel.tsx](../web/src/features/geral/MenuDoResponsavel.tsx) e segue para [useAtribuicoes.ts](../web/src/features/geral/useAtribuicoes.ts), que salva e recupera conflitos e respostas perdidas. A regra principal, que define a quem cabe cada compra e estorno, está em [DistribuicaoPorResponsavel.cs](../api/src/Finny.Application/DistribuicaoPorResponsavel.cs). As compras que aceitam atribuição estão em [AtribuirCompra.cs](../api/src/Finny.Application/AtribuirCompra.cs), e a gravação, em `AtribuirAsync` de [LeiturasFatura.cs](../api/src/Finny.Infrastructure/LeiturasFatura.cs). Verifique as regras em [AtribuirCompraApiTests.cs](../api/tests/Finny.Tests/AtribuirCompraApiTests.cs) e a interação em [atribuir-compra.spec.ts](../web/tests/atribuir-compra.spec.ts).
 
 ## Login com Google
 

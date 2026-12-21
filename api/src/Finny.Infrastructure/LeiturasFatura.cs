@@ -23,9 +23,13 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
         var cobrancas = await banco.Cobrancas.AsNoTracking()
             .Where(item => item.ContaId == conta.Valor && item.Desfecho == null).ToListAsync(cancelamento);
         var origens = await banco.Origens.AsNoTracking().Where(item => item.ContaId == conta.Valor).ToListAsync(cancelamento);
+        var responsaveis = await banco.Responsaveis.AsNoTracking().Where(item => item.ContaId == conta.Valor).ToListAsync(cancelamento);
+        var atribuicoes = await banco.Atribuicoes.AsNoTracking().Where(item => item.ContaId == conta.Valor)
+            .ToDictionaryAsync(item => item.LancamentoId, item => item.ParaDominio(), cancelamento);
         return new(estado.UltimaLeituraUtil, ciclos.Select(item => item.ParaDominio()).ToArray(),
             cobrancas.Select(item => item.ParaDominio()).ToArray(), origens.Select(item => item.ParaDominio()).ToArray(),
-            estado.HouveDadosNaTentativa, estado.UltimaTentativa);
+            estado.HouveDadosNaTentativa, estado.UltimaTentativa,
+            responsaveis.Select(item => new Responsavel(item.Id, item.Nome)).ToArray(), atribuicoes);
     }
 
     public async Task<bool> ConfirmarEstornoAsync(ContaId conta, Guid sugestao, CancellationToken cancelamento)
@@ -35,15 +39,7 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
         if (leitura is null) return false;
         if (leitura.Cobrancas.Any(item => item.Manual && item.Id == sugestao)) return true;
 
-        var mes = ConsultarFaturas.MesAberto(leitura);
-        var cartoes = leitura.Ciclos.Where(ciclo => ciclo.Aberto && ciclo.Mes == mes)
-            .Select(ciclo => (ciclo.Conexao, ciclo.Credito, ciclo.Final)).ToHashSet();
-        var pendente = ConsultarFaturas.LancamentosAbertos(leitura, mes)
-            .GroupBy(item => (item.Cobranca.Conexao, item.Cobranca.Credito, item.Cobranca.Final))
-            .Where(grupo => cartoes.Contains(grupo.Key))
-            .SelectMany(grupo => EstornosParcelados.Organizar(ConsultarFaturas.OrdenarLancamentos(grupo)))
-            .SelectMany(bloco => bloco.Itens)
-            .SingleOrDefault(item => item.Sugestao && item.Id == sugestao);
+        var pendente = ConsultarFaturas.SugestoesDoRecorte(leitura).SingleOrDefault(item => item.Id == sugestao);
         if (pendente is null) return false;
 
         var origem = pendente.Cobranca;
@@ -76,6 +72,46 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
         await banco.SaveChangesAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);
         return true;
+    }
+
+    public async Task<ResultadoDaAtribuicao> AtribuirAsync(
+        ContaId conta, Guid lancamento, EscolhaDeResponsavel escolha, CancellationToken cancelamento)
+    {
+        // A transação já começa com a trava de escrita do SQLite. Outra gravação só lê a versão depois desta terminar.
+        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        var leitura = await LerAsync(conta, cancelamento);
+        if (leitura is null) return ResultadoDaAtribuicao.NaoEncontrada;
+        var conhecido = await banco.Cobrancas.AnyAsync(
+            item => item.ContaId == conta.Valor && item.Id == lancamento, cancelamento) ||
+            ConsultarFaturas.SugestoesDoRecorte(leitura).Any(item => item.Id == lancamento);
+        if (!conhecido) return ResultadoDaAtribuicao.NaoEncontrada;
+        if (AtribuirCompra.Resolver(escolha, leitura.Responsaveis) is not { } responsavel)
+            return ResultadoDaAtribuicao.NaoEncontrada;
+
+        var atual = leitura.Atribuicoes.GetValueOrDefault(lancamento, Atribuicao.Inicial);
+        if (!AtribuirCompra.EstaNoRecorte(leitura, lancamento) || atual.Versao != escolha.Versao)
+            return ResultadoDaAtribuicao.Conflito;
+        if (atual.ResponsavelId == responsavel.Id) return ResultadoDaAtribuicao.Salva;
+
+        if (responsavel != Responsavel.Voce && !leitura.Responsaveis.Contains(responsavel))
+            banco.Responsaveis.Add(new()
+            {
+                ContaId = conta.Valor, Id = responsavel.Id, Nome = responsavel.Nome,
+                NomeNormalizado = Responsavel.Chave(responsavel.Nome),
+            });
+
+        var atribuicao = await banco.Atribuicoes.SingleOrDefaultAsync(
+            item => item.ContaId == conta.Valor && item.LancamentoId == lancamento, cancelamento);
+        if (atribuicao is null)
+        {
+            atribuicao = new() { ContaId = conta.Valor, LancamentoId = lancamento };
+            banco.Atribuicoes.Add(atribuicao);
+        }
+        atribuicao.ResponsavelId = responsavel == Responsavel.Voce ? null : responsavel.Id;
+        atribuicao.Versao++;
+        await banco.SaveChangesAsync(cancelamento);
+        await transacao.CommitAsync(cancelamento);
+        return ResultadoDaAtribuicao.Salva;
     }
 
     public async Task GravarAsync(ContaId conta, LeituraBancaria leitura, DateTimeOffset instante, CancellationToken cancelamento)

@@ -44,12 +44,12 @@
 
 ## Handoff
 
-- **Feature**: [Login com Google](features/login-google/spec.md).
-- **Phase / Slice**: Concluída em 2026-12-21, com a jornada no Google real percorrida pelo operador.
-- **Completed**: Provas, telas e verificação fechadas nos arquivos da feature.
-- **Next step**: Corrigir a classificação de pagamentos da Spec 01, se o usuário aprovar. `PluggyOrigem.Classificar` trata toda transação com `operationType` `PAGAMENTO` como pagamento de fatura, e compras do Itaú, Nubank, Inter e Santander saem da Geral. O piloto exige valor negativo e não usa `PAGAMENTO` como sinal.
+- **Feature**: [Spec 03 · Atribuir uma compra](features/atribuir-compra/spec.md).
+- **Phase / Slice**: Execute · Concluída. S1 a S5 implementadas e verificadas.
+- **Completed**: Atribuição, cadastro, distribuição em **Totais**, recuperação de conflito e estornos por parcela.
+- **Next step**: Integrar a branch à `main` com autorização do usuário.
 - **Blockers**: Nenhum.
-- **Branch**: `spec-02/login-google`, criada da `main` em `f96c046`. Sem push.
+- **Branch**: `spec-03/atribuir-compra`, local.
 
 ## Testing
 

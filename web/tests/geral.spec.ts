@@ -9,6 +9,8 @@ const fatura = {
   ultimaLeituraExibicao: '21/12/2026 às 14:02',
   cobertura: [{ origem: 'Banco Exemplo', situacao: 'completa', motivo: null }],
   total: valor,
+  responsaveis: [{ id: 'voce', nome: 'Você' }],
+  totaisPorResponsavel: [{ responsavel: { id: 'voce', nome: 'Você' }, categorias: [], valor }],
   cartoes: [{
     id: 'cartao-1',
     nome: 'Banco Exemplo •• 2345',
@@ -75,7 +77,7 @@ test('FAT-08 mantém os dados enquanto Atualizar dados do banco aguarda', async 
 const parcela = { id: 'parcela-4', descricao: 'Loja Teste 04/04', data: 'Compra 08/10/2026',
   tipo: 'Parcela 4/4', valor: { decimal: '10.00', formatado: 'R$ 10,00' } };
 const estorno = { id: 'estorno-1', descricao: 'Estorno Loja Teste 01/04', data: 'Compra 08/10/2026',
-  tipo: 'Estorno 1/4', valor: { decimal: '-10.00', formatado: '-R$ 10,00' } };
+  tipo: 'Estorno 1/4', responsavel: 'Você', valor: { decimal: '-10.00', formatado: '-R$ 10,00' } };
 const comCompra = (ajuste: object, pendente: boolean) => ({ ...fatura, cartoes: [{ ...fatura.cartoes[0],
   lancamentos: [...fatura.cartoes[0].lancamentos, { ...parcela, descricao: 'Loja Teste', tipo: '1 parcela · 1 estorno',
     valor: { decimal: '0.00', formatado: 'R$ 0,00' }, pendente, itens: [parcela, { ...estorno, ...ajuste }] }] }] });

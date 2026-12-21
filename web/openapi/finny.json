@@ -61,13 +61,18 @@
     },
     "/api/faturas/aberta/estornos-sugeridos/{id}": {
       "post": {
-        "tags": ["Fatura"],
+        "tags": [
+          "Fatura"
+        ],
         "parameters": [
           {
             "name": "id",
             "in": "path",
             "required": true,
-            "schema": { "type": "string", "format": "uuid" }
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -75,23 +80,36 @@
             "description": "OK",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/FaturaAberta" }
+                "schema": {
+                  "$ref": "#/components/schemas/FaturaAberta"
+                }
               }
             }
           },
-          "400": { "description": "Token antifalsificação inválido ou ausente." },
-          "401": { "description": "Unauthorized" },
-          "409": { "description": "A sugestão deixou de estar disponível." }
+          "400": {
+            "description": "Token antifalsificação inválido ou ausente."
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "A sugestão deixou de estar disponível."
+          }
         }
       },
       "delete": {
-        "tags": ["Fatura"],
+        "tags": [
+          "Fatura"
+        ],
         "parameters": [
           {
             "name": "id",
             "in": "path",
             "required": true,
-            "schema": { "type": "string", "format": "uuid" }
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         ],
         "responses": {
@@ -99,13 +117,21 @@
             "description": "OK",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/FaturaAberta" }
+                "schema": {
+                  "$ref": "#/components/schemas/FaturaAberta"
+                }
               }
             }
           },
-          "400": { "description": "Token antifalsificação inválido ou ausente." },
-          "401": { "description": "Unauthorized" },
-          "409": { "description": "O ajuste deixou de estar disponível." }
+          "400": {
+            "description": "Token antifalsificação inválido ou ausente."
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "409": {
+            "description": "O ajuste deixou de estar disponível."
+          }
         }
       }
     },
@@ -284,7 +310,7 @@
           "204": {
             "description": "No Content",
             "content": {
-              "application/json": { }
+              "application/json": {}
             }
           },
           "409": {
@@ -348,7 +374,167 @@
           "204": {
             "description": "No Content",
             "content": {
-              "application/json": { }
+              "application/json": {}
+            }
+          }
+        }
+      }
+    },
+    "/api/faturas/aberta/lancamentos/{id}/atribuicao": {
+      "post": {
+        "tags": [
+          "Fatura"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EscolhaDeResponsavel"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EscolhaDeResponsavel"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/EscolhaDeResponsavel"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaturaAberta"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaturaAberta"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FaturaAberta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
             }
           }
         }
@@ -532,6 +718,24 @@
             "items": {
               "$ref": "#/components/schemas/CategoriaExibida"
             }
+          },
+          "responsaveis": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/Responsavel"
+            }
+          },
+          "totaisPorResponsavel": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/TotalDoResponsavel"
+            }
           }
         }
       },
@@ -562,16 +766,45 @@
             "$ref": "#/components/schemas/ValorExibido"
           },
           "manual": {
-            "type": "boolean"
+            "type": "boolean",
+            "default": false
           },
           "sugestao": {
-            "type": "boolean"
+            "type": "boolean",
+            "default": false
           },
-          "emConferencia": { "type": "boolean" },
-          "pendente": { "type": "boolean" },
+          "emConferencia": {
+            "type": "boolean",
+            "default": false
+          },
+          "pendente": {
+            "type": "boolean",
+            "default": false
+          },
           "itens": {
-            "type": ["null", "array"],
-            "items": { "$ref": "#/components/schemas/LancamentoExibido" }
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/LancamentoExibido"
+            }
+          },
+          "responsavel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "atribuicao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Atribuicao"
+              }
+            ]
           }
         }
       },
@@ -679,6 +912,141 @@
           },
           "formatado": {
             "type": "string"
+          }
+        }
+      },
+      "Atribuicao": {
+        "required": [
+          "responsavelId",
+          "versao"
+        ],
+        "type": "object",
+        "properties": {
+          "responsavelId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "versao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "EscolhaDeResponsavel": {
+        "required": [
+          "versao"
+        ],
+        "type": "object",
+        "properties": {
+          "versao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "responsavelId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "nome": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "Responsavel": {
+        "required": [
+          "id",
+          "nome"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          }
+        }
+      },
+      "TotalDoResponsavel": {
+        "required": [
+          "responsavel",
+          "categorias",
+          "valor"
+        ],
+        "type": "object",
+        "properties": {
+          "responsavel": {
+            "$ref": "#/components/schemas/Responsavel"
+          },
+          "categorias": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoriaExibida"
+            }
+          },
+          "valor": {
+            "$ref": "#/components/schemas/ValorExibido"
+          }
+        }
+      },
+      "ValidationProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "detail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instance": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
           }
         }
       }

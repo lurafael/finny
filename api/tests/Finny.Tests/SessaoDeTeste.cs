@@ -15,10 +15,16 @@ internal static class SessaoDeTeste
 {
     public static void EntrarComoAdm(this IServiceCollection services)
     {
-        services.PostConfigure<AuthenticationOptions>(opcoes => opcoes.SchemeMap["Finny"].HandlerType = typeof(Adm));
-        services.AddTransient<Adm>();
+        services.EntrarComTokenReal();
         services.RemoveAll<IAntiforgery>();
         services.AddSingleton<IAntiforgery, SemAntifalsificacao>();
+    }
+
+    /// <summary>Entra como ADM e mantém a proteção antifalsificação do servidor.</summary>
+    public static void EntrarComTokenReal(this IServiceCollection services)
+    {
+        services.PostConfigure<AuthenticationOptions>(opcoes => opcoes.SchemeMap["Finny"].HandlerType = typeof(Adm));
+        services.AddTransient<Adm>();
     }
 
     private sealed class Adm(IOptionsMonitor<AuthenticationSchemeOptions> opcoes, ILoggerFactory logger, UrlEncoder codificador)

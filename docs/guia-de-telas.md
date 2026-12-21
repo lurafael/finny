@@ -7,9 +7,17 @@ O canvas atual é a referência visual para a proposta. Os quadros abaixo são o
 | Quadro proposto | Pedido de mudança | Referência atual |
 | --- | --- | --- |
 | Geral | Preservar o topo até **Quanto cabe a cada um** e renomear o quadro para **Totais**. Abaixo entra a lista completa de revisão por cartão, com o layout, os filtros e as ações do quadro de revisão. Na área marcada na referência do usuário, hoje ocupada pelo título **Revise os lançamentos**, ficam **Parcelados e recorrentes** e **Compras do mês**. | [Geral](../design/finny-canvas/project/Finny-3-Geral.dc.html) · [Revisão](../design/finny-canvas/project/Finny-2-Revisao.dc.html) |
-| Fatura de um responsável | Reutilizar o mesmo desenho com os cartões vinculados ao responsável na fatura em aberto. | [Visão da Gabi](../design/finny-canvas/project/Finny-3-Sem-Limite.dc.html) |
+| Fatura de um responsável | Preservar a consulta dos cartões vinculados e acrescentar a conferência dos valores atribuídos à pessoa em qualquer cartão. | [Visão da Gabi](../design/finny-canvas/project/Finny-3-Sem-Limite.dc.html) |
 | Configurações | Usar a seleção de cartões e a atribuição de responsáveis como base para configurar vínculos. Na etapa compartilhada, mostrar o usuário associado e a permissão concedida. | [Cartões](../design/finny-canvas/project/Finny-1-Cartoes.dc.html) · [Responsável](../design/finny-canvas/project/Finny-1b-Responsavel.dc.html) |
 
 O menu de atribuição, o selo **Sem responsável** no cabeçalho de um cartão novo e os estados de divisão seguem as referências de [menu](../design/finny-canvas/project/Finny-2f-Menu-Pessoa.dc.html), [divisão](../design/finny-canvas/project/Finny-2b-Dividir.dc.html) e [compra dividida](../design/finny-canvas/project/Finny-2g-Menu-Dividida.dc.html). A aprovação dos quadros acontece antes da implementação dos respectivos fluxos.
 
 Na revisão de uma compra parcelada, os fluxos de atribuição e divisão apresentam a escolha **Só esta parcela** ou **Todas as parcelas** antes de salvar.
+
+A [Spec 03](../.specs/features/atribuir-compra/spec.md) entrega a atribuição individual. A ADM abre o menu **Responsável** na própria ocorrência. A escolha de alcance para uma série entra na Spec 06. O [design da Spec 03](../.specs/features/atribuir-compra/design.md#geral) documenta as interações do menu e os estados que precisam de conferência.
+
+## Proposta para a visão por pessoa
+
+Na Spec 07, explorar duas opções dentro da visão da pessoa, com **A pagar** selecionada inicialmente e **Meus cartões** ao lado. Em **A pagar**, agrupar os lançamentos atribuídos pelo cartão de origem e identificar o responsável do cartão quando for outra pessoa. Exemplo de identificação **Itaú •• 2345 · Cartão do Rafael**. Usar **Fora do cartão** para gastos sem cartão de origem cadastrado e manter o subtotal separado.
+
+O quadro a aprovar deve mostrar uma compra dividida em cartão de outra pessoa e um cartão próprio. Na Spec 09, conferir também como o primeiro lançamento aparece no login da pessoa que recebeu a atribuição. Os nomes, a posição dos controles e o uso de selo para identificar a origem fazem parte da revisão do quadro.
