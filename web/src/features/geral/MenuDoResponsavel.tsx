@@ -91,7 +91,7 @@ function Opcoes({ rotulo, responsaveis, atual, selecionar, adicionar, fechar, sa
           </button>
         ))}
       </div>
-      <button className="menu-opcao menu-adicionar" type="button" role="menuitem" tabIndex={-1} onClick={adicionar}>
+      <button className="menu-opcao" type="button" role="menuitem" tabIndex={-1} onClick={adicionar}>
         Adicionar responsável
       </button>
     </div>
@@ -142,11 +142,11 @@ function useAbertura() {
   useLayoutEffect(() => {
     const caixa = elemento.current!;
     const linha = caixa.parentElement!.getBoundingClientRect();
-    const altura = caixa.offsetHeight + 12;
+    const altura = caixa.offsetHeight + 20;
     caixa.classList.toggle('acima', linha.bottom + altura > innerHeight && linha.top > altura);
   }, []);
   return elemento;
 }
 
 const Seta = () => <svg className="icone-menu" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>;
-const Marca = () => <svg className="icone-menu" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>;
+const Marca = () => <svg className="icone-menu marca" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>;
