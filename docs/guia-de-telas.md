@@ -16,6 +16,8 @@ Na revisão de uma compra parcelada, os fluxos de atribuição e divisão aprese
 
 A [Spec 03](../.specs/features/atribuir-compra/spec.md) entrega a atribuição individual. A ADM abre o menu **Responsável** na própria ocorrência. A escolha de alcance para uma série entra na Spec 06. O [design da Spec 03](../.specs/features/atribuir-compra/design.md#geral) documenta as interações do menu e os estados que precisam de conferência.
 
+O [plano da Spec 05](../.specs/features/dividir-lancamento/plan.md#sources) reúne as referências para dividir uma ocorrência na Geral, conferir as duas partes, editar e desfazer a divisão. O plano também relaciona os estados de valor inválido, confirmação e falha de gravação.
+
 As animações e transições das telas entregues estão previstas na Spec 11. A referência é a folha de estilo do canvas, incluindo o comportamento com a preferência de redução de movimento. [Roteiro](entregas.md#sequência-de-specs) · [Folha de estilo](../design/finny-canvas/project/finny.css)
 
 ## Proposta para a visão por pessoa

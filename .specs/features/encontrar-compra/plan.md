@@ -1,5 +1,7 @@
 # Encontrar uma compra
 
+**Integração** · PR #6 incorporado à `main` no commit `366d44b`. A conferência da busca com a fatura real continua pendente. [PR #6](https://github.com/lurafael/finny/pull/6)
+
 **Approved**: 2026-12-21 - user: "aprovo"
 
 **Settled mid-build:**

@@ -15,7 +15,7 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | 02 · [Entrar com o Google](../.specs/features/login-google/spec.md) | Entrar com a conta ADM, encerrar a sessão e verificar que outra conta fica bloqueada, inclusive em chamadas diretas à API. |
 | 03 · [Atribuir uma compra](../.specs/features/atribuir-compra/spec.md) | Atribuir uma cobrança a outra pessoa e conferir a distribuição atualizada em **Totais** após salvar. |
 | 04 · [Encontrar uma compra](#encontrar-uma-compra) | Buscar por nome ou valor, combinar a busca com uma categoria e conferir o subtotal dos resultados. |
-| 05 · Dividir um lançamento | Dividir o valor de um lançamento entre duas pessoas, conferir **Totais** e desfazer a divisão. |
+| 05 · [Dividir um lançamento](../.specs/features/dividir-lancamento/plan.md) | Dividir o valor de um lançamento entre duas pessoas, conferir **Totais**, editar e desfazer a divisão. Plano para revisão. |
 | 06 · Editar todas as parcelas | Ao atribuir ou dividir uma compra parcelada, escolher **Só esta parcela** ou **Todas as parcelas** e conferir o resultado. |
 | 07 · Ver a fatura por pessoa | Vincular um cartão a um responsável em **Configurações**. Na Geral, conferir os cartões vinculados e reconciliar o valor que cabe à pessoa com **Totais**, inclusive em compras de outros cartões. |
 | 08 · Conferir uma fatura fechada | Selecionar um vencimento e comparar o valor oficial com os lançamentos persistidos do mesmo ciclo. |
@@ -67,7 +67,7 @@ Na Geral, abaixo de **Totais**, digite parte do nome ou o início do valor em **
 
 Um grupo de parcelas e estornos conta uma vez em cada categoria à qual pertence e uma vez no resultado. Se a correspondência estiver nos detalhes, o grupo abre automaticamente. **Parcelados e recorrentes** reúne as parcelas identificadas nesta entrega.
 
-O PR #6 inclui a busca, a leitura da fatura no SQLite com transação adiada e a inclusão da Spec 11 no roteiro. A transação de leitura mantém uma visão consistente da fatura sem reservar a trava de escrita ao começar. [PR #6](https://github.com/lurafael/finny/pull/6) · [LeiturasFatura.cs](../api/src/Finny.Infrastructure/LeiturasFatura.cs)
+O PR #6 integrou à `main` a busca, a leitura da fatura no SQLite com transação adiada e a inclusão da Spec 11 no roteiro. A transação de leitura mantém uma visão consistente da fatura sem reservar a trava de escrita ao começar. [PR #6](https://github.com/lurafael/finny/pull/6) · [LeiturasFatura.cs](../api/src/Finny.Infrastructure/LeiturasFatura.cs)
 
 **Verificação.** Passaram 146 testes do servidor e 68 da interface com dados fictícios, além do build da web. A conferência com a fatura real permanece pendente.
 

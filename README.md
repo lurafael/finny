@@ -2,7 +2,7 @@
 
 O Finny reúne a fatura de cartão, os totais por responsável e a revisão dos lançamentos na tela inicial. A Pluggy abastece os lançamentos. O resumo reflete o que está salvo no Finny.
 
-A fatura em aberto, o login com Google e a atribuição de compras a outro responsável estão integrados à `main`. A busca de compras está em revisão no PR #6, com os testes em dados fictícios concluídos e a conferência da fatura real pendente. [PR #6](https://github.com/lurafael/finny/pull/6) · [Andamento](.specs/STATE.md#handoff)
+A fatura em aberto, o login com Google, a atribuição de compras e a busca estão integrados à `main`. A conferência da busca com a fatura real segue pendente. A próxima entrega é a divisão de um lançamento. [PR #6](https://github.com/lurafael/finny/pull/6) · [Andamento](.specs/STATE.md#handoff)
 
 | Documento | Conteúdo |
 | --- | --- |
@@ -18,3 +18,4 @@ A fatura em aberto, o login com Google e a atribuição de compras a outro respo
 | [Login com Google](.specs/features/login-google/spec.md) | Entrada da conta ADM, sessão e proteção dos dados. |
 | [Atribuir uma compra](.specs/features/atribuir-compra/spec.md) | Spec 03. Requisitos, [design](.specs/features/atribuir-compra/design.md) e [plano de implementação](.specs/features/atribuir-compra/tasks.md). |
 | [Encontrar uma compra](.specs/features/encontrar-compra/plan.md) | Spec 04. Plano aprovado e verificação da busca por nome ou valor, categorias com contagem e subtotal visível. |
+| [Dividir um lançamento](.specs/features/dividir-lancamento/plan.md) | Spec 05. Plano para revisão, com criação, edição e desfazimento da divisão e conferência em **Totais**. |

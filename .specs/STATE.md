@@ -54,10 +54,10 @@
 ## Handoff
 
 - **Spec 03**: [Atribuir uma compra](features/atribuir-compra/spec.md) implementada e verificada. Integrada à `main` pelo [PR #5](https://github.com/lurafael/finny/pull/5).
-- **Feature**: [Spec 04 · Encontrar uma compra](features/encontrar-compra/plan.md). [PR #6 aberto para a `main`](https://github.com/lurafael/finny/pull/6).
-- **Phase / Slice**: S1 e S2 implementadas e revisadas. O plano registra a rodada de correções e a verificação com dados fictícios.
-- **Next step**: Conferir a busca com a fatura real. Depois da integração, a próxima entrega do roteiro é a Spec 05, **Dividir um lançamento**.
-- **Branch**: `spec-04/encontrar-compra`, publicada no GitHub.
+- **Spec 04**: [Encontrar uma compra](features/encontrar-compra/plan.md) implementada, revisada e integrada à `main` pelo [PR #6](https://github.com/lurafael/finny/pull/6), no commit `366d44b`. O plano registra as correções e a verificação com dados fictícios. A conferência com a fatura real segue pendente.
+- **Feature**: [Spec 05 · Dividir um lançamento](features/dividir-lancamento/plan.md).
+- **Phase / Slice**: Planejamento. O plano registra as propostas e os pontos que aguardam decisão antes do aceite.
+- **Next step**: Fechar as decisões de produto do plano da Spec 05 e apresentá-lo para aprovação.
 - **Roadmap**: A Spec 11, **Animar a interface conforme o canvas**, está prevista após a Spec 10. [Sequência de entregas](../docs/entregas.md#sequência-de-specs)
 
 ## Testing
