@@ -72,7 +72,7 @@ O mês, o estado da fatura e a visão selecionada são parte do recorte navegáv
 
 Na primeira entrega, a API atende em localhost e obtém a conta em uso por um contrato da aplicação. Desde a primeira migração, cada conexão, consulta e alteração financeira tem escopo de conta. As credenciais da Pluggy são lidas no servidor a partir do `.env` local. O navegador recebe o contrato da API com os dados necessários à tela.
 
-A segunda entrega acrescenta autenticação com Google e sessão do Finny para a conta ADM. O servidor protege as rotas privadas antes que o Finny seja disponibilizado com dados reais fora do ambiente local. Na etapa compartilhada, só a conta ADM concede ou revoga permissões por responsável. A API verifica a concessão para cada leitura e edição. A aplicação restringe totais e listas ao recorte permitido. A spec de leitura define o convite e a implantação. A spec de edição define o alcance das ações delegadas.
+A segunda entrega acrescenta autenticação com Google e sessão do Finny para a conta ADM. O servidor protege as rotas privadas antes que o Finny seja disponibilizado com dados reais fora do ambiente local. Na etapa compartilhada, só a conta ADM concede ou revoga permissões por responsável. A API verifica a concessão para cada leitura e edição. A aplicação restringe totais e listas ao recorte permitido. Para a conferência de valores atribuídos em cartões de outra pessoa, o servidor projeta somente a parte autorizada e os dados de origem previstos no [produto](produto.md#fatura-por-responsável). A spec de leitura define o convite e a implantação. A spec de edição define o alcance das ações delegadas.
 
 ## Verificação para as specs
 
