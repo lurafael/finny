@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "promote_threshold": 2,
+  "window_days": 45,
+  "quarantine_threshold": 2,
+  "next_id": 5,
+  "lessons": [
+    {
+      "id": "L-001",
+      "key": "weak_test::teste a conciliacao quando uma referencia nova chega antes da referencia ja persistida",
+      "text": "Teste a conciliação quando uma referência nova chega antes da referência já persistida.",
+      "signal": "weak_test",
+      "scope": "importacao",
+      "status": "candidate",
+      "features": [
+        "importar-fatura-aberta"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        ".specs/features/importar-fatura-aberta/verification.md:12 (importacao)"
+      ],
+      "created": "2026-12-21T05:25:55Z",
+      "last_seen": "2026-12-21T05:25:55Z"
+    },
+    {
+      "id": "L-002",
+      "key": "weak_test::teste a chegada de um vinculo oficial cujo vencimento ainda nao pode ser determinado",
+      "text": "Teste a chegada de um vínculo oficial cujo vencimento ainda não pode ser determinado.",
+      "signal": "weak_test",
+      "scope": "importacao",
+      "status": "candidate",
+      "features": [
+        "importar-fatura-aberta"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        ".specs/features/importar-fatura-aberta/verification.md:13 (importacao)"
+      ],
+      "created": "2026-12-21T05:25:55Z",
+      "last_seen": "2026-12-21T05:25:55Z"
+    },
+    {
+      "id": "L-003",
+      "key": "weak_test::teste uma pagina da origem que mistura itens invalidos com cobrancas validas",
+      "text": "Teste uma página da origem que mistura itens inválidos com cobranças válidas.",
+      "signal": "weak_test",
+      "scope": "importacao",
+      "status": "candidate",
+      "features": [
+        "importar-fatura-aberta"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        ".specs/features/importar-fatura-aberta/verification.md:14 (importacao)"
+      ],
+      "created": "2026-12-21T05:25:55Z",
+      "last_seen": "2026-12-21T05:25:55Z"
+    },
+    {
+      "id": "L-004",
+      "key": "weak_test::teste a falha da leitura do ciclo aberto com retorno exclusivo de faturas historicas",
+      "text": "Teste a falha da leitura do ciclo aberto com retorno exclusivo de faturas históricas.",
+      "signal": "weak_test",
+      "scope": "importacao",
+      "status": "candidate",
+      "features": [
+        "importar-fatura-aberta"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        ".specs/features/importar-fatura-aberta/verification.md:15 (importacao)"
+      ],
+      "created": "2026-12-21T05:25:55Z",
+      "last_seen": "2026-12-21T05:25:55Z"
+    }
+  ]
+}

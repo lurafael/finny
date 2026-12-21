@@ -1,0 +1,44 @@
+import type { Fatura } from '../../shared/api/fatura';
+import { IconeCanvas } from '../../shared/ui/IconeCanvas';
+
+export function faturaSemLancamentos(fatura: Fatura) {
+  return fatura.situacao === 'completa' && fatura.total?.decimal === '0.00'
+    && fatura.cartoes?.every(cartao => !cartao.lancamentos?.length);
+}
+
+export function ResumoFatura({ fatura, atualizando, atualizar }: {
+  fatura: Fatura;
+  atualizando: boolean;
+  atualizar: () => void;
+}) {
+  const classe = faturaSemLancamentos(fatura) ? 'fatura fatura-resumo fatura-zerada' : 'fatura fatura-resumo';
+
+  return (
+    <section className={classe} aria-label="Faturas em aberto">
+      <div className="fatura-cabecalho">
+        <div className="fatura-titulo">
+          <h2>Faturas em aberto</h2>
+          {fatura.situacao === 'parcial' && <span className="chip-parcial">Subtotal parcial</span>}
+        </div>
+        <div className="fatura-cobertura">
+          <div className="fatura-acoes">
+            {atualizando ? <p role="status"><span className="giro" aria-hidden="true" />Atualizando dados do banco…</p> :
+              fatura.situacao === 'indisponivel'
+                ? fatura.ultimaTentativaExibicao && <p>Última tentativa {fatura.ultimaTentativaExibicao}</p>
+                : fatura.ultimaLeituraExibicao && <p>Dados do banco: {fatura.ultimaLeituraExibicao}</p>}
+            <button type="button" className="atualizar" disabled={atualizando} onClick={atualizar}
+              aria-label="Atualizar dados do banco" title="Atualizar dados do banco">
+              <IconeCanvas nome="atualizar" />
+            </button>
+          </div>
+          <p>{fatura.coberturaExibicao}</p>
+        </div>
+      </div>
+      <div className="fatura-valor">
+        <strong className={fatura.total ? 'valor' : 'valor valor-indisponivel'}>
+          {fatura.total?.formatado ?? 'Total indisponível'}
+        </strong>
+      </div>
+    </section>
+  );
+}
