@@ -1,19 +1,80 @@
 # Dados
 
-[Índice do Finny](../README.md)
+[Índice do Finny](../README.md) · [Domínio](dominio.md) · [Arquitetura](arquitetura.md)
 
-## O que o Finny guarda
+SQLite guarda os dados normalizados da Pluggy, a situação da leitura e as edições financeiras. A tela consulta o banco do Finny. O modelo distingue a conta do Finny, a conexão bancária, a conta de crédito e o cartão. Isso permite que um cartão principal e um adicional compartilhem a fatura da mesma conta de crédito e mantenham seus próprios lançamentos e subtotais.
 
-A importação registra a conexão de origem, a identidade das cobranças, os cartões, os ciclos de fatura e a situação da leitura. A edição de um lançamento guarda a atribuição financeira ou as partes da divisão. Configurações guarda os vínculos dos cartões e, na entrega de compartilhamento, as permissões por usuário.
+## Tipos e convenções
 
-## Como os dados se combinam
-
-| Operação | Regra |
+| Dado | Representação |
 | --- | --- |
-| Importar ou atualizar uma cobrança | Identificar a ocorrência pela referência bancária no escopo da conexão. A confirmação pode mudar o ciclo preservando a identidade do lançamento. |
-| Reimportar a mesma cobrança com o mesmo valor | Atualizar os dados bancários e conservar a atribuição salva. |
-| Calcular o valor da fatura | Somar cada lançamento do recorte uma vez. A cobertura da leitura indica quando o valor é parcial ou indisponível. |
-| Calcular os totais por responsável | Usar a atribuição salva dos lançamentos no mesmo recorte de vencimento e cartões. Em uma compra de R$ 100 dividida em R$ 60 e R$ 40, as partes contribuem para as respectivas linhas de **Totais**. |
-| Consultar um cartão compartilhado | Aplicar as permissões do usuário ao conjunto de cartões antes de devolver lançamentos e totais. |
+| Identidade interna | UUID, com identificadores tipados no domínio. A referência externa fica ao lado do ID interno. |
+| Dinheiro | `INTEGER` em centavos no SQLite. No domínio, `ValorMonetario` encapsula o valor. As consultas somam centavos e a API formata a saída. |
+| Data da compra e vencimento conhecido | Data civil em `AAAA-MM-DD`. |
+| Mês de vencimento | `PeriodoMensal` em `AAAA-MM`. Um ciclo previsto pode existir antes de haver uma data civil confirmada. |
+| Instantes técnicos | Milissegundos UTC. Data de atualização da origem, instante da tentativa e instante da última leitura útil representam fatos distintos. |
+| Concorrência | `versao` inteira, atualizada pela aplicação nas entidades que recebem alterações concorrentes. |
 
-Guardar valores monetários em centavos inteiros. O esquema e as migrações serão definidos nas specs que introduzirem a persistência. O [piloto](../../piloto-pluggy) é a referência de comportamento da integração. Exemplos, testes e evidências usam dados fictícios ou mascarados.
+O SQLite mantém o dinheiro exato em centavos. Datas civis e instantes em formatos distintos preservam a diferença entre o dia bancário e o momento da sincronização. As migrações são versionadas com EF Core. Algumas alterações de esquema exigem reconstruir tabelas, por isso a migração sobre dados reais é precedida de uma cópia local. [Limitações do SQLite no EF Core](https://learn.microsoft.com/en-us/ef/core/providers/sqlite/limitations)
+
+## Esquema relacional inicial
+
+```mermaid
+erDiagram
+    CONTAS_FINNY ||--o{ CONEXOES_BANCARIAS : possui
+    CONEXOES_BANCARIAS ||--o{ CONTAS_CREDITO : fornece
+    CONTAS_CREDITO ||--o{ CARTOES : inclui
+    CONTAS_CREDITO ||--o{ FATURAS : fecha
+    CONTAS_CREDITO ||--o{ COBRANCAS_SEM_CICLO : aguarda
+    CARTOES ||--o{ LANCAMENTOS : registra
+    FATURAS ||--o{ LANCAMENTOS : agrupa
+    LANCAMENTOS ||--o{ REFERENCIAS_ALTERNATIVAS : reconhece
+    CONTAS_CREDITO ||--o{ SERIES : agrupa
+    SERIES o|--o{ LANCAMENTOS : relaciona
+```
+
+As tabelas abaixo são a referência lógica para a primeira spec. Cada migração implementa o recorte necessário à entrega. `id` é a chave primária das entidades, salvo quando a chave composta está indicada.
+
+| Tabela | Campos essenciais | Chaves, vínculos e restrições |
+| --- | --- | --- |
+| `contas_finny` | ID da conta local e situação da última tentativa. | Raiz do escopo dos dados. |
+| `conexoes_bancarias` | Conta Finny, referência da conexão, instituição, cobertura, atualização na origem e última leitura útil. | FK para a conta. Referência externa única dentro da conta Finny. |
+| `contas_credito` | Conta Finny, conexão e referência da conta de crédito na origem. | FK para a conexão da mesma conta Finny. Referência única dentro da conexão. |
+| `cartoes` | Conta Finny, conta de crédito, final mascarado e bandeira quando disponível. | FK para a conta de crédito. O final identifica o cartão dentro da conta de crédito no recorte inicial. |
+| `faturas` | Conta Finny, conta de crédito, mês, referência oficial, data de vencimento e total oficial quando disponíveis. | FK para a conta de crédito. Um ciclo por conta de crédito e mês. A referência oficial é única nessa conta quando conhecida. O vínculo oficial prevalece sobre a previsão. |
+| `lancamentos` | Conta Finny, conexão, conta de crédito, cartão, fatura, referência bancária, descrição, data, valor em centavos, natureza, status, dados da parcela, série opcional e versão. | Cartão e fatura pertencem à mesma conta Finny e conta de crédito. Referência bancária única dentro da conexão. O par série e número da parcela é único quando há vínculo de série. |
+| `referencias_alternativas` | Conexão, referência alternativa e lançamento. | Chave composta de conexão e referência. Uma referência identificada aponta para uma única ocorrência canônica. |
+| `cobrancas_sem_ciclo` | Conta Finny, conexão, conta de crédito, referência e dados normalizados suficientes para resolver o ciclo depois. | Uma referência por conexão. Quando o ciclo fica conhecido, mover para `lancamentos` na mesma transação. |
+
+## Identidade, ciclo e totalização
+
+1. A importação localiza a referência bancária no escopo da conexão. Se uma referência mudar e houver uma correspondência inequívoca, a referência alternativa aponta para o mesmo ID interno. A Pluggy documenta que um ID pode mudar na confirmação de cartão e que a disponibilidade do identificador da instituição depende do conector. Uma correspondência ambígua exige tratamento explícito na spec de importação. [Ciclo de transações de cartão na Pluggy](https://docs.pluggy.ai/en/docs/products/credit-card-statement-cycle)
+2. Uma fatura prevista usa o mês de vencimento informado pela origem. A confirmação atualiza a referência, a data e o total oficial quando disponíveis. Se o banco corrigir o ciclo, o Finny atualiza o vínculo da cobrança e mantém a identidade da ocorrência. Uma cobrança sem evidência suficiente de vencimento aguarda em `cobrancas_sem_ciclo` e fica fora do subtotal.
+3. O recorte padrão da Geral usa o mês aberto mais antigo identificado e reúne os ciclos abertos daquele mês. A data da compra pode cair em outro mês. Para o histórico, o valor oficial e o detalhamento precisam se referir ao mesmo conjunto de ciclos fechados. A diferença só é calculada com cobertura completa e valores oficiais disponíveis.
+4. Estornos reduzem o total, encargos o aumentam, e pagamentos de fatura ficam fora da soma de gastos. Cada lançamento soma uma vez no cartão e na fatura. A mesma cobrança dividida contribui por partes em **Totais**. Uma compra de R$ 100,00 dividida em R$ 60,00 e R$ 40,00 aparece uma vez na fatura e contribui com esses valores para os responsáveis respectivos.
+5. Uma leitura parcial mantém os vínculos e valores já persistidos quando a origem omite informações. O recorte distingue total completo, subtotal parcial com dados úteis e total indisponível. Uma fatura de valor conhecido igual a zero exibe R$ 0,00.
+
+## Parcelas importadas
+
+`series` representa uma compra parcelada reconhecida no escopo da conta de crédito. Registra o cartão, a identificação normalizada da loja, a data original da compra e a quantidade de parcelas. `lancamentos` guarda o número e valor daquela parcela e seu ciclo. Quando a série precisar de versões de dados, `series_versoes` usa a chave composta de série e início de vigência.
+
+A série é vinculada quando cartão, loja normalizada, data da compra, total de parcelas e número da ocorrência identificam a compra de forma inequívoca. Se houver candidatas concorrentes ou o número já estiver ocupado, a parcela pode continuar no seu ciclo com a série indefinida. O vínculo deve ser inequívoco antes de oferecer uma edição de **Todas as parcelas**.
+
+## Vínculos e edições das próximas entregas
+
+| Entrega | Modelo lógico de referência |
+| --- | --- |
+| Revisão de lançamentos | `responsaveis` pertence à conta Finny e identifica pessoas ou grupos. A conta tem **Você** como responsável inicial das compras. A atribuição vincula o ID interno do lançamento ao responsável. Uma divisão registra duas partes ordenadas, com responsáveis distintos e centavos, e guarda a atribuição anterior para permitir desfazer. |
+| Configurações | O vínculo liga cartão e responsável da mesma conta Finny. O vínculo pode estar ausente enquanto um cartão novo aguarda configuração. As compras desse cartão começam com **Você**. |
+| Compartilhamento | A identidade de usuário e o responsável financeiro são entidades distintas. A concessão de acesso liga usuário e cartão no escopo da conta Finny, com capacidade de leitura ou edição. Um responsável pode existir sem usuário associado. |
+
+A validação de uma divisão exige duas partes positivas que somem o valor do lançamento. A alteração e suas duas partes formam uma única gravação. A importação aplica a atualização bancária sobre a cobrança identificada e preserva a edição financeira quando o valor permanece igual.
+
+## Decisões que cabem às specs
+
+- **Importação.** Fechar as evidências que permitem reconciliar referências alteradas e o comportamento quando o vínculo com o ciclo ou com a cobrança anterior continua ambíguo.
+- **Revisão.** Definir como aplicar **Todas as parcelas** quando existe parcela ausente, já fechada ou com valor diferente. Definir o alcance do desfazer em lote. O tratamento de valor bancário alterado após divisão aguarda um caso concreto.
+- **Configurações.** Definir o efeito da troca de vínculo de cartão sobre o recorte de períodos anteriores.
+- **Compartilhamento.** Definir convite, revogação, ações delegadas e a exposição do histórico para cada concessão.
+
+O [piloto](../../piloto-pluggy) é a referência de comportamento da integração. Os testes e exemplos usam dados fictícios ou mascarados.
