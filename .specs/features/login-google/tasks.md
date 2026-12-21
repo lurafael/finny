@@ -52,4 +52,4 @@ Base da feature em `f96c046`, na branch `spec-02/login-google`. S1 a S4 implemen
 
 **Dispatched:** Verificador e telas sobre `19e2604`. Ambos `returned`. Dois achados corrigidos em um commit.
 
-**Pendente:** C6. A jornada com o Google real depende do cliente OAuth e da conta ADM do operador. Registrar aqui a linha `Walked` depois de percorrê-la.
+**Walked:** 2026-12-21, pelo operador, em `https://localhost:5183` com o Google real. Roteiro: entrar com a ADM e abrir a Geral, sair, entrar de novo, fechar a janela do Google antes do fim e ver **Você não entrou**, tentar com outra conta e ver a recusa. Resultado informado pelo operador: "deu tudo certo, pode registrar e fechar a entrega". Os demais estados seguem o roteiro das telas acima.

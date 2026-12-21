@@ -45,10 +45,10 @@
 ## Handoff
 
 - **Feature**: [Login com Google](features/login-google/spec.md).
-- **Phase / Slice**: Execute. S1 a S4 e a correção do verificador concluídas.
-- **Completed**: Requisitos e build verdes em `proofs.md`. Telas aprovadas em `screens.md`. Dois achados fechados em `verification.md`.
-- **Next step**: O operador preenche as chaves do login no `.env` conforme [entregas](../docs/entregas.md#configuração) e percorre a C6. Depois, registrar `Walked` em [tasks.md](features/login-google/tasks.md), rodar `check_proofs.py` e `validate_verification.py` e registrar as lições.
-- **Blockers**: C6 depende do cliente Web do Google e da conta ADM.
+- **Phase / Slice**: Concluída em 2026-12-21, com a jornada no Google real percorrida pelo operador.
+- **Completed**: Provas, telas e verificação fechadas nos arquivos da feature.
+- **Next step**: Corrigir a classificação de pagamentos da Spec 01, se o usuário aprovar. `PluggyOrigem.Classificar` trata toda transação com `operationType` `PAGAMENTO` como pagamento de fatura, e compras do Itaú, Nubank, Inter e Santander saem da Geral. O piloto exige valor negativo e não usa `PAGAMENTO` como sinal.
+- **Blockers**: Nenhum.
 - **Branch**: `spec-02/login-google`, criada da `main` em `f96c046`. Sem push.
 
 ## Testing
