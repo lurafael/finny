@@ -1,6 +1,6 @@
 # Encontrar uma compra
 
-**Approved**: Pendente de aprovação do plano.
+**Approved**: 2026-12-21 - user: "aprovo"
 
 **Settled mid-build:** none
 
@@ -57,7 +57,7 @@ sequenceDiagram
 | --- | --- |
 | Domain | A revisão usa a classificação das cobranças existentes e permite encontrar créditos efetivos dentro de grupos de compra. A categoria **Parcelados e recorrentes** inclui as parcelas identificadas, conforme AD-008. |
 | Stored data | A consulta usa os mesmos registros de ciclos, cobranças, responsáveis e atribuições. |
-| Readers | A Geral lê resultados e metadados de revisão. O contrato OpenAPI e os tipos gerados passam a descrever os campos opcionais. |
+| Readers | A Geral lê resultados e metadados de revisão. O contrato OpenAPI e os tipos gerados passam a descrever os campos de consulta conforme AD-009. |
 | Shared code | `ConsultarFaturas.ExecutarAsync` atende a consulta da Geral, confirmação e desfazimento de estorno, atribuição e `ImportarCobrancas`. As operações de escrita retornam a fatura integral. A recuperação de atribuição em `useAtribuicoes` continua conferindo a compra na consulta integral, mesmo que a lista filtrada a oculte. Critérios 2, 3 e 9. |
 | Shared code | `LeiturasFatura.ConsultarAsync` atende `ConsultarFaturas`, inclusive quando é invocado depois de uma escrita. A leitura continua em um único snapshot e deixa de reservar a trava de escrita no início. As transações de atribuição, importação e estorno conservam a estratégia atual de escrita. Critério 13. |
 
