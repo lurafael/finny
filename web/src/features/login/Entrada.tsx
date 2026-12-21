@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { AvisoDeEntrada } from './AvisoDeEntrada';
 import { PilhaDeCartoes } from './PilhaDeCartoes';
 import { useEntrada } from './useEntrada';
@@ -15,7 +16,16 @@ function LogoGoogle() {
 }
 
 export function Entrada({ aoEntrar }: { aoEntrar: () => void }) {
-  const { esperando, aviso, entrar } = useEntrada(aoEntrar);
+  const { esperando, aviso, entrar, cancelar } = useEntrada(aoEntrar);
+  const acao = useRef<HTMLButtonElement>(null);
+  const esperava = useRef(false);
+
+  // O botão da entrada fica indisponível na espera. Ao terminar, o foco do teclado volta para ele.
+  useEffect(() => {
+    if (esperava.current && !esperando) acao.current?.focus();
+    esperava.current = esperando;
+  }, [esperando]);
+
   return (
     <main className="tela-entrada">
       <section className="largura entrada" aria-labelledby="entrada-titulo">
@@ -24,9 +34,12 @@ export function Entrada({ aoEntrar }: { aoEntrar: () => void }) {
           <p>Entre para ver o total do mês e a parte de cada um.</p>
           {aviso && <AvisoDeEntrada aviso={aviso} />}
           <div className="entrada-acao">
-            <button className="botao-google" type="button" onClick={entrar} disabled={esperando}>
-              <LogoGoogle />Entrar com o Google
+            <button ref={acao} className="botao-google" type="button" onClick={entrar} disabled={esperando} aria-busy={esperando}>
+              {esperando ? <><span className="giro" aria-hidden="true" />Aguardando o Google…</> : <><LogoGoogle />Entrar com o Google</>}
             </button>
+            {esperando && <p role="status">Termine na janela que abriu.{' '}
+              <button className="entrada-link" type="button" onClick={cancelar} autoFocus>Cancelar</button>
+            </p>}
           </div>
         </div>
         <PilhaDeCartoes />

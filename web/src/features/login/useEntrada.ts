@@ -1,42 +1,87 @@
 import { useEffect, useRef, useState } from 'react';
-import { abrirTentativa, concluirTentativa, consultarTentativa } from '../../shared/api/login';
+import { abrirTentativa, cancelarTentativa, concluirTentativa, consultarTentativa } from '../../shared/api/login';
 import type { Aviso } from './AvisoDeEntrada';
 
 const INTERVALO = 700;
 
-/** Coordena a janela do Google. O resultado vem sempre da API, nunca da janela. */
-export function useEntrada(aoEntrar: () => void) {
-  const [esperando, definirEsperando] = useState(false);
-  const [aviso, definirAviso] = useState<Aviso>();
-  const emCurso = useRef<{ janela: Window | null }>(undefined);
+type Tentativa = { janela: Window; id?: string };
 
-  useEffect(() => () => { emCurso.current = undefined; }, []);
+/** Coordena a janela do Google. O resultado vem sempre da API, nunca da janela. */
+export function useEntrada(aoEntrar: () => void, avisoInicial?: Aviso) {
+  const [esperando, definirEsperando] = useState(false);
+  const [aviso, definirAviso] = useState(avisoInicial);
+  const atual = useRef<Tentativa>(undefined);
+
+  useEffect(() => () => {
+    atual.current?.janela.close();
+    atual.current = undefined;
+  }, []);
 
   async function entrar() {
     // A janela abre no próprio clique. Depois de uma espera, o navegador a bloquearia.
-    const curso = { janela: window.open('', '_blank', 'popup,width=480,height=640') };
-    emCurso.current = curso;
-    definirEsperando(true);
+    const janela = window.open('', '_blank', 'popup,width=480,height=640');
+    if (!janela) return definirAviso('falha');
+    const tentativa: Tentativa = { janela };
+    atual.current = tentativa;
     definirAviso(undefined);
-    try {
-      const tentativa = await abrirTentativa();
-      if (curso.janela) curso.janela.location.href = tentativa.janela;
-      while (emCurso.current === curso) {
-        const estado = await consultarTentativa(tentativa.id);
-        if (estado === 'autorizada') {
-          await concluirTentativa(tentativa.id);
-          aoEntrar();
-          return;
-        }
-        if (estado === 'recusada') definirAviso('recusado');
-        if (estado !== 'aguardando') break;
-        await new Promise(resolver => setTimeout(resolver, INTERVALO));
-      }
-    } finally {
-      curso.janela?.close();
-      if (emCurso.current === curso) definirEsperando(false);
-    }
+    definirEsperando(true);
+
+    const resultado = await acompanhar(tentativa).catch(() => 'falha' as const);
+    janela.close();
+    if (atual.current !== tentativa) return;
+    atual.current = undefined;
+    definirEsperando(false);
+    if (resultado === 'entrou') aoEntrar();
+    else definirAviso(resultado);
   }
 
-  return { esperando, aviso, entrar };
+  async function acompanhar(tentativa: Tentativa): Promise<Aviso | 'entrou'> {
+    const { id, janela: endereco, expiraEm } = await abrirTentativa();
+    tentativa.id = id;
+    if (atual.current !== tentativa) {
+      await cancelarTentativa(id);
+      return 'cancelado';
+    }
+    tentativa.janela.location.href = endereco;
+
+    const prazo = Date.parse(expiraEm);
+    while (atual.current === tentativa) {
+      // Lido antes da consulta: a janela também fecha sozinha depois que o servidor processa o retorno.
+      const fechada = tentativa.janela.closed;
+      try {
+        let estado = await consultarTentativa(id);
+        if (atual.current !== tentativa) break;
+        if (estado === 'aguardando' && fechada) estado = await cancelarTentativa(id);
+        switch (estado) {
+          case 'autorizada':
+            await concluirTentativa(id);
+            return 'entrou';
+          case 'concluida': return 'entrou';
+          case 'recusada': return 'recusado';
+          case 'cancelada': return 'cancelado';
+          case 'falha': return 'falha';
+        }
+      } catch (erro) {
+        // O fetch lança TypeError quando a rede cai. A tentativa continua valendo até o prazo.
+        if (!(erro instanceof TypeError) || Date.now() >= prazo) return 'falha';
+      }
+      await new Promise(resolver => setTimeout(resolver, INTERVALO));
+    }
+    return 'cancelado';
+  }
+
+  async function cancelar() {
+    const tentativa = atual.current;
+    if (!tentativa) return;
+    atual.current = undefined;
+    tentativa.janela.close();
+    definirEsperando(false);
+    definirAviso('cancelado');
+    if (!tentativa.id) return;
+    // Se a rede falhar, a tentativa vence no servidor. Só esta aba poderia concluí-la.
+    const estado = await cancelarTentativa(tentativa.id).catch(() => 'cancelada');
+    if (estado === 'concluida') aoEntrar();
+  }
+
+  return { esperando, aviso, entrar, cancelar };
 }

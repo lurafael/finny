@@ -33,6 +33,10 @@ async function servidor(page: Page) {
       api.sessao = 'autenticada';
       return route.fulfill({ status: 204 });
     }
+    if (caminho.endsWith('/cancelar')) {
+      if (api.tentativa === 'aguardando' || api.tentativa === 'autorizada') api.tentativa = 'cancelada';
+      return route.fulfill({ json: { estado: api.tentativa } });
+    }
     if (caminho.startsWith('/api/auth/tentativas/')) return route.fulfill({ json: { estado: api.tentativa } });
     api.privadas++;
     return api.sessao === 'autenticada' ? route.fulfill({ json: fatura }) : route.fulfill({ status: 401 });
@@ -85,6 +89,52 @@ test('AUTH-04 a conta recusada vê o aviso e tenta com outra conta', async ({ pa
   await expect(page.getByRole('alert')).toContainText('Esta conta Google não tem acesso ao Finny');
   await expect.poll(() => janela.isClosed()).toBe(true);
   expect(api.privadas).toBe(0);
+  api.tentativa = 'aguardando';
+  await abrirJanela(page);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  api.tentativa = 'autorizada';
+  await expect(page.getByText('Livraria Central')).toBeVisible();
+});
+
+test('AUTH-06 a espera mantém Cancelar e deixa o botão de entrada indisponível', async ({ page }) => {
+  await servidor(page);
+  await page.goto('/');
+  await abrirJanela(page);
+  await expect(page.getByRole('button', { name: 'Aguardando o Google…' })).toBeDisabled();
+  await expect(page.getByRole('status')).toContainText('Termine na janela que abriu.');
+  await expect(page.getByRole('button', { name: 'Cancelar' })).toBeEnabled();
+});
+
+test('AUTH-07 Cancelar fecha a janela, avisa e ignora a autorização tardia', async ({ page }) => {
+  const api = await servidor(page);
+  await page.goto('/');
+  const janela = await abrirJanela(page);
+  await page.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(page.getByRole('status')).toHaveText('Você não entrou. A janela do Google foi fechada antes do fim.');
+  await expect(botaoEntrar(page)).toBeEnabled();
+  await expect.poll(() => janela.isClosed()).toBe(true);
+  await expect.poll(() => api.tentativa).toBe('cancelada');
+  api.tentativa = 'autorizada';
+  await page.waitForTimeout(1_500);
+  expect(api.sessao).toBe('ausente');
+  expect(api.privadas).toBe(0);
+});
+
+test('AUTH-07 fechar a janela antes do fim cancela a tentativa no servidor', async ({ page }) => {
+  const api = await servidor(page);
+  await page.goto('/');
+  await (await abrirJanela(page)).close();
+  await expect(page.getByRole('status')).toContainText('Você não entrou.');
+  expect(api.tentativa).toBe('cancelada');
+  await expect(botaoEntrar(page)).toBeEnabled();
+});
+
+test('AUTH-08 a falha do Google aparece na entrada e permite nova tentativa', async ({ page }) => {
+  const api = await servidor(page);
+  await page.goto('/');
+  await abrirJanela(page);
+  api.tentativa = 'falha';
+  await expect(page.getByRole('alert')).toHaveText('O Google não respondeu. Confira a internet e tente de novo.');
   api.tentativa = 'aguardando';
   await abrirJanela(page);
   await expect(page.getByRole('alert')).toHaveCount(0);

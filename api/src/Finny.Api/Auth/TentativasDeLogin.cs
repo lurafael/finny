@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 
 namespace Finny.Api.Auth;
 
-internal enum EstadoDaTentativa { Aberta, NoGoogle, Autorizada, Recusada, Falhou, Concluida }
+internal enum EstadoDaTentativa { Aberta, NoGoogle, Autorizada, Recusada, Falhou, Cancelada, Concluida }
 
 internal sealed record TentativaAberta(string Id, string Vinculo, DateTimeOffset ExpiraEm);
 
@@ -41,6 +41,10 @@ internal sealed class TentativasDeLogin(ConfiguracaoDoLogin configuracao, TimePr
 
     public bool Falhar(string id, string? vinculo) =>
         Mudar(id, vinculo, EstadoDaTentativa.Falhou, EstadoDaTentativa.NoGoogle);
+
+    /// <summary>Repetir o cancelamento ou cancelar uma tentativa encerrada não altera o resultado.</summary>
+    public bool Cancelar(string id, string? vinculo) => Mudar(id, vinculo, EstadoDaTentativa.Cancelada,
+        EstadoDaTentativa.Aberta, EstadoDaTentativa.NoGoogle, EstadoDaTentativa.Autorizada);
 
     public bool Concluir(string id, string? vinculo) =>
         Mudar(id, vinculo, EstadoDaTentativa.Concluida, EstadoDaTentativa.Autorizada);

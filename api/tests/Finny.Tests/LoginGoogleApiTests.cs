@@ -188,6 +188,70 @@ public sealed class LoginGoogleApiTests : IDisposable
         Assert.Equal(1, await ContarSessoes());
     }
 
+    [Theory(DisplayName = "AUTH-07 o retorno de uma tentativa cancelada não cria sessão")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RejeitarRetornoAposCancelar(bool retornoAntes)
+    {
+        await using var host = Host();
+        using var navegador = Navegador(host);
+        var tentativa = await AbrirNoGoogle(navegador);
+        var retorno = google.Autorizar(tentativa.Desafio, Adm);
+        if (retornoAntes) (await navegador.GetAsync(retorno)).Dispose();
+        for (var vez = 0; vez < 2; vez++)
+        {
+            using var cancelada = await Escrever(navegador, $"/api/auth/tentativas/{tentativa.Id}/cancelar");
+            Assert.Equal("cancelada", (await cancelada.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("estado").GetString());
+        }
+        if (!retornoAntes) (await navegador.GetAsync(retorno)).Dispose();
+        Assert.Equal("cancelada", await Estado(navegador, tentativa.Id));
+        await ExigirSemSessao(navegador, tentativa.Id);
+    }
+
+    [Fact(DisplayName = "AUTH-08 o erro do Google encerra a tentativa e permite outra")]
+    public async Task RecuperarErroDoGoogle()
+    {
+        await using var host = Host();
+        using var navegador = Navegador(host);
+        var tentativa = await AbrirNoGoogle(navegador);
+        using var janela = await navegador.GetAsync(ProvedorDeTeste.Recusar(tentativa.Desafio));
+        Assert.Equal("falha", await Estado(navegador, tentativa.Id));
+        await ExigirSemSessao(navegador, tentativa.Id);
+        await Entrar(navegador);
+    }
+
+    [Fact(DisplayName = "AUTH-08 o Google fora do ar encerra a tentativa com falha")]
+    public async Task InformarGoogleForaDoAr()
+    {
+        google.ForaDoAr = true;
+        await using var host = Host();
+        using var navegador = Navegador(host);
+        using var criada = await Escrever(navegador, "/api/auth/tentativas");
+        var tentativa = await criada.Content.ReadFromJsonAsync<JsonElement>();
+        using var janela = await navegador.GetAsync(tentativa.GetProperty("janela").GetString());
+        Assert.Equal(HttpStatusCode.OK, janela.StatusCode);
+        Assert.Equal("falha", await Estado(navegador, tentativa.GetProperty("id").GetString()!));
+    }
+
+    [Theory(DisplayName = "AUTH-08 a tentativa vencida falha e rejeita retorno e conclusão")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task EncerrarNoPrazo(bool retornoAntes)
+    {
+        await using var host = Host();
+        using var navegador = Navegador(host);
+        var tentativa = await AbrirNoGoogle(navegador);
+        var retorno = google.Autorizar(tentativa.Desafio, Adm);
+        if (retornoAntes) (await navegador.GetAsync(retorno)).Dispose();
+        relogio.Agora += TimeSpan.FromMinutes(5) - TimeSpan.FromSeconds(1);
+        Assert.Equal(retornoAntes ? "autorizada" : "aguardando", await Estado(navegador, tentativa.Id));
+        relogio.Agora += TimeSpan.FromSeconds(1);
+        Assert.Equal("falha", await Estado(navegador, tentativa.Id));
+        if (!retornoAntes) (await navegador.GetAsync(retorno)).Dispose();
+        await ExigirSemSessao(navegador, tentativa.Id);
+        await Entrar(navegador);
+    }
+
     private async Task ExigirSemSessao(HttpClient navegador, string tentativa)
     {
         using var conclusao = await Escrever(navegador, $"/api/auth/tentativas/{tentativa}/concluir");

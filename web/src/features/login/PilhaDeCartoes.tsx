@@ -2,9 +2,9 @@ import type { CSSProperties } from 'react';
 
 /* Ilustração fixa do canvas. Nenhum dado da pessoa aparece antes de entrar. */
 const pilha = [
-  { banco: 'santander', nome: 'Santander', quem: 'Sonia', final: '4021', cor: '#c21020' },
+  { banco: 'santander', nome: 'Santander', quem: 'Sonia', final: '4021', cor: '#c30f23' },
   { banco: 'inter', nome: 'Inter', quem: 'Gabrieli', final: '3456', cor: '#ff7a00' },
-  { banco: 'nubank', nome: 'Nubank', quem: 'Rivaldo', final: '5530', cor: '#7a10c2' },
+  { banco: 'nubank', nome: 'Nubank', quem: 'Rivaldo', final: '5530', cor: '#7a12c4' },
   { banco: 'itau', nome: 'Itaú', quem: 'Lucas', final: '2345', cor: '#12307a' },
 ];
 

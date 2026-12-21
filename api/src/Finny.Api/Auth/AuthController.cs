@@ -85,12 +85,22 @@ public sealed class AuthController(IServiceProvider servicos) : ControllerBase
         return NoContent();
     }
 
+    [HttpPost("tentativas/{id}/cancelar")]
+    [ProducesResponseType<ResultadoDaTentativa>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public ActionResult<ResultadoDaTentativa> Cancelar(string id)
+    {
+        tentativas.Cancelar(id, Vinculo);
+        return Resultado(id);
+    }
+
     private ActionResult<ResultadoDaTentativa> Resultado(string id) => tentativas.Consultar(id, Vinculo) switch
     {
         null => NotFound(),
         EstadoDaTentativa.Aberta or EstadoDaTentativa.NoGoogle => new ResultadoDaTentativa("aguardando"),
         EstadoDaTentativa.Autorizada => new ResultadoDaTentativa("autorizada"),
         EstadoDaTentativa.Recusada => new ResultadoDaTentativa("recusada"),
+        EstadoDaTentativa.Cancelada => new ResultadoDaTentativa("cancelada"),
         EstadoDaTentativa.Concluida => new ResultadoDaTentativa("concluida"),
         _ => new ResultadoDaTentativa("falha"),
     };
