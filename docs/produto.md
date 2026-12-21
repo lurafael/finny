@@ -12,6 +12,8 @@ O Finny calcula os totais sobre os lançamentos do vencimento e as edições sal
 
 Cada responsável precisa poder conferir duas coisas no mesmo vencimento. A [Spec 07](entregas.md#sequência-de-specs) entrega essa consulta para a conta ADM.
 
+Na Geral, as abas por responsável são geradas automaticamente. Cada responsável aparece uma vez se tiver um cartão vinculado ou pelo menos um lançamento ou parte de uma divisão atribuído a ele no vencimento exibido.
+
 - **Cartões vinculados.** O vínculo em **Configurações** determina quais cartões aparecem e quais faturas a pessoa pode conferir nesse recorte.
 - **Valor a pagar.** A coluna **Responsável** determina o valor atribuído à pessoa, inclusive em cartão vinculado a outra pessoa. A lista mostra descrição, data, cartão de origem com final mascarado, responsável do cartão quando conhecido e valor atribuído. A soma das partes da pessoa nos cartões deve bater com a linha dela em **Totais** na Geral para o mesmo vencimento e a mesma cobertura.
 
