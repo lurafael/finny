@@ -39,4 +39,6 @@ dotnet run --project api/src/Finny.Api
 
 Abra [a Geral em localhost](http://localhost:5183). A primeira abertura importa as conexões Pluggy configuradas no `.env` e guarda a leitura em `dados/finny.db`. Use **Atualizar dados do banco** para consultar a origem novamente.
 
-O fluxo começa em [Geral.tsx](../web/src/features/geral/Geral.tsx). As regras de [conciliação](../api/src/Finny.Application/ConciliarCobrancas.cs) e [consulta da fatura](../api/src/Finny.Application/FaturaAberta.cs) ficam na aplicação.
+Após atualizar o servidor com a correção da FAT-06, acione **Atualizar dados do banco** na Geral. A nova leitura recupera as compras antes classificadas como pagamentos quando a origem retorna as cobranças. Confira os lançamentos por cartão e o total da fatura.
+
+O fluxo começa em [Geral.tsx](../web/src/features/geral/Geral.tsx). A [classificação das cobranças da Pluggy](../api/src/Finny.Infrastructure/PluggyOrigem.cs) acontece antes da [conciliação](../api/src/Finny.Application/ConciliarCobrancas.cs) e da [consulta da fatura](../api/src/Finny.Application/FaturaAberta.cs).

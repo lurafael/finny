@@ -142,6 +142,46 @@ public sealed partial class FaturaApiTests : IDisposable
         Assert.Equal("86.50", atual.RootElement.GetProperty("total").GetProperty("decimal").GetString());
     }
 
+    [Fact(DisplayName = "FAT-06 e FAT-09 recuperam uma compra classificada como pagamento sem trocar o ID")]
+    public async Task ReclassificarCompraPersistida()
+    {
+        var leitura = LeituraComCartoes();
+        var compra = leitura.Cobrancas[0];
+        var pagamento = Assert.Single(leitura.Cobrancas, item => item.Natureza == Natureza.Pagamento);
+        var origem = new OrigemVariavel(leitura with
+        {
+            Cobrancas = [compra with { Natureza = Natureza.Pagamento, Centavos = -compra.Centavos }, pagamento],
+        });
+        await using var host = Host(ContaLocal, origem: origem);
+        using var cliente = host.CreateClient();
+        using var escopo = host.Services.CreateScope();
+        var leituras = escopo.ServiceProvider.GetRequiredService<ILeiturasFatura>();
+
+        using var antes = await AtualizarEConsultar(cliente);
+        Assert.DoesNotContain(compra.Descricao, antes.RootElement.GetRawText());
+        var inicial = await leituras.ConsultarAsync(ContaLocal, CancellationToken.None);
+        Assert.NotNull(inicial);
+        var registrada = Assert.Single(inicial.Cobrancas, item => item.Cobranca.Referencia == compra.Referencia);
+        Assert.Equal(Natureza.Pagamento, registrada.Cobranca.Natureza);
+        Assert.Equal(-compra.Centavos, registrada.Cobranca.Centavos);
+
+        origem.Leitura = leitura with { Cobrancas = [compra, pagamento] };
+        using var depois = await AtualizarEConsultar(cliente);
+        using var repetida = await AtualizarEConsultar(cliente);
+        Assert.Equal(registrada.Id, IdDoLancamento(depois, compra.Descricao));
+        Assert.Equal(registrada.Id, IdDoLancamento(repetida, compra.Descricao));
+        Assert.Equal("60.00", repetida.RootElement.GetProperty("total").GetProperty("decimal").GetString());
+        Assert.DoesNotContain(pagamento.Descricao, repetida.RootElement.GetRawText());
+
+        var atual = await leituras.ConsultarAsync(ContaLocal, CancellationToken.None);
+        Assert.NotNull(atual);
+        Assert.Equal(2, atual.Cobrancas.Count);
+        var reclassificada = Assert.Single(atual.Cobrancas, item => item.Cobranca.Referencia == compra.Referencia);
+        Assert.Equal(registrada.Id, reclassificada.Id);
+        Assert.Equal(Natureza.Compra, reclassificada.Cobranca.Natureza);
+        Assert.Equal(compra.Centavos, reclassificada.Cobranca.Centavos);
+    }
+
     [Fact(DisplayName = "FAT-13 requisições sobrepostas recebem a mesma atualização consolidada")]
     public async Task CompartilharImportacaoEmAndamento()
     {

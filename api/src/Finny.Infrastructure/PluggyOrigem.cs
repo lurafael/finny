@@ -254,8 +254,9 @@ public sealed class PluggyOrigem(
 
     private static Natureza Classificar(TransacaoPluggy tx, string descricao, long centavos)
     {
-        if (tx.OperationType is "PAGAMENTO" or "PAGAMENTO_FATURA" || tx.Category == "Credit card payment" ||
-            (centavos < 0 && Regex.IsMatch(descricao, @"^(PAGAMENTO (DE |DA )?FATURA|PAGAMENTO RECEBIDO|PAGAMENTO ON[ -]?LINE|PAGAMENTO COM SALDO|DEB(ITO)?\.? AUTOM.{0,12}\bFATURA)")))
+        if (centavos < 0 && (tx.OperationType == "PAGAMENTO_FATURA" || tx.Category == "Credit card payment" ||
+            Regex.IsMatch(descricao, @"^PAGAMENTO ON[ -]?LINE$") ||
+            Regex.IsMatch(descricao, @"^(PAGAMENTO (DE |DA )?FATURA|PAGAMENTO RECEBIDO|PAGAMENTO EM |PAGAMENTO COM SALDO|DEB(ITO)?\.? AUTOM.{0,12}\bFATURA)")))
             return Natureza.Pagamento;
         if (tx.OperationType is "ESTORNO" or "CASHBACK" || tx.Type == "CREDIT" || centavos < 0)
             return Natureza.Estorno;
