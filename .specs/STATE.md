@@ -18,9 +18,38 @@
 - **Date**: 2026-12-21
 - **Status**: AD-002 active
 
+### AD-003
+- **Decision**: A entrada do Finny avisa quando a conta Google não tem acesso e mantém disponível a ação de entrada.
+- **Reason**: Pergunta “Quando o Google confirmar uma conta sem acesso, como a entrada do Finny deve responder?” Resposta "Mostrar “Esta conta Google não tem acesso ao Finny” e manter “Entrar com o Google” disponível".
+- **Trade-off**: A entrada recebe um aviso próprio para a recusa de acesso. A pessoa pode repetir o fluxo com outra conta.
+- **Scope**: Entrada do Finny, AUTH-04.
+- **Date**: 2026-12-21
+- **Status**: AD-003 active
+
+### AD-004
+- **Decision**: A Geral oferece Sair no cabeçalho e retorna à entrada após o encerramento da sessão.
+- **Reason**: Pergunta “O canvas deixou em aberto onde fica ‘Sair’. Como você quer que a ADM encerre a sessão na Geral?” Resposta "Botão “Sair” no cabeçalho da Geral, com retorno à entrada".
+- **Trade-off**: A ação fica visível no cabeçalho da Geral.
+- **Scope**: Navegação autenticada da Geral, AUTH-11.
+- **Date**: 2026-12-21
+- **Status**: AD-004 active
+
+### AD-005
+- **Decision**: O Finny guarda sessões revogáveis no SQLite e persiste as chaves dos cookies para preservar a sessão em reinícios de uma instância.
+- **Reason**: Pergunta “Você aprova usar sessões revogáveis no SQLite, com as chaves dos cookies persistidas, para preservar o login em reinícios de uma instância do Finny?” Resposta "Aprovo sessões no SQLite com persistência após reinício".
+- **Trade-off**: A instalação precisa conservar o banco e o diretório de chaves entre reinícios. O encerramento e a expiração continuam sob controle do servidor.
+- **Scope**: Sessões autenticadas e operação em uma instância.
+- **Date**: 2026-12-21
+- **Status**: AD-005 active
+
 ## Handoff
 
-Spec 01 concluída. Correções de layout verificadas nos seis quadros do canvas. Build e 33 testes passaram. Leitura real em localhost com cobertura parcial e reabertura da fatura persistida verificadas durante a entrega.
+- **Feature**: [Login com Google](features/login-google/spec.md).
+- **Phase / Slice**: Specify, Design e Tasks concluídos. Execute / S1 pendente.
+- **Completed**: Spec e plano aprovados. Cinco capturas vinculadas. Decisão de sessões persistentes registrada em AD-005.
+- **Next step**: Ler as instruções de Execute da skill, rodar `validate_tasks.py login-google --execute` na raiz e iniciar a S1 de [tasks.md](features/login-google/tasks.md).
+- **Blockers**: O teste manual com Google real precisa do cliente Web e da conta ADM configurados pelo operador. Os testes automatizados usam um provedor local de teste.
+- **Branch**: `spec-02/login-google`, criada da `main` em `f96c046`.
 
 ## Testing
 
