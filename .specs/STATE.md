@@ -45,11 +45,11 @@
 ## Handoff
 
 - **Feature**: [Login com Google](features/login-google/spec.md).
-- **Phase / Slice**: Specify, Design e Tasks concluídos. Execute / S1 pendente.
-- **Completed**: Spec e plano aprovados. Cinco capturas vinculadas. Decisão de sessões persistentes registrada em AD-005.
-- **Next step**: Ler as instruções de Execute da skill, rodar `validate_tasks.py login-google --execute` na raiz e iniciar a S1 de [tasks.md](features/login-google/tasks.md).
-- **Blockers**: O teste manual com Google real precisa do cliente Web e da conta ADM configurados pelo operador. Os testes automatizados usam um provedor local de teste.
-- **Branch**: `spec-02/login-google`, criada da `main` em `f96c046`.
+- **Phase / Slice**: Execute. S1 a S4 e a correção do verificador concluídas.
+- **Completed**: Requisitos e build verdes em `proofs.md`. Telas aprovadas em `screens.md`. Dois achados fechados em `verification.md`.
+- **Next step**: O operador preenche as chaves do login no `.env` conforme [entregas](../docs/entregas.md#configuração) e percorre a C6. Depois, registrar `Walked` em [tasks.md](features/login-google/tasks.md), rodar `check_proofs.py` e `validate_verification.py` e registrar as lições.
+- **Blockers**: C6 depende do cliente Web do Google e da conta ADM.
+- **Branch**: `spec-02/login-google`, criada da `main` em `f96c046`. Sem push.
 
 ## Testing
 

@@ -12,16 +12,20 @@ const CANAL = 'finny.sessao';
 export function useSessao() {
   const [acesso, definirAcesso] = useState<Acesso>({ estado: 'verificando' });
   const ultimaConsulta = useRef(0);
+  const saindo = useRef(false);
   const canal = useRef<BroadcastChannel>(undefined);
 
   /** Desmonta a área privada, o que apaga os dados e cancela as chamadas, e só volta a montá-la se a API confirmar. */
   const confirmar = useCallback(async () => {
+    if (saindo.current) return;
     definirAcesso({ estado: 'verificando' });
     await consultar(() => definirAcesso({ estado: 'indisponivel' }));
   }, []);
 
   /** Consulta sem esconder a tela. Uma falha de rede não diz que a sessão terminou. */
-  const revalidar = useCallback(() => consultar(() => {}), []);
+  const revalidar = useCallback(async () => {
+    if (!saindo.current) await consultar(() => {});
+  }, []);
 
   async function consultar(aoFalhar: () => void) {
     const consulta = ++ultimaConsulta.current;
@@ -44,10 +48,13 @@ export function useSessao() {
   }
 
   async function sair() {
+    // Até o servidor responder, nenhum outro evento pode remontar a área privada.
+    saindo.current = true;
     ultimaConsulta.current++;
     definirAcesso({ estado: 'saindo' });
     // Se o pedido falhar, a consulta mostra se a sessão continua ativa. Nesse caso, a Geral volta com Sair disponível.
     await escrever('/api/auth/sair').catch(() => {});
+    saindo.current = false;
     avisarOutrasAbas();
     await confirmar();
   }

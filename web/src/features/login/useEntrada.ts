@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { abrirTentativa, cancelarTentativa, concluirTentativa, consultarTentativa } from '../../shared/api/login';
+import { abrirTentativa, cancelarTentativa, concluirTentativa, consultarTentativa, encerrarSessao } from '../../shared/api/login';
 import type { Aviso } from './AvisoDeEntrada';
 
 const INTERVALO = 700;
 
-type Tentativa = { janela: Window; id?: string };
+type Tentativa = { janela: Window; id?: string; conclusao?: Promise<void> };
 
 /** Coordena a janela do Google. O resultado vem sempre da API, nunca da janela. */
 export function useEntrada(aoEntrar: () => void, avisoInicial?: Aviso) {
@@ -54,7 +54,8 @@ export function useEntrada(aoEntrar: () => void, avisoInicial?: Aviso) {
         if (estado === 'aguardando' && fechada) estado = await cancelarTentativa(id);
         switch (estado) {
           case 'autorizada':
-            await concluirTentativa(id);
+            tentativa.conclusao = concluirTentativa(id);
+            await tentativa.conclusao;
             return 'entrou';
           case 'concluida': return 'entrou';
           case 'recusada': return 'recusado';
@@ -79,8 +80,11 @@ export function useEntrada(aoEntrar: () => void, avisoInicial?: Aviso) {
     definirAviso('cancelado');
     if (!tentativa.id) return;
     // Se a rede falhar, a tentativa vence no servidor. Só esta aba poderia concluí-la.
-    const estado = await cancelarTentativa(tentativa.id).catch(() => 'cancelada');
-    if (estado === 'concluida') aoEntrar();
+    const estado = await cancelarTentativa(tentativa.id).catch(() => undefined);
+    // A conclusão pode ter chegado ao servidor antes do cancelamento. A sessão que ela abriu é encerrada.
+    const concluiu = await tentativa.conclusao?.then(() => true, () => false);
+    // Se nem a saída funcionar, a tela mostra o acesso que o servidor confirmar.
+    if (concluiu || estado === 'concluida') await encerrarSessao().catch(aoEntrar);
   }
 
   return { esperando, aviso, entrar, cancelar };

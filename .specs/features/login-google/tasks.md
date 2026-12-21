@@ -50,4 +50,6 @@ Base da feature em `f96c046`, na branch `spec-02/login-google`. S1 a S4 implemen
 
 **Estados para as telas** — Gerar a web, compilar a API e iniciar `Finny.Api` com banco e chaves temporários, `Finny__PrazoDaTentativa=00:00:10` e valores fictícios em `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` e `GOOGLE_ADM_SUB`. Abrir `https://localhost:<porta>/` para a entrada. Clicar em **Entrar com o Google** para a espera, com a rota `/api/auth/tentativas/*/google` respondida por uma página local, porque o cliente fictício leva a uma página de erro do Google. **Cancelar** mostra o cancelamento. Esperar 10 s mostra a falha. Gravar um cookie `finny.sessao` qualquer e recarregar mostra a sessão encerrada.
 
-**Dispatched:** Verificador e telas, em paralelo, sobre o commit das S1 a S4.
+**Dispatched:** Verificador e telas sobre `19e2604`. Ambos `returned`. Dois achados corrigidos em um commit.
+
+**Pendente:** C6. A jornada com o Google real depende do cliente OAuth e da conta ADM do operador. Registrar aqui a linha `Walked` depois de percorrê-la.

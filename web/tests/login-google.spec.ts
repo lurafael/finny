@@ -14,12 +14,14 @@ const fatura = {
 
 /** API controlada pelo teste. `tentativa` é o estado que o servidor devolve à aba. */
 async function servidor(page: Page) {
-  const api = { sessao: 'ausente', expiraEm: new Date(Date.now() + 3_600_000).toISOString(), tentativa: 'aguardando', privadas: 0, abertas: 0, sairFalha: false, fatura, atualizacao: undefined as Promise<unknown> | undefined };
+  const api = { sessao: 'ausente', expiraEm: new Date(Date.now() + 3_600_000).toISOString(), tentativa: 'aguardando', privadas: 0, abertas: 0, sairFalha: false, fatura, atualizacao: undefined as Promise<unknown> | undefined,
+    token: undefined as Promise<unknown> | undefined, conclusao: undefined as Promise<unknown> | undefined, saida: undefined as Promise<unknown> | undefined };
   await page.context().route(url => url.pathname.startsWith('/api/'), async route => {
     const caminho = new URL(route.request().url()).pathname;
     const escrita = route.request().method() === 'POST';
     if (escrita && route.request().headers()['x-finny-antifalsificacao'] !== `token-${api.sessao}`)
       return route.fulfill({ status: 400 });
+    if (caminho === '/api/auth/sessao' && api.tentativa === 'autorizada') await api.token;
     if (caminho === '/api/auth/sessao') return route.fulfill({
       json: { estado: api.sessao, expiraEm: api.sessao === 'autenticada' ? api.expiraEm : null, antifalsificacao: `token-${api.sessao}` },
     });
@@ -31,10 +33,13 @@ async function servidor(page: Page) {
     if (caminho.endsWith('/concluir')) {
       if (api.tentativa !== 'autorizada') return route.fulfill({ status: 409 });
       api.sessao = 'autenticada';
+      api.tentativa = 'concluida';
+      await api.conclusao;
       return route.fulfill({ status: 204 });
     }
     if (caminho === '/api/auth/sair') {
       if (api.sairFalha) return route.abort();
+      await api.saida;
       api.sessao = 'ausente';
       return route.fulfill({ status: 204 });
     }
@@ -256,4 +261,40 @@ test('AUTH-14 a chamada recusada por sessão expirada leva à entrada com o avis
   await expect(page.getByRole('status')).toHaveText('Sua sessão terminou. Suas edições estão salvas. Entre de novo para continuar.');
   await expect(botaoEntrar(page)).toBeEnabled();
   await expect(page.getByText('Livraria Central')).toHaveCount(0);
+});
+
+for (const momento of ['token', 'conclusao'] as const) {
+  test(`AUTH-07 cancelar durante a conclusão (${momento}) não deixa sessão aberta`, async ({ page }) => {
+    const api = await servidor(page);
+    await page.goto('/');
+    await abrirJanela(page);
+    let liberar!: () => void;
+    api[momento] = new Promise<void>(resolver => { liberar = resolver; });
+    const pedido = page.waitForRequest(item => item.url().endsWith(momento === 'token' ? '/api/auth/sessao' : '/concluir'));
+    api.tentativa = 'autorizada';
+    await pedido;
+    await page.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(page.getByRole('status')).toContainText('Você não entrou.');
+    await page.waitForTimeout(200);
+    liberar();
+    await page.waitForTimeout(500);
+    expect(api.sessao).toBe('ausente');
+    expect(api.privadas).toBe(0);
+    await expect(page.getByRole('status')).toContainText('Você não entrou.');
+  });
+}
+
+test('AUTH-13 voltar à aba enquanto Sair aguarda não mostra os dados', async ({ page }) => {
+  const api = await abrirGeral(page);
+  let liberar!: () => void;
+  api.saida = new Promise<void>(resolver => { liberar = resolver; });
+  await page.getByRole('button', { name: 'Sair' }).click();
+  await expect(page.getByText('Saindo…')).toBeVisible();
+  const consultas = api.privadas;
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await page.waitForTimeout(300);
+  await expect(page.getByText('Saindo…')).toBeVisible();
+  expect(api.privadas).toBe(consultas);
+  liberar();
+  await expect(botaoEntrar(page)).toBeVisible();
 });

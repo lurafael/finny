@@ -18,6 +18,10 @@ export async function cancelarTentativa(id: string) {
   return estado;
 }
 
+export async function encerrarSessao() {
+  await escrever('/api/auth/sair');
+}
+
 export async function concluirTentativa(id: string) {
   await escrever(`/api/auth/tentativas/${id}/concluir`);
 }
