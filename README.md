@@ -16,4 +16,4 @@ A fatura em aberto e o login com Google estão integrados à `main`. A próxima 
 | [Importar a fatura em aberto](.specs/features/importar-fatura-aberta/spec.md) | Primeira leitura, conciliação e conferência da fatura na Geral. |
 | [Ajustar um estorno parcelado](.specs/features/ajuste-estorno-parcelado/spec.md) | Correção da Spec 01: compra agrupada, ajuste manual e troca pelo crédito do banco. |
 | [Login com Google](.specs/features/login-google/spec.md) | Entrada da conta ADM, sessão e proteção dos dados. |
-| [Atribuir uma compra](.specs/features/atribuir-compra/spec.md) | Spec 03 em definição. Atribuição na Geral e atualização de Totais. |
+| [Atribuir uma compra](.specs/features/atribuir-compra/spec.md) | Spec 03. Requisitos, [design](.specs/features/atribuir-compra/design.md) e [plano de implementação](.specs/features/atribuir-compra/tasks.md). |

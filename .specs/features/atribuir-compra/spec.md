@@ -1,6 +1,6 @@
 # Spec 03 · Atribuir uma compra
 
-**Status** — Rascunho de trabalho para discussão. Os critérios abaixo registram a base conhecida e as proteções propostas. As respostas às perguntas fecham o recorte antes da aprovação.
+**Status** — Proposta para aprovação, com as decisões de produto assumidas pelo autor da documentação para o repasse.
 
 ## Problem Statement
 
@@ -25,11 +25,11 @@ A Geral apresenta as compras como **Você**. A ADM precisa atribuir uma compra i
 
 ## Must never
 
-| # | Proteção proposta para confirmação em Q5 | Critério |
+| # | Must never | Critério |
 | --- | --- | --- |
 | N1 | A atribuição muda o total da fatura ou duplica a ocorrência. | ATR-02 |
 | N2 | Uma atualização da Pluggy apaga a atribuição de uma compra reconhecida como a mesma ocorrência. | ATR-03 |
-| N3 | Uma requisição fora da sessão ADM ou que cruza o escopo da conta grava uma atribuição. | ATR-04, ATR-05 |
+| N3 | Uma requisição fora da sessão ADM, do escopo da conta ou das proteções de escrita grava uma atribuição. | ATR-04, ATR-05, ATR-20, ATR-21 |
 | N4 | Uma aba desatualizada sobrescreve silenciosamente uma atribuição mais recente. | ATR-06 |
 | N5 | Uma falha de gravação deixa a atribuição pela metade. | ATR-07 |
 
@@ -39,19 +39,13 @@ None - a atribuição opera sobre lançamentos já importados. A verificação d
 
 ## Assumptions & Open Questions
 
-| Decisão | Recomendação para avaliação | Justificativa | Confirmed? |
-| --- | --- | --- | --- |
-| Q1 · Origem dos responsáveis | Começar com **Você** e permitir cadastrar pelo nome no menu. | Permite usar a jornada desde a primeira compra. O quadro mostra nomes de exemplo. | n |
-| Q2 · Compras elegíveis | Atribuir uma compra comum, a ocorrência de uma recorrente ou a parcela exibida. | Mantém o alcance em uma ocorrência. O tratamento da série está na Spec 06. | n |
-| Q3 · Estornos | Fazer o crédito comprovadamente vinculado acompanhar o responsável da compra, inclusive na troca do ajuste manual pelo crédito do banco. Manter a regra atual para estornos avulsos. | A pessoa vê em **Totais** o custo líquido da compra que assumiu. | n |
-| Q4 · Menu e confirmação | Usar a coluna **Responsável**, gravar ao selecionar e permitir voltar a **Você**. As ações de divisão entram na Spec 05. | Segue a referência de menu e mantém a edição individual na linha. | n |
-| Q5 · Proteções de aceite | Confirmar N1 a N4 e registrar outros resultados que precisam ser impedidos. N5 segue a regra de gravação atômica da arquitetura. | Define o que os testes de manutenção da fatura, persistência e autorização precisam provar. | n |
+**Open questions:** none.
 
-**Open questions:** Q1, Q2, Q3, Q4 e Q5 aguardam resposta.
+O autor fechou Q1 a Q5 para entregar um plano completo. O aceite da spec registra a aprovação dessas decisões.
 
 ## Answers
 
-Nenhuma resposta registrada.
+- Q1–Q5 · Responsáveis, compras elegíveis, estornos, menu e proteções. "é vc quem faz, pedi pra fazer toda a doc, um agente mais barato ira so implementar" — delegação de preparo e decisões propostas em ATR-01..21 e no [contexto](context.md).
 
 ## User Stories
 
@@ -60,13 +54,26 @@ Nenhuma resposta registrada.
 Como ADM, quero atribuir uma compra da fatura em aberto a outro responsável para conferir a distribuição do valor em **Totais**.
 
 1. **ATR-01** WHEN a ADM salva a atribuição de uma compra de R$ 100,00 de **Você** para outra pessoa THEN o Finny SHALL mostrar essa pessoa na linha e transferir R$ 100,00 entre os dois responsáveis em **Totais**.
-2. **ATR-02** WHEN uma atribuição é salva THEN o Finny SHALL manter a mesma ocorrência no mesmo cartão da fatura em aberto, com seu valor contabilizado uma única vez e o total da fatura igual ao anterior à edição.
+2. **ATR-02** WHEN uma atribuição é salva THEN o Finny SHALL manter a mesma ocorrência no mesmo cartão e contabilizar seu valor uma única vez. Para o mesmo conjunto de ocorrências bancárias, a edição mantém o total da fatura. A consulta pode refletir uma importação confirmada em paralelo.
 3. **ATR-03** WHEN a conciliação reconhece a mesma ocorrência em outra importação THEN o Finny SHALL manter o responsável salvo para ela após atualizar os dados do banco e recarregar a Geral.
-4. **ATR-04** IF uma requisição de atribuição chega sem sessão ADM válida THEN a API SHALL responder HTTP 401 e manter a atribuição persistida.
-5. **ATR-05** IF o lançamento ou responsável informado está fora da conta em uso THEN a aplicação SHALL recusar a atribuição sem alterar o estado de nenhuma conta.
-6. **ATR-06** IF a atribuição usa uma versão anterior do lançamento THEN a API SHALL responder HTTP 409 e preservar a edição mais recente.
-7. **ATR-07** IF a gravação da atribuição falha THEN o Finny SHALL manter a última atribuição persistida e informar à ADM que a alteração não foi salva.
+4. **ATR-04** IF uma requisição passa pela verificação de origem e chega sem sessão ADM válida THEN a API SHALL responder HTTP 401 e manter a atribuição persistida.
+5. **ATR-05** IF o lançamento ou responsável informado pertence a outra conta ou inexiste THEN a API SHALL responder HTTP 404 sem mudar dados.
+6. **ATR-06** IF a atribuição usa uma versão anterior da edição do responsável THEN a API SHALL responder HTTP 409 sem sobrescrever a edição. A Geral deverá recarregar a fatura e avisar a ADM para revisar a compra antes de tentar de novo.
+7. **ATR-07** IF a gravação falha antes de confirmar THEN o Finny SHALL manter a última atribuição persistida, desfazer qualquer cadastro feito naquela gravação e exibir a falha na linha. Se o resultado do envio ficar indeterminado, a Geral deverá consultar o estado confirmado antes de mostrar a atribuição.
 8. **ATR-08** WHILE uma compra da fatura em aberto permanece sem atribuição própria THEN o Finny SHALL exibir **Você** como responsável e contabilizar seu valor nesse responsável.
+9. **ATR-09** WHEN a ADM abre **Responsável** em uma compra elegível THEN a Geral SHALL mostrar **Você**, os responsáveis já cadastrados na conta com a escolha atual identificada e a ação **Adicionar responsável**.
+10. **ATR-10** WHEN a ADM escolhe um responsável diferente no menu THEN a Geral SHALL salvar a escolha sem confirmação adicional. Escolher **Você** em uma compra atribuída devolve seu valor a **Você**. Escolher o responsável atual apenas fecha o menu.
+11. **ATR-11** WHEN a ADM confirma **Adicionar responsável** com um nome novo válido THEN o Finny SHALL cadastrar o responsável e atribuir a compra na mesma gravação, disponibilizando o nome nas próximas aberturas do menu.
+12. **ATR-12** IF o nome está em branco, contém caracteres de controle, ultrapassa 60 unidades UTF-16 após normalizar e aparar as pontas ou equivale a **Você** THEN o Finny SHALL informar o erro no campo e preservar os dados. A API responde HTTP 400.
+13. **ATR-13** WHEN a ADM envia um nome que gera a mesma chave de um responsável da conta após NFC, trim e maiúsculas invariantes THEN o Finny SHALL reutilizar o responsável existente, inclusive em gravações concorrentes em compras diferentes.
+14. **ATR-14** WHEN a ADM atribui uma compra recorrente ou uma parcela elegível THEN o Finny SHALL alterar somente a ocorrência selecionada, mantendo as atribuições das demais ocorrências.
+15. **ATR-15** IF a ADM tenta atribuir encargo, pagamento, estorno, sugestão atual, item pendente, compra sem valor positivo ou compra fora da fatura em aberto THEN o Finny SHALL manter a linha sem ação de atribuição e recusar a alteração direta de um ID conhecido da conta com HTTP 409. Em grupo parcelado, a ação fica na linha da parcela elegível, dentro do grupo.
+16. **ATR-16** WHEN a consulta encontra exatamente uma compra e um crédito contabilizado com a mesma chave de agrupamento da Spec 01.1 e o mesmo número de parcela THEN o Finny SHALL incluir o crédito em **Totais** no responsável dessa parcela. A troca do ajuste manual pelo crédito bancário conserva essa distribuição quando o vínculo continua único.
+17. **ATR-17** WHILE um estorno contabilizado está avulso ou seu vínculo não é único THEN o Finny SHALL contabilizar o crédito em **Você**. Sugestões e ajustes fora do total permanecem fora de **Totais**.
+18. **ATR-18** WHILE a gravação daquela compra está em andamento THEN a Geral SHALL mostrar **Salvando…** na ação, bloquear reenvio pela linha e exibir o último estado confirmado. Ao cancelar o menu ou cadastro antes do envio, a Geral fecha a interação sem alterar dados e devolve o foco ao controle da linha.
+19. **ATR-19** The Geral SHALL mostrar em **Totais** uma linha por responsável, com o valor de cada categoria exibida e o subtotal da pessoa, além da linha totalizadora da fatura. Com valor conhecido, a soma das linhas dos responsáveis coincide com a linha totalizadora em cada coluna.
+20. **ATR-20** IF uma requisição de alteração apresenta uma origem diferente da própria aplicação THEN a API SHALL responder HTTP 403 sem alterar dados.
+21. **ATR-21** IF a requisição passa pela verificação de origem e pela sessão ADM, e o token antifalsificação está ausente ou é inválido THEN a API SHALL responder HTTP 400 sem alterar dados.
 
 **Independent Test** — Abrir uma fatura fictícia com R$ 150,00 em compras de **Você**, atribuir uma compra de R$ 100,00 a outro responsável e confirmar R$ 50,00 e R$ 100,00 em **Totais**. Recarregar a Geral e atualizar os dados com a mesma ocorrência no transporte simulado. A linha e os subtotais mantêm a atribuição.
 

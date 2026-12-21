@@ -45,10 +45,10 @@
 ## Handoff
 
 - **Feature**: [Spec 03 · Atribuir uma compra](features/atribuir-compra/spec.md).
-- **Phase / Slice**: Specify · decisões de produto pendentes.
+- **Phase / Slice**: Tasks · documentação preparada para aprovação. Implementação ainda não iniciada.
 - **Completed**: Fatura em aberto, correção da classificação de pagamentos FAT-06, ajuste de estorno parcelado e login com Google integrados à `main`. A correção FAT-06 entrou no PR #3 (`cd4cb1f`) e o login entrou no PR #4 (`06144e9`).
-- **Next step**: Registrar as respostas às perguntas da Spec 03, validar os critérios e apresentar a spec para aprovação.
-- **Blockers**: Decisões de produto em aberto na spec. Depois da aprovação, fechar a referência visual e o plano da entrega.
+- **Next step**: Aprovar a [spec](features/atribuir-compra/spec.md) e o [plano](features/atribuir-compra/tasks.md). Registrar as aprovações nos dois arquivos e entregar S1 ao agente de implementação.
+- **Blockers**: Aprovação da spec, incluindo o recorte visual proposto, e do plano de tarefas.
 - **Branch**: `main`.
 
 ## Testing
