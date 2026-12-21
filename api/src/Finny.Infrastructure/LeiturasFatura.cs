@@ -9,16 +9,73 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
     public async Task<LeituraPersistida?> ConsultarAsync(ContaId conta, CancellationToken cancelamento)
     {
         await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        var leitura = await LerAsync(conta, cancelamento);
+        await transacao.CommitAsync(cancelamento);
+        return leitura;
+    }
+
+    private async Task<LeituraPersistida?> LerAsync(ContaId conta, CancellationToken cancelamento)
+    {
         var estado = await banco.Contas.AsNoTracking().SingleOrDefaultAsync(item => item.Id == conta.Valor, cancelamento);
         if (estado is null) return null;
 
         var ciclos = await banco.Ciclos.AsNoTracking().Where(item => item.ContaId == conta.Valor).ToListAsync(cancelamento);
-        var cobrancas = await banco.Cobrancas.AsNoTracking().Where(item => item.ContaId == conta.Valor).ToListAsync(cancelamento);
+        var cobrancas = await banco.Cobrancas.AsNoTracking()
+            .Where(item => item.ContaId == conta.Valor && item.Desfecho == null).ToListAsync(cancelamento);
         var origens = await banco.Origens.AsNoTracking().Where(item => item.ContaId == conta.Valor).ToListAsync(cancelamento);
-        await transacao.CommitAsync(cancelamento);
         return new(estado.UltimaLeituraUtil, ciclos.Select(item => item.ParaDominio()).ToArray(),
             cobrancas.Select(item => item.ParaDominio()).ToArray(), origens.Select(item => item.ParaDominio()).ToArray(),
             estado.HouveDadosNaTentativa, estado.UltimaTentativa);
+    }
+
+    public async Task<bool> ConfirmarEstornoAsync(ContaId conta, Guid sugestao, CancellationToken cancelamento)
+    {
+        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        var leitura = await LerAsync(conta, cancelamento);
+        if (leitura is null) return false;
+        if (leitura.Cobrancas.Any(item => item.Manual && item.Id == sugestao)) return true;
+
+        var mes = ConsultarFaturas.MesAberto(leitura);
+        var cartoes = leitura.Ciclos.Where(ciclo => ciclo.Aberto && ciclo.Mes == mes)
+            .Select(ciclo => (ciclo.Conexao, ciclo.Credito, ciclo.Final)).ToHashSet();
+        var pendente = ConsultarFaturas.LancamentosAbertos(leitura, mes)
+            .GroupBy(item => (item.Cobranca.Conexao, item.Cobranca.Credito, item.Cobranca.Final))
+            .Where(grupo => cartoes.Contains(grupo.Key))
+            .SelectMany(grupo => EstornosParcelados.Organizar(ConsultarFaturas.OrdenarLancamentos(grupo)))
+            .SelectMany(bloco => bloco.Itens)
+            .SingleOrDefault(item => item.Sugestao && item.Id == sugestao);
+        if (pendente is null) return false;
+
+        var origem = pendente.Cobranca;
+        var manual = await banco.Cobrancas.SingleOrDefaultAsync(item => item.ContaId == conta.Valor && item.Id == sugestao, cancelamento);
+        if (manual is null)
+        {
+            manual = new()
+            {
+                Id = sugestao, ContaId = conta.Valor, Conexao = origem.Conexao, Referencia = origem.Referencia, Manual = true,
+            };
+            banco.Cobrancas.Add(manual);
+        }
+        AtualizarCobranca(manual, origem, identidadePendente: false);
+        manual.Desfecho = null;
+        manual.CreditoSubstitutoId = null;
+        await banco.SaveChangesAsync(cancelamento);
+        await transacao.CommitAsync(cancelamento);
+        return true;
+    }
+
+    public async Task<bool> DesfazerEstornoAsync(ContaId conta, Guid ajuste, CancellationToken cancelamento)
+    {
+        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        var manual = await banco.Cobrancas.SingleOrDefaultAsync(
+            item => item.ContaId == conta.Valor && item.Id == ajuste && item.Manual, cancelamento);
+        if (manual is null || manual.Desfecho == DesfechoDoAjuste.Substituido) return false;
+
+        manual.Desfecho = DesfechoDoAjuste.Desfeito;
+        manual.MotivoPendente = null;
+        await banco.SaveChangesAsync(cancelamento);
+        await transacao.CommitAsync(cancelamento);
+        return true;
     }
 
     public async Task GravarAsync(ContaId conta, LeituraBancaria leitura, DateTimeOffset instante, CancellationToken cancelamento)
@@ -88,13 +145,14 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
         var referencias = await banco.Referencias.Where(item => item.ContaId == conta.Valor).ToListAsync(cancelamento);
         var alternativas = referencias.ToLookup(item => item.LancamentoId, item => item.Referencia);
         var recebidas = referencias.Select(item => (item.Conexao, item.Referencia)).ToHashSet();
-        var pendentes = cobrancas.Values.Where(item => item.MotivoPendente == "identidade")
+        var pendentes = cobrancas.Values.Where(item => !item.Manual && item.MotivoPendente == "identidade")
             .ToDictionary(item => (item.Conexao, item.Referencia));
-        var conciliaveis = cobrancas.Values.Where(item => item.MotivoPendente != "identidade")
+        var conciliaveis = cobrancas.Values.Where(item => !item.Manual && item.MotivoPendente != "identidade")
             .Select(item => new OcorrenciaConciliavel(item.Id, item.ParaDominio().Cobranca,
                 [item.Referencia, .. alternativas[item.Id]])).ToArray();
 
         var houveDados = false;
+        var estornosRecebidos = new HashSet<Guid>();
         foreach (var decisao in ConciliarCobrancas.Resolver(conciliaveis, leitura))
         {
             var origem = decisao.Cobranca;
@@ -121,10 +179,38 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
                 cobrancas.Add(decisao.Id, item);
             }
             AtualizarCobranca(item, origem, decisao.IdentidadePendente);
+            if (origem.Natureza == Natureza.Estorno && item.MotivoPendente is null &&
+                EstornosParcelados.Identificar(origem) is not null)
+                estornosRecebidos.Add(item.Id);
             houveDados |= origem.Mes is not null && origem.FaturaOficial is null &&
                 origem.Natureza != Natureza.Pagamento && item.MotivoPendente is null;
         }
+        SubstituirEstornosManuais(cobrancas.Values, estornosRecebidos);
         return houveDados;
+    }
+
+    private static void SubstituirEstornosManuais(IEnumerable<CobrancaPersistida> cobrancas, HashSet<Guid> estornosRecebidos)
+    {
+        var manuais = cobrancas.Where(item => item.Manual && item.Desfecho is null).ToArray();
+        if (manuais.Length == 0) return;
+
+        var importados = cobrancas.Where(item => !item.Manual && item.Natureza == Natureza.Estorno &&
+                item.MotivoPendente is null)
+            .ToLookup(item => (Chave: EstornosParcelados.Identificar(item.ParaDominio().Cobranca), item.Parcela));
+        foreach (var manual in manuais)
+        {
+            var chave = EstornosParcelados.Identificar(manual.ParaDominio().Cobranca);
+            if (chave is null) continue;
+            var correspondencias = importados[(chave, manual.Parcela)].Take(2).ToArray();
+            if (correspondencias.Length == 1 && estornosRecebidos.Contains(correspondencias[0].Id))
+            {
+                manual.Desfecho = DesfechoDoAjuste.Substituido;
+                manual.CreditoSubstitutoId = correspondencias[0].Id;
+                manual.MotivoPendente = null;
+            }
+            else
+                manual.MotivoPendente = correspondencias.Length > 0 ? "identidade" : null;
+        }
     }
 
     private static void AtualizarCobranca(CobrancaPersistida item, CobrancaBancaria origem, bool identidadePendente)
@@ -135,6 +221,7 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
         item.Bandeira = origem.Bandeira ?? item.Bandeira;
         item.Descricao = origem.Descricao;
         item.Data = origem.Data;
+        item.DataCompra = origem.DataCompra ?? item.DataCompra;
         item.Centavos = origem.Centavos;
         item.Natureza = origem.Natureza;
         if (origem.Mes is not null || origem.FaturaOficial is not null)

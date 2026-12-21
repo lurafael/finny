@@ -11,6 +11,7 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | Spec | Resultado verificável |
 | --- | --- |
 | 01 · [Importar a fatura em aberto](../.specs/features/importar-fatura-aberta/spec.md) | Importar cobranças pela Pluggy e conferir vencimento, cobertura, **Totais** e lançamentos agrupados por cartão na Geral. As compras entram como **Você**. |
+| 01.1 · [Ajustar um estorno parcelado](../.specs/features/ajuste-estorno-parcelado/spec.md) | Confirmar um crédito que o banco mostra e a Pluggy omitiu, conferir o total, desfazer e trocar o ajuste pelo crédito importado. |
 | 02 · [Entrar com o Google](../.specs/features/login-google/spec.md) | Entrar com a conta ADM, encerrar a sessão e verificar que outra conta fica bloqueada, inclusive em chamadas diretas à API. |
 | 03 · Atribuir uma compra | Atribuir uma cobrança a outra pessoa e conferir a distribuição atualizada em **Totais** após salvar. |
 | 04 · Encontrar uma compra | Buscar na lista e usar os recortes **Compras do mês** e **Parcelados e recorrentes**. |
@@ -39,4 +40,8 @@ dotnet run --project api/src/Finny.Api
 
 Abra [a Geral em localhost](http://localhost:5183). A primeira abertura importa as conexões Pluggy configuradas no `.env` e guarda a leitura em `dados/finny.db`. Use **Atualizar dados do banco** para consultar a origem novamente.
 
-O fluxo começa em [Geral.tsx](../web/src/features/geral/Geral.tsx). As regras de [conciliação](../api/src/Finny.Application/ConciliarCobrancas.cs) e [consulta da fatura](../api/src/Finny.Application/FaturaAberta.cs) ficam na aplicação.
+Após atualizar o servidor com a correção da FAT-06, acione **Atualizar dados do banco** na Geral. A nova leitura recupera as compras antes classificadas como pagamentos quando a origem retorna as cobranças. Confira os lançamentos por cartão e o total da fatura.
+
+Parcelas e estornos da mesma compra aparecem em um grupo com o resultado das linhas. O grupo abre sozinho quando falta um crédito. **Confirmar** inclui o crédito no total como **Manual** e **Desfazer** o retira. O crédito do banco substitui o ajuste quando chega. As regras e os casos ambíguos estão na [spec do ajuste](../.specs/features/ajuste-estorno-parcelado/spec.md). Comece a leitura por [EstornosParcelados.cs](../api/src/Finny.Application/EstornosParcelados.cs) e confira a regra em [AjusteEstornoTests.cs](../api/tests/Finny.Tests/AjusteEstornoTests.cs).
+
+O fluxo começa em [Geral.tsx](../web/src/features/geral/Geral.tsx). A [classificação das cobranças da Pluggy](../api/src/Finny.Infrastructure/PluggyOrigem.cs) acontece antes da [conciliação](../api/src/Finny.Application/ConciliarCobrancas.cs) e da [consulta da fatura](../api/src/Finny.Application/FaturaAberta.cs).

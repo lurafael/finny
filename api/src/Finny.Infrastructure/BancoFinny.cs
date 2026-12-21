@@ -56,6 +56,12 @@ internal sealed class CicloPersistido
         new(Conexao, Credito, Instituicao, Final, Bandeira, Mes, Vencimento, Aberto, DadosConfirmados);
 }
 
+internal static class DesfechoDoAjuste
+{
+    public const string Desfeito = "desfeito";
+    public const string Substituido = "substituido";
+}
+
 internal sealed class CobrancaPersistida
 {
     public Guid Id { get; set; }
@@ -68,6 +74,7 @@ internal sealed class CobrancaPersistida
     public string? Bandeira { get; set; }
     public string Descricao { get; set; } = "";
     public DateOnly Data { get; set; }
+    public DateOnly? DataCompra { get; set; }
     public long Centavos { get; set; }
     public Natureza Natureza { get; set; }
     public string? Mes { get; set; }
@@ -76,10 +83,13 @@ internal sealed class CobrancaPersistida
     public int? TotalParcelas { get; set; }
     public string? DescricaoOrigem { get; set; }
     public string? MotivoPendente { get; set; }
+    public bool Manual { get; set; }
+    public string? Desfecho { get; set; }
+    public Guid? CreditoSubstitutoId { get; set; }
 
     public Ocorrencia ParaDominio() => new(Id, new(
         Conexao, Credito, Referencia, IdentificadorInstituicao, Final, Bandeira, Descricao, Data,
-        Centavos, Natureza, Mes, FaturaOficial, Parcela, TotalParcelas, DescricaoOrigem), MotivoPendente);
+        Centavos, Natureza, Mes, FaturaOficial, Parcela, TotalParcelas, DescricaoOrigem, DataCompra), MotivoPendente, Manual);
 }
 
 internal sealed class ReferenciaAlternativa

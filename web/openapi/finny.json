@@ -39,6 +39,52 @@
         }
       }
     },
+    "/api/faturas/aberta/estornos-sugeridos/{id}": {
+      "post": {
+        "tags": ["Fatura"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FaturaAberta" }
+              }
+            }
+          },
+          "409": { "description": "A sugestão deixou de estar disponível." }
+        }
+      },
+      "delete": {
+        "tags": ["Fatura"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FaturaAberta" }
+              }
+            }
+          },
+          "409": { "description": "O ajuste deixou de estar disponível." }
+        }
+      }
+    },
     "/api/pluggy/atualizacoes": {
       "post": {
         "tags": [
@@ -294,6 +340,18 @@
           },
           "valor": {
             "$ref": "#/components/schemas/ValorExibido"
+          },
+          "manual": {
+            "type": "boolean"
+          },
+          "sugestao": {
+            "type": "boolean"
+          },
+          "emConferencia": { "type": "boolean" },
+          "pendente": { "type": "boolean" },
+          "itens": {
+            "type": ["null", "array"],
+            "items": { "$ref": "#/components/schemas/LancamentoExibido" }
           }
         }
       },

@@ -14,4 +14,5 @@ A [sequência de entregas](docs/entregas.md) começa pela fatura em aberto em am
 | [Design](design/README.md) | Links do canvas, folha de estilo e como gerar os quadros. |
 | [Entregas](docs/entregas.md) | Ordem de implementação e resultado verificável de cada spec. |
 | [Importar a fatura em aberto](.specs/features/importar-fatura-aberta/spec.md) | Primeira leitura, conciliação e conferência da fatura na Geral. |
+| [Ajustar um estorno parcelado](.specs/features/ajuste-estorno-parcelado/spec.md) | Correção da Spec 01: compra agrupada, ajuste manual e troca pelo crédito do banco. |
 | [Login com Google](.specs/features/login-google/spec.md) | Entrada da conta ADM, sessão e proteção dos dados. |

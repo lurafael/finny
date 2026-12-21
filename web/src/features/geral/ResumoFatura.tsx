@@ -6,9 +6,10 @@ export function faturaSemLancamentos(fatura: Fatura) {
     && fatura.cartoes?.every(cartao => !cartao.lancamentos?.length);
 }
 
-export function ResumoFatura({ fatura, atualizando, atualizar }: {
+export function ResumoFatura({ fatura, atualizando, bloqueado, atualizar }: {
   fatura: Fatura;
   atualizando: boolean;
+  bloqueado: boolean;
   atualizar: () => void;
 }) {
   const classe = faturaSemLancamentos(fatura) ? 'fatura fatura-resumo fatura-zerada' : 'fatura fatura-resumo';
@@ -26,7 +27,7 @@ export function ResumoFatura({ fatura, atualizando, atualizar }: {
               fatura.situacao === 'indisponivel'
                 ? fatura.ultimaTentativaExibicao && <p>Última tentativa {fatura.ultimaTentativaExibicao}</p>
                 : fatura.ultimaLeituraExibicao && <p>Dados do banco: {fatura.ultimaLeituraExibicao}</p>}
-            <button type="button" className="atualizar" disabled={atualizando} onClick={atualizar}
+            <button type="button" className="atualizar" disabled={atualizando || bloqueado} onClick={atualizar}
               aria-label="Atualizar dados do banco" title="Atualizar dados do banco">
               <IconeCanvas nome="atualizar" />
             </button>
@@ -38,6 +39,7 @@ export function ResumoFatura({ fatura, atualizando, atualizar }: {
         <strong className={fatura.total ? 'valor' : 'valor valor-indisponivel'}>
           {fatura.total?.formatado ?? 'Total indisponível'}
         </strong>
+        {fatura.total && fatura.vencimento && <p>Os valores podem mudar até o fechamento.</p>}
       </div>
     </section>
   );

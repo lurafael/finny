@@ -41,6 +41,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/faturas/aberta/estornos-sugeridos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FaturaAberta"];
+                    };
+                };
+                /** @description A sugestão deixou de estar disponível. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["FaturaAberta"];
+                    };
+                };
+                /** @description O ajuste deixou de estar disponível. */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pluggy/atualizacoes": {
         parameters: {
             query?: never;
@@ -134,6 +206,11 @@ export interface components {
             data: string;
             tipo: string;
             valor: components["schemas"]["ValorExibido"];
+            manual?: boolean;
+            sugestao?: boolean;
+            emConferencia?: boolean;
+            pendente?: boolean;
+            itens?: null | components["schemas"]["LancamentoExibido"][];
         };
         ProblemDetails: {
             type?: null | string;

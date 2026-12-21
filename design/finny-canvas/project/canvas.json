@@ -246,6 +246,26 @@
    "expand": "fill",
    "is_interactive": true
   },
+  "Finny-3i-Estorno-A-Confirmar.dc.html": {
+   "page": "g",
+   "x": 0,
+   "y": 9918,
+   "w": 1280,
+   "h": 1691,
+   "title": "3i · Compra agrupada, estorno a confirmar",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-3j-Ajuste-Manual.dc.html": {
+   "page": "g",
+   "x": 1360,
+   "y": 9918,
+   "w": 1280,
+   "h": 1691,
+   "title": "3j · Compra agrupada, ajuste confirmado",
+   "expand": "fill",
+   "is_interactive": true
+  },
   "Finny-2-Revisao.dc.html": {
    "page": "r",
    "x": 0,
@@ -669,6 +689,8 @@
   "Finny-3f-Primeira-Leitura.dc.html",
   "Finny-3g-Atualizando.dc.html",
   "Finny-3h-Sem-Lancamentos.dc.html",
+  "Finny-3i-Estorno-A-Confirmar.dc.html",
+  "Finny-3j-Ajuste-Manual.dc.html",
   "Finny-2-Revisao.dc.html",
   "Finny-2i-Busca-Por-Valor.dc.html",
   "Finny-2m-Busca-Vazia.dc.html",
