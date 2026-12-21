@@ -14,7 +14,7 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | 01.1 · [Ajustar um estorno parcelado](../.specs/features/ajuste-estorno-parcelado/spec.md) | Confirmar um crédito que o banco mostra e a Pluggy omitiu, conferir o total, desfazer e trocar o ajuste pelo crédito importado. |
 | 02 · [Entrar com o Google](../.specs/features/login-google/spec.md) | Entrar com a conta ADM, encerrar a sessão e verificar que outra conta fica bloqueada, inclusive em chamadas diretas à API. |
 | 03 · [Atribuir uma compra](../.specs/features/atribuir-compra/spec.md) | Atribuir uma cobrança a outra pessoa e conferir a distribuição atualizada em **Totais** após salvar. |
-| 04 · [Encontrar uma compra](../.specs/features/encontrar-compra/plan.md) | Buscar na lista e usar os recortes **Compras do mês** e **Parcelados e recorrentes**. |
+| 04 · [Encontrar uma compra](../.specs/features/encontrar-compra/plan.md) | Buscar na lista por nome ou valor e usar os recortes **Parcelados e recorrentes**, **Compras do mês** e **Estornos e encargos**. |
 | 05 · Dividir um lançamento | Dividir o valor de um lançamento entre duas pessoas, conferir **Totais** e desfazer a divisão. |
 | 06 · Editar todas as parcelas | Ao atribuir ou dividir uma compra parcelada, escolher **Só esta parcela** ou **Todas as parcelas** e conferir o resultado. |
 | 07 · Ver a fatura por pessoa | Vincular um cartão a um responsável em **Configurações**. Na Geral, conferir os cartões vinculados e reconciliar o valor que cabe à pessoa com **Totais**, inclusive em compras de outros cartões. |
@@ -59,6 +59,14 @@ Entrega da [Spec 03](../.specs/features/atribuir-compra/spec.md). Na Geral, abra
 A primeira execução cria as tabelas `responsaveis` e `atribuicoes_lancamento`, sem mudar os lançamentos. Antes de atualizar uma instalação com dados reais, copie `dados/finny.db`.
 
 A leitura da interface começa em [MenuDoResponsavel.tsx](../web/src/features/geral/MenuDoResponsavel.tsx) e segue para [useAtribuicoes.ts](../web/src/features/geral/useAtribuicoes.ts), que salva e recupera conflitos e respostas perdidas. A regra principal, que define a quem cabe cada compra e estorno, está em [DistribuicaoPorResponsavel.cs](../api/src/Finny.Application/DistribuicaoPorResponsavel.cs). As compras que aceitam atribuição estão em [AtribuirCompra.cs](../api/src/Finny.Application/AtribuirCompra.cs), e a gravação, em `AtribuirAsync` de [LeiturasFatura.cs](../api/src/Finny.Infrastructure/LeiturasFatura.cs). Verifique as regras em [AtribuirCompraApiTests.cs](../api/tests/Finny.Tests/AtribuirCompraApiTests.cs) e a interação em [atribuir-compra.spec.ts](../web/tests/atribuir-compra.spec.ts).
+
+## Encontrar uma compra
+
+Entrega da [Spec 04](../.specs/features/encontrar-compra/plan.md). Na Geral, abaixo de **Totais**, digite parte do nome ou o começo do valor em **Buscar por valor ou lançamento**. As categorias **Parcelados e recorrentes**, **Compras do mês** e **Estornos e encargos** se combinam com a busca. O total da fatura, **Totais** e o subtotal de cada cartão continuam integrais. O que está na lista aparece como **Subtotal visível**. **Limpar filtros** volta à lista completa.
+
+Um grupo de parcelas e estornos conta como um lançamento nas categorias e no resultado. Ele abre sozinho quando o que foi encontrado está nos detalhes. **Parcelados e recorrentes** traz só as parcelas identificadas, porque o Finny ainda não reconhece recorrências.
+
+A leitura da interface começa em [ListaDeLancamentos.tsx](../web/src/features/geral/ListaDeLancamentos.tsx) e segue para [useRevisao.ts](../web/src/features/geral/useRevisao.ts), que espera a pausa da digitação, descarta respostas superadas e repete a consulta depois de uma edição. A regra principal, que define o que corresponde e o que soma, está em [RevisaoDaFatura.cs](../api/src/Finny.Application/RevisaoDaFatura.cs). Verifique as regras em [EncontrarCompraTests.cs](../api/tests/Finny.Tests/EncontrarCompraTests.cs) e a interação em [encontrar-compra.spec.ts](../web/tests/encontrar-compra.spec.ts).
 
 ## Login com Google
 

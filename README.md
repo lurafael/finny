@@ -2,7 +2,7 @@
 
 O Finny reúne a fatura de cartão, os totais por responsável e a revisão dos lançamentos na tela inicial. A Pluggy abastece os lançamentos. O resumo reflete o que está salvo no Finny.
 
-A fatura em aberto e o login com Google estão integrados à `main`. A atribuição de compras a outro responsável está no [PR #5](https://github.com/lurafael/finny/pull/5). O plano da busca de compras está aprovado para desenvolvimento. Consulte a [sequência de entregas](docs/entregas.md) e o [andamento](.specs/STATE.md#handoff).
+A fatura em aberto e o login com Google estão integrados à `main`. A atribuição de compras a outro responsável está no [PR #5](https://github.com/lurafael/finny/pull/5). A busca de compras está implementada na branch `spec-04/encontrar-compra`. Consulte a [sequência de entregas](docs/entregas.md) e o [andamento](.specs/STATE.md#handoff).
 
 | Documento | Conteúdo |
 | --- | --- |
@@ -17,4 +17,4 @@ A fatura em aberto e o login com Google estão integrados à `main`. A atribuiç
 | [Ajustar um estorno parcelado](.specs/features/ajuste-estorno-parcelado/spec.md) | Correção da Spec 01: compra agrupada, ajuste manual e troca pelo crédito do banco. |
 | [Login com Google](.specs/features/login-google/spec.md) | Entrada da conta ADM, sessão e proteção dos dados. |
 | [Atribuir uma compra](.specs/features/atribuir-compra/spec.md) | Spec 03. Requisitos, [design](.specs/features/atribuir-compra/design.md) e [plano de implementação](.specs/features/atribuir-compra/tasks.md). |
-| [Encontrar uma compra](.specs/features/encontrar-compra/plan.md) | Spec 04. Plano aprovado para busca por valor ou descrição e filtros de categoria na Geral. |
+| [Encontrar uma compra](.specs/features/encontrar-compra/plan.md) | Spec 04. Busca por valor ou descrição e filtros de categoria na Geral. |

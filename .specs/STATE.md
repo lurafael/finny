@@ -55,9 +55,9 @@
 
 - **Spec 03**: [Atribuir uma compra](features/atribuir-compra/spec.md) implementada e verificada. O [PR #5](https://github.com/lurafael/finny/pull/5) está aberto para integração à `main`.
 - **Feature**: [Spec 04 · Encontrar uma compra](features/encontrar-compra/plan.md).
-- **Phase / Slice**: Plan aprovado · S1 ainda não iniciada.
-- **Next step**: Quando o desenvolvimento for solicitado, começar por S1, **Encontrar pelo nome na Geral**, com consulta, regra, testes e interface na mesma fatia.
-- **Blockers**: Nenhum para começar na branch da Spec 04. A integração da Spec 03 à `main` está no PR #5.
+- **Phase / Slice**: S1 e S2 implementadas, revisadas e verificadas com dados fictícios.
+- **Next step**: O usuário confere a busca com a fatura real. Depois, publicar a branch com a autorização dele.
+- **Blockers**: Nenhum. A integração da Spec 03 à `main` está no PR #5.
 - **Branch**: `spec-04/encontrar-compra`, local, baseada na branch do PR #5.
 
 ## Testing
