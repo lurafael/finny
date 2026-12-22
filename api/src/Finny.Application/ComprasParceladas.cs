@@ -6,6 +6,9 @@ namespace Finny.Application;
 /// <summary>Uma compra parcelada. O horário só vem quando há compras iguais no mesmo dia.</summary>
 public sealed record CompraParcelada(SerieDeParcelas.Chave Chave, TimeOnly? Horario)
 {
+    /// <summary>A chave e, quando há compras iguais no mesmo dia, o horário dizem se a parcela é desta compra.</summary>
+    internal bool Reune(SerieDeParcelas.Chave? chave, TimeOnly? horario) => chave == Chave && (Horario is null || horario == Horario);
+
     /// <summary>A identidade da compra em texto, para o banco de dados aceitar uma só calculada por número.</summary>
     public string Texto => string.Join('|', Chave.Conexao, Chave.Credito, Chave.Final, Chave.Loja,
         Chave.DataCompra.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), Chave.TotalParcelas.ToString(CultureInfo.InvariantCulture),
@@ -25,6 +28,13 @@ public sealed class ComprasParceladas
     }
 
     public CompraParcelada? De(Guid cobranca) => compras.GetValueOrDefault(cobranca);
+
+    /// <summary>A compra do banco que esta parcela calculada continua. Nulo quando a compra deixou de ser identificada.</summary>
+    public CompraParcelada? DaCalculada(CobrancaBancaria calculada)
+    {
+        var chave = SerieDeParcelas.Identificar(calculada);
+        return compras.Values.FirstOrDefault(compra => compra.Reune(chave, calculada.HoraCompra));
+    }
 
     /// <summary>
     /// Separa as compras de mesma chave quando um número se repete. Devolve nulo quando nem o horário as distingue.

@@ -25,8 +25,8 @@ internal sealed class CalculadasPersistidas(BancoFinny banco, ContaId conta)
     }
 
     /// <summary>
-    /// Cria, ajusta ou suspende as calculadas das contas lidas por completo e devolve as que contam. Uma calculada de
-    /// fatura já fechada fica como está.
+    /// Cria, ajusta ou suspende as calculadas das contas lidas por completo e devolve as planejadas. A descartada de um mês
+    /// não fechado volta, e <see cref="Conferir"/> decide de novo. Uma calculada de fatura já fechada fica como está.
     /// </summary>
     public async Task<CobrancaPersistida[]> CompletarAsync(Dictionary<Guid, CobrancaPersistida> cobrancas, FaturasDoBanco faturas,
         HashSet<(string, string?)> completos, CancellationToken cancelamento)
@@ -45,7 +45,7 @@ internal sealed class CalculadasPersistidas(BancoFinny banco, ContaId conta)
                 var existente = cobrancas[salva.Id];
                 await AjustarDivisaoAsync(existente, cobranca.Centavos, cancelamento);
                 Preencher(existente, compra, cobranca);
-                if (existente.Desfecho == DesfechoDoAjuste.Suspensa) existente.Desfecho = null;
+                existente.Desfecho = null;
                 planejadas.Add(existente.Id);
                 continue;
             }
@@ -66,7 +66,23 @@ internal sealed class CalculadasPersistidas(BancoFinny banco, ContaId conta)
         foreach (var sobra in daConta.Where(item => item is { Calculada: true, Desfecho: null } && !planejadas.Contains(item.Id) &&
             !faturas.Fechou((item.Conexao, item.Credito), item.Mes!)))
             sobra.Desfecho = DesfechoDoAjuste.Suspensa;
-        return [.. planejadas.Select(id => cobrancas[id]).Where(item => item.Desfecho is null)];
+        return [.. planejadas.Select(id => cobrancas[id])];
+    }
+
+    /// <summary>
+    /// Confirma ou descarta as calculadas das contas lidas por completo, conforme o total das faturas fechadas. Devolve as
+    /// faturas que não decidiram.
+    /// </summary>
+    public static IReadOnlyList<FaturaSemConfirmacao> Conferir(Dictionary<Guid, CobrancaPersistida> cobrancas, HashSet<Guid> recebidas,
+        FaturasDoBanco faturas, HashSet<(string, string?)> completos)
+    {
+        var resultado = ConferenciaDaFatura.Conferir(faturas, [.. cobrancas.Values.Where(item => !item.ForaDoCartao &&
+                completos.Contains((item.Conexao, item.Credito)) &&
+                (item.Desfecho is null || item is { Calculada: true, Desfecho: DesfechoDoAjuste.Descartada }))
+            .Select(item => new CobrancaAConferir(item.ParaDominio(), recebidas.Contains(item.Id), item.Desfecho is not null))]);
+        foreach (var (id, referencia) in resultado.Confirmadas) cobrancas[id].FaturaOficial = referencia;
+        foreach (var id in resultado.Descartadas) cobrancas[id].Desfecho = DesfechoDoAjuste.Descartada;
+        return resultado.SemConfirmacao;
     }
 
     /// <summary>Conserva a proporção da divisão quando o valor da parcela muda. Deve vir antes de trocar o valor.</summary>

@@ -255,6 +255,18 @@ Implementada em 22/12/2026, no commit `feat(finny): completa as parcelas que o b
 - **Divisão.** A parcela de menos de R$ 0,02 não comporta duas partes e volta inteira para o responsável.
 - **Teste alterado.** VEN-04 usava a parcela 11/12, que agora continua com a 12/12. Passou a usar a última parcela. Os testes não leem mais as conexões do `.env` da máquina.
 
+### Resultado da S3
+
+Implementada em 22/12/2026, no commit `feat(finny): confere a fatura fechada com o total do banco (Spec 07.3 S3)`. Não criou migração. Falta a conferência do usuário com a fatura real.
+
+- **Quando confere.** A cada leitura completa, o Finny confere as faturas fechadas que ainda têm calculada sem decisão, da mais antiga para a mais nova. Uma fatura sem calculadas não é conferida nem registrada no log, porque não há o que decidir. Mostrar a diferença dela é da Spec 08.
+- **O que entra na soma.** As cobranças com o `billId` da fatura, os ajustes manuais do cartão e as calculadas já confirmadas. Uma cobrança sem `billId` só entra se o banco ainda a envia (AD-065). Se alguma cobrança da fatura pode ser cópia de outra, nada é decidido.
+- **Recomeço.** As parcelas seguintes de meses abertos são decididas de novo a cada leitura. Por isso, voltam com as edições quando o banco envia outra parcela da compra.
+- **Fatura sem total em reais.** Não confirma nem descarta. Conta como fatura sem confirmação no criterion 17.
+- **Créditos do criterion 18.** Só saem da soma os créditos com o dia do lançamento informado pelo banco. Com a data da transação no lugar dele, faturas que batem deixariam de bater.
+- **Confirmada depois do prazo.** O prazo do criterion 15 vale para a fatura que não chegou. A calculada confirmada continua na leitura depois dele.
+- **Ensaio.** Em uma cópia do banco real, sem consultar a Pluggy, gravar as mesmas cobranças não mudou nada. Com o fechamento de janeiro simulado, o Finny confirmou as 27 calculadas, descartou só a cancelada ou não decidiu, conforme o total. Nas faturas já fechadas desde agosto de 2026, 222 parcelas reais foram escondidas, uma por vez: o total confirmou 215, deixou 7 sem decisão e não descartou nenhuma. A cópia foi apagada.
+
 ## Out of scope
 
 | Excluded | Why |

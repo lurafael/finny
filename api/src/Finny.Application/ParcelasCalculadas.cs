@@ -17,8 +17,7 @@ public sealed record CalculadaSalva(Guid Id, string? CompraChave, CobrancaBancar
     /// diz de qual das duas ela é.
     /// </summary>
     public static CalculadaSalva? Encontrar(IEnumerable<CalculadaSalva> salvas, CompraParcelada compra, int? numero) =>
-        salvas.Where(item => item.Cobranca.Parcela == numero && item.chave == compra.Chave &&
-                (compra.Horario is null || item.Cobranca.HoraCompra == compra.Horario))
+        salvas.Where(item => item.Cobranca.Parcela == numero && compra.Reune(item.chave, item.Cobranca.HoraCompra))
             .OrderBy(item => item.CompraChave != compra.Texto).ThenBy(item => item.Fora).FirstOrDefault();
 }
 
@@ -65,17 +64,17 @@ public static class ParcelasCalculadas
 
     /// <summary>
     /// Tira da leitura as calculadas de uma fatura que o banco deixou de enviar ou de uma conexão que saiu da configuração,
-    /// com os meses que só elas mantinham abertos. Nada muda no banco de dados, por isso elas voltam se a situação mudar.
+    /// com os meses que só elas mantinham abertos. A confirmada pelo total do banco fica. Nada muda no banco de dados, por isso elas voltam se a situação mudar.
     /// </summary>
     /// <param name="conexoes">As conexões configuradas. Vazia, a configuração não está disponível e nenhuma é recusada.</param>
     public static LeituraPersistida SemAsVencidas(
         LeituraPersistida leitura, FaturasDoBanco faturas, IReadOnlyCollection<string> conexoes)
     {
-        var calculados = leitura.Cobrancas.Where(item => item.Calculada).Select(item => MesDa(item.Cobranca)).ToHashSet();
+        var calculados = leitura.Cobrancas.Where(SemConfirmacao).Select(item => MesDa(item.Cobranca)).ToHashSet();
         if (calculados.Count == 0) return leitura;
         var contam = calculados.Where(item => (conexoes.Count == 0 || conexoes.Contains(item.Conexao)) &&
             leitura.Hoje <= Vencimento(leitura, faturas, item).AddDays(DiasDepoisDoVencimento)).ToHashSet();
-        Ocorrencia[] cobrancas = [.. leitura.Cobrancas.Where(item => !item.Calculada || contam.Contains(MesDa(item.Cobranca)))];
+        Ocorrencia[] cobrancas = [.. leitura.Cobrancas.Where(item => !SemConfirmacao(item) || contam.Contains(MesDa(item.Cobranca)))];
         var comCobranca = cobrancas.Where(item => !item.Manual && item.Cobranca is { Mes: not null, FaturaOficial: null })
             .Select(item => MesDa(item.Cobranca)).ToHashSet();
         return leitura with
@@ -85,6 +84,8 @@ public static class ParcelasCalculadas
                 comCobranca.Contains((ciclo.Conexao, ciclo.Credito, ciclo.Mes)))],
         };
     }
+
+    private static bool SemConfirmacao(Ocorrencia item) => item is { Calculada: true, Cobranca.FaturaOficial: null };
 
     private static (string Conexao, string Credito, string Mes) MesDa(CobrancaBancaria cobranca) => (cobranca.Conexao, cobranca.Credito, cobranca.Mes!);
 

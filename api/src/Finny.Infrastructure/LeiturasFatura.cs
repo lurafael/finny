@@ -2,10 +2,12 @@ using Finny.Application;
 using Finny.Domain;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Finny.Infrastructure;
 
-public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio, ConfiguracaoPluggy configuracao) : ILeiturasFatura
+public sealed class LeiturasFatura(
+    BancoFinny banco, TimeProvider relogio, ConfiguracaoPluggy configuracao, ILogger<LeiturasFatura> logger) : ILeiturasFatura
 {
     public async Task<LeituraPersistida?> ConsultarAsync(ContaId conta, CancellationToken cancelamento)
     {
@@ -777,18 +779,32 @@ public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio, Confi
         }
 
         var mudaram = DecidirMeses(cobrancas.Values.Where(item => item is { Manual: false, Calculada: false }), recebidasAgora, faturas, completos);
-        var completadas = await calculadas.CompletarAsync(cobrancas, faturas, completos, cancelamento);
+        var planejadas = await calculadas.CompletarAsync(cobrancas, faturas, completos, cancelamento);
+        // Vem antes da conferência, para o ajuste manual e o crédito do banco não entrarem juntos na soma.
+        SubstituirEstornosManuais(cobrancas.Values, [.. recebidasAgora.Select(id => cobrancas[id]).Where(item =>
+            item is { Natureza: Natureza.Estorno, MotivoPendente: null } &&
+            EstornosParcelados.Identificar(item.ParaDominio().Cobranca) is not null).Select(item => item.Id)]);
+        Registrar(CalculadasPersistidas.Conferir(cobrancas, recebidasAgora, faturas, completos));
+        var completadas = planejadas.Where(item => item.Desfecho is null);
         // A resposta da pessoa abre o cartão só na consulta, por isso não conta aqui.
         var emAberto = cobrancas.Values.Where(item => item is { Manual: false, Calculada: false } && (recebidasAgora.Contains(item.Id) || mudaram.Contains(item.Id)) &&
             item is { FaturaOficial: null, Mes: not null } && item.ParaDominio().Cobranca.Mes == item.Mes &&
             !faturas.Fechou((item.Conexao, item.Credito), item.Mes)).ToArray();
         vazias.ExceptWith(cobrancas.Values.Where(item => item is { Manual: false, FaturaOficial: null, Desfecho: null })
             .Select(item => (item.Conexao, item.Credito, item.ParaDominio().Cobranca.Mes!)));
-        SubstituirEstornosManuais(cobrancas.Values, [.. recebidasAgora.Select(id => cobrancas[id]).Where(item =>
-            item is { Natureza: Natureza.Estorno, MotivoPendente: null } &&
-            EstornosParcelados.Identificar(item.ParaDominio().Cobranca) is not null).Select(item => item.Id)]);
         return ([.. emAberto.Where(item => recebidasAgora.Contains(item.Id) && item.Natureza != Natureza.Pagamento && item.MotivoPendente is null)
             .Select(item => (new ChaveDoCartao(item.Conexao, item.Credito, item.Final), item.Mes!))], AbrirCiclos(leitura, [.. emAberto, .. completadas]), vazias);
+    }
+
+    /// <summary>Só o vencimento e a diferença. O log não leva loja, conta nem conexão.</summary>
+    private void Registrar(IReadOnlyList<FaturaSemConfirmacao> faturas)
+    {
+        foreach (var (vencimento, diferenca) in faturas)
+            if (diferenca is { } centavos)
+                logger.LogInformation("Fatura de {Vencimento:yyyy-MM-dd} não confirmou as parcelas calculadas. Sem elas, a diferença para o total do banco é de {DiferencaCentavos} centavos.",
+                    vencimento, centavos);
+            else
+                logger.LogInformation("Fatura de {Vencimento:yyyy-MM-dd} não confirmou as parcelas calculadas. O banco não informou um total que sirva de prova.", vencimento);
     }
 
     /// <summary>Grava o mês de cada cobrança e devolve as que mudaram de mês.</summary>

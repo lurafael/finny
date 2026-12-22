@@ -187,6 +187,8 @@ internal static class DesfechoDoAjuste
     public const string Encerrado = "encerrado";
     /// <summary>A compra de uma parcela calculada deixou de permitir o cálculo. Ela volta se a compra voltar a permitir.</summary>
     public const string Suspensa = "suspensa";
+    /// <summary>O total do banco provou que a parcela calculada não foi cobrada, ou a compra ficou sem confirmação.</summary>
+    public const string Descartada = "descartada";
 }
 
 internal sealed class CobrancaPersistida

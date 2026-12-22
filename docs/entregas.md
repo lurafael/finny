@@ -75,7 +75,7 @@ Referências no canvas: [Pix](../design/finny-canvas/project/Finny-4c-Lancamento
 - **S2** completa as parcelas que continuam e que o banco ainda não enviou;
 - **S3** confere a fatura fechada com o total do banco e confirma ou descarta o que foi calculado.
 
-O [plano](../.specs/features/fatura-certa-sem-pluggy/plan.md) foi aprovado em 22/12/2026. A [S1](#s1--pôr-cada-compra-na-fatura-certa) foi conferida pelo usuário com a fatura real em 22/12/2026. A [S2](#s2--completar-as-parcelas-que-o-banco-ainda-não-enviou) foi conferida pelo usuário com a fatura real em 22/12/2026. A S3 é a próxima.
+O [plano](../.specs/features/fatura-certa-sem-pluggy/plan.md) foi aprovado em 22/12/2026. A [S1](#s1--pôr-cada-compra-na-fatura-certa) foi conferida pelo usuário com a fatura real em 22/12/2026. A [S2](#s2--completar-as-parcelas-que-o-banco-ainda-não-enviou) foi conferida pelo usuário com a fatura real em 22/12/2026. A [S3](#s3--conferir-com-o-total-do-banco) está implementada e aguarda a conferência do usuário.
 
 ### Selecionar vários lançamentos
 
@@ -540,6 +540,21 @@ Pedidos do usuário em 22/12/2026, depois de aprovar a Spec 07.2.
 **Verificação.** Passaram 220 testes da interface com dados fictícios e a checagem TypeScript. O destaque foi conferido em uma captura de 1280 px. O servidor não mudou.
 
 **Leitura do código.** Comece por `irAte`, em [PixEOutros.tsx](../web/src/features/geral/PixEOutros.tsx). O teste **9 Ver acende a borda e as linhas do grupo na chegada** está em [pix-e-outros.spec.ts](../web/tests/pix-e-outros.spec.ts).
+
+### S3 · Conferir com o total do banco
+
+Terceira fatia da Spec 07.3, implementada em 22/12/2026. Muda só o servidor, sem migração. A tela e o contrato da API continuam iguais.
+
+- **Confirmar.** Quando a fatura fecha e só bate com o total do banco contando uma parcela calculada, ela fica confirmada nessa fatura.
+- **Descartar.** Se a fatura bate sem a parcela, ela sai, com as seguintes da mesma compra. Se o banco enviar outra parcela da compra, o cálculo recomeça depois dela, com as edições.
+- **Sem decisão.** Se nada bate, ou se há mais de um jeito de bater, as calculadas daquela fatura ficam salvas, fora da fatura em aberto. O log registra só o vencimento e a diferença.
+- **Duas faturas seguidas.** Uma compra sem confirmação em duas faturas fechadas seguidas perde as parcelas seguintes.
+- **Créditos.** A conferência também aceita a soma sem os créditos lançados até o vencimento da fatura anterior, como faz o Santander.
+- **Leitura incompleta.** Não confere nada.
+
+**Verificação.** Passaram 463 testes do servidor e 220 da interface com dados fictícios, além da checagem TypeScript. O contrato gerado pelo servidor é igual a `web/openapi/finny.json`. Em uma cópia do banco real, sem consultar a Pluggy, repetir a leitura não mudou nada, e o fechamento simulado de janeiro confirmou ou descartou as parcelas conforme o total. [Resultado](../.specs/features/fatura-certa-sem-pluggy/plan.md#resultado-da-s3)
+
+**Leitura do código.** Comece por `Conferir`, em [ConferenciaDaFatura.cs](../api/src/Finny.Application/ConferenciaDaFatura.cs). A regra principal está em `Cobradas`, que escolhe as calculadas que completam o total. [CalculadasPersistidas.cs](../api/src/Finny.Infrastructure/CalculadasPersistidas.cs) grava a decisão. As regras estão testadas em [ConferenciaDaFaturaTests.cs](../api/tests/Finny.Tests/ConferenciaDaFaturaTests.cs), e a jornada completa, em [ConferirFaturaTests.cs](../api/tests/Finny.Tests/ConferirFaturaTests.cs).
 
 ### S2 · Completar as parcelas que o banco ainda não enviou
 
