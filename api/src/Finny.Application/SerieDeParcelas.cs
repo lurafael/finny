@@ -40,9 +40,11 @@ public sealed class SerieDeParcelas
 
     public string Rotular(Ocorrencia parcela) => $"{parcela.Cobranca.Parcela}/{Identidade.TotalParcelas}";
 
-    private static Chave? Identificar(Ocorrencia item) =>
-        item is { Manual: false, Cobranca: { Natureza: Natureza.Compra, Final: { } final, DataCompra: { } data,
-            TotalParcelas: > 1 and int total } cobranca } && EstornosParcelados.Loja(cobranca) is { Length: > 0 } loja
+    private static Chave? Identificar(Ocorrencia item) => item.Manual ? null : Identificar(item.Cobranca);
+
+    internal static Chave? Identificar(CobrancaBancaria cobranca) =>
+        cobranca is { Natureza: Natureza.Compra, Final: { } final, DataCompra: { } data, TotalParcelas: > 1 and int total } &&
+            EstornosParcelados.Loja(cobranca) is { Length: > 0 } loja
             ? new(cobranca.Conexao, cobranca.Credito, final, loja, data, total) : null;
 
     /// <summary>A última tentativa leu por completo a conta de crédito e a conexão dela.</summary>

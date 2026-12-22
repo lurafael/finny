@@ -197,7 +197,7 @@ public sealed partial class AtribuirCompraApiTests : IDisposable
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<IOrigemCobrancas>();
-                services.AddSingleton<IOrigemCobrancas>(origem);
+                services.AddSingleton<IOrigemCobrancas>(new OrigemComPrevisao(origem));
                 (configurar ?? SessaoDeTeste.EntrarComoAdm)(services);
             });
         });

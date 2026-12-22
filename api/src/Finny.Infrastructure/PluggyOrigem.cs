@@ -73,6 +73,8 @@ public sealed class PluggyOrigem(
         var ciclos = new List<CicloBancario>();
         var cobrancas = new List<CobrancaBancaria>();
         var cobertura = new List<CoberturaBancaria>();
+        var faturas = new List<FaturaFechada>();
+        var contasDeCredito = new List<ContaDeCredito>();
         for (var indice = 0; indice < configuracao.Conexoes.Count; indice++)
         {
             var conexao = configuracao.Conexoes[indice];
@@ -94,11 +96,13 @@ public sealed class PluggyOrigem(
                 ciclos.AddRange(leitura.Ciclos);
                 cobrancas.AddRange(leitura.Cobrancas);
                 cobertura.AddRange(leitura.Cobertura);
+                faturas.AddRange(leitura.Faturas);
+                contasDeCredito.AddRange(leitura.Contas);
             }
             if (contas.Motivo is null && !contas.Itens.Any(item => item.Subtype == "CREDIT_CARD"))
                 cobertura.Add(new(conexao, null, nomeConexao, false, "Nenhuma conta de cartão foi recebida."));
         }
-        return new(ciclos, cobrancas, cobertura);
+        return new(ciclos, cobrancas, cobertura) { Faturas = faturas, Contas = contasDeCredito };
     }
 
     private async Task<LeituraBancaria> LerContaAsync(
@@ -107,7 +111,7 @@ public sealed class PluggyOrigem(
         var credito = conta.Id!;
         var faturas = await ListarAsync<FaturaPluggy>("/bills", "accountId", credito, chave, false, cancelamento);
         var transacoes = await ListarAsync<TransacaoPluggy>("/v2/transactions", "accountId", credito, chave, true, cancelamento);
-        var oficiais = new Dictionary<string, DateOnly>(StringComparer.Ordinal);
+        var fechadas = new Dictionary<string, FaturaFechada>(StringComparer.Ordinal);
         var motivo = faturas.Motivo ?? transacoes.Motivo;
         foreach (var fatura in faturas.Itens)
         {
@@ -116,10 +120,10 @@ public sealed class PluggyOrigem(
                 motivo ??= "A origem devolveu uma fatura sem referência ou vencimento.";
                 continue;
             }
-            oficiais.TryAdd(fatura.Id, data);
+            fechadas.TryAdd(fatura.Id, new(conexao, credito, fatura.Id, data, DataCivil(fatura.BillClosingDate), Total(fatura)));
         }
 
-        var fechados = oficiais.Values.Select(Mes).ToHashSet(StringComparer.Ordinal);
+        var fechados = fechadas.Values.Select(fatura => fatura.Mes).ToHashSet(StringComparer.Ordinal);
         var cartoes = new Dictionary<string, string?>(StringComparer.Ordinal);
         cartoes[Final(conta.Number) ?? ""] = Bandeira(conta.CreditData?.Brand);
         foreach (var adicional in conta.CreditData?.AdditionalCards ?? [])
@@ -135,35 +139,29 @@ public sealed class PluggyOrigem(
         var cobrancas = new List<CobrancaBancaria>();
         foreach (var transacao in transacoes.Itens)
         {
-            if (Normalizar(conexao, conta, transacao, oficiais, fechados, faturas.Motivo is null) is not { } cobranca)
+            if (Normalizar(conexao, conta, transacao) is not { } cobranca)
             {
                 motivo ??= "A origem devolveu um lançamento inválido.";
                 continue;
             }
             cobrancas.Add(cobranca);
-            if (cobranca.FaturaOficial is null && cobranca.Mes is not null)
-                cartoes.TryAdd(cobranca.Final ?? "", cobranca.Bandeira);
         }
 
-        var periodos = cobrancas.Where(cobranca => cobranca.FaturaOficial is null && cobranca.Mes is not null)
-            .Select(cobranca => cobranca.Mes!).ToHashSet(StringComparer.Ordinal);
+        CartaoDaConta[] daConta = [.. cartoes.Select(cartao => new CartaoDaConta(cartao.Key == "" ? null : cartao.Key, cartao.Value))];
         var vencimento = DataCivil(conta.CreditData?.BalanceDueDate);
         var fechamento = DataCivil(conta.CreditData?.BalanceCloseDate);
         var hoje = DateOnly.FromDateTime(relogio.GetUtcNow().ToOffset(TimeSpan.FromHours(-3)).DateTime);
+        // As faturas já fechadas e a atual, quando o banco informa o fechamento dela. As outras se abrem com o mês das cobranças.
+        var ciclos = fechadas.Values.DistinctBy(fatura => fatura.Mes).Select(fatura =>
+            new CicloBancario(conexao, credito, nome, null, null, fatura.Mes, fatura.Vencimento, Aberto: false)).ToList();
         if (faturas.Motivo is null && vencimento is { } dia && fechamento is { } fecha &&
             fecha >= hoje && fecha <= dia && !fechados.Contains(Mes(dia)))
-            periodos.Add(Mes(dia));
-
-        var ciclos = new List<CicloBancario>();
-        foreach (var oficial in oficiais.Values.DistinctBy(Mes))
-            ciclos.Add(new(conexao, credito, nome, null, null, Mes(oficial), oficial, Aberto: false));
-        foreach (var periodo in periodos)
+            ciclos.AddRange(daConta.Select(cartao =>
+                new CicloBancario(conexao, credito, nome, cartao.Final, cartao.Bandeira, Mes(dia), dia)));
+        return new(ciclos, cobrancas, [new(conexao, credito, nome, motivo is null, motivo)])
         {
-            foreach (var (final, bandeira) in cartoes)
-                ciclos.Add(new(conexao, credito, nome, final == "" ? null : final, bandeira, periodo,
-                    vencimento is { } d && Mes(d) == periodo ? d : null));
-        }
-        return new(ciclos, cobrancas, [new(conexao, credito, nome, motivo is null, motivo)]);
+            Faturas = [.. fechadas.Values], Contas = [new(conexao, credito, nome, vencimento, daConta)],
+        };
     }
 
     private async Task<ResultadoPaginas<T>> ListarAsync<T>(
@@ -218,9 +216,13 @@ public sealed class PluggyOrigem(
         }
     }
 
-    private static CobrancaBancaria? Normalizar(
-        string conexao, ContaPluggy conta, TransacaoPluggy tx, Dictionary<string, DateOnly> oficiais,
-        HashSet<string> fechados, bool listaFaturasCompleta)
+    /// <summary>O total em centavos ou nulo quando ele falta ou não está em reais.</summary>
+    private static long? Total(FaturaPluggy fatura) =>
+        fatura is { TotalAmount: { } total, TotalAmountCurrencyCode: null or "BRL" } && Math.Abs(total) <= long.MaxValue / 100m
+            ? (long)Math.Round(total * 100m, MidpointRounding.AwayFromZero) : null;
+
+    /// <summary>A cobrança sem o mês da fatura, que <see cref="MesDaFatura"/> decide com a conta inteira.</summary>
+    private static CobrancaBancaria? Normalizar(string conexao, ContaPluggy conta, TransacaoPluggy tx)
     {
         var moeda = tx.CurrencyCode == "BRL" ? tx.Amount
             : conta.CurrencyCode == "BRL" ? tx.AmountInAccountCurrency : null;
@@ -229,16 +231,7 @@ public sealed class PluggyOrigem(
             return null;
 
         var meta = tx.CreditCardMetadata;
-        var oficial = meta?.BillId;
-        string? mes = null;
-        if (!string.IsNullOrWhiteSpace(oficial))
-        {
-            if (oficiais.TryGetValue(oficial, out var vencimento)) mes = Mes(vencimento);
-        }
-        else if (listaFaturasCompleta && tx.Status == "PENDING" && Periodo(meta?.BillForecastDate) is { } previsto &&
-            !fechados.Contains(previsto))
-            mes = previsto;
-
+        var oficial = string.IsNullOrWhiteSpace(meta?.BillId) ? null : meta.BillId;
         var descricao = string.IsNullOrWhiteSpace(tx.Description) ? "Lançamento do cartão" : tx.Description;
         var centavos = (long)Math.Round(valor * 100m, MidpointRounding.AwayFromZero);
         var normalizada = TextoBancario.Normalizar(tx.DescriptionRaw ?? descricao);
@@ -249,8 +242,8 @@ public sealed class PluggyOrigem(
         var final = Final(meta?.CardNumber);
         var bandeira = final is not null && final == Final(conta.Number) ? Bandeira(conta.CreditData?.Brand) : null;
         return new(conexao, conta.Id!, tx.Id, tx.ProviderId, final, bandeira, descricao, data, centavos, natureza,
-            mes, oficial, meta?.InstallmentNumber, meta?.TotalInstallments, tx.DescriptionRaw,
-            DataCivil(meta?.PurchaseDate));
+            Mes: null, oficial, meta?.InstallmentNumber, meta?.TotalInstallments, tx.DescriptionRaw,
+            DataCivil(meta?.PurchaseDate), DataCivil(meta?.BillPostDate ?? tx.BillPostDate), Periodo(meta?.BillForecastDate));
     }
 
     private static Natureza Classificar(TransacaoPluggy tx, string descricao, long centavos)
@@ -300,10 +293,11 @@ public sealed class PluggyOrigem(
         string? MarketingName, string? Number, string? CurrencyCode, DadosCredito? CreditData);
     private sealed record DadosCredito(string? Brand, string? BalanceDueDate, string? BalanceCloseDate, CartaoAdicional[]? AdditionalCards);
     private sealed record CartaoAdicional(string? Number, string? Brand);
-    private sealed record FaturaPluggy(string? Id, string? DueDate);
+    private sealed record FaturaPluggy(string? Id, string? DueDate, string? BillClosingDate, decimal? TotalAmount,
+        string? TotalAmountCurrencyCode);
     private sealed record TransacaoPluggy(string? Id, string? ProviderId, string? Description, string? DescriptionRaw,
         string? Date, decimal? Amount, decimal? AmountInAccountCurrency, string? CurrencyCode,
-        string? Type, string? Status, string? Category, string? OperationType, MetadadosCartao? CreditCardMetadata);
+        string? Type, string? Category, string? OperationType, string? BillPostDate, MetadadosCartao? CreditCardMetadata);
     private sealed record MetadadosCartao(string? BillId, string? BillForecastDate, string? CardNumber,
-        string? FeeType, int? InstallmentNumber, int? TotalInstallments, string? PurchaseDate);
+        string? FeeType, int? InstallmentNumber, int? TotalInstallments, string? PurchaseDate, string? BillPostDate);
 }

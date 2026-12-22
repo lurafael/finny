@@ -483,6 +483,9 @@ public sealed partial class PixEOutrosTests : IDisposable
     }
 
     private Task VoltarMigracoes() => Executar("""
+        DROP TABLE faturas_fechadas;
+        ALTER TABLE lancamentos DROP COLUMN Lancamento;
+        ALTER TABLE lancamentos DROP COLUMN MesPrevisto;
         DROP TABLE edicoes_recorrencia;
         DROP TABLE recorrencias;
         DROP INDEX IX_lancamentos_ContaId_RecorrenciaId_RecorrenciaMes;
@@ -570,7 +573,7 @@ public sealed partial class PixEOutrosTests : IDisposable
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<IOrigemCobrancas>();
-                services.AddSingleton<IOrigemCobrancas>(origem);
+                services.AddSingleton<IOrigemCobrancas>(new OrigemComPrevisao(origem));
                 services.RemoveAll<TimeProvider>();
                 services.AddSingleton<TimeProvider>(relogio);
                 (sessao ?? SessaoDeTeste.EntrarComoAdm)(services);

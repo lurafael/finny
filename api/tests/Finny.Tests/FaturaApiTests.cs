@@ -641,7 +641,7 @@ public sealed partial class FaturaApiTests : IDisposable
                 Compra("5", "Estorno da loja", -1000, natureza: Natureza.Estorno),
                 Compra("6", "Pagamento recebido", -5000, natureza: Natureza.Pagamento),
                 Compra("7", "Fatura seguinte", 4000, mes: "2027-01"),
-                Compra("8", "Fatura fechada", 7000, oficial: "fatura-fechada"),
+                Compra("8", "Fatura fechada", 7000, mes: "2026-11", oficial: "fatura-fechada"),
             ],
             [new("item", "c1", "Banco Exemplo", true, null), new("item", "c2", "Outro Banco", true, null)]);
     }
@@ -666,7 +666,7 @@ public sealed partial class FaturaApiTests : IDisposable
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<IOrigemCobrancas>();
-                services.AddSingleton<IOrigemCobrancas>(origem ?? new OrigemFicticia(descricao));
+                services.AddSingleton<IOrigemCobrancas>(new OrigemComPrevisao(origem ?? new OrigemFicticia(descricao)));
                 services.EntrarComoAdm();
             });
         });

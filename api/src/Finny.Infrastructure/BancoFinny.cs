@@ -9,6 +9,7 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
     internal DbSet<ContaPersistida> Contas => Set<ContaPersistida>();
     internal DbSet<CicloPersistido> Ciclos => Set<CicloPersistido>();
     internal DbSet<CobrancaPersistida> Cobrancas => Set<CobrancaPersistida>();
+    internal DbSet<FaturaFechadaPersistida> FaturasFechadas => Set<FaturaFechadaPersistida>();
     internal DbSet<OrigemPersistida> Origens => Set<OrigemPersistida>();
     internal DbSet<ReferenciaAlternativa> Referencias => Set<ReferenciaAlternativa>();
     internal DbSet<ResponsavelPersistido> Responsaveis => Set<ResponsavelPersistido>();
@@ -29,6 +30,9 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
         modelo.Entity<CobrancaPersistida>().ToTable("lancamentos")
             .HasIndex("ContaId", "Conexao", "Referencia").IsUnique();
         modelo.Entity<CobrancaPersistida>().HasIndex("ContaId", "RecorrenciaId", "RecorrenciaMes").IsUnique();
+        modelo.Entity<FaturaFechadaPersistida>().ToTable("faturas_fechadas").HasKey("ContaId", "Conexao", "Referencia");
+        modelo.Entity<FaturaFechadaPersistida>().HasOne<ContaPersistida>().WithMany().HasForeignKey(item => item.ContaId)
+            .OnDelete(DeleteBehavior.Restrict);
         modelo.Entity<OrigemPersistida>().ToTable("cobertura");
         modelo.Entity<ReferenciaAlternativa>().ToTable("referencias_alternativas")
             .HasKey("ContaId", "Conexao", "Referencia");
@@ -143,6 +147,21 @@ internal sealed class CicloPersistido
         milissegundos is { } valor ? DateTimeOffset.FromUnixTimeMilliseconds(valor) : null;
 }
 
+/// <summary>Uma fatura que o banco fechou. A referência é o <c>billId</c> que as cobranças dela trazem.</summary>
+internal sealed class FaturaFechadaPersistida
+{
+    public Guid ContaId { get; set; }
+    public string Conexao { get; set; } = "";
+    public string Credito { get; set; } = "";
+    public string Referencia { get; set; } = "";
+    public DateOnly Vencimento { get; set; }
+    public DateOnly? Fechamento { get; set; }
+    /// <summary>Nulo quando o banco não informa o total em reais.</summary>
+    public long? TotalCentavos { get; set; }
+
+    public FaturaFechada ParaDominio() => new(Conexao, Credito, Referencia, Vencimento, Fechamento, TotalCentavos);
+}
+
 internal sealed class VinculoPersistido
 {
     public Guid ContaId { get; set; }
@@ -182,8 +201,13 @@ internal sealed class CobrancaPersistida
     public DateOnly? DataCompra { get; set; }
     public long Centavos { get; set; }
     public Natureza Natureza { get; set; }
+    /// <summary>O mês que <see cref="MesDaFatura"/> decidiu, sem considerar a resposta da pessoa.</summary>
     public string? Mes { get; set; }
     public string? FaturaOficial { get; set; }
+    /// <summary>O dia em que o banco lançou a cobrança na fatura.</summary>
+    public DateOnly? Lancamento { get; set; }
+    /// <summary>A previsão do banco, no formato <c>2027-01</c>.</summary>
+    public string? MesPrevisto { get; set; }
     public int? Parcela { get; set; }
     public int? TotalParcelas { get; set; }
     public string? DescricaoOrigem { get; set; }
@@ -196,20 +220,22 @@ internal sealed class CobrancaPersistida
     public string? RecorrenciaMes { get; set; }
     public string? Desfecho { get; set; }
     public Guid? CreditoSubstitutoId { get; set; }
-    /// <summary>O vencimento sobre o qual a pessoa respondeu. A resposta só vale enquanto o banco não informa o dele.</summary>
+    /// <summary>O vencimento sobre o qual a pessoa respondeu. A resposta só vale enquanto o banco não informa a fatura.</summary>
     public string? RespostaMes { get; set; }
     public bool RespostaDaFatura { get; set; }
 
     public Ocorrencia ParaDominio()
     {
-        var resposta = MotivoPendente == ComprasSemVencimento.Motivo && RespostaMes is { } mes
-            ? new RespostaDoVencimento(mes, RespostaDaFatura) : null;
-        var confirmada = resposta is { DaFatura: true };
+        var resposta = Resposta();
+        var (mes, motivo) = MesDaFatura.ComResposta(Mes, MotivoPendente, resposta);
         return new(Id, new(
             Conexao, Credito, Referencia, IdentificadorInstituicao, Final, Bandeira, Descricao, Data,
-            Centavos, Natureza, confirmada ? resposta!.Mes : Mes, FaturaOficial, Parcela, TotalParcelas, DescricaoOrigem, DataCompra),
-            confirmada ? null : MotivoPendente, Manual) { Resposta = resposta, ForaDoCartao = ForaDoCartao, RecorrenciaId = RecorrenciaId };
+            Centavos, Natureza, mes, FaturaOficial, Parcela, TotalParcelas, DescricaoOrigem, DataCompra, Lancamento, MesPrevisto),
+            motivo, Manual) { Resposta = resposta, ForaDoCartao = ForaDoCartao, RecorrenciaId = RecorrenciaId };
     }
+
+    private RespostaDoVencimento? Resposta() =>
+        FaturaOficial is null && MotivoPendente != "identidade" && RespostaMes is { } mes ? new(mes, RespostaDaFatura) : null;
 }
 
 internal sealed class ReferenciaAlternativa

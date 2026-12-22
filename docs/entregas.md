@@ -74,7 +74,7 @@ Referências no canvas: [Pix](../design/finny-canvas/project/Finny-4c-Lancamento
 - **S2** completa as parcelas que continuam e que o banco ainda não enviou;
 - **S3** confere a fatura fechada com o total do banco e confirma ou descarta o que foi calculado.
 
-O [plano](../.specs/features/fatura-certa-sem-pluggy/plan.md) foi aprovado em 22/12/2026. A implementação começa depois da 07.2.
+O [plano](../.specs/features/fatura-certa-sem-pluggy/plan.md) foi aprovado em 22/12/2026. A [S1](#s1--pôr-cada-compra-na-fatura-certa) está implementada, à espera da conferência com a fatura real. A S2 é a próxima.
 
 ### Últimas parcelas
 
@@ -529,3 +529,18 @@ Pedidos do usuário em 22/12/2026, depois de aprovar a Spec 07.2.
 **Verificação.** Passaram 220 testes da interface com dados fictícios e a checagem TypeScript. O destaque foi conferido em uma captura de 1280 px. O servidor não mudou.
 
 **Leitura do código.** Comece por `irAte`, em [PixEOutros.tsx](../web/src/features/geral/PixEOutros.tsx). O teste **9 Ver acende a borda e as linhas do grupo na chegada** está em [pix-e-outros.spec.ts](../web/tests/pix-e-outros.spec.ts).
+
+### S1 · Pôr cada compra na fatura certa
+
+Primeira fatia da Spec 07.3, implementada em 22/12/2026. Muda só o servidor. A tela e o contrato da API continuam iguais.
+
+- **Ordem da decisão.** O mês vem da fatura informada pelo banco, da resposta da pessoa, da previsão do banco, da sequência das parcelas ou do fechamento, nessa ordem. A previsão deixa de valer na conta em que ela mais erra do que acerta.
+- **Everest e Eldorado.** A Everest 11/12 segue a 10/12, vai para fevereiro de 2026 e sai do painel. A Eldorado, lançada depois do fechamento de 30/11, entra em janeiro.
+- **Painel.** Só pergunta sobre a compra sem nenhum dado para decidir.
+- **Leitura incompleta.** Conserva os meses e as faturas salvas. A compra que chega pela primeira vez nessa leitura fica fora do total até a próxima leitura completa.
+- **Mudança de mês.** Quando o banco informa outra fatura, a mesma linha muda, com responsável, divisão e tipo.
+- **Banco de dados.** A migração cria `faturas_fechadas` e os campos `Lancamento` e `MesPrevisto`, sem recalcular nada. A primeira leitura completa corrige os meses.
+
+**Verificação.** Passaram 409 testes do servidor e 220 da interface com dados fictícios, além da checagem TypeScript. O contrato gerado pelo servidor é igual a `web/openapi/finny.json`. A migração foi testada sobre um banco fictício já preenchido. Falta conferir com a fatura real, depois de uma cópia do banco.
+
+**Leitura do código.** Comece por `Decidir`, em [MesDaFatura.cs](../api/src/Finny.Application/MesDaFatura.cs), que tem a ordem das regras. `DecidirMeses` e `AbrirCiclos`, em [LeiturasFatura.cs](../api/src/Finny.Infrastructure/LeiturasFatura.cs), aplicam a decisão na gravação. As regras estão testadas em [MesDaFaturaTests.cs](../api/tests/Finny.Tests/MesDaFaturaTests.cs), e a jornada completa, em [FaturaCertaTests.cs](../api/tests/Finny.Tests/FaturaCertaTests.cs).

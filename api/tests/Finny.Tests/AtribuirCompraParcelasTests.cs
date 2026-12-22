@@ -37,7 +37,7 @@ public sealed partial class AtribuirCompraApiTests
             Compra("pagamento", "Pagamento", -9000) with { Natureza = Natureza.Pagamento },
             Compra("zero", "Compra de zero", 0),
             Compra("pendente", "Sem vencimento", 2000) with { Mes = null },
-            Compra("oficial", "Fatura fechada", 2000) with { FaturaOficial = "fechada" },
+            Compra("oficial", "Fatura fechada", 2000) with { Mes = "2026-11", FaturaOficial = "fechada" },
             Compra("janeiro", "Fatura seguinte", 2000) with { Mes = "2027-01" },
             Compra("outro-cartao", "Cartão sem ciclo aberto", 2000) with { Final = "9999" },
             Parcela(3), Parcela(4), Credito(2), Credito(3), Credito(4),
