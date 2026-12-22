@@ -5,6 +5,7 @@ export type Fatura = components['schemas']['FaturaAberta'];
 export type CartaoDaVisao = components['schemas']['CartaoDaVisao'];
 export type Cartao = components['schemas']['CartaoExibido'];
 export type Lancamento = components['schemas']['LancamentoExibido'];
+export type ResumoPessoal = components['schemas']['ResumoPessoal'];
 export type Categoria = components['schemas']['CategoriaExibida'];
 export type Responsavel = components['schemas']['Responsavel'];
 /** Um responsável já disponível ou o nome de um novo. */

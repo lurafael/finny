@@ -33,7 +33,7 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | **S2b · Detalhar o resumo da pessoa** | Exibir a distribuição no cartão da fatura, **Mais N** com o balão e a faixa com **Parcelados e recorrentes** e **Compras do mês**. |
 | **S3 · Trocar e remover vínculos** | Mover entre responsáveis ou deixar **Sem responsável**, pelo menu ou por arraste. Conferir a persistência e a recuperação de falhas e conflitos. |
 
-O [estado do projeto](../.specs/STATE.md#handoff) indica qual rodada está ativa. A S1 foi aprovada pelo usuário em 22/12/2026 e integrada à `main` em `427dcfb`. A S2a está implementada e aguarda a validação do usuário. Depois vêm S2b, S3 e o fechamento da Spec 07. [PR #9](https://github.com/lurafael/finny/pull/9) · [Entrega da S2a](#s2a--filtrar-os-cartões)
+O [estado do projeto](../.specs/STATE.md#handoff) indica qual rodada está ativa. A S1 foi aprovada pelo usuário em 22/12/2026 e integrada à `main` em `427dcfb`. A S2a e a S2b estão implementadas e aguardam a validação do usuário. Depois vêm a S3 e o fechamento da Spec 07. [PR #9](https://github.com/lurafael/finny/pull/9) · [Entrega da S2a](#s2a--filtrar-os-cartões) · [Entrega da S2b](#s2b--detalhar-o-resumo-da-pessoa)
 
 ### Organizar a lista e definir o tipo
 
@@ -225,3 +225,15 @@ Não há migração. Reinicie o servidor depois de atualizar, porque o filtro de
 **Verificação.** Passaram 244 testes do servidor e 129 da interface com dados fictícios, além da checagem TypeScript e do build da web. Em 22/12/2026, a jornada foi conferida no navegador com a API e o SQLite do Finny e uma origem bancária fictícia, em 1280 × 900 e 375 × 844. Na aba Gabi, manter só o Inter passou de R$ 110,00 para R$ 30,00. Na aba Você, desmarcar um cartão passou de R$ 1.306,67 para R$ 972,27. Respostas atrasadas e falhas foram exercitadas nos testes da interface. A conferência com a fatura real está pendente.
 
 A leitura da interface começa em [FiltroDeCartoes.tsx](../web/src/features/geral/FiltroDeCartoes.tsx) e segue para `consultarRecorte` em [Geral.tsx](../web/src/features/geral/Geral.tsx), que confirma a seleção junto dos dados e descarta respostas superadas. A regra principal está em `ConsultarFaturas`, de [FaturaAberta.cs](../api/src/Finny.Application/FaturaAberta.cs), que valida a seleção e calcula os dois totais. Verifique as regras em [FiltrarCartoesTests.cs](../api/tests/Finny.Tests/FiltrarCartoesTests.cs) e a interação em [filtrar-cartoes.spec.ts](../web/tests/filtrar-cartoes.spec.ts).
+
+### S2b · Detalhar o resumo da pessoa
+
+Entrega da terceira rodada da [Spec 07](../.specs/features/fatura-por-responsavel/plan.md#resultado-da-s2b). Na aba de uma pessoa, o cartão preto da fatura mostra quanto é de cada um. A pessoa da aba vem primeiro, e as demais seguem do maior valor para o menor. Com cinco pessoas ou mais, a quarta coluna vira **Mais N**, que soma o restante e abre um balão com os nomes e valores. Se só uma pessoa tem saldo, a divisão não aparece.
+
+Abaixo do cartão, uma faixa mostra **Parcelados e recorrentes** e **Compras do mês** da pessoa nos cartões marcados. A busca e as categorias da lista não mudam esses valores. A tabela **Totais** fica só na **Geral**.
+
+Não há migração. Reinicie o servidor depois de atualizar, porque o resumo depende da API nova.
+
+**Verificação.** Passaram 252 testes do servidor e 137 da interface com dados fictícios, além da checagem TypeScript e do build da web. Em 22/12/2026, a jornada foi conferida no navegador com a API e o SQLite do Finny e uma origem bancária fictícia, em 1280 × 900 e 375 × 844. Com seis pessoas, a aba Você mostrou R$ 1.306,67 e **Mais 3** com R$ 133,70. O contrato publicado pela API coincide com `web/openapi/finny.json`. A conferência com a fatura real está pendente.
+
+A leitura da interface começa em [ResumoPessoal.tsx](../web/src/features/geral/ResumoPessoal.tsx), usado por [ResumoFatura.tsx](../web/src/features/geral/ResumoFatura.tsx) e [Geral.tsx](../web/src/features/geral/Geral.tsx). A regra principal está em [ResumoPessoal.cs](../api/src/Finny.Application/ResumoPessoal.cs), que ordena as pessoas, reúne o restante e soma as categorias. Verifique as regras em [ResumoPessoalTests.cs](../api/tests/Finny.Tests/ResumoPessoalTests.cs) e a interação em [resumo-pessoal.spec.ts](../web/tests/resumo-pessoal.spec.ts).

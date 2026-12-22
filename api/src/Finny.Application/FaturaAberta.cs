@@ -66,6 +66,7 @@ public sealed record CartaoDaVisao(string Id, string Nome, bool Selecionado);
 /// <summary>
 /// A fatura dos cartões selecionados na Geral ou em uma aba. <c>Abas</c> traz quem tem cartão neste vencimento, e
 /// <c>AbaAtiva</c> fica nula na Geral. <c>TotalDaVisao</c> e <c>SituacaoDaVisao</c> consideram todos os <c>CartoesDaVisao</c>.
+/// <c>ResumoPessoal</c> só vem na aba de uma pessoa.
 /// </summary>
 public sealed record FaturaAberta(
     string Situacao, string? Vencimento, string? VencimentoExibicao, DateTimeOffset? UltimaLeituraUtil,
@@ -75,7 +76,8 @@ public sealed record FaturaAberta(
     IReadOnlyList<CategoriaExibida>? Categorias = null,
     IReadOnlyList<Responsavel>? Responsaveis = null, IReadOnlyList<TotalDoResponsavel>? TotaisPorResponsavel = null,
     RevisaoExibida? Revisao = null, IReadOnlyList<Responsavel>? Abas = null, Guid? AbaAtiva = null,
-    IReadOnlyList<CartaoDaVisao>? CartoesDaVisao = null, ValorExibido? TotalDaVisao = null, string? SituacaoDaVisao = null);
+    IReadOnlyList<CartaoDaVisao>? CartoesDaVisao = null, ValorExibido? TotalDaVisao = null, string? SituacaoDaVisao = null,
+    ResumoPessoal? ResumoPessoal = null);
 
 /// <summary>A visão pedida. Sem responsável, é a Geral. Sem cartões, vale a visão inteira.</summary>
 public sealed record RecorteDaFatura(Guid? Responsavel = null, IReadOnlyCollection<string>? Cartoes = null)
@@ -155,7 +157,8 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
             ExibirCobertura(situacao, recorte.Length, [.. cartoes.Select(cartao => cartao.Exibido)], recortada), ExibirInstante(leitura.UltimaTentativa),
             TotalizarCategorias(totais), responsaveis, [.. totais.Select(ExibirTotal)], revisao, Abas(leitura), aba,
             [.. daVisao.Select(ciclo => new CartaoDaVisao(ChaveDoCartao.De(ciclo).Id, NomeDoCartao(ciclo), chaves.Contains(ChaveDoCartao.De(ciclo))))],
-            visao.Total, visao.Situacao);
+            visao.Total, visao.Situacao,
+            aba is { } pessoa ? ResumoPessoal.Projetar(pessoa, recorte, distribuicao, situacao == "completa") : null);
     }
 
     /// <summary>O valor de um conjunto de cartões e o que a cobertura permite afirmar sobre ele.</summary>

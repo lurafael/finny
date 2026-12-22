@@ -1,6 +1,7 @@
 import type { Fatura } from '../../shared/api/fatura';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
 import { selecaoDe } from './recorte';
+import { TotaisNoCartao } from './ResumoPessoal';
 
 /** A lista pode estar filtrada, por isso a contagem integral decide. */
 export function faturaSemLancamentos(fatura: Fatura) {
@@ -16,6 +17,7 @@ function referenciaDaVisao({ totalDaVisao, situacaoDaVisao }: Fatura) {
   return `${totalDaVisao.formatado} em todos os cartões${situacaoDaVisao === 'falhaComDados' ? ', com dados anteriores' : ''}`;
 }
 
+/** Na aba de uma pessoa, o cartão mostra só o essencial: a hora da leitura, o valor e quanto é de cada um. */
 export function ResumoFatura({ fatura, atualizando, bloqueado, atualizar }: {
   fatura: Fatura;
   atualizando: boolean;
@@ -23,7 +25,8 @@ export function ResumoFatura({ fatura, atualizando, bloqueado, atualizar }: {
   atualizar: () => void;
 }) {
   const recortada = selecaoDe(fatura) !== undefined;
-  const classe = faturaSemLancamentos(fatura) ? 'fatura fatura-resumo fatura-zerada' : 'fatura fatura-resumo';
+  const pessoal = fatura.resumoPessoal;
+  const classe = 'fatura fatura-resumo' + (pessoal ? ' fatura-pessoal' : '') + (faturaSemLancamentos(fatura) ? ' fatura-zerada' : '');
 
   return (
     <section className={classe} aria-label="Faturas em aberto">
@@ -38,13 +41,13 @@ export function ResumoFatura({ fatura, atualizando, bloqueado, atualizar }: {
             {atualizando ? <p role="status"><span className="giro" aria-hidden="true" />Atualizando dados do banco…</p> :
               fatura.situacao === 'indisponivel'
                 ? fatura.ultimaTentativaExibicao && <p>Última tentativa {fatura.ultimaTentativaExibicao}</p>
-                : fatura.ultimaLeituraExibicao && <p>Dados do banco: {fatura.ultimaLeituraExibicao}</p>}
+                : fatura.ultimaLeituraExibicao && <p><span className={pessoal ? 'visualmente-oculto' : undefined}>Dados do banco: </span>{fatura.ultimaLeituraExibicao}</p>}
             <button type="button" className="atualizar" disabled={atualizando || bloqueado} onClick={atualizar}
               aria-label="Atualizar dados do banco" title="Atualizar dados do banco">
               <IconeCanvas nome="atualizar" />
             </button>
           </div>
-          {!(recortada && fatura.abaAtiva) && <p>{fatura.coberturaExibicao}</p>}
+          {!pessoal && <p>{fatura.coberturaExibicao}</p>}
           {recortada && <p>{referenciaDaVisao(fatura)}</p>}
         </div>
       </div>
@@ -52,8 +55,9 @@ export function ResumoFatura({ fatura, atualizando, bloqueado, atualizar }: {
         <strong className={fatura.total ? 'valor' : 'valor valor-indisponivel'}>
           {fatura.total?.formatado ?? 'Total indisponível'}
         </strong>
-        {fatura.total && fatura.vencimento && <p>Os valores podem mudar até o fechamento.</p>}
+        {!pessoal && fatura.total && fatura.vencimento && <p>Os valores podem mudar até o fechamento.</p>}
       </div>
+      {pessoal && <TotaisNoCartao resumo={pessoal} />}
     </section>
   );
 }

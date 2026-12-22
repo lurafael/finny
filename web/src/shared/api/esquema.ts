@@ -1198,6 +1198,7 @@ export interface components {
             cartoesDaVisao?: null | components["schemas"]["CartaoDaVisao"][];
             totalDaVisao?: null | components["schemas"]["ValorExibido"];
             situacaoDaVisao?: null | string;
+            resumoPessoal?: null | components["schemas"]["ResumoPessoal"];
         };
         LancamentoExibido: {
             /** Format: uuid */
@@ -1409,6 +1410,21 @@ export interface components {
             id: string;
             nome: string;
             selecionado: boolean;
+        };
+        ResumoPessoal: {
+            distribuicao: components["schemas"]["ParteExibida"][];
+            restante: null | components["schemas"]["RestanteDaDistribuicao"];
+            gastos: components["schemas"]["GastoDaPessoa"][];
+        };
+        RestanteDaDistribuicao: {
+            /** Format: int32 */
+            quantidade: number | string;
+            valor: components["schemas"]["ValorExibido"];
+            pessoas: components["schemas"]["ParteExibida"][];
+        };
+        GastoDaPessoa: {
+            nome: string;
+            valor: null | components["schemas"]["ValorExibido"];
         };
     };
     responses: never;

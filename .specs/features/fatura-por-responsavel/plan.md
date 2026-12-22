@@ -1,10 +1,12 @@
 # Spec 07 · Ver a fatura por pessoa
 
-**Status** · S1 implementada e verificada com dados fictícios em 2026-12-22. Aprovada pelo usuário em 2026-12-22. A S2a está implementada e verificada com dados fictícios, e aguarda a validação do usuário. [PR #9 da S1](https://github.com/lurafael/finny/pull/9), integrado à `main` · [Resultado da S1](#resultado-da-s1) · [Resultado da S2a](#resultado-da-s2a)
+**Status** · S1 implementada e verificada com dados fictícios em 2026-12-22. Aprovada pelo usuário em 2026-12-22. A S2a está implementada e verificada com dados fictícios, e aguarda a validação do usuário. A S2b está implementada e verificada com dados fictícios sobre a S2a, e também aguarda validação. [PR #9 da S1](https://github.com/lurafael/finny/pull/9), integrado à `main` · [Resultado da S1](#resultado-da-s1) · [Resultado da S2a](#resultado-da-s2a) · [Resultado da S2b](#resultado-da-s2b)
 
 **Approved**: 2026-12-22 - user: "Eu aprovo a S1." (somente S1)
 
 **Approved**: 2026-12-22 - user: "Implemente a S2a da Spec 07 do Finny, seguindo a skill tlc-spec-lean." (somente S2a)
+
+**Approved**: 2026-12-22 - user: "Continua a sequencia do finny, na doc aprovada por engileza" (libera a S2b, próxima rodada da sequência)
 
 **Review:** sent at d6d0340 - revisão independente da S1 concluída. [Revisão da S1](review.md)
 
@@ -303,3 +305,19 @@ A S2a acrescenta à resposta de `GET /api/faturas/aberta` os campos `cartoesDaVi
 | A referência mostra só o valor de todos os cartões. | Quando esse valor está incompleto, o texto diz **Subtotal parcial** ou **com dados anteriores**. | RESP-11. O quadro só mostra leituras completas. |
 
 O filtro não fica no endereço: recarregar a página volta a mostrar todos os cartões da aba. Enquanto uma gravação ou atualização está em andamento, a seleção espera, como a troca de aba. A revisão independente do conjunto continua prevista para depois da S3.
+
+## Resultado da S2b
+
+RESP-20 a RESP-23 implementados. Os quadros da pessoa, o `finny.js` e o `finny.css` do canvas online, conferidos antes de codar, eram iguais à cópia local. [Entrega e verificação](../../../docs/entregas.md#s2b--detalhar-o-resumo-da-pessoa)
+
+A S2b acrescenta à resposta de `GET /api/faturas/aberta` o campo `resumoPessoal`, nulo na **Geral**. Ele traz `distribuicao` (as pessoas à vista, já em ordem), `restante` (quantidade, soma e pessoas do balão, ou nulo) e `gastos` (as duas categorias, com `valor` nulo quando a leitura não basta). Os campos existentes continuam iguais.
+
+Uma categoria sem nenhuma parte da pessoa só mostra R$ 0,00 quando a leitura do recorte está completa. Com leitura parcial ou só com dados anteriores, ela mostra **Indisponível**. **Estornos e encargos** não entram na faixa, então as duas colunas podem somar um valor diferente da parte da pessoa no cartão.
+
+| Quadro | S2b | Motivo |
+| --- | --- | --- |
+| "hoje às 14:02". | Data completa, como "22/12/2026 às 14:02". | Formato que o Finny já usa na **Geral**. |
+| O quadro só mostra a faixa com valores completos. | **Subtotal parcial** abaixo do valor ou **Indisponível** no lugar dele. | RESP-23. |
+| **Copiar resumo**, limites, **Pix e outros** e **Últimas parcelas**. | Ausentes. | AD-017 e AD-023. |
+
+A revisão independente do conjunto continua prevista para depois da S3.

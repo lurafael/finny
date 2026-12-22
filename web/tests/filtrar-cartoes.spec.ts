@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { resumoPessoal } from './resumo-pessoal';
 
 // Os casos levam o número do critério no plano da Spec 07.
 const dinheiro = (centavos: number) => ({
@@ -52,6 +53,7 @@ class Servidor {
       totalDaVisao: resumir(daVisao).total, situacaoDaVisao: resumir(daVisao).situacao,
       categorias: coluna(partes.reduce((soma, parte) => soma + parte.centavos, 0)), responsaveis: pessoas,
       totaisPorResponsavel: partes.map(({ responsavel, centavos }) => ({ responsavel, categorias: coluna(centavos), valor: dinheiro(centavos) })),
+      resumoPessoal: resumoPessoal(responsavel, partes, dinheiro),
       revisao: { quantidadeTotal: recorte.length, quantidadeVisivel: visiveis.length,
         subtotalVisivel: dinheiro(visiveis.reduce((soma, item) => soma + item.centavos, 0)),
         categorias: [{ chave: 'compras-do-mes', nome: 'Compras do mês', quantidade: recorte.length }] },
@@ -95,6 +97,7 @@ const aba = (page: Page, nome: string) => page.getByRole('group', { name: 'Visã
 const resumo = (page: Page) => page.getByRole('region', { name: 'Faturas em aberto' });
 const valor = (page: Page) => resumo(page).locator('.valor');
 const totais = (page: Page) => page.getByRole('region', { name: 'Totais' });
+const gastos = (page: Page) => page.getByRole('region', { name: 'Gastos de Gabi' });
 const lista = (page: Page) => page.locator('.lista-cartoes');
 const aviso = (page: Page) => page.locator('.aviso-recorte');
 const semRolagemLateral = (page: Page) =>
@@ -128,8 +131,7 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
     await expect(resumo(page)).toContainText('Recorte de cartões');
     await expect(resumo(page)).toContainText('R$ 110,00 em todos os cartões');
     await expect(aviso(page)).toContainText('Você está vendo 1 de 2 cartões. Itaú •• 1234 ficou fora do recorte.');
-    // Na largura estreita, a tabela vira blocos e perde o papel de linha.
-    await expect(totais(page).locator('tfoot')).toContainText(/Total do recorte.*R\$ 30,00/);
+    await expect(gastos(page)).toContainText('R$ 30,00');
     await expect(lista(page).getByRole('heading')).toHaveText([/Inter •• 3456/]);
     expect(servidor.cartoesPedidos()).toEqual(['item/inter/3456']);
     // O menu continua aberto, e o último cartão marcado não pode sair.
@@ -191,7 +193,7 @@ test('RESP-12 a busca procura só nos cartões marcados, e trocar o recorte repe
   await expect(page.getByText('Nenhum lançamento encontrado')).toBeVisible();
   expect(servidor.cartoesPedidos()).toEqual(['item/inter/3456']);
   await expect(valor(page)).toHaveText('R$ 30,00');
-  await expect(totais(page)).toContainText('R$ 30,00');
+  await expect(gastos(page)).toContainText('R$ 30,00');
 
   await filtro(page).click();
   await caixa(page, 'Itaú •• 1234').check();
@@ -314,7 +316,9 @@ test('RESP-14 editar uma compra consulta de novo a seleção ativa, na aba e na 
     const destino = visao === 'Gabi' ? 'Mãe' : 'Você';
     await page.getByRole('button', { name: 'Responsável por Padaria do Bairro' }).click();
     await page.getByRole('menuitemradio', { name: destino }).click();
-    await expect(totais(page).getByRole('row', { name: `${destino} R$ 30,00` })).toBeVisible();
+    // Na aba, a parte de Gabi zera. Na Geral, a tabela mostra quem recebeu.
+    if (visao === 'Gabi') await expect(gastos(page)).not.toContainText('R$ 30,00');
+    else await expect(totais(page).getByRole('row', { name: `${destino} R$ 30,00` })).toBeVisible();
     await expect(valor(page)).toHaveText('R$ 30,00');
     await expect(lista(page).getByRole('heading')).toHaveCount(1);
     expect(servidor.cartoesPedidos()).toEqual(['item/inter/3456']);

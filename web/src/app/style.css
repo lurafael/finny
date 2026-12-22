@@ -260,6 +260,51 @@ tfoot { font-weight: 650; }
 .painel-totais h2 { padding-bottom: 14px; }
 .painel-totais .vazio { border: 0; padding: 12px 18px; color: #6e6e73; font-size: 15px; }
 
+.fatura-pessoal { min-height: 0; }
+.fatura-pessoal .fatura-cabecalho { flex-wrap: nowrap; align-items: center; min-height: 36px; }
+.fatura-pessoal .fatura-titulo { flex: 1; align-items: center; justify-content: space-between; }
+.totais-no-cartao { margin-top: 8px; padding-top: 18px; border-top: 1px solid #ffffff29; }
+.totais-no-cartao dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 20px; margin: 0; }
+.totais-no-cartao .quatro-colunas { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.totais-no-cartao dl > div { min-width: 0; }
+.totais-no-cartao dt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #ffffffb8; font-size: 13px; line-height: 1.4; }
+.totais-no-cartao dd { margin: 2px 0 0; font-size: 17px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.restante { position: relative; }
+.totais-no-cartao .restante dt { overflow: visible; }
+.restante button { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.restante button::after { content: ""; position: absolute; inset: -8px -10px; border-radius: 8px; }
+.restante button:focus-visible { outline: none; }
+.restante button:focus-visible::after { outline: 2px solid #b39049; }
+.restante .icone-menu { width: 14px; height: 14px; stroke: currentColor; }
+.restante button[aria-expanded="true"] .icone-menu { transform: rotate(180deg); }
+.totais-no-cartao .balao { position: absolute; z-index: 20; top: 100%; right: 0; width: 232px; margin: 0; padding-top: 10px; font-size: 14px; font-weight: 400; white-space: normal; }
+.balao ul { margin: 0; padding: 6px 16px; list-style: none; border: 1px solid #ffffff29; border-radius: 8px; background: #2a2a2e; box-shadow: 0 14px 36px #0e0e1047; }
+.balao li { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; }
+.balao li + li { border-top: 1px solid #ffffff1f; }
+.balao li span { min-width: 0; overflow-wrap: anywhere; color: #ffffffcc; }
+.balao li strong { font-weight: 600; white-space: nowrap; }
+.gastos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gasto { padding: 18px 24px; }
+.gasto + .gasto { border-left: 1px solid #e7e7ec; }
+.painel.gastos h2 { padding: 0; font: 600 15px/1.7 "Inter Variable", Inter, sans-serif; }
+.gasto-valor { display: block; margin-top: 4px; font: 600 26px/1.2 "Inter Tight Variable", Inter, sans-serif; font-variant-numeric: tabular-nums; }
+.gasto-valor.sem-valor { color: #666873; font-size: 20px; line-height: 31px; }
+.gasto small { color: #666873; font-size: 13px; }
+@media (hover: hover) { .restante:hover button::after { background: #ffffff14; } }
+@media (max-width: 760px) {
+  .gastos { grid-template-columns: minmax(0, 1fr); }
+  .gasto { padding: 16px; }
+  .gasto + .gasto { border-top: 1px solid #e7e7ec; border-left: 0; }
+}
+@media (max-width: 560px) {
+  .fatura-pessoal .fatura-cabecalho { flex-wrap: wrap; }
+  .fatura-pessoal .fatura-titulo, .fatura-pessoal .fatura-cobertura { flex: 1 0 100%; }
+  .fatura-pessoal .fatura-cobertura { justify-items: start; text-align: left; }
+  .totais-no-cartao dl { gap: 12px; }
+  .totais-no-cartao .quatro-colunas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+  .totais-no-cartao dd { font-size: 15px; }
+}
+
 @media (max-width: 700px) {
   .largura { width: calc(100% - 28px); }
   .topo-conteudo { grid-template-columns: 1fr auto; gap: 12px; }

@@ -13,6 +13,7 @@ import { ListaDeLancamentos } from './ListaDeLancamentos';
 import { NavegacaoDaFatura, type Navegacao } from './NavegacaoDaFatura';
 import { mesmaSelecao, selecaoDe } from './recorte';
 import { faturaSemLancamentos, ResumoFatura } from './ResumoFatura';
+import { GastosDaPessoa } from './ResumoPessoal';
 import { idDoControle } from './MenuDoResponsavel';
 import { encontrar, useAtribuicoes, type Envio, type GravacaoConfirmada, type Lote } from './useAtribuicoes';
 
@@ -391,7 +392,7 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
               bloqueado={ocupado} repetir={acoes.repetir} />)}
             {atribuicoes.desfazimento && <FalhaDoDesfazimento desfazimento={atribuicoes.desfazimento} bloqueado={ocupado}
               repetir={desfazerLote} />}
-            <Totais fatura={fatura} />
+            {fatura.resumoPessoal ? <GastosDaPessoa fatura={fatura} gastos={fatura.resumoPessoal.gastos} /> : <Totais fatura={fatura} />}
             {fatura.total && integral && <ListaDeLancamentos integral={integral} responsavelId={responsavelId} acoes={acoes} contexto={contexto}
               aoConsultar={definirFiltrada} aoReler={exibirReleitura}
               aoPerderRecorte={() => void consultarRecorte()} mostrarTodos={mostrarTodos} />}

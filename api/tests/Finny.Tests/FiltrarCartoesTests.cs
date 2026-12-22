@@ -119,6 +119,12 @@ public sealed class FiltrarCartoesTests : IDisposable
         var recorte = await Ler(Rota(Gabi, Itau));
         Assert.Equal(("completa", "100.00"), Resumo(recorte));
         Assert.Equal([("Você", "60.00"), ("Gabi", "40.00")], Totais(recorte));
+        // Na aba de Gabi, o cartão da fatura começa por ela.
+        var pessoal = recorte.GetProperty("resumoPessoal");
+        Assert.Equal([("Gabi", "40.00"), ("Você", "60.00")], pessoal.GetProperty("distribuicao").EnumerateArray()
+            .Select(item => (item.GetProperty("nome").GetString(), Decimal(item.GetProperty("valor")))));
+        Assert.Equal(JsonValueKind.Null, pessoal.GetProperty("restante").ValueKind);
+        Assert.Equal(["0.00", "40.00"], pessoal.GetProperty("gastos").EnumerateArray().Select(item => Decimal(item.GetProperty("valor"))));
         Assert.Equal([("Você", "30.00")], Totais(await Ler(Rota(Gabi, Inter))));
     }
 
@@ -217,7 +223,7 @@ public sealed class FiltrarCartoesTests : IDisposable
             var vazia = await Ler(Rota(Gabi, Inter) + filtro);
             Assert.Empty(Ids(vazia));
             Assert.Equal("0.00", Decimal(vazia.GetProperty("revisao").GetProperty("subtotalVisivel")));
-            foreach (var campo in new[] { "total", "situacao", "totaisPorResponsavel", "categorias", "totalDaVisao", "cartoesDaVisao" })
+            foreach (var campo in new[] { "total", "situacao", "totaisPorResponsavel", "categorias", "totalDaVisao", "cartoesDaVisao", "resumoPessoal" })
                 Assert.Equal(inteira.GetProperty(campo).GetRawText(), vazia.GetProperty(campo).GetRawText());
         }
     }
