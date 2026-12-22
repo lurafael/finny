@@ -7,6 +7,9 @@ internal static class Exibicao
 {
     public static readonly CultureInfo Portugues = CultureInfo.GetCultureInfo("pt-BR");
 
+    /// <summary>O Brasil não adota mais o horário de verão, então a diferença é fixa.</summary>
+    public static readonly TimeSpan HorarioDeSaoPaulo = TimeSpan.FromHours(-3);
+
     public static ValorExibido Dinheiro(decimal centavos)
     {
         var valor = centavos / 100m;

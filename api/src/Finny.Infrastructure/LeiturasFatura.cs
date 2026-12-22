@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Finny.Infrastructure;
 
-public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
+public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio) : ILeiturasFatura
 {
     public async Task<LeituraPersistida?> ConsultarAsync(ContaId conta, CancellationToken cancelamento)
     {
@@ -47,7 +47,8 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
             cobrancas.Select(item => item.ParaDominio() with
                 { Classificacao = tipos.GetValueOrDefault(item.Id, ClassificacaoDaCompra.Inicial) }).ToArray(), origens.Select(item => item.ParaDominio()).ToArray(),
             estado.HouveDadosNaTentativa, estado.UltimaTentativa,
-            responsaveis.Select(item => new Responsavel(item.Id, item.Nome)).ToArray(), atribuicoes, divisoes, vinculos));
+            responsaveis.Select(item => new Responsavel(item.Id, item.Nome)).ToArray(), atribuicoes, divisoes, vinculos)
+            { Hoje = PixEOutros.Hoje(relogio) });
     }
 
     public async Task<ResultadoDaAtribuicao> ResponderVencimentoAsync(
@@ -75,7 +76,7 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
         await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
         var leitura = await LerAsync(conta, cancelamento);
         if (leitura is null) return false;
-        if (leitura.Cobrancas.Any(item => item.Manual && item.Id == sugestao)) return true;
+        if (leitura.Cobrancas.Any(item => item is { Manual: true, ForaDoCartao: false } && item.Id == sugestao)) return true;
 
         var pendente = ConsultarFaturas.SugestoesDoRecorte(leitura).SingleOrDefault(item => item.Id == sugestao);
         if (pendente is null) return false;
@@ -102,7 +103,7 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
     {
         await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
         var manual = await banco.Cobrancas.SingleOrDefaultAsync(
-            item => item.ContaId == conta.Valor && item.Id == ajuste && item.Manual, cancelamento);
+            item => item.ContaId == conta.Valor && item.Id == ajuste && item.Manual && !item.ForaDoCartao, cancelamento);
         if (manual is null || manual.Desfecho == DesfechoDoAjuste.Substituido) return false;
 
         manual.Desfecho = DesfechoDoAjuste.Desfeito;
@@ -275,6 +276,52 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
         await banco.SaveChangesAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);
         return desfeita;
+    }
+
+    public async Task<GravacaoDoGasto> CadastrarGastoAsync(ContaId conta, CadastroDeGasto gasto, CancellationToken cancelamento)
+    {
+        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        if (await LerAsync(conta, cancelamento) is not { } leitura) return new(ResultadoDaAtribuicao.NaoEncontrada);
+        // O ID vem antes das outras regras: repetir um pedido salvo não pode falhar porque o dia mudou.
+        if (await banco.Cobrancas.AnyAsync(item => item.Id == gasto.Id, cancelamento))
+            return new(leitura.Cobrancas.FirstOrDefault(item => item.Id == gasto.Id) is { } gravado && PixEOutros.EhOMesmo(leitura, gravado, gasto)
+                ? ResultadoDaAtribuicao.Salva : ResultadoDaAtribuicao.Conflito);
+        if (PixEOutros.Recusar(gasto, leitura.Hoje) is { } recusa) return new(ResultadoDaAtribuicao.Conflito, recusa);
+        if (leitura.Responsaveis.Append(Responsavel.Voce).All(item => item.Id != gasto.ResponsavelId))
+            return new(ResultadoDaAtribuicao.NaoEncontrada);
+
+        banco.Cobrancas.Add(new()
+        {
+            Id = gasto.Id, ContaId = conta.Valor, Referencia = $"manual:{gasto.Id}", Descricao = PixEOutros.Aparar(gasto.Descricao),
+            Data = gasto.Data, Centavos = gasto.ValorCentavos, Natureza = Natureza.Compra, Manual = true, ForaDoCartao = true,
+        });
+        banco.Atribuicoes.Add(new()
+        {
+            ContaId = conta.Valor, LancamentoId = gasto.Id, ResponsavelId = ParaBanco(gasto.ResponsavelId), Versao = PixEOutros.VersaoDoCadastro,
+        });
+        banco.Tipos.Add(new() { ContaId = conta.Valor, LancamentoId = gasto.Id, Tipo = gasto.Tipo, Versao = PixEOutros.VersaoDoCadastro });
+        await banco.SaveChangesAsync(cancelamento);
+        await transacao.CommitAsync(cancelamento);
+        return new(ResultadoDaAtribuicao.Salva);
+    }
+
+    public Task<bool> RemoverGastoAsync(ContaId conta, Guid gasto, CancellationToken cancelamento) =>
+        MarcarDesfechoAsync(conta, gasto, DesfechoDoAjuste.Removido, cancelamento);
+
+    public Task<bool> RestaurarGastoAsync(ContaId conta, Guid gasto, CancellationToken cancelamento) =>
+        MarcarDesfechoAsync(conta, gasto, null, cancelamento);
+
+    /// <summary>O responsável, a divisão e o tipo ficam gravados, por isso o gasto restaurado volta como estava.</summary>
+    private async Task<bool> MarcarDesfechoAsync(ContaId conta, Guid gasto, string? desfecho, CancellationToken cancelamento)
+    {
+        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        var gravado = await banco.Cobrancas.SingleOrDefaultAsync(
+            item => item.ContaId == conta.Valor && item.Id == gasto && item.ForaDoCartao, cancelamento);
+        if (gravado is null) return false;
+        gravado.Desfecho = desfecho;
+        await banco.SaveChangesAsync(cancelamento);
+        await transacao.CommitAsync(cancelamento);
+        return true;
     }
 
     public async Task<GravacaoDoTipo> ClassificarAsync(
@@ -498,7 +545,7 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
 
     private static void SubstituirEstornosManuais(IEnumerable<CobrancaPersistida> cobrancas, HashSet<Guid> estornosRecebidos)
     {
-        var manuais = cobrancas.Where(item => item.Manual && item.Desfecho is null).ToArray();
+        var manuais = cobrancas.Where(item => item is { Manual: true, ForaDoCartao: false, Desfecho: null }).ToArray();
         if (manuais.Length == 0) return;
 
         var importados = cobrancas.Where(item => !item.Manual && item.Natureza == Natureza.Estorno &&

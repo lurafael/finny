@@ -143,6 +143,8 @@ internal static class DesfechoDoAjuste
 {
     public const string Desfeito = "desfeito";
     public const string Substituido = "substituido";
+    /// <summary>A ADM tirou um gasto de Pix e outros da lista. O registro continua para poder voltar.</summary>
+    public const string Removido = "removido";
 }
 
 internal sealed class CobrancaPersistida
@@ -166,7 +168,9 @@ internal sealed class CobrancaPersistida
     public int? TotalParcelas { get; set; }
     public string? DescricaoOrigem { get; set; }
     public string? MotivoPendente { get; set; }
+    /// <summary>Criado no Finny, e não pelo banco: um ajuste de estorno ou um gasto fora do cartão.</summary>
     public bool Manual { get; set; }
+    public bool ForaDoCartao { get; set; }
     public string? Desfecho { get; set; }
     public Guid? CreditoSubstitutoId { get; set; }
     /// <summary>O vencimento sobre o qual a pessoa respondeu. A resposta só vale enquanto o banco não informa o dele.</summary>
@@ -181,7 +185,7 @@ internal sealed class CobrancaPersistida
         return new(Id, new(
             Conexao, Credito, Referencia, IdentificadorInstituicao, Final, Bandeira, Descricao, Data,
             Centavos, Natureza, confirmada ? resposta!.Mes : Mes, FaturaOficial, Parcela, TotalParcelas, DescricaoOrigem, DataCompra),
-            confirmada ? null : MotivoPendente, Manual) { Resposta = resposta };
+            confirmada ? null : MotivoPendente, Manual) { Resposta = resposta, ForaDoCartao = ForaDoCartao };
     }
 }
 

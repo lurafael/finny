@@ -28,6 +28,10 @@ public interface ILeiturasFatura
         PedidoDeParcelas pedido, bool atualizacaoEmAndamento, CancellationToken cancelamento);
     Task<RespostaDeParcelas<GravacaoDeParcelas>> DesfazerParcelasAsync(
         ContaId conta, Guid operacao, bool atualizacaoEmAndamento, CancellationToken cancelamento);
+    Task<GravacaoDoGasto> CadastrarGastoAsync(ContaId conta, CadastroDeGasto gasto, CancellationToken cancelamento);
+    /// <summary>Tira o gasto da lista sem apagar o registro. Devolve falso quando a conta não tem o gasto.</summary>
+    Task<bool> RemoverGastoAsync(ContaId conta, Guid gasto, CancellationToken cancelamento);
+    Task<bool> RestaurarGastoAsync(ContaId conta, Guid gasto, CancellationToken cancelamento);
     Task<GravacaoDoTipo> ClassificarAsync(ContaId conta, Guid lancamento, EscolhaDeTipo escolha, CancellationToken cancelamento);
 }
 
@@ -38,20 +42,30 @@ public sealed record Ocorrencia(Guid Id, CobrancaBancaria Cobranca, string? Moti
     public ClassificacaoDaCompra Classificacao { get; init; } = ClassificacaoDaCompra.Inicial;
     /// <summary>O que a pessoa respondeu quando o banco não informou o vencimento.</summary>
     public RespostaDoVencimento? Resposta { get; init; }
+    /// <summary>Um gasto de <see cref="PixEOutros"/>. Ele também é manual, mas não é um ajuste de estorno.</summary>
+    public bool ForaDoCartao { get; init; }
 }
 public sealed record LeituraPersistida(
     DateTimeOffset? UltimaLeituraUtil, IReadOnlyList<CicloBancario> Ciclos,
     IReadOnlyList<Ocorrencia> Cobrancas, IReadOnlyList<CoberturaBancaria> Cobertura,
     bool HouveDadosNaTentativa, DateTimeOffset? UltimaTentativa,
     IReadOnlyList<Responsavel> Responsaveis, IReadOnlyDictionary<Guid, Atribuicao> Atribuicoes,
-    IReadOnlyDictionary<Guid, Divisao> Divisoes, IReadOnlyDictionary<ChaveDoCartao, VinculoDoCartao> Vinculos);
+    IReadOnlyDictionary<Guid, Divisao> Divisoes, IReadOnlyDictionary<ChaveDoCartao, VinculoDoCartao> Vinculos)
+{
+    /// <summary>O dia da consulta em São Paulo. O mês dele define os gastos de <see cref="PixEOutros"/>.</summary>
+    public DateOnly Hoje { get; init; }
+}
 
 public sealed record ValorExibido([property: JsonPropertyName("decimal")] string Decimal, string Formatado);
 /// <summary><c>DependeDeResposta</c> indica que só faltam as respostas de <see cref="FaturaAberta.SemVencimento"/>.</summary>
 public sealed record CoberturaExibida(string Origem, string Situacao, string? Motivo, bool DependeDeResposta = false);
 public sealed record CategoriaExibida(string Nome, ValorExibido Valor);
+/// <summary>
+/// <c>Valor</c> é o total das faturas e fica nulo quando elas estão indisponíveis. <c>PixEOutros</c> fica nulo quando a
+/// pessoa não tem gasto fora do cartão no mês.
+/// </summary>
 public sealed record TotalDoResponsavel(
-    Responsavel Responsavel, IReadOnlyList<CategoriaExibida> Categorias, ValorExibido Valor);
+    Responsavel Responsavel, IReadOnlyList<CategoriaExibida> Categorias, ValorExibido? Valor, ValorExibido? PixEOutros = null);
 public sealed record ParteExibida(Guid ResponsavelId, string Nome, ValorExibido Valor);
 /// <summary>As duas partes ordenadas e a categoria de Totais em que elas entram.</summary>
 public sealed record DivisaoExibida(IReadOnlyList<ParteExibida> Partes, int Versao, string Categoria);
@@ -95,7 +109,7 @@ public sealed record FaturaAberta(
     RevisaoExibida? Revisao = null, IReadOnlyList<Responsavel>? Abas = null, Guid? AbaAtiva = null,
     IReadOnlyList<CartaoDaVisao>? CartoesDaVisao = null, ValorExibido? TotalDaVisao = null, string? SituacaoDaVisao = null,
     ResumoPessoal? ResumoPessoal = null, IReadOnlyList<BancoDaLista>? Bancos = null,
-    IReadOnlyList<CompraSemVencimento>? SemVencimento = null);
+    IReadOnlyList<CompraSemVencimento>? SemVencimento = null, PixEOutrosExibido? PixEOutros = null);
 
 /// <summary>A visão pedida. Sem responsável, é a Geral. Sem cartões, vale a visão inteira.</summary>
 public sealed record RecorteDaFatura(Guid? Responsavel = null, IReadOnlyCollection<string>? Cartoes = null)
@@ -167,18 +181,19 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
         var exibicao = mes is null ? null : DateOnly.ParseExact(mes + "-01", "yyyy-MM-dd")
             .ToString("MMMM 'de' yyyy", Portugues);
         var instante = cobertura.UltimaLeituraUtil;
+        var pixEOutros = PixEOutros.Projetar(leitura, aba, criterios, distribuicao);
         var totais = total is null ? [] : TotalizarPorResponsavel(recorte, distribuicao);
         var (revisao, visiveis, bancos) = RevisaoDaFatura.Projetar(cartoes, criterios, Dinheiro);
         return new(situacao, mes,
             exibicao is null ? null : Portugues.TextInfo.ToTitleCase(exibicao).Replace(" De ", " de "),
             instante, ExibirInstante(instante), cobertura.Origens, total, visiveis,
             ExibirCobertura(situacao, recorte.Length, [.. cartoes.Select(cartao => cartao.Exibido)], recortada), ExibirInstante(leitura.UltimaTentativa),
-            TotalizarCategorias(totais), responsaveis, [.. totais.Select(ExibirTotal)], revisao, Abas(leitura), aba,
+            TotalizarCategorias(totais), responsaveis, ExibirTotais(totais, total is not null, PixEOutros.DoMes(leitura).SelectMany(distribuicao.Partes)), revisao, Abas(leitura), aba,
             [.. daVisao.Select(ciclo => new CartaoDaVisao(ChaveDoCartao.De(ciclo).Id, NomeDoCartao(ciclo), chaves.Contains(ChaveDoCartao.De(ciclo))))],
             visao.Total, visao.Situacao,
             aba is { } pessoa ? ResumoPessoal.Projetar(pessoa, recorte, distribuicao, situacao == "completa") : null, bancos,
             ComprasSemVencimento.Exibir(leitura, mes, cartao => recortada ? chaves.Contains(cartao)
-                : aba is null || leitura.Vinculos.GetValueOrDefault(cartao)?.ResponsavelId == aba));
+                : aba is null || leitura.Vinculos.GetValueOrDefault(cartao)?.ResponsavelId == aba), pixEOutros);
     }
 
     /// <summary>O valor de um conjunto de cartões e o que a cobertura permite afirmar sobre ele.</summary>
@@ -279,7 +294,7 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
         };
     }
 
-    private static LancamentoExibido ExibirLancamento(Ocorrencia item, DistribuicaoPorResponsavel distribuicao)
+    internal static LancamentoExibido ExibirLancamento(Ocorrencia item, DistribuicaoPorResponsavel distribuicao)
     {
         var cobranca = item.Cobranca;
         var editavel = AtribuirCompra.Aceita(item);
@@ -325,9 +340,24 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
             [.. exibidas.Select(categoria => (categoria, valores[(responsavel, categoria)].Sum()))]))];
     }
 
-    private static TotalDoResponsavel ExibirTotal(Parte parte) => new(parte.Responsavel,
-        [.. parte.Categorias.Select(item => new CategoriaExibida(item.Categoria, Dinheiro(item.Centavos)))],
-        Dinheiro(parte.Categorias.Sum(item => item.Centavos)));
+    /// <summary>
+    /// Uma linha para cada pessoa com compra nos cartões ou gasto em Pix e outros. Quem só tem gasto fica com zero nas faturas.
+    /// Sem as faturas, a tabela só existe quando há gasto.
+    /// </summary>
+    private static TotalDoResponsavel[] ExibirTotais(Parte[] faturas, bool temFatura, IEnumerable<ParteDoResponsavel> gastos)
+    {
+        var foraDoCartao = gastos.ToLookup(parte => parte.Responsavel, parte => (decimal)parte.Centavos);
+        if (!temFatura && foraDoCartao.Count == 0) return [];
+        var categorias = faturas.FirstOrDefault()?.Categorias.Select(item => (item.Categoria, 0m)).ToArray() ?? [];
+        var daFatura = faturas.ToDictionary(parte => parte.Responsavel, parte => parte.Categorias);
+        return [.. Ordenar(daFatura.Keys.Concat(foraDoCartao.Select(item => item.Key)).Append(Responsavel.Voce).Distinct()).Select(responsavel =>
+        {
+            var valores = daFatura.GetValueOrDefault(responsavel, categorias);
+            return new TotalDoResponsavel(responsavel, [.. valores.Select(item => new CategoriaExibida(item.Categoria, Dinheiro(item.Centavos)))],
+                temFatura ? Dinheiro(valores.Sum(item => item.Centavos)) : null,
+                foraDoCartao.Contains(responsavel) ? Dinheiro(foraDoCartao[responsavel].Sum()) : null);
+        })];
+    }
 
     private static CategoriaExibida[] TotalizarCategorias(Parte[] partes) =>
         [.. partes.SelectMany(parte => parte.Categorias).GroupBy(item => item.Categoria)
@@ -349,7 +379,7 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
     }
 
     private static string? ExibirInstante(DateTimeOffset? instante) =>
-        instante?.ToOffset(TimeSpan.FromHours(-3)).ToString("dd/MM/yyyy 'às' HH:mm", Portugues);
+        instante?.ToOffset(Exibicao.HorarioDeSaoPaulo).ToString("dd/MM/yyyy 'às' HH:mm", Portugues);
 
     private static ValorExibido Dinheiro(decimal centavos) => Exibicao.Dinheiro(centavos);
 }

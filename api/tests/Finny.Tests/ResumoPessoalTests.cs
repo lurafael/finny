@@ -158,6 +158,9 @@ public sealed class ResumoPessoalTests
         public Task<GravacaoDaDivisao> DividirAsync(ContaId conta, Guid lancamento, EscolhaDeDivisao escolha, CancellationToken cancelamento) => throw new NotSupportedException();
         public Task<GravacaoDaDivisao> DesfazerDivisaoAsync(ContaId conta, Guid lancamento, DesfazimentoDaDivisao pedido, CancellationToken cancelamento) => throw new NotSupportedException();
         public Task<RespostaDeParcelas<GravacaoDeParcelas>> EditarParcelasAsync(ContaId conta, Guid ancora, PedidoDeParcelas pedido, bool atualizacaoEmAndamento, CancellationToken cancelamento) => throw new NotSupportedException();
+        public Task<GravacaoDoGasto> CadastrarGastoAsync(ContaId conta, CadastroDeGasto gasto, CancellationToken cancelamento) => throw new NotSupportedException();
+        public Task<bool> RemoverGastoAsync(ContaId conta, Guid gasto, CancellationToken cancelamento) => throw new NotSupportedException();
+        public Task<bool> RestaurarGastoAsync(ContaId conta, Guid gasto, CancellationToken cancelamento) => throw new NotSupportedException();
         public Task<GravacaoDoTipo> ClassificarAsync(ContaId conta, Guid lancamento, EscolhaDeTipo escolha, CancellationToken cancelamento) => throw new NotSupportedException();
         public Task<RespostaDeParcelas<GravacaoDeParcelas>> DesfazerParcelasAsync(ContaId conta, Guid operacao, bool atualizacaoEmAndamento, CancellationToken cancelamento) => throw new NotSupportedException();
     }
