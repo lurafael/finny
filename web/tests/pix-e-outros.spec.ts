@@ -1,0 +1,343 @@
+import { expect, test, type Page, type Route } from '@playwright/test';
+import { fatura, gabi, pessoas, voce } from './fatura-do-canvas';
+import { dinheiro } from './grupos';
+
+// Os casos levam o número do critério no plano da Spec 07.2. As regras do cadastro e do mês têm testes próprios no servidor.
+interface Pedido { id: string; tipo: string; descricao: string; valorCentavos: number; data: string; responsavelId: string }
+type Gravado = Pedido & { removido?: boolean };
+
+/** Hoje é 22/12/2026 em São Paulo. */
+class Servidor {
+  gastos: Gravado[] = [];
+  pedidos: Pedido[] = [];
+  mudancas: string[] = [];
+  leituras = 0;
+  situacao: 'completa' | 'zerada' | 'indisponivel' = 'completa';
+  /** Assume a resposta de uma gravação. `gravar` aplica o pedido como o servidor. */
+  intervir?: (route: Route, gravar: () => void) => Promise<void>;
+
+  ler(responsavelId?: string | null, busca = '') {
+    const base = fatura(responsavelId);
+    const doMes = this.gastos.filter(item => !item.removido && item.data.startsWith('2026-12'));
+    const linhas = doMes.filter(item => !responsavelId || item.responsavelId === responsavelId);
+    const visiveis = linhas.filter(item => item.descricao.toLowerCase().includes(busca.toLowerCase()));
+    const soma = (itens: Pedido[]) => dinheiro(itens.reduce((total, item) => total + item.valorCentavos, 0));
+    const pixEOutros = doMes.length ? { mes: '2026-12', mesExibicao: 'dezembro', total: soma(linhas), totalVisivel: soma(visiveis),
+      quantidadeTotal: linhas.length, quantidadeVisivel: visiveis.length, lancamentos: visiveis.map(item => ({
+        id: item.id, descricao: item.descricao, data: item.data.split('-').reverse().join('/'), dia: item.data, tipo: 'Compra do mês', valor: dinheiro(item.valorCentavos),
+        manual: true, responsavel: pessoas.find(({ id }) => id === item.responsavelId)!.nome, versaoTipo: 1, divisao: null,
+        atribuicao: { responsavelId: item.responsavelId, versao: 1 } })) } : null;
+    const dela = (id: string) => doMes.filter(item => item.responsavelId === id);
+    const comPix = { ...base, pixEOutros, totaisPorResponsavel: base.totaisPorResponsavel.map(item => ({ ...item,
+      pixEOutros: dela(item.responsavel.id).length ? soma(dela(item.responsavel.id)) : null })) };
+    if (busca) Object.assign(comPix, { cartoes: [], bancos: [], revisao: { ...base.revisao, quantidadeVisivel: 0, subtotalVisivel: dinheiro(0) } });
+    if (this.situacao === 'completa') return comPix;
+    const zerada = this.situacao === 'zerada';
+    const comLinha = comPix.totaisPorResponsavel.filter(item => item.pixEOutros || item.responsavel === voce);
+    return { ...comPix, situacao: this.situacao, ...(zerada && { situacao: 'completa' }), cartoes: [], bancos: [], total: zerada ? dinheiro(0) : null, categorias: [],
+      totaisPorResponsavel: pixEOutros || zerada ? comLinha.map(item => ({ ...item, categorias: [], valor: zerada ? dinheiro(0) : null })) : [],
+      revisao: { quantidadeTotal: 0, quantidadeVisivel: 0, subtotalVisivel: dinheiro(0), categorias: [] } };
+  }
+
+  async instalar(page: Page, caminho = '/') {
+    await page.clock.setFixedTime(new Date('2026-12-22T15:00:00Z'));
+    await page.route('**/api/auth/sessao', route => route.fulfill({ json: { estado: 'autenticada', expiraEm: '2026-12-22T23:00:00Z', antifalsificacao: 'token' } }));
+    await page.route('**/api/faturas/aberta*', route => {
+      const consulta = new URL(route.request().url()).searchParams;
+      this.leituras++;
+      return route.fulfill({ json: this.ler(consulta.get('responsavelId'), consulta.get('busca') ?? '') });
+    });
+    await page.route('**/api/pix-e-outros', route => {
+      const pedido: Pedido = route.request().postDataJSON();
+      expect(route.request().headers()['x-finny-antifalsificacao']).toBe('token');
+      this.pedidos.push(pedido);
+      const gravar = () => { if (!this.gastos.some(({ id }) => id === pedido.id)) this.gastos.push(pedido); };
+      if (this.intervir) return this.intervir(route, gravar);
+      gravar();
+      return route.fulfill({ json: this.ler() });
+    });
+    await page.route('**/api/pix-e-outros/*/*', route => {
+      const [id, mudanca] = new URL(route.request().url()).pathname.split('/').slice(-2);
+      this.mudancas.push(mudanca);
+      const gravar = () => { this.gastos.find(item => item.id === id)!.removido = mudanca === 'remover'; };
+      if (this.intervir) return this.intervir(route, gravar);
+      gravar();
+      return route.fulfill({ json: this.ler() });
+    });
+    await page.goto(caminho);
+  }
+}
+
+const gasto = (descricao: string, valorCentavos: number, dono = voce, data = '2026-12-18'): Gravado =>
+  ({ id: 'gasto-' + descricao, tipo: 'compra-do-mes', descricao, valorCentavos, data, responsavelId: dono.id });
+const janela = (page: Page) => page.getByRole('dialog', { name: 'Adicionar lançamento' });
+const card = (page: Page) => page.locator('.resumo-pix');
+const grupo = (page: Page) => page.locator('.grupo-pix');
+const linha = (page: Page, nome: string) => grupo(page).locator('.lanc').filter({ hasText: nome });
+const aviso = (page: Page) => page.locator('.aviso-gravacao');
+const novo = (page: Page) => page.getByRole('button', { name: 'Novo', exact: true });
+const botao = (page: Page, nome: string) => janela(page).getByRole('button', { name: nome, exact: true });
+const responsavelDe = (page: Page, nome: string) => page.getByRole('button', { name: `Responsável por ${nome}` });
+
+async function abrir(page: Page) {
+  await novo(page).click();
+  await page.getByRole('menuitem', { name: 'Adicionar lançamento' }).click();
+}
+async function preencher(page: Page, valor = '90,00') {
+  await abrir(page);
+  await janela(page).getByLabel('Descrição').fill('Presente de aniversário');
+  await janela(page).getByLabel('Valor').fill(valor);
+}
+const semRolagemLateral = async (page: Page) =>
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+
+for (const [largura, altura] of [[1280, 900], [375, 844]])
+  test(`1, 2, 7 e 10 em ${largura} px, cadastra, confere, remove e desfaz`, async ({ page }) => {
+    await page.setViewportSize({ width: largura, height: altura });
+    const servidor = new Servidor();
+    await servidor.instalar(page);
+    await expect(novo(page)).toBeVisible();
+    await expect(card(page)).toHaveCount(0);
+    await expect(grupo(page)).toHaveCount(0);
+    await expect(page.getByRole('columnheader', { name: 'Pix e outros' })).toHaveCount(0);
+
+    await novo(page).click();
+    await expect(page.getByRole('menu', { name: 'Novo' })).toBeInViewport({ ratio: 1 });
+    await semRolagemLateral(page);
+    await page.keyboard.press('Enter');
+    await expect(janela(page).getByLabel('Descrição')).toBeFocused();
+    await expect(janela(page).getByLabel('Data do gasto')).toHaveValue('22/12/2026');
+    await expect(janela(page).getByLabel('Responsável').locator('option:checked')).toHaveText('Você');
+    await expect(janela(page)).not.toContainText('Onde foi');
+    await expect(botao(page, 'Adicionar')).toBeDisabled();
+    await page.keyboard.type('Presente de aniversário');
+    await janela(page).getByLabel('Valor').fill('90,00');
+    await semRolagemLateral(page);
+    await botao(page, 'Adicionar').click();
+
+    await expect(janela(page)).toHaveCount(0);
+    await expect(aviso(page)).toContainText('Presente de aniversário adicionado em Pix e outros');
+    await expect(responsavelDe(page, 'Presente de aniversário')).toBeFocused();
+    await expect(linha(page, 'Presente de aniversário')).toBeInViewport({ ratio: 1 });
+    await expect(linha(page, 'Presente de aniversário')).toContainText('R$ 90,00');
+    // O grupo é o último da página, e o aviso não pode cobrir o gasto que ele anuncia.
+    await expect.poll(async () => (await linha(page, 'Presente de aniversário').boundingBox())!.y + (await linha(page, 'Presente de aniversário').boundingBox())!.height
+      <= (await aviso(page).boundingBox())!.y).toBe(true);
+    await expect(card(page)).toContainText('1 lançamento de dezembro, à parte da fatura');
+    await expect(page.getByRole('region', { name: 'Totais' }).locator('tfoot [data-rotulo="Pix e outros"]')).toHaveText('R$ 90,00');
+    await expect(page.getByRole('region', { name: 'Totais' }).locator('tbody [data-rotulo="Pix e outros"]')).toHaveText(['R$ 90,00', ...pessoas.slice(1).map(() => '—')]);
+    await semRolagemLateral(page);
+    expect(servidor.pedidos).toEqual([{ id: expect.stringMatching(/^[\da-f-]{36}$/), tipo: 'compra-do-mes', descricao: 'Presente de aniversário',
+      valorCentavos: 9000, data: '2026-12-22', responsavelId: voce.id }]);
+
+    await page.getByRole('button', { name: 'Remover Presente de aniversário' }).click();
+    await expect(aviso(page)).toContainText('Presente de aniversário removido de Pix e outros');
+    await expect(grupo(page)).toHaveCount(0);
+    await expect(card(page)).toHaveCount(0);
+    await aviso(page).getByRole('button', { name: 'Desfazer' }).click();
+    await expect(aviso(page)).toContainText('Presente de aniversário voltou para Pix e outros');
+    await expect(responsavelDe(page, 'Presente de aniversário')).toBeFocused();
+    expect(servidor.mudancas).toEqual(['remover', 'restaurar']);
+  });
+
+test('2 o aviso do cadastro desfaz, e um gasto de outro mês diz o mês e não muda a tela', async ({ page }) => {
+  const servidor = new Servidor();
+  await servidor.instalar(page);
+  await preencher(page);
+  await janela(page).getByLabel('Data do gasto').fill('05022027');
+  await botao(page, 'Adicionar').click();
+  await expect(aviso(page)).toContainText('Presente de aniversário adicionado em Pix e outros de fevereiro de 2027');
+  await expect(card(page)).toHaveCount(0);
+  await expect(novo(page)).toBeFocused();
+  expect(servidor.pedidos[0].data).toBe('2027-02-05');
+  await aviso(page).getByRole('button', { name: 'Desfazer' }).click();
+  await expect(aviso(page)).toContainText('removido');
+  expect(servidor.gastos[0].removido).toBe(true);
+});
+
+test('2 o cadastro para outra pessoa abre a Geral, e o da pessoa da aba fica nela', async ({ page }) => {
+  await new Servidor().instalar(page, '/?responsavel=' + gabi.id);
+  await preencher(page);
+  await janela(page).getByLabel('Responsável').selectOption('Gabi');
+  await botao(page, 'Adicionar').click();
+  await expect(responsavelDe(page, 'Presente de aniversário')).toBeFocused();
+  expect(new URL(page.url()).searchParams.get('responsavel')).toBe(gabi.id);
+
+  await abrir(page);
+  await janela(page).getByLabel('Descrição').fill('Conserto');
+  await janela(page).getByLabel('Valor').fill('10');
+  await botao(page, 'Adicionar').click();
+  await expect(responsavelDe(page, 'Conserto')).toBeFocused();
+  expect(new URL(page.url()).search).toBe('');
+  await expect(aviso(page)).toContainText('Conserto adicionado em Pix e outros');
+  await aviso(page).getByRole('button', { name: 'Desfazer' }).click();
+  await expect(aviso(page)).toContainText('Conserto removido');
+});
+
+test('2 o cadastro limpa a busca que esconderia o gasto', async ({ page }) => {
+  await new Servidor().instalar(page);
+  await page.getByRole('searchbox').fill('mercado');
+  await expect(page.getByText('Nenhum lançamento encontrado')).toBeVisible();
+  await preencher(page);
+  await botao(page, 'Adicionar').click();
+  await expect(responsavelDe(page, 'Presente de aniversário')).toBeFocused();
+  await expect(page.getByRole('searchbox')).toHaveValue('');
+});
+
+test('3 o erro aparece no campo, e a recusa do servidor também', async ({ page }) => {
+  const servidor = new Servidor();
+  await servidor.instalar(page);
+  await preencher(page, '0,00');
+  await janela(page).getByLabel('Data do gasto').fill('31/02/2027');
+  await janela(page).getByLabel('Responsável').focus();
+  await expect(janela(page).getByRole('alert')).toHaveText(['Informe um valor maior que zero.', 'Informe uma data como 22/12/2026.']);
+  await expect(janela(page).getByLabel('Valor')).toHaveAttribute('aria-invalid', 'true');
+  await expect(botao(page, 'Adicionar')).toBeDisabled();
+
+  await janela(page).getByLabel('Valor').fill('0,01');
+  await janela(page).getByLabel('Data do gasto').fill('23/12/2027');
+  servidor.intervir = route => route.fulfill({ status: 400, json: { errors: { data: ['Informe uma data até um ano antes ou depois de hoje.'] } } });
+  await botao(page, 'Adicionar').click();
+  await expect(janela(page).getByRole('alert')).toHaveText('Informe uma data até um ano antes ou depois de hoje.');
+  await expect(janela(page).getByLabel('Data do gasto')).toBeFocused();
+  servidor.intervir = undefined;
+  await janela(page).getByLabel('Data do gasto').fill('22/12/2026');
+  await expect(janela(page).getByRole('alert')).toHaveCount(0);
+  await page.keyboard.press('Enter');
+  await expect(aviso(page)).toContainText('adicionado');
+  expect(servidor.gastos.map(item => item.valorCentavos)).toEqual([1]);
+});
+
+for (const status of [0, 500])
+  test(`4 e 13 sem confirmação (${status || 'rede'}), a janela trava e repete o mesmo pedido`, async ({ page }) => {
+    const servidor = new Servidor();
+    await servidor.instalar(page);
+    await preencher(page);
+    servidor.intervir = async (route, gravar) => { gravar(); await (status ? route.fulfill({ status }) : route.abort()); };
+    await botao(page, 'Adicionar').click();
+    await expect(janela(page).getByRole('alert')).toContainText('Não deu para confirmar se foi salvo.');
+    await expect(janela(page).getByLabel('Descrição')).toBeDisabled();
+    await expect(janela(page).getByLabel('Responsável')).toBeDisabled();
+    await expect(botao(page, 'Tentar de novo')).toBeFocused();
+    servidor.intervir = undefined;
+    await botao(page, 'Tentar de novo').click();
+    await expect(linha(page, 'Presente de aniversário')).toBeVisible();
+    expect(servidor.pedidos).toHaveLength(2);
+    expect(servidor.pedidos[1]).toEqual(servidor.pedidos[0]);
+    expect(servidor.gastos).toHaveLength(1);
+  });
+
+test('13 cancelar sem confirmação relê a fatura e mostra o gasto que foi gravado', async ({ page }) => {
+  const servidor = new Servidor();
+  await servidor.instalar(page);
+  await preencher(page);
+  servidor.intervir = async (route, gravar) => { gravar(); await route.abort(); };
+  await botao(page, 'Adicionar').click();
+  await expect(card(page)).toHaveCount(0);
+  await botao(page, 'Cancelar').click();
+  await expect(janela(page)).toHaveCount(0);
+  await expect(card(page)).toContainText('R$ 90,00');
+  await expect(novo(page)).toBeFocused();
+});
+
+test('13 enquanto salva, nada fecha a janela nem repete o pedido', async ({ page }) => {
+  const servidor = new Servidor();
+  await servidor.instalar(page);
+  await preencher(page);
+  let liberar = () => {};
+  servidor.intervir = async (route, gravar) => {
+    await new Promise<void>(resolve => { liberar = resolve; });
+    gravar();
+    await route.fulfill({ json: servidor.ler() });
+  };
+  await botao(page, 'Adicionar').click();
+  await expect(botao(page, 'Salvando…')).toBeDisabled();
+  await expect(botao(page, 'Cancelar')).toBeDisabled();
+  await expect(botao(page, 'Fechar')).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Enter');
+  await expect(janela(page)).toBeVisible();
+  liberar();
+  await expect(linha(page, 'Presente de aniversário')).toBeVisible();
+  expect(servidor.pedidos).toHaveLength(1);
+});
+
+test('4 um cadastro que mudou depois só deixa fechar e conferir', async ({ page }) => {
+  const servidor = new Servidor();
+  await servidor.instalar(page);
+  await preencher(page);
+  servidor.intervir = route => route.fulfill({ status: 409 });
+  await botao(page, 'Adicionar').click();
+  await expect(janela(page).getByRole('alert')).toContainText('já foi salvo e mudou depois');
+  const leituras = servidor.leituras;
+  await janela(page).locator('footer').getByRole('button', { name: 'Fechar' }).click();
+  await expect.poll(() => servidor.leituras).toBe(leituras + 1);
+});
+
+test('7 com a fatura zerada ou indisponível, Pix e outros continua à vista', async ({ page }) => {
+  const servidor = new Servidor();
+  servidor.gastos = [gasto('Conserto da bicicleta', 6000, gabi)];
+  servidor.situacao = 'zerada';
+  await servidor.instalar(page);
+  const totais = page.getByRole('region', { name: 'Totais' });
+  await expect(totais.getByRole('row')).toHaveText([/Total das faturasPix e outros/, /VocêR\$ 0,00—/, /GabiR\$ 0,00R\$ 60,00/, /TotalR\$ 0,00R\$ 60,00/]);
+  await expect(page.getByText('Sem lançamentos neste vencimento')).toHaveCount(0);
+  await expect(grupo(page)).toBeVisible();
+
+  servidor.situacao = 'indisponivel';
+  await page.reload();
+  await expect(page.getByText('Total indisponível')).toBeVisible();
+  await expect(card(page)).toContainText('R$ 60,00');
+  await expect(totais.getByRole('row')).toHaveText([/ResponsávelPix e outros/, /Você—/, /GabiR\$ 60,00/, /TotalR\$ 60,00/]);
+  await expect(grupo(page)).toBeVisible();
+
+  servidor.gastos = [];
+  await page.reload();
+  await expect(novo(page)).toBeVisible();
+  await expect(page.getByRole('searchbox')).toHaveCount(0);
+  await expect(totais).toContainText('não dá para calcular');
+});
+
+test('9 Ver abre o grupo com foco e limpa só o filtro que o esconde', async ({ page }) => {
+  const servidor = new Servidor();
+  servidor.gastos = [gasto('Conserto da bicicleta', 6000, gabi), gasto('Streaming', 2500)];
+  await servidor.instalar(page);
+  await expect(grupo(page).locator('.lanc')).toHaveCount(0);
+  const ver = page.getByRole('button', { name: 'Ver os lançamentos de Pix e outros' });
+  await ver.click();
+  await expect(grupo(page)).toBeFocused();
+  await expect(grupo(page)).toBeInViewport();
+  await expect(grupo(page).locator('.lanc')).toHaveCount(2);
+
+  await page.getByRole('searchbox').fill('streaming');
+  await expect(grupo(page).locator('.lanc')).toHaveCount(1);
+  await expect(grupo(page).locator('.banco-total')).toHaveText('R$ 25,00de R$ 85,00');
+  await ver.click();
+  await expect(grupo(page)).toBeFocused();
+  await expect(page.getByRole('searchbox')).toHaveValue('streaming');
+
+  await page.getByRole('searchbox').fill('nada parecido');
+  await expect(grupo(page)).toHaveCount(0);
+  await ver.click();
+  await expect(grupo(page)).toBeFocused();
+  await expect(page.getByRole('searchbox')).toHaveValue('');
+  await expect(card(page)).toContainText('R$ 85,00');
+});
+
+test('10 a remoção sem resposta avisa e pode ser repetida', async ({ page }) => {
+  const servidor = new Servidor();
+  servidor.gastos = [gasto('Streaming', 2500)];
+  await servidor.instalar(page);
+  await grupo(page).getByRole('button', { name: 'Pix e outros' }).click();
+  // O tipo do gasto só pode ser trocado na S5, e o desfazer do estorno não vale para ele.
+  await expect(linha(page, 'Streaming').locator('.etiqueta')).toHaveText('Compra do mês');
+  await expect(linha(page, 'Streaming').getByRole('button', { name: 'Desfazer' })).toHaveCount(0);
+  servidor.intervir = route => route.abort();
+  await page.getByRole('button', { name: 'Remover Streaming' }).click();
+  const erro = page.locator('.aviso-erro');
+  await expect(erro).toContainText('Não deu para confirmar se Streaming foi removido.');
+  servidor.intervir = undefined;
+  await erro.getByRole('button', { name: 'Tentar de novo' }).click();
+  await expect(aviso(page)).toContainText('Streaming removido');
+  await expect(erro).toHaveCount(0);
+});

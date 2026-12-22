@@ -105,8 +105,8 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["FaturaAberta"];
                         "text/plain": components["schemas"]["FaturaAberta"];
+                        "application/json": components["schemas"]["FaturaAberta"];
                         "text/json": components["schemas"]["FaturaAberta"];
                     };
                 };
@@ -162,8 +162,8 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["FaturaAberta"];
                         "text/plain": components["schemas"]["FaturaAberta"];
+                        "application/json": components["schemas"]["FaturaAberta"];
                         "text/json": components["schemas"]["FaturaAberta"];
                     };
                 };
@@ -1358,6 +1358,259 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pix-e-outros": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CadastroDeGasto"];
+                    "text/json": components["schemas"]["CadastroDeGasto"];
+                    "application/*+json": components["schemas"]["CadastroDeGasto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FaturaAberta"];
+                        "application/json": components["schemas"]["FaturaAberta"];
+                        "text/json": components["schemas"]["FaturaAberta"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pix-e-outros/{id}/remover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FaturaAberta"];
+                        "application/json": components["schemas"]["FaturaAberta"];
+                        "text/json": components["schemas"]["FaturaAberta"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pix-e-outros/{id}/restaurar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FaturaAberta"];
+                        "application/json": components["schemas"]["FaturaAberta"];
+                        "text/json": components["schemas"]["FaturaAberta"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1430,6 +1683,7 @@ export interface components {
             resumoPessoal?: null | components["schemas"]["ResumoPessoal"];
             bancos?: null | components["schemas"]["BancoDaLista"][];
             semVencimento?: null | components["schemas"]["CompraSemVencimento"][];
+            pixEOutros?: null | components["schemas"]["PixEOutrosExibido"];
         };
         LancamentoExibido: {
             /** Format: uuid */
@@ -1515,7 +1769,8 @@ export interface components {
         TotalDoResponsavel: {
             responsavel: components["schemas"]["Responsavel"];
             categorias: components["schemas"]["CategoriaExibida"][];
-            valor: components["schemas"]["ValorExibido"];
+            valor: null | components["schemas"]["ValorExibido"];
+            pixEOutros?: null | components["schemas"]["ValorExibido"];
         };
         ValidationProblemDetails: {
             type?: null | string;
@@ -1693,6 +1948,29 @@ export interface components {
         EscolhaDoVencimento: {
             vencimento: string;
             daFatura: null | boolean;
+        };
+        CadastroDeGasto: {
+            /** Format: uuid */
+            id: string;
+            tipo: string;
+            descricao: string;
+            /** Format: int64 */
+            valorCentavos: number | string;
+            /** Format: date */
+            data: string;
+            /** Format: uuid */
+            responsavelId: string;
+        };
+        PixEOutrosExibido: {
+            mes: string;
+            mesExibicao: string;
+            total: components["schemas"]["ValorExibido"];
+            totalVisivel: components["schemas"]["ValorExibido"];
+            /** Format: int32 */
+            quantidadeTotal: number | string;
+            /** Format: int32 */
+            quantidadeVisivel: number | string;
+            lancamentos: components["schemas"]["LancamentoExibido"][];
         };
     };
     responses: never;

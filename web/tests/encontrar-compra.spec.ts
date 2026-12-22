@@ -314,6 +314,8 @@ test('BUS-14 em 375 px a busca, as categorias e a limpeza funcionam pelo teclado
   await page.keyboard.press('Space');
   await expect(linhas(page)).toHaveText([/^Estorno da loja/]);
   await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Novo', exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
   await page.keyboard.type('um termo bem comprido que não existe em nenhum lançamento');
   await expect(page.getByText('Nenhum lançamento encontrado')).toBeVisible();
   expect(await cabe()).toBe(true);

@@ -5,6 +5,8 @@ import { classeDoBanco, finalDoCartao } from '../../shared/ui/Banco';
 import { Seta } from '../../shared/ui/Menu';
 import { idsDoNome, Pessoa } from '../../shared/ui/Pessoa';
 import { CartaoDaFatura, type AcoesDaFatura } from './CartaoDaFatura';
+import { GrupoDePixEOutros } from './PixEOutros';
+import { PIX_E_OUTROS, type AlvoDoPix } from './gastos';
 import { sinaisDe } from './sinais';
 
 /** O que a ADM abriu ou escolheu. O que ela não tocou segue a posição inicial da lista. */
@@ -38,15 +40,19 @@ function useEscolhas(filtro?: string) {
   return [escolhas, escolher] as const;
 }
 
-/** Um painel por banco, fechado no começo e aberto na busca, e, nele, um bloco por cartão, com o primeiro aberto. A ordem e os valores vêm prontos do servidor. */
-export const ListaPorBanco = memo(function ListaPorBanco({ fatura, acoes, filtro, procurado, aoEncontrar }: {
+/** Um painel por banco, fechado no começo e aberto na busca, e, nele, um bloco por cartão, com o primeiro aberto. No fim, Pix e outros. A ordem e os valores vêm prontos do servidor. */
+export const ListaPorBanco = memo(function ListaPorBanco({ fatura, acoes, filtro, procurado, aoEncontrar, alvo, aoMostrar }: {
   fatura: Fatura; acoes: AcoesDaFatura;
   /** Identifica a busca e a categoria. Fica ausente na lista integral. */
   filtro?: string;
   /** O lançamento que a ADM pediu para ver. Ele pode chegar só na próxima leitura. */
   procurado?: string; aoEncontrar: () => void;
+  /** O que mostrar de Pix e outros. Um gasto só é procurado na lista integral. */
+  alvo?: AlvoDoPix; aoMostrar: () => void;
 }) {
-  const bancos = fatura.bancos ?? [];
+  // Sem o total da fatura, os cartões não têm o que mostrar, mas Pix e outros continua valendo.
+  const bancos = (fatura.total && fatura.bancos) || [];
+  const pix = fatura.pixEOutros;
   const [escolhas, escolher] = useEscolhas(filtro);
 
   useEffect(() => {
@@ -58,12 +64,26 @@ export const ListaPorBanco = memo(function ListaPorBanco({ fatura, acoes, filtro
     }
   }, [procurado, filtro, fatura]);
 
-  return bancos.map(banco => (
+  useEffect(() => {
+    const naLista = alvo === 'grupo' ? pix?.lancamentos.length : filtro === undefined && pix?.lancamentos.some(({ id }) => id === alvo);
+    if (!alvo || !naLista) return;
+    escolher({ paineis: { ...escolhas.paineis, [PIX_E_OUTROS]: true },
+      // O gasto pode estar depois do corte da lista.
+      ...(alvo !== 'grupo' && { completos: { ...escolhas.completos, [PIX_E_OUTROS]: true } }) });
+  }, [alvo, filtro, pix]);
+
+  const pixAberto = escolhas.paineis[PIX_E_OUTROS] ?? filtro !== undefined;
+  return <>{bancos.map(banco => (
     <PainelDoBanco key={banco.nome + (filtro ?? '')} banco={banco} filtrado={filtro !== undefined} acoes={acoes} vencimento={fatura.vencimento}
       cartoes={banco.cartaoIds.map(id => fatura.cartoes.find(cartao => cartao.id === id)!)}
       aberto={escolhas.paineis[banco.nome] ?? filtro !== undefined}
       escolhas={escolhas} escolher={escolher} />
-  ));
+  ))}
+    {pix && pix.lancamentos.length > 0 && <GrupoDePixEOutros key={PIX_E_OUTROS + (filtro ?? '')} pix={pix} filtrado={filtro !== undefined} acoes={acoes}
+      aberto={pixAberto} completa={escolhas.completos[PIX_E_OUTROS] ?? false} alvo={alvo} aoMostrar={aoMostrar}
+      alternar={() => escolher({ paineis: { ...escolhas.paineis, [PIX_E_OUTROS]: !pixAberto }, completos: { ...escolhas.completos, [PIX_E_OUTROS]: false } })}
+      completar={completa => escolher({ completos: { ...escolhas.completos, [PIX_E_OUTROS]: completa } })} />}
+  </>;
 });
 
 function PainelDoBanco({ banco, cartoes, aberto, filtrado, acoes, vencimento, escolhas, escolher }: {

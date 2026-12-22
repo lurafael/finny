@@ -12,6 +12,9 @@ import type { Acompanhamento, Edicao, Envio } from './useAtribuicoes';
 
 const NO_COMECO = 10;
 
+/** Os lançamentos de um cartão ou de Pix e outros, que usa as mesmas linhas. */
+export type GrupoDaLista = Pick<Cartao, 'nome' | 'lancamentos' | 'partes'> & { foraDoCartao?: boolean };
+
 export interface AcoesDaFatura {
   responsaveis: Responsavel[];
   bloqueado: boolean;
@@ -19,6 +22,8 @@ export interface AcoesDaFatura {
   falha: string | null;
   confirmar: (id: string) => void;
   desfazer: (id: string) => void;
+  /** Tira da lista um gasto de Pix e outros. */
+  remover: (gasto: Lancamento) => void;
   /** Tira do total a compra sem vencimento que a pessoa tinha confirmado. */
   desfazerVencimento: (id: string) => void;
   acompanhamentos: Record<string, Acompanhamento | undefined>;
@@ -41,9 +46,9 @@ function detalheDe(item: Lancamento) {
   return item.dia ? undefined : item.data;
 }
 
-/** A compra que aceita a troca tem o menu. Parcela, estorno e encargo têm só a etiqueta. */
-function TipoDoLancamento({ item, acoes }: { item: Lancamento; acoes: AcoesDaFatura }) {
-  if (item.versaoTipo != null) return <MenuDoTipo item={item} bloqueado={acoes.bloqueado} trocar={acoes.trocarTipo} />;
+/** A compra que aceita a troca tem o menu. Parcela, estorno, encargo e gasto fora do cartão têm só a etiqueta. */
+function TipoDoLancamento({ item, fixo, acoes }: { item: Lancamento; fixo?: boolean; acoes: AcoesDaFatura }) {
+  if (item.versaoTipo != null && !fixo) return <MenuDoTipo item={item} bloqueado={acoes.bloqueado} trocar={acoes.trocarTipo} />;
   return <span className={'etiqueta ' + corDoTipo(item.tipo)}>{item.tipo}</span>;
 }
 
@@ -76,7 +81,7 @@ const Valor = ({ valor }: { valor: Lancamento['valor'] }) =>
 
 /** `data` fica ausente nos itens de uma compra agrupada, que já mostra a data dela. */
 function LinhaDoLancamento({ item, cartao, acoes, data }: {
-  item: Lancamento; cartao: Cartao; acoes: AcoesDaFatura; data?: ReactNode;
+  item: Lancamento; cartao: GrupoDaLista; acoes: AcoesDaFatura; data?: ReactNode;
 }) {
   const classes = ['lanc', !data && 'item-compra', item.sugestao && 'estorno-sugerido', item.emConferencia && 'ajuste-em-conferencia'];
   const detalhe = detalheDe(item);
@@ -89,7 +94,8 @@ function LinhaDoLancamento({ item, cartao, acoes, data }: {
       <div className="lanc-nome">
         <span className="lancamento-nome">{item.descricao}</span>{item.manual && <span className="estorno-manual">Manual</span>}
         {detalhe && <div className="lancamento-info">{detalhe}</div>}
-        {item.manual && <button className="desfazer-ajuste" type="button" disabled={acoes.bloqueado}
+        {cartao.foraDoCartao ? <button className="desfazer-ajuste" type="button" aria-label={`Remover ${item.descricao}`} disabled={acoes.bloqueado}
+          onClick={() => acoes.remover(item)}>{salvando ? 'Removendo…' : 'Remover'}</button> : item.manual && <button className="desfazer-ajuste" type="button" disabled={acoes.bloqueado}
           onClick={() => acoes.desfazer(item.id)}>{salvando ? 'Desfazendo…' : 'Desfazer'}</button>}
         {item.vencimentoConfirmado && <button className="desfazer-ajuste" type="button" disabled={acoes.bloqueado}
           onClick={() => acoes.desfazerVencimento(item.id)}>{salvando ? 'Desfazendo…' : 'Desfazer'}</button>}
@@ -98,7 +104,7 @@ function LinhaDoLancamento({ item, cartao, acoes, data }: {
       </div>
       <Valor valor={item.valor} />
       <div className="lanc-campos">
-        <div className="lanc-tipo"><TipoDoLancamento item={item} acoes={acoes} /></div>
+        <div className="lanc-tipo"><TipoDoLancamento item={item} fixo={cartao.foraDoCartao} acoes={acoes} /></div>
         <div className="lanc-resp">
           {item.sugestao
             ? <button className="confirmar-estorno" type="button" disabled={acoes.bloqueado}
@@ -114,7 +120,7 @@ function LinhaDoLancamento({ item, cartao, acoes, data }: {
   );
 }
 
-function CompraAgrupada({ compra, cartao, acoes, data }: { compra: Lancamento; cartao: Cartao; acoes: AcoesDaFatura; data: ReactNode }) {
+function CompraAgrupada({ compra, cartao, acoes, data }: { compra: Lancamento; cartao: GrupoDaLista; acoes: AcoesDaFatura; data: ReactNode }) {
   const [aberta, definirAberta] = useState((compra.pendente || compra.abertoPelaBusca) ?? false);
   useEffect(() => {
     if (compra.pendente) definirAberta(true);
@@ -139,7 +145,7 @@ export const contar = (quantidade: number) => `${quantidade} ${quantidade === 1 
 
 /** A lista de um cartão, com as compras primeiro e as parcelas no fim. Ela começa com 10 lançamentos, e a busca mostra todos. */
 export function CartaoDaFatura({ cartao, acoes, filtrado, vencimento, completa, completar }: {
-  cartao: Cartao; acoes: AcoesDaFatura; filtrado: boolean; vencimento: Fatura['vencimento'];
+  cartao: GrupoDaLista; acoes: AcoesDaFatura; filtrado: boolean; vencimento: Fatura['vencimento'];
   completa: boolean; completar: (completa: boolean) => void;
 }) {
   const linhas = cartao.lancamentos;

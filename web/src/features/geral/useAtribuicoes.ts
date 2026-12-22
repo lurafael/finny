@@ -4,6 +4,7 @@ import { atribuirResponsavel, consultarFatura, desfazerDivisao, desfazerParcelas
   editarParcelas as gravarParcelas,
   type Escolha, type Fatura, type Lancamento, type PedidoDeParcelas } from '../../shared/api/fatura';
 import { centavosDe, mesmasPartes, partesDe, versaoDe, type Partes } from './divisao';
+import { lancamentosDe } from './gastos';
 import { contarParcelas, type EdicaoComAlcance } from './parcelas';
 
 export type Edicao =
@@ -218,9 +219,9 @@ function confirmar({ id, compra: anterior, edicao }: Envio, compra: Lancamento, 
   return { mensagem, reversao: { id, versao, compra, edicao: partes ? { tipo: 'dividir', partes } : { tipo: 'desfazer' } } };
 }
 
+/** Procura nos cartões e em Pix e outros. */
 export function encontrar(fatura: Fatura | undefined, id: string) {
-  return fatura?.cartoes.flatMap(cartao => cartao.lancamentos).flatMap(item => item.itens ?? [item])
-    .find(item => item.id === id);
+  return fatura && lancamentosDe(fatura).find(item => item.id === id);
 }
 
 function chegouAoDestino(compra: Lancamento, edicao: Edicao) {

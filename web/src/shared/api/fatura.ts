@@ -13,6 +13,8 @@ export type Categoria = components['schemas']['CategoriaExibida'];
 export type Responsavel = components['schemas']['Responsavel'];
 /** Um responsável já disponível ou o nome de um novo. */
 export type Escolha = { responsavelId: string } | { nome: string };
+export type PixEOutros = components['schemas']['PixEOutrosExibido'];
+export type CadastroDeGasto = components['schemas']['CadastroDeGasto'];
 export type Revisao = components['schemas']['RevisaoExibida'];
 /** O que a ADM procura na lista. `categoria` é `todos` ou a chave de uma categoria da revisão. */
 export interface Criterios { busca: string; categoria: string }
@@ -96,6 +98,20 @@ export function desfazerDivisao(id: string, pedido: DesfazimentoDaDivisao, signa
 export function classificarLancamento(id: string, escolha: EscolhaDeTipo, signal: AbortSignal) {
   return comPrazo<TipoConfirmado>(signal, limite => escrever(
     '/api/faturas/aberta/lancamentos/' + encodeURIComponent(id) + '/tipo', limite, 'POST', escolha));
+}
+
+/** Repetir o mesmo cadastro, com o mesmo ID, confirma o gasto sem gravar de novo. */
+export function cadastrarGasto(gasto: CadastroDeGasto, signal: AbortSignal) {
+  return comPrazo(signal, limite => escrever('/api/pix-e-outros', limite, 'POST', gasto));
+}
+
+/** Remover e restaurar aceitam repetição. O gasto restaurado volta com o mesmo responsável e a mesma divisão. */
+export function removerGasto(id: string, signal: AbortSignal) {
+  return comPrazo(signal, limite => escrever('/api/pix-e-outros/' + encodeURIComponent(id) + '/remover', limite));
+}
+
+export function restaurarGasto(id: string, signal: AbortSignal) {
+  return comPrazo(signal, limite => escrever('/api/pix-e-outros/' + encodeURIComponent(id) + '/restaurar', limite));
 }
 
 export async function desfazerEstorno(id: string, signal: AbortSignal) {

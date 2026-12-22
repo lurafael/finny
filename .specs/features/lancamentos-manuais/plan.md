@@ -250,6 +250,7 @@ O gasto usa o mesmo menu **Tipo** das compras de cartão. Entra depois da S3, de
 | O menu do tipo diz **Vale só para este lançamento.** | No gasto, o texto diz que **Recorrente** repete todo mês na mesma data. | y - AD-058 |
 | O cadastro de responsável traz os limites de gasto. | Só o nome. | y - AD-058 |
 | Nenhum quadro para a resposta que não chegou no cadastro. | **Não deu para confirmar se foi salvo.**, com os campos travados e **Tentar de novo**. | y - AD-058 |
+| O subtítulo diz **Para o que ainda não chegou do banco ou foi pago sem cartão.** | **Para o que foi pago sem cartão.**, porque o cadastro em cartão está fora. | decorre da AD-052 |
 
 ## Sources
 

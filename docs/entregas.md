@@ -426,3 +426,20 @@ Em 22/12/2026, dois pontos do canvas chegaram ao app, junto com o fechamento da 
 **Leitura do código.** Comece por [ListaPorBanco.tsx](../web/src/features/geral/ListaPorBanco.tsx) para os bancos e por `Opcoes`, em [MenuDoResponsavel.tsx](../web/src/features/geral/MenuDoResponsavel.tsx), para a criação. Os testes são ORG-09 a ORG-14, em [organizar-lista.spec.ts](../web/tests/organizar-lista.spec.ts), e ATR-09 a ATR-18, em [atribuir-compra.spec.ts](../web/tests/atribuir-compra.spec.ts).
 
 **Verificação.** Passaram 183 testes da interface com dados fictícios, a checagem TypeScript e o build da web. O servidor não mudou neste ajuste. As telas foram conferidas em 1280 e 375 px.
+
+## Lançamentos manuais e Pix e outros
+
+### S1 · Cadastrar um gasto e conferir na Geral
+
+Implementada em 22/12/2026, criteria 1 a 13 do [plano](../.specs/features/lancamentos-manuais/plan.md#s1-cadastrar-um-gasto-e-conferir-na-geral-p1). Aguarda o teste do usuário com a fatura real.
+
+- **Cadastro.** **Novo**, **Adicionar lançamento** abre a janela com a data de hoje e **Você**. Depois de salvar, a tela limpa os filtros, abre o grupo e leva o foco ao gasto. Se o gasto é de outra pessoa que não a da aba, abre a **Geral**. Se é de outro mês, o aviso diz o mês.
+- **Conferência.** A **Geral** mostra o card ao lado da fatura, a coluna em **Totais** e o grupo no fim da lista, com o mês escrito. Eles aparecem também com a fatura zerada ou indisponível.
+- **Remover.** Tira o gasto na hora, e **Desfazer** o devolve com o mesmo responsável.
+- **Sem resposta.** A janela trava os campos e só deixa repetir o mesmo pedido ou fechar e reler a fatura.
+
+**Até as próximas fatias.** A janela não mostra **Tipo**, porque **Recorrente** entra na S3, e diz **Para o que foi pago sem cartão.** O tipo do gasto aparece como etiqueta até a S5. **Novo** só tem **Adicionar lançamento**, e as contagens das categorias ainda não incluem o gasto, até a S4. Atribuir e dividir já funcionam pelas rotas atuais, e a S2 completa essa parte com a faixa da pessoa.
+
+**Verificação.** Passaram 324 testes do servidor e 197 da interface com dados fictícios, além da checagem TypeScript e do build da web. A jornada foi conferida no Chrome em 1280 × 900 e 375 × 844, com a API e um SQLite temporário, uma origem bancária fictícia e a sessão simulada. Com um Pix de R$ 90,00, a fatura continuou em R$ 456,90.
+
+**Leitura do código.** Comece por `adicionarGasto` em [Geral.tsx](../web/src/features/geral/Geral.tsx) e siga para [AdicionarLancamento.tsx](../web/src/features/geral/AdicionarLancamento.tsx), [useGastos.ts](../web/src/features/geral/useGastos.ts) e [PixEOutros.tsx](../web/src/features/geral/PixEOutros.tsx). A regra do mês e do cadastro está em [PixEOutros.cs](../api/src/Finny.Application/PixEOutros.cs). Os testes estão em [pix-e-outros.spec.ts](../web/tests/pix-e-outros.spec.ts) e [PixEOutrosTests.cs](../api/tests/Finny.Tests/PixEOutrosTests.cs).

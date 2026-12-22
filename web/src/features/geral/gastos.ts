@@ -1,0 +1,37 @@
+import type { Fatura, Lancamento } from '../../shared/api/fatura';
+
+export const PIX_E_OUTROS = 'Pix e outros';
+
+/** O que o aviso e as ações precisam saber de um gasto que pode já ter saído da lista. */
+export type Gasto = Pick<Lancamento, 'id' | 'descricao'>;
+
+/** O que a lista precisa mostrar e receber o foco: o grupo inteiro ou o gasto com este ID. */
+export type AlvoDoPix = 'grupo' | (string & {});
+
+/** Tudo que pode ser editado na tela: os lançamentos dos cartões, com os itens das compras agrupadas, e os de Pix e outros. */
+export const lancamentosDe = ({ cartoes, pixEOutros }: Pick<Fatura, 'cartoes' | 'pixEOutros'>) =>
+  [...cartoes.flatMap(cartao => cartao.lancamentos).flatMap(item => item.itens ?? [item]), ...pixEOutros?.lancamentos ?? []];
+
+export const temParte = ({ atribuicao, divisao }: Lancamento, responsavelId: string) =>
+  divisao ? divisao.partes.some(parte => parte.responsavelId === responsavelId) : atribuicao?.responsavelId === responsavelId;
+
+/** O dia de hoje em São Paulo, como `2026-12-22`. O servidor usa o mesmo fuso para escolher o mês. */
+export const hojeEmSaoPaulo = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', dateStyle: 'short' }).format(new Date());
+
+/** Escreve `2026-12-22` como `22/12/2026`. */
+export const paraCampoDeData = (dia: string) => dia.split('-').reverse().join('/');
+
+/** Lê `22/12/2026` ou `22122026`, porque o teclado numérico do celular pode não ter a barra. Uma data que não existe fica sem valor. */
+export function lerData(texto: string) {
+  const partes = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(texto.trim()) ?? /^(\d{2})(\d{2})(\d{4})$/.exec(texto.trim());
+  if (!partes) return undefined;
+  const dia = `${partes[3]}-${partes[2].padStart(2, '0')}-${partes[1].padStart(2, '0')}`;
+  const data = new Date(dia + 'T00:00:00Z');
+  return !Number.isNaN(data.getTime()) && data.toISOString().startsWith(dia) ? dia : undefined;
+}
+
+/** O mês de uma data, como `fevereiro`. O ano só aparece quando não é o atual. */
+export function mesPorExtenso(dia: string) {
+  const outroAno = dia.slice(0, 4) !== hojeEmSaoPaulo().slice(0, 4);
+  return new Date(dia + 'T00:00:00Z').toLocaleDateString('pt-BR', { month: 'long', ...(outroAno && { year: 'numeric' }), timeZone: 'UTC' });
+}

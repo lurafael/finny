@@ -14,7 +14,7 @@ export const idDoControle = (lancamento: string) => 'responsavel-' + lancamento;
 
 interface Props {
   item: Lancamento;
-  cartao: Cartao;
+  cartao: Pick<Cartao, 'nome'>;
   responsaveis: Responsavel[];
   bloqueado: boolean;
   salvando: boolean;
