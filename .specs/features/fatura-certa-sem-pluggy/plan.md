@@ -230,13 +230,13 @@ Quando a fatura fecha, o total oficial confirma ou descarta o que o Finny calcul
 
 ### Resultado da S1
 
-Implementada em 22/12/2026, no commit `feat(finny): põe cada compra na fatura certa (Spec 07.3 S1)`. Falta conferir com a fatura real.
+Implementada em 22/12/2026, no commit `feat(finny): põe cada compra na fatura certa (Spec 07.3 S1)`. Conferida pelo usuário com a fatura real no mesmo dia, “Bateram, seguir S2”. O painel ficou vazio, e gravar a mesma leitura duas vezes não mudou o total.
 
 - **Números repetidos.** A S1 reúne a compra pela mesma chave de **Todas as parcelas** e não usa a sequência quando um número se repete. O nome grudado no número e a separação pelo horário são do criterion 10, na S2.
 - **Leitura incompleta.** Pelo criterion 7, uma compra que chega pela primeira vez em uma leitura incompleta fica fora do total até a próxima leitura completa. Antes, a previsão do banco já a colocava na fatura. O teste FAT-14 passou a ter uma leitura completa antes da incompleta.
 - **Resposta e previsão.** A resposta da pessoa vale mais que a previsão que chega depois (criterion 2). O teste VEN-04, que dizia o contrário, passou a usar a fatura informada pelo banco.
 - **Total ausente.** `TotalCentavos` aceita nulo, para uma fatura sem total em reais não virar R$ 0,00 na conferência da S3.
-- **Dia do lançamento.** A documentação não deixa claro se `billPostDate` fica em `creditCardMetadata` ou na transação. O Finny lê dos dois lugares, e a fatura real vai mostrar qual o banco usa.
+- **Dia do lançamento.** A documentação não deixa claro se `billPostDate` fica em `creditCardMetadata` ou na transação. O Finny lê dos dois lugares. Na leitura real, o dia chegou nos cinco bancos, mas não em todas as cobranças.
 
 ## Out of scope
 

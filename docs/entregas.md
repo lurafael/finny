@@ -75,7 +75,7 @@ Referências no canvas: [Pix](../design/finny-canvas/project/Finny-4c-Lancamento
 - **S2** completa as parcelas que continuam e que o banco ainda não enviou;
 - **S3** confere a fatura fechada com o total do banco e confirma ou descarta o que foi calculado.
 
-O [plano](../.specs/features/fatura-certa-sem-pluggy/plan.md) foi aprovado em 22/12/2026. A [S1](#s1--pôr-cada-compra-na-fatura-certa) está implementada, à espera da conferência com a fatura real. A S2 é a próxima.
+O [plano](../.specs/features/fatura-certa-sem-pluggy/plan.md) foi aprovado em 22/12/2026. A [S1](#s1--pôr-cada-compra-na-fatura-certa) foi conferida pelo usuário com a fatura real em 22/12/2026. A S2 é a próxima.
 
 ### Selecionar vários lançamentos
 
@@ -552,6 +552,6 @@ Primeira fatia da Spec 07.3, implementada em 22/12/2026. Muda só o servidor. A 
 - **Mudança de mês.** Quando o banco informa outra fatura, a mesma linha muda, com responsável, divisão e tipo.
 - **Banco de dados.** A migração cria `faturas_fechadas` e os campos `Lancamento` e `MesPrevisto`, sem recalcular nada. A primeira leitura completa corrige os meses.
 
-**Verificação.** Passaram 409 testes do servidor e 220 da interface com dados fictícios, além da checagem TypeScript. O contrato gerado pelo servidor é igual a `web/openapi/finny.json`. A migração foi testada sobre um banco fictício já preenchido. Falta conferir com a fatura real, depois de uma cópia do banco.
+**Verificação.** Passaram 409 testes do servidor e 220 da interface com dados fictícios, além da checagem TypeScript. O contrato gerado pelo servidor é igual a `web/openapi/finny.json`. A migração foi testada sobre um banco fictício já preenchido. Em 22/12/2026, depois de uma cópia do banco, o usuário atualizou os dados e confirmou que os números bateram na tela.
 
 **Leitura do código.** Comece por `Decidir`, em [MesDaFatura.cs](../api/src/Finny.Application/MesDaFatura.cs), que tem a ordem das regras. `DecidirMeses` e `AbrirCiclos`, em [LeiturasFatura.cs](../api/src/Finny.Infrastructure/LeiturasFatura.cs), aplicam a decisão na gravação. As regras estão testadas em [MesDaFaturaTests.cs](../api/tests/Finny.Tests/MesDaFaturaTests.cs), e a jornada completa, em [FaturaCertaTests.cs](../api/tests/Finny.Tests/FaturaCertaTests.cs).
