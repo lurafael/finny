@@ -28,15 +28,20 @@ internal static class GruposDaLista
         [.. linhas.OrderByDescending(linha => linha.Dia ?? DateOnly.MinValue)
             .ThenByDescending(linha => linha.Centavos).ThenBy(linha => linha.Exibida.Id)];
 
-    /// <summary>Por banco, depois por responsável do cartão, com Você primeiro e Sem responsável no fim.</summary>
-    public static CicloBancario[] OrdenarCartoes(
-        IEnumerable<CicloBancario> ciclos, IReadOnlyList<Responsavel> responsaveis, Func<CicloBancario, Guid?> dono)
+    /// <summary>
+    /// Por banco, depois por responsável do cartão, com Você primeiro e Sem responsável no fim, e depois pelo maior subtotal.
+    /// Os cartões sem lançamentos fecham a lista. O cartão que o banco não entregou não conta como vazio.
+    /// A ordem usa a fatura integral, para a busca não trocar os cartões de lugar.
+    /// </summary>
+    public static CartaoDaRevisao[] OrdenarCartoes(
+        IEnumerable<(CicloBancario Ciclo, CartaoDaRevisao Cartao)> cartoes, IReadOnlyList<Responsavel> responsaveis, Func<CicloBancario, Guid?> dono)
     {
         var posicoes = responsaveis.Select((responsavel, posicao) => (responsavel.Id, posicao)).ToDictionary(item => item.Id, item => item.posicao);
-        return [.. ciclos.OrderBy(ciclo => ciclo.Instituicao, StringComparer.Create(Exibicao.Portugues, ignoreCase: true))
-            .ThenBy(ciclo => dono(ciclo) is { } id ? posicoes.GetValueOrDefault(id, int.MaxValue) : int.MaxValue)
-            .ThenBy(ciclo => ciclo.Final, StringComparer.Ordinal)
-            .ThenBy(ciclo => ChaveDoCartao.De(ciclo).Id, StringComparer.Ordinal)];
+        return [.. cartoes.OrderBy(item => item.Cartao.Vazio)
+            .ThenBy(item => item.Ciclo.Instituicao, StringComparer.Create(Exibicao.Portugues, ignoreCase: true))
+            .ThenBy(item => dono(item.Ciclo) is { } id ? posicoes.GetValueOrDefault(id, int.MaxValue) : int.MaxValue)
+            .ThenByDescending(item => item.Cartao.Centavos ?? decimal.MinValue)
+            .ThenBy(item => item.Cartao.Exibido.Id, StringComparer.Ordinal).Select(item => item.Cartao)];
     }
 
     /// <summary>Os cabeçalhos das linhas visíveis, já ordenadas, com o valor que cada uma soma na revisão.</summary>

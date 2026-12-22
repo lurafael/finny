@@ -112,7 +112,13 @@ internal sealed record LinhaDaRevisao(LancamentoExibido Exibida, IReadOnlyList<O
 }
 
 /// <summary>Um cartão da fatura integral, com todas as linhas, antes de aplicar a busca e a categoria.</summary>
-internal sealed record CartaoDaRevisao(CartaoExibido Exibido, IReadOnlyList<LinhaDaRevisao> Linhas);
+internal sealed record CartaoDaRevisao(CartaoExibido Exibido, IReadOnlyList<LinhaDaRevisao> Linhas)
+{
+    /// <summary>O subtotal integral. Fica nulo quando o banco não entregou o valor.</summary>
+    public decimal? Centavos => Exibido.Subtotal is null ? null : Linhas.Sum(linha => LinhaDaRevisao.Somar(linha.Itens));
+
+    public bool Vazio => Linhas.Count == 0 && Exibido.Subtotal is not null;
+}
 
 /// <summary>Escolhe as linhas visíveis. Os valores integrais dos cartões passam sem alteração.</summary>
 internal static class RevisaoDaFatura

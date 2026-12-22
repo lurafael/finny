@@ -40,33 +40,55 @@ public sealed class OrganizarListaTests : IDisposable
         cliente = host.CreateClient();
     }
 
-    [Fact(DisplayName = "ORG-01 ordena por banco, responsável do cartão e final, com Sem responsável por último")]
+    [Fact(DisplayName = "ORG-01 ordena por banco, responsável e maior subtotal, com os cartões vazios no fim")]
     public async Task OrdenarCartoes()
     {
-        origem.Ciclos = [Ciclo("Nubank", "1000"), Ciclo("Itaú", "1111"), Ciclo("Itaú", "2222"), Ciclo("Itaú", "3333"),
-            Ciclo("Itaú", "4444"), Ciclo("Itaú", "0999"), Ciclo("Águia", "9999")];
-        origem.Cobrancas = [Compra("Mercado", 1000) with { Credito = "Itaú", Final = "2222" }];
+        origem.Ciclos = [Ciclo("Águia", "9999"), Ciclo("Itaú", "0001"), Ciclo("Itaú", "0002"), Ciclo("Itaú", "0003"), Ciclo("Itaú", "0004"),
+            Ciclo("Itaú", "0005"), Ciclo("Itaú", "0006"), Ciclo("Nubank", "1000")];
+        origem.Cobrancas = [No("Itaú", "0002", 1000), No("Itaú", "0003", 199663), No("Itaú", "0004", 500), No("Itaú", "0005", 900000),
+            No("Itaú", "0006", 800000), No("Nubank", "1000", 700)];
         await Importar();
         var gabi = await Cadastrar("Gabi");
         var ana = await Cadastrar("Ana");
-        foreach (var (final, dono) in new[] { ("1111", gabi), ("2222", Você), ("3333", ana), ("0999", gabi) })
+        // O 0006 fica sem responsável. O 0001 é de Você e está vazio.
+        foreach (var (final, dono) in new[] { ("0001", Você), ("0002", Você), ("0003", Você), ("0004", ana), ("0005", gabi) })
             await Vincular("Itaú", final, dono);
 
-        string[] esperados = ["Águia •• 9999", "Itaú •• 2222", "Itaú •• 3333", "Itaú •• 0999", "Itaú •• 1111", "Itaú •• 4444", "Nubank •• 1000"];
+        string[] esperados = ["Itaú •• 0003", "Itaú •• 0002", "Itaú •• 0004", "Itaú •• 0005", "Itaú •• 0006", "Nubank •• 1000", "Águia •• 9999", "Itaú •• 0001"];
         var geral = await Ler();
         Assert.Equal(esperados, Nomes(geral));
-        Assert.Equal(["Itaú •• 0999", "Itaú •• 1111"], Nomes(await Ler("?responsavelId=" + gabi)));
+        Assert.Equal(["Itaú •• 0003", "Itaú •• 0002", "Itaú •• 0001"], Nomes(await Ler("?responsavelId=" + Você)));
 
         // O filtro e Configurações continuam por banco e final.
-        Assert.Equal(["Itaú •• 0999", "Itaú •• 1111", "Itaú •• 2222", "Itaú •• 3333", "Itaú •• 4444"],
+        Assert.Equal(["Itaú •• 0001", "Itaú •• 0002", "Itaú •• 0003", "Itaú •• 0004", "Itaú •• 0005", "Itaú •• 0006"],
             geral.GetProperty("cartoesDaVisao").EnumerateArray().Select(cartao => cartao.GetProperty("nome").GetString()!)
                 .Where(nome => nome.StartsWith("Itaú")));
 
         // Atribuir a compra a outra pessoa não muda o dono do cartão.
-        var compra = Cartao(geral, "Itaú •• 2222").GetProperty("lancamentos")[0].GetProperty("id").GetGuid();
+        var compra = Cartao(geral, "Itaú •• 0003").GetProperty("lancamentos")[0].GetProperty("id").GetGuid();
         using var atribuida = await cliente.PostAsJsonAsync($"{Geral}/lancamentos/{compra}/atribuicao", new { responsavelId = gabi, versao = 0 });
         Assert.Equal(HttpStatusCode.OK, atribuida.StatusCode);
         Assert.Equal(esperados, Nomes(await Ler()));
+    }
+
+    [Fact(DisplayName = "ORG-01 a busca mantém a ordem dos cartões, mesmo com outro subtotal visível")]
+    public async Task ManterOrdemNaBusca()
+    {
+        origem.Ciclos = [Ciclo("Itaú", "0001"), Ciclo("Itaú", "0002")];
+        origem.Cobrancas = [No("Itaú", "0001", 3000), No("Itaú", "0002", 1000), No("Itaú", "0002", 9000) with { Referencia = "outra", Descricao = "Outra" }];
+        await Importar();
+        Assert.Equal(["Itaú •• 0002", "Itaú •• 0001"], Nomes(await Ler()));
+        Assert.Equal(["Itaú •• 0002", "Itaú •• 0001"], Nomes(await Ler("?busca=mercado")));
+    }
+
+    [Fact(DisplayName = "ORG-01 o cartão que o banco não entregou fica no banco dele, e não com os vazios")]
+    public async Task ManterIndisponivelNoBanco()
+    {
+        origem.Ciclos = [Ciclo("Inter", "0001"), Ciclo("Itaú", "0002"), Ciclo("Nubank", "0003")];
+        origem.Cobrancas = [No("Nubank", "0003", 1000)];
+        origem.Falhar = "Itaú";
+        await Importar();
+        Assert.Equal(["Itaú •• 0002", "Nubank •• 0003", "Inter •• 0001"], Nomes(await Ler()));
     }
 
     [Fact(DisplayName = "ORG-02 separa por dia, do mais recente ao mais antigo, com o maior valor primeiro")]
@@ -254,6 +276,9 @@ public sealed class OrganizarListaTests : IDisposable
 
     private static CobrancaBancaria Compra(string descricao, long centavos) => new(
         "item", "Itaú", descricao, null, "2345", null, descricao, new(2026, 12, 15), centavos, Natureza.Compra, Mes, null, null, null, null);
+
+    private static CobrancaBancaria No(string credito, string final, long centavos) =>
+        Compra("Mercado", centavos) with { Credito = credito, Final = final, Referencia = $"{credito}-{final}" };
 
     private static CobrancaBancaria Parcela(string descricao, int numero, long centavos) =>
         Compra(descricao, centavos) with { Parcela = numero, TotalParcelas = 3, DataCompra = new(2026, 10, 8) };

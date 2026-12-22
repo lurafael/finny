@@ -1,7 +1,7 @@
 # Spec 07.1 · Organizar e classificar a fatura
 
 **Approved**: 2026-12-22 - user: "Aprovo, pode começar" (plano completo, com início pela S1)
-**Settled mid-build:** none.
+**Settled mid-build:** ordem dos cartões por subtotal, com os vazios no fim (AD-029).
 **Review:** após a implementação.
 **Fix pass:** após a revisão da implementação.
 **Break the plan:** round 1 - critical: 0 - high: 3. A revisão independente corrigiu o contrato de proteção da escrita e delimitou a elegibilidade de compras 1/1 e de cobranças bancárias pendentes já contabilizadas no ciclo aberto.
@@ -109,7 +109,7 @@ Na Geral e nas abas pessoais, conferir os cartões do recorte e encontrar as cob
 
 **Acceptance Criteria**
 
-1. WHEN a ADM abrir a **Geral**, uma aba pessoal ou selecionar cartões THEN o Finny SHALL mostrar apenas os cartões da visão selecionada, por banco em ordem `pt-BR`, depois por responsável vinculado (**Você**, demais, **Sem responsável**), depois final e identidade canônica para desempate. Atribuir ou dividir uma compra em outro nome preserva a posição do cartão. Ver [Geral](captures/geral.png) e [visão pessoal](captures/visao-pessoal.png). **ORG-01**
+1. WHEN a ADM abrir a **Geral**, uma aba pessoal ou selecionar cartões THEN o Finny SHALL mostrar apenas os cartões da visão selecionada, por banco em ordem `pt-BR`, depois por responsável vinculado (**Você**, demais, **Sem responsável**), depois pelo maior subtotal integral, com a identidade canônica para desempate. Os cartões sem lançamentos ficam no fim da lista, depois de todos os bancos. O cartão que o banco não entregou continua no banco dele. A busca e a categoria preservam essa ordem (AD-029). Atribuir ou dividir uma compra em outro nome preserva a posição do cartão. Ver [Geral](captures/geral.png) e [visão pessoal](captures/visao-pessoal.png). **ORG-01**
 2. WHEN houver lançamentos datados no mesmo cartão THEN o Finny SHALL mostrar a data civil e o dia da semana em `pt-BR`, datas mais recentes primeiro e valor exibido com sinal do maior para o menor em cada dia, com empate pelo ID persistido. Exemplo no mesmo dia, R$ 100, R$ 20 e −R$ 50 nessa ordem. Uma data de dezembro aparece antes de uma de janeiro do mesmo ano e depois de uma de janeiro do ano seguinte. Ver [folha da lista](captures/folha-lista.png) e [Geral a 375 px](captures/geral-375.png). **ORG-02**
 3. WHEN a primeira parcela isolada tiver data de compra utilizável THEN o Finny SHALL mostrá-la no dia da compra. Da segunda em diante, e para os grupos expansíveis de parcelas e estornos, mostrar **Parcelas** / **de compras anteriores** no fim do cartão, com a data da compra nas linhas que a tenham. Abrir ou fechar o grupo preserva a posição e seu total. Ver [compra agrupada](captures/compra-agrupada.png). **ORG-03**
 4. IF faltar `purchaseDate` na primeira parcela isolada THEN o Finny SHALL agrupá-la pela data civil da transação, que já sustenta a exibição atual (Q2). Usar a data civil da transação também para as compras comuns. Uma transação de cartão recebida sem `date` válido continua fora da importação e dos subtotais. Uma parcela posterior ou grupo expansível permanece em **Parcelas** mesmo quando não há `purchaseDate`. **ORG-04**
@@ -168,6 +168,7 @@ A ADM alterna a classificação da compra avulsa selecionada e confere seus efei
 | Outros controles e estados de jornadas futuras nos quadros da Geral e da aba pessoal. | Aplicam-se os recortes já aprovados e o roteiro de entregas. | y - AD-017, AD-023 |
 
 | **Seu cartão** ou **Cartão de Gabi** abaixo do nome do cartão também na Geral. | O dono aparece nas abas pessoais, como na Spec 07. Na Geral, aparecem a contagem e a etiqueta **Sem responsável**. | n - apresentar no teste da S1 |
+| Cartão vazio no lugar do banco dele e desempate pelo final do cartão. | Maior subtotal primeiro no mesmo banco e responsável, e vazios no fim da lista. | y - AD-029 |
 | Valor, tipo e responsável lado a lado na linha a 375 px. | A linha continua empilhada com rótulos, como nas specs anteriores. | n - apresentar no teste da S1 |
 
 Q2 está resolvida pela AD-028: a primeira parcela isolada sem a data original da compra usa a data da transação.
@@ -177,7 +178,7 @@ Q2 está resolvida pela AD-028: a primeira parcela isolada sem a data original d
 ORG-01 a ORG-08 implementados. Aguarda o teste do usuário. [Entrega e verificação](../../../docs/entregas.md#s1--organizar-a-lista)
 
 - O contrato ganhou `cartoes[].grupos`, e `cartoes[].lancamentos` passou a vir na mesma ordem dos grupos.
-- A ordem por responsável vale para os cartões da lista. O filtro de cartões e Configurações continuam por banco e final.
+- A ordem por responsável e subtotal vale para os cartões da lista. O filtro de cartões e Configurações continuam por banco e final.
 - Em **Parcelas**, o maior valor também vem primeiro, como no canvas.
 - O estorno de uma compra parcelada fica em **Parcelas** mesmo quando é o 1º, porque a data da compra não é a do crédito.
 

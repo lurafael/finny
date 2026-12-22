@@ -136,16 +136,16 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
         var recorte = fatura.Where(item => chaves.Contains(ChaveDoCartao.De(item.Cobranca))).ToArray();
 
         var responsaveis = Ordenar(leitura.Responsaveis.Append(Responsavel.Voce));
-        var cartoes = GruposDaLista.OrdenarCartoes(ciclos, responsaveis, ciclo => DonoDoCartao(leitura, ciclo)).Select(ciclo =>
+        var cartoes = GruposDaLista.OrdenarCartoes(ciclos.Select(ciclo =>
         {
             var chave = ChaveDoCartao.De(ciclo);
             var estado = cobertura.Cartoes[chave];
             var emConferencia = leitura.Cobrancas.Where(item => item.Manual && item.MotivoPendente is not null &&
                 item.Cobranca.Mes == mes && ChaveDoCartao.De(item.Cobranca) == chave);
-            return PrepararCartao(ciclo, itens[chave], emConferencia, distribuicao,
+            return (ciclo, PrepararCartao(ciclo, itens[chave], emConferencia, distribuicao,
                 estado.ValorConhecido ? Dinheiro(itens[chave].Sum(item => (decimal)item.Cobranca.Centavos)) : null,
-                estado.Situacao, DonoDoCartao(leitura, ciclo) is null);
-        }).ToArray();
+                estado.Situacao, DonoDoCartao(leitura, ciclo) is null));
+        }), responsaveis, ciclo => DonoDoCartao(leitura, ciclo));
 
         var exibicao = mes is null ? null : DateOnly.ParseExact(mes + "-01", "yyyy-MM-dd")
             .ToString("MMMM 'de' yyyy", Portugues);
