@@ -9,6 +9,7 @@
 | Lançamento | Ocorrência bancária com identidade estável, valor, data, cartão e vínculo com a fatura quando conhecido. |
 | Responsável do cartão | Pessoa vinculada ao cartão em Configurações. Um cartão novo pode aguardar esse vínculo. |
 | Atribuição do lançamento | Pessoa responsável pelo valor inteiro ou duas partes associadas à mesma ocorrência. A atribuição inicial de uma compra é **Você**. |
+| Tipo da compra | **Compra do mês** ou **Recorrente**, escolhido pela ADM para uma compra avulsa. Vale para uma ocorrência e não altera o dado do banco. |
 | Responsável | Pessoa ou grupo usado para atribuir valores. Pode existir no Finny antes de receber acesso. |
 | Usuário e permissão | Identidade que acessa o Finny e concessão de leitura ou edição por responsável, gerida pela conta ADM. |
 

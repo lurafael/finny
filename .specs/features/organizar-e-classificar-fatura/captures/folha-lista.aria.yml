@@ -19,349 +19,468 @@
 - button "Limpar filtros"
 - region "Ações da seleção":
   - text: 2 selecionados · R$ 189,90
+  - checkbox "Selecionar todos de Itaú · Final 2345" [checked]
+  - text: Selecionar todos de Itaú · Final 2345
   - button "Atribuir a"
   - button "Limpar seleção"
-- heading "GrupoDoCartao" [level=3]
-- paragraph: "Um cartão, o subtotal e os lançamentos separados por dia. Os cartões seguem por banco e, no mesmo banco, por responsável: Você primeiro e Sem responsável por último."
-- code: cartao · dias · permissao
-- region "Itaú •• 2345":
-  - checkbox "Selecionar todos de Itaú •• 2345"
-  - heading "Itaú •• 2345 Mastercard" [level=3]:
-    - text: Itaú •• 2345
-    - img "Mastercard"
-  - text: Seu cartão · 4 lançamentos Subtotal
+- heading "PainelDoBanco" [level=3]
+- paragraph: Um painel por banco, que abre e fecha. O banco com maior total vem primeiro, e todos começam fechados. O topo tem um fundo claro na cor do banco. Com dois ou mais cartões, cada um é um bloco dentro do painel. Com um só, o final vai ao lado do nome, e o dono e o vencimento, embaixo. Cartão sem lançamentos não aparece. O topo fica preso enquanto a lista rola. Com blocos, quem prende é o topo do cartão. Com busca ou filtro, abrem todos os que têm resultado.
+- code: banco · cartoes · aberto · aoAbrir
+- region "Itaú":
+  - heading "Itaú" [level=3]:
+    - button "Itaú"
+  - text: 2 cartões
+  - strong: R$ 414,40
+- text: Fechado
+- region "Itaú":
+  - heading "Itaú" [level=3]:
+    - button "Itaú" [expanded]
+  - text: 2 cartões
+  - strong: R$ 414,40
+  - heading "Final 2345" [level=4]:
+    - button "Final 2345" [expanded]
+  - text: Seu cartão · vence em 28/12
   - strong: R$ 334,40
-  - table "Lançamentos de Itaú •• 2345":
-    - rowgroup:
-      - row "Lançamento Valor Tipo Responsável":
-        - columnheader "Lançamento"
-        - columnheader "Valor"
-        - columnheader "Tipo"
-        - columnheader "Responsável"
-    - rowgroup:
-      - row "19 de dezembro sábado R$ 80,00":
-        - rowheader "19 de dezembro sábado R$ 80,00"
-      - 'row "Selecionar Restaurante da Praça Restaurante da Praça Manual R$ 80,00 Tipo de Restaurante da Praça: Compra do mês Responsável por Restaurante da Praça: Você"':
-        - cell "Selecionar Restaurante da Praça Restaurante da Praça Manual":
-          - checkbox "Selecionar Restaurante da Praça"
-          - button "Restaurante da Praça"
-          - text: Manual
-        - cell "R$ 80,00"
-        - 'cell "Tipo de Restaurante da Praça: Compra do mês"':
-          - 'button "Tipo de Restaurante da Praça: Compra do mês"': Compra do mês
-        - 'cell "Responsável por Restaurante da Praça: Você"':
-          - 'button "Responsável por Restaurante da Praça: Você"': Você
-    - rowgroup:
-      - row "18 de dezembro sexta-feira R$ 64,50":
-        - rowheader "18 de dezembro sexta-feira R$ 64,50"
-      - 'row "Selecionar Livraria Central Livraria Central R$ 64,50 Tipo de Livraria Central: Compra do mês Responsável por Livraria Central: Você"':
-        - cell "Selecionar Livraria Central Livraria Central":
-          - checkbox "Selecionar Livraria Central"
-          - button "Livraria Central"
-        - cell "R$ 64,50"
-        - 'cell "Tipo de Livraria Central: Compra do mês"':
-          - 'button "Tipo de Livraria Central: Compra do mês"': Compra do mês
-        - 'cell "Responsável por Livraria Central: Você"':
-          - 'button "Responsável por Livraria Central: Você"': Você
-    - rowgroup:
-      - row "10 de dezembro quinta-feira R$ 189,90":
-        - rowheader "10 de dezembro quinta-feira R$ 189,90"
-      - 'row "Selecionar Plano de celular Plano de celular R$ 100,00 Tipo de Plano de celular: Recorrente Responsável por Plano de celular: Você e Gabi"':
-        - cell "Selecionar Plano de celular Plano de celular":
-          - checkbox "Selecionar Plano de celular"
-          - button "Plano de celular"
-        - cell "R$ 100,00"
-        - 'cell "Tipo de Plano de celular: Recorrente"':
-          - 'button "Tipo de Plano de celular: Recorrente"': Recorrente
-        - 'cell "Responsável por Plano de celular: Você e Gabi"':
-          - 'button "Responsável por Plano de celular: Você e Gabi"': Você e Gabi
-      - 'row "Selecionar Academia Academia R$ 89,90 Tipo de Academia: Recorrente Responsável por Academia: Você"':
-        - cell "Selecionar Academia Academia":
-          - checkbox "Selecionar Academia"
-          - button "Academia"
-        - cell "R$ 89,90"
-        - 'cell "Tipo de Academia: Recorrente"':
-          - 'button "Tipo de Academia: Recorrente"': Recorrente
-        - 'cell "Responsável por Academia: Você"':
-          - 'button "Responsável por Academia: Você"': Você
-- text: No mesmo dia, o maior valor vem primeiro
-- region "Nubank •• 5530":
-  - checkbox "Selecionar todos de Nubank •• 5530"
-  - heading "Nubank •• 5530 Mastercard" [level=3]:
-    - text: Nubank •• 5530
-    - img "Mastercard"
-  - text: Seu cartão · 4 lançamentos Subtotal
+  - list "Lançamentos de Itaú · Final 2345":
+    - listitem:
+      - text: 19 dez
+      - checkbox "Selecionar Restaurante da Praça"
+      - button "Restaurante da Praça"
+      - text: Manual R$ 80,00
+      - 'button "Tipo de Restaurante da Praça: Compra do mês"': Compra do mês
+      - 'button "Responsável por Restaurante da Praça: Você"': Você
+    - listitem:
+      - text: 18 dez
+      - checkbox "Selecionar Livraria Central"
+      - button "Livraria Central"
+      - text: R$ 64,50
+      - 'button "Tipo de Livraria Central: Compra do mês"': Compra do mês
+      - 'button "Responsável por Livraria Central: Você"': Você
+    - listitem:
+      - text: 10 dez
+      - checkbox "Selecionar Plano de celular"
+      - button "Plano de celular"
+      - text: R$ 100,00
+      - 'button "Tipo de Plano de celular: Recorrente"': Recorrente
+      - 'button "Responsável por Plano de celular: Você e Gabi"': Você e Gabi
+    - listitem:
+      - checkbox "Selecionar Academia"
+      - button "Academia"
+      - text: R$ 89,90
+      - 'button "Tipo de Academia: Recorrente"': Recorrente
+      - 'button "Responsável por Academia: Você"': Você
+  - heading "Final 1234" [level=4]:
+    - button "Final 1234"
+  - text: Cartão de Gabi · vence em 28/12
+  - strong: R$ 80,00
+- text: Dois cartões, o primeiro aberto
+- region "Nubank":
+  - heading "Nubank Final 5530" [level=3]:
+    - button "Nubank Final 5530" [expanded]
+  - text: Seu cartão · vence em 28/12
   - strong: R$ 686,97
-  - table "Lançamentos de Nubank •• 5530":
-    - rowgroup:
-      - row "Lançamento Valor Tipo Responsável":
-        - columnheader "Lançamento"
-        - columnheader "Valor"
-        - columnheader "Tipo"
-        - columnheader "Responsável"
-    - rowgroup:
-      - row "17 de dezembro quinta-feira R$ 312,40":
-        - rowheader "17 de dezembro quinta-feira R$ 312,40"
-      - 'row "Selecionar Mercado da Vila Mercado da Vila R$ 312,40 Tipo de Mercado da Vila: Compra do mês Responsável por Mercado da Vila: Você"':
-        - cell "Selecionar Mercado da Vila Mercado da Vila":
-          - checkbox "Selecionar Mercado da Vila"
-          - button "Mercado da Vila"
-        - cell "R$ 312,40"
-        - 'cell "Tipo de Mercado da Vila: Compra do mês"':
-          - 'button "Tipo de Mercado da Vila: Compra do mês"': Compra do mês
-        - 'cell "Responsável por Mercado da Vila: Você"':
-          - 'button "Responsável por Mercado da Vila: Você"': Você
-    - rowgroup:
-      - row "14 de dezembro segunda-feira R$ 48,70":
-        - rowheader "14 de dezembro segunda-feira R$ 48,70"
-      - 'row "Selecionar Farmácia Popular Farmácia Popular R$ 48,70 Tipo de Farmácia Popular: Compra do mês Responsável por Farmácia Popular: Mãe"':
-        - cell "Selecionar Farmácia Popular Farmácia Popular":
-          - checkbox "Selecionar Farmácia Popular"
-          - button "Farmácia Popular"
-        - cell "R$ 48,70"
-        - 'cell "Tipo de Farmácia Popular: Compra do mês"':
-          - 'button "Tipo de Farmácia Popular: Compra do mês"': Compra do mês
-        - 'cell "Responsável por Farmácia Popular: Mãe"':
-          - 'button "Responsável por Farmácia Popular: Mãe"': Mãe
-    - rowgroup:
-      - row "7 de dezembro segunda-feira R$ 5,87":
-        - rowheader "7 de dezembro segunda-feira R$ 5,87"
-      - 'row "Selecionar IOF de compra internacional IOF de compra internacional R$ 5,87 Encargo Responsável por IOF de compra internacional: Você"':
-        - cell "Selecionar IOF de compra internacional IOF de compra internacional":
-          - checkbox "Selecionar IOF de compra internacional"
-          - button "IOF de compra internacional"
-        - cell "R$ 5,87"
-        - cell "Encargo"
-        - 'cell "Responsável por IOF de compra internacional: Você"':
-          - 'button "Responsável por IOF de compra internacional: Você"': Você
-    - rowgroup:
-      - row "Parcelas de compras anteriores R$ 320,00":
-        - rowheader "Parcelas de compras anteriores R$ 320,00"
-      - 'row "Selecionar Notebook Notebook Compra 05/09/2026 R$ 320,00 Parcela 4/10 Responsável por Notebook: Você"':
-        - cell "Selecionar Notebook Notebook Compra 05/09/2026":
-          - checkbox "Selecionar Notebook"
-          - button "Notebook"
-          - text: Compra 05/09/2026
-        - cell "R$ 320,00"
-        - cell "Parcela 4/10"
-        - 'cell "Responsável por Notebook: Você"':
-          - 'button "Responsável por Notebook: Você"': Você
-- text: Do dia mais recente ao mais antigo, com as parcelas no fim
-- region "Nubank •• 6120":
-  - checkbox "Selecionar todos de Nubank •• 6120"
-  - heading "Nubank •• 6120 Mastercard Sem responsável" [level=3]:
-    - text: Nubank •• 6120
-    - img "Mastercard"
-    - link "Sem responsável":
-      - /url: Finny-1-Cartoes.dc.html
-  - text: Vínculo pendente em Configurações · 1 lançamento Subtotal
+  - list "Lançamentos de Nubank · Final 5530":
+    - listitem:
+      - text: 17 dez
+      - checkbox "Selecionar Mercado da Vila"
+      - button "Mercado da Vila"
+      - text: R$ 312,40
+      - 'button "Tipo de Mercado da Vila: Compra do mês"': Compra do mês
+      - 'button "Responsável por Mercado da Vila: Você"': Você
+    - listitem:
+      - text: 14 dez
+      - checkbox "Selecionar Farmácia Popular"
+      - button "Farmácia Popular"
+      - text: R$ 48,70
+      - 'button "Tipo de Farmácia Popular: Compra do mês"': Compra do mês
+      - 'button "Responsável por Farmácia Popular: Mãe"': Mãe
+    - listitem:
+      - text: 7 dez
+      - checkbox "Selecionar IOF de compra internacional"
+      - button "IOF de compra internacional"
+      - text: R$ 5,87 Encargo
+      - 'button "Responsável por IOF de compra internacional: Você"': Você
+    - listitem:
+      - text: 5 set
+      - checkbox "Selecionar Notebook"
+      - button "Notebook"
+      - text: total R$ 3.200,00 R$ 320,00 Parcela 4/10
+      - 'button "Responsável por Notebook: Você"': Você
+- text: Um cartão, com o final ao lado do nome
+- region "Nubank":
+  - heading "Nubank" [level=3]:
+    - button "Nubank" [expanded]
+  - text: 2 cartões
+  - strong: R$ 3.445,97
+  - heading "Final 5530" [level=4]:
+    - button "Final 5530" [expanded]
+  - text: Seu cartão · vence em 28/12
+  - strong: R$ 3.373,97
+  - list "Lançamentos de Nubank · Final 5530":
+    - listitem:
+      - text: 19 dez
+      - checkbox "Selecionar Farmácia Popular"
+      - button "Farmácia Popular"
+      - text: R$ 60,70
+      - 'button "Tipo de Farmácia Popular: Compra do mês"': Compra do mês
+      - 'button "Responsável por Farmácia Popular: Você"': Você
+    - listitem:
+      - checkbox "Selecionar Mercado da Vila"
+      - button "Mercado da Vila"
+      - text: R$ 23,00
+      - 'button "Tipo de Mercado da Vila: Compra do mês"': Compra do mês
+      - 'button "Responsável por Mercado da Vila: Você"': Você
+    - listitem:
+      - text: 18 dez
+      - checkbox "Selecionar Posto Avenida"
+      - button "Posto Avenida"
+      - text: R$ 98,40
+      - 'button "Tipo de Posto Avenida: Compra do mês"': Compra do mês
+      - 'button "Responsável por Posto Avenida: Você"': Você
+    - listitem:
+      - text: 17 dez
+      - checkbox "Selecionar Mercado da Vila"
+      - button "Mercado da Vila"
+      - text: R$ 312,40
+      - 'button "Tipo de Mercado da Vila: Compra do mês"': Compra do mês
+      - 'button "Responsável por Mercado da Vila: Você"': Você
+    - listitem:
+      - checkbox "Selecionar Padaria do Bairro"
+      - button "Padaria do Bairro"
+      - text: R$ 136,10
+      - 'button "Tipo de Padaria do Bairro: Compra do mês"': Compra do mês
+      - 'button "Responsável por Padaria do Bairro: Você"': Você
+    - listitem:
+      - text: 16 dez
+      - checkbox "Selecionar Restaurante da Praça"
+      - button "Restaurante da Praça"
+      - text: R$ 173,80
+      - 'button "Tipo de Restaurante da Praça: Compra do mês"': Compra do mês
+      - 'button "Responsável por Restaurante da Praça: Você"': Você
+    - listitem:
+      - text: 15 dez
+      - checkbox "Selecionar Livraria Central"
+      - button "Livraria Central"
+      - text: R$ 211,50
+      - 'button "Tipo de Livraria Central: Compra do mês"': Compra do mês
+      - 'button "Responsável por Livraria Central: Você"': Você
+    - listitem:
+      - checkbox "Selecionar Papelaria Aurora"
+      - button "Papelaria Aurora"
+      - text: R$ 39,20
+      - 'button "Tipo de Papelaria Aurora: Compra do mês"': Compra do mês
+      - 'button "Responsável por Papelaria Aurora: Você"': Você
+    - listitem:
+      - text: 14 dez
+      - checkbox "Selecionar Café Jardim"
+      - button "Café Jardim"
+      - text: R$ 76,90
+      - 'button "Tipo de Café Jardim: Compra do mês"': Compra do mês
+      - 'button "Responsável por Café Jardim: Você"': Você
+    - listitem:
+      - checkbox "Selecionar Farmácia Popular"
+      - button "Farmácia Popular"
+      - text: R$ 48,70
+      - 'button "Tipo de Farmácia Popular: Compra do mês"': Compra do mês
+      - 'button "Responsável por Farmácia Popular: Mãe"': Mãe
+  - button "Mostrar mais 15"
+  - heading "Final 6120" [level=4]:
+    - button "Final 6120"
+  - text: Vence em 28/12
+  - link "Sem responsável":
+    - /url: Finny-1-Cartoes.dc.html
   - strong: R$ 72,00
-  - table "Lançamentos de Nubank •• 6120":
-    - rowgroup:
-      - row "Lançamento Valor Tipo Responsável":
-        - columnheader "Lançamento"
-        - columnheader "Valor"
-        - columnheader "Tipo"
-        - columnheader "Responsável"
-    - rowgroup:
-      - row "16 de dezembro quarta-feira R$ 72,00":
-        - rowheader "16 de dezembro quarta-feira R$ 72,00"
-      - 'row "Selecionar Papelaria Aurora Papelaria Aurora R$ 72,00 Tipo de Papelaria Aurora: Compra do mês Responsável por Papelaria Aurora: Você"':
-        - cell "Selecionar Papelaria Aurora Papelaria Aurora":
-          - checkbox "Selecionar Papelaria Aurora"
-          - button "Papelaria Aurora"
-        - cell "R$ 72,00"
-        - 'cell "Tipo de Papelaria Aurora: Compra do mês"':
-          - 'button "Tipo de Papelaria Aurora: Compra do mês"': Compra do mês
-        - 'cell "Responsável por Papelaria Aurora: Você"':
-          - 'button "Responsável por Papelaria Aurora: Você"': Você
+- text: Mais de 10 lançamentos
+- region "Nubank":
+  - heading "Nubank" [level=3]:
+    - button "Nubank" [expanded]
+  - text: 2 cartões
+  - strong: R$ 758,97
+  - heading "Final 5530" [level=4]:
+    - button "Final 5530" [expanded]
+  - text: Seu cartão · vence em 28/12
+  - strong: R$ 686,97
+  - list "Lançamentos de Nubank · Final 5530":
+    - listitem:
+      - text: 17 dez
+      - checkbox "Selecionar Mercado da Vila"
+      - button "Mercado da Vila"
+      - text: R$ 312,40
+      - 'button "Tipo de Mercado da Vila: Compra do mês"': Compra do mês
+      - 'button "Responsável por Mercado da Vila: Você"': Você
+    - listitem:
+      - text: 14 dez
+      - checkbox "Selecionar Farmácia Popular"
+      - button "Farmácia Popular"
+      - text: R$ 48,70
+      - 'button "Tipo de Farmácia Popular: Compra do mês"': Compra do mês
+      - 'button "Responsável por Farmácia Popular: Mãe"': Mãe
+    - listitem:
+      - text: 7 dez
+      - checkbox "Selecionar IOF de compra internacional"
+      - button "IOF de compra internacional"
+      - text: R$ 5,87 Encargo
+      - 'button "Responsável por IOF de compra internacional: Você"': Você
+    - listitem:
+      - text: 5 set
+      - checkbox "Selecionar Notebook"
+      - button "Notebook"
+      - text: total R$ 3.200,00 R$ 320,00 Parcela 4/10
+      - 'button "Responsável por Notebook: Você"': Você
+  - heading "Final 6120" [level=4]:
+    - button "Final 6120" [expanded]
+  - text: Vence em 28/12
+  - link "Sem responsável":
+    - /url: Finny-1-Cartoes.dc.html
+  - strong: R$ 72,00
+  - list "Lançamentos de Nubank · Final 6120":
+    - listitem:
+      - text: 16 dez
+      - checkbox "Selecionar Papelaria Aurora"
+      - button "Papelaria Aurora"
+      - text: R$ 72,00
+      - 'button "Tipo de Papelaria Aurora: Compra do mês"': Compra do mês
+      - 'button "Responsável por Papelaria Aurora: Você"': Você
 - text: Cartão novo, ainda sem responsável
-- region "C6 •• 9012":
-  - heading "C6 •• 9012 elo" [level=3]
-  - text: Seu cartão · 0 lançamentos Subtotal
-  - strong: R$ 0,00
-  - paragraph: Sem lançamentos neste vencimento.
-- text: Sem lançamentos
-- region "Santander •• 4021":
-  - heading "Santander •• 4021 VISA Não chegou" [level=3]
-  - text: Seu cartão · aguardando o banco Subtotal
+- region "Santander":
+  - heading "Santander" [level=3]:
+    - button "Santander" [expanded]
+  - text: 2 cartões Não chegou
+  - strong: R$ 305,30
+  - heading "Final 7788" [level=4]:
+    - button "Final 7788" [expanded]
+  - text: Cartão de Mãe · vence em 28/12
+  - strong: R$ 305,30
+  - list "Lançamentos de Santander · Final 7788":
+    - listitem:
+      - text: 13 dez
+      - checkbox "Selecionar Feira de sábado"
+      - button "Feira de sábado"
+      - text: R$ 95,30
+      - 'button "Tipo de Feira de sábado: Compra do mês"': Compra do mês
+      - 'button "Responsável por Feira de sábado: Mãe"': Mãe
+    - listitem:
+      - text: 8 out
+      - checkbox "Selecionar Fogão"
+      - button "Fogão"
+      - text: total R$ 1.260,00 R$ 210,00 Parcela 3/6
+      - 'button "Responsável por Fogão: Mãe"': Mãe
+  - heading "Final 4021" [level=4]:
+    - button "Final 4021" [expanded]
+  - text: Seu cartão · vence em 28/12 Não chegou
   - strong: Indisponível
   - paragraph: Os lançamentos deste cartão ainda não chegaram. O valor dele está fora do subtotal.
-- text: O banco não entregou
-- region "Itaú •• 1234":
-  - heading "Itaú •• 1234 Somente leitura" [level=3]
-  - text: Cartão de Gabi (você) · 1 lançamento Subtotal
+- text: O banco não entregou um dos cartões
+- region "Inter":
+  - heading "Inter Final 3456" [level=3]:
+    - button "Inter Final 3456" [expanded]
+  - text: Cartão de Gabi · vence em 28/12 Não chegou
+  - strong: Indisponível
+  - paragraph: Os lançamentos deste cartão ainda não chegaram. O valor dele está fora do subtotal.
+- text: O banco não entregou o único cartão
+- region "Itaú":
+  - heading "Itaú Final 1234" [level=3]:
+    - button "Itaú Final 1234" [expanded]
+  - text: Cartão de Gabi (você) · vence em 28/12 Somente leitura
   - strong: R$ 80,00
-  - table "Lançamentos de Itaú •• 1234":
-    - rowgroup:
-      - row "Lançamento Valor Tipo Responsável":
-        - columnheader "Lançamento"
-        - columnheader "Valor"
-        - columnheader "Tipo"
-        - columnheader "Responsável"
-    - rowgroup:
-      - row "Parcelas de compras anteriores R$ 80,00":
-        - rowheader "Parcelas de compras anteriores R$ 80,00"
-      - row "Fone de ouvido Compra 20/11/2026 R$ 80,00 Parcela 2/3 Bruno e Gabi (você)":
-        - cell "Fone de ouvido Compra 20/11/2026":
-          - button "Fone de ouvido"
-          - text: Compra 20/11/2026
-        - cell "R$ 80,00"
-        - cell "Parcela 2/3"
-        - cell "Bruno e Gabi (você)"
+  - list "Lançamentos de Itaú · Final 1234":
+    - listitem:
+      - text: 20 nov
+      - button "Fone de ouvido"
+      - text: total R$ 240,00 R$ 80,00 Parcela 2/3 Bruno e Gabi (você)
 - text: "Somente leitura: texto no lugar dos seletores"
-- heading "CabecalhoDoDia" [level=3]
-- paragraph: Abre cada dia da lista com a data, o dia da semana e o total. Dentro do dia, o maior valor vem primeiro. Com busca ou filtro, o total soma só o que está visível. Da segunda parcela em diante, a compra fica em Parcelas.
-- code: titulo · apoio · total
-- table "Exemplo de cabeçalho":
-  - rowgroup:
-    - row "18 de dezembro sexta-feira R$ 376,90":
-      - rowheader "18 de dezembro sexta-feira R$ 376,90"
-- text: Dia
-- table "Exemplo de cabeçalho":
-  - rowgroup:
-    - row "Parcelas de compras anteriores R$ 320,00":
-      - rowheader "Parcelas de compras anteriores R$ 320,00"
-- text: Parcelas
-- table "Exemplo de cabeçalho":
-  - rowgroup:
-    - row "Ainda não chegou fora da soma":
-      - rowheader "Ainda não chegou fora da soma"
-- text: Sem total
+- heading "BlocoDoCartao" [level=3]
+- paragraph: Só quando o banco tem dois ou mais cartões na lista. O topo é branco, com o final na cor do banco e a bolinha do responsável. O primeiro começa aberto e cada um abre e fecha sozinho. A lista começa com 10 lançamentos, e Mostrar mais traz o resto. O título das colunas some no celular.
+- code: cartao · aberto · pendente · aoAbrir
+- heading "Final 2345" [level=4]:
+  - button "Final 2345" [expanded]
+- text: Seu cartão · vence em 28/12
+- strong: R$ 334,40
+- list "Lançamentos de Itaú · Final 2345":
+  - listitem:
+    - text: 19 dez
+    - checkbox "Selecionar Restaurante da Praça"
+    - button "Restaurante da Praça"
+    - text: Manual R$ 80,00
+    - 'button "Tipo de Restaurante da Praça: Compra do mês"': Compra do mês
+    - 'button "Responsável por Restaurante da Praça: Você"': Você
+  - listitem:
+    - text: 18 dez
+    - checkbox "Selecionar Livraria Central"
+    - button "Livraria Central"
+    - text: R$ 64,50
+    - 'button "Tipo de Livraria Central: Compra do mês"': Compra do mês
+    - 'button "Responsável por Livraria Central: Você"': Você
+  - listitem:
+    - text: 10 dez
+    - checkbox "Selecionar Plano de celular"
+    - button "Plano de celular"
+    - text: R$ 100,00
+    - 'button "Tipo de Plano de celular: Recorrente"': Recorrente
+    - 'button "Responsável por Plano de celular: Você e Gabi"': Você e Gabi
+  - listitem:
+    - checkbox "Selecionar Academia"
+    - button "Academia"
+    - text: R$ 89,90
+    - 'button "Tipo de Academia: Recorrente"': Recorrente
+    - 'button "Responsável por Academia: Você"': Você
+- text: Aberto
+- heading "Final 1234" [level=4]:
+  - button "Final 1234"
+- text: Cartão de Gabi · vence em 28/12
+- strong: R$ 80,00
+- text: Fechado
+- heading "Final 1234" [level=4]:
+  - button "Final 1234"
+- text: Cartão de Gabi · vence em 28/12
+- strong: R$ 80,00
+- text: Foco
+- heading "Final 1234" [level=4]:
+  - button "Final 1234"
+- text: Cartão de Gabi · vence em 28/12 Não chegou
+- strong: Indisponível
+- text: Não chegou
+- heading "Final 1234" [level=4]:
+  - button "Final 1234"
+- text: Cartão de Gabi · vence em 28/12 1 a confirmar
+- strong: R$ 95,00
+- text: Estorno a confirmar
+- heading "DataEmDestaque" [level=3]
+- paragraph: Aparece uma vez por dia, à esquerda da primeira compra. Nas parcelas, é a data da compra. Quando a compra é de outro ano, o ano acompanha o mês.
+- code: data
+- text: 18 dez Dia 5 set 25 De outro ano
 - heading "LinhaDoLancamento" [level=3]
-- paragraph: A data fica no cabeçalho do dia. O destaque em ouro aparece quando a compra é de alguém que não é o responsável pelo cartão.
-- code: lancamento · selecionado · aberto · editavel
-- table "Exemplos de lançamento":
-  - rowgroup:
-    - row "Lançamento Valor Tipo Responsável":
-      - columnheader "Lançamento"
-      - columnheader "Valor"
-      - columnheader "Tipo"
-      - columnheader "Responsável"
-  - rowgroup:
-    - 'row "Selecionar Livraria Central Livraria Central R$ 64,50 Tipo de Livraria Central: Compra do mês Responsável por Livraria Central: Você"':
-      - cell "Selecionar Livraria Central Livraria Central":
-        - checkbox "Selecionar Livraria Central"
-        - button "Livraria Central"
-      - cell "R$ 64,50"
-      - 'cell "Tipo de Livraria Central: Compra do mês"':
-        - 'button "Tipo de Livraria Central: Compra do mês"': Compra do mês
-      - 'cell "Responsável por Livraria Central: Você"':
-        - 'button "Responsável por Livraria Central: Você"': Você
-    - 'row "Selecionar Plano de celular Plano de celular R$ 100,00 Tipo de Plano de celular: Recorrente Responsável por Plano de celular: Você e Gabi"':
-      - cell "Selecionar Plano de celular Plano de celular":
-        - checkbox "Selecionar Plano de celular"
-        - button "Plano de celular"
-      - cell "R$ 100,00"
-      - 'cell "Tipo de Plano de celular: Recorrente"':
-        - 'button "Tipo de Plano de celular: Recorrente"': Recorrente
-      - 'cell "Responsável por Plano de celular: Você e Gabi"':
-        - 'button "Responsável por Plano de celular: Você e Gabi"': Você e Gabi
-    - 'row "Selecionar Farmácia Popular Farmácia Popular R$ 48,70 Tipo de Farmácia Popular: Compra do mês Responsável por Farmácia Popular: Mãe"':
-      - cell "Selecionar Farmácia Popular Farmácia Popular":
-        - checkbox "Selecionar Farmácia Popular"
-        - button "Farmácia Popular"
-      - cell "R$ 48,70"
-      - 'cell "Tipo de Farmácia Popular: Compra do mês"':
-        - 'button "Tipo de Farmácia Popular: Compra do mês"': Compra do mês
-      - 'cell "Responsável por Farmácia Popular: Mãe"':
-        - 'button "Responsável por Farmácia Popular: Mãe"': Mãe
-    - 'row "Selecionar Notebook Notebook Compra 05/09/2026 R$ 320,00 Parcela 4/10 Responsável por Notebook: Você"':
-      - cell "Selecionar Notebook Notebook Compra 05/09/2026":
-        - checkbox "Selecionar Notebook"
-        - button "Notebook"
-        - text: Compra 05/09/2026
-      - cell "R$ 320,00"
-      - cell "Parcela 4/10"
-      - 'cell "Responsável por Notebook: Você"':
-        - 'button "Responsável por Notebook: Você"': Você
-    - 'row "Selecionar Estorno Loja Online Estorno Loja Online -R$ 44,60 Estorno Responsável por Estorno Loja Online: Você"':
-      - cell "Selecionar Estorno Loja Online Estorno Loja Online":
-        - checkbox "Selecionar Estorno Loja Online"
-        - button "Estorno Loja Online"
-      - cell "-R$ 44,60"
-      - cell "Estorno"
-      - 'cell "Responsável por Estorno Loja Online: Você"':
-        - 'button "Responsável por Estorno Loja Online: Você"': Você
-    - 'row "Selecionar Restaurante da Praça Restaurante da Praça Manual R$ 80,00 Tipo de Restaurante da Praça: Compra do mês Responsável por Restaurante da Praça: Você"':
-      - cell "Selecionar Restaurante da Praça Restaurante da Praça Manual":
-        - checkbox "Selecionar Restaurante da Praça"
-        - button "Restaurante da Praça"
-        - text: Manual
-      - cell "R$ 80,00"
-      - 'cell "Tipo de Restaurante da Praça: Compra do mês"':
-        - 'button "Tipo de Restaurante da Praça: Compra do mês"': Compra do mês
-      - 'cell "Responsável por Restaurante da Praça: Você"':
-        - 'button "Responsável por Restaurante da Praça: Você"': Você
-    - 'row "Selecionar Aurora Streaming Aurora Streaming Sugestão Parece uma compra que se repete. Marcar como Recorrente? Marcar: Aurora Streaming Agora não: Aurora Streaming R$ 39,90 Tipo de Aurora Streaming: Compra do mês Responsável por Aurora Streaming: Você"':
-      - 'cell "Selecionar Aurora Streaming Aurora Streaming Sugestão Parece uma compra que se repete. Marcar como Recorrente? Marcar: Aurora Streaming Agora não: Aurora Streaming"':
-        - checkbox "Selecionar Aurora Streaming"
-        - button "Aurora Streaming"
-        - text: Sugestão Parece uma compra que se repete. Marcar como Recorrente?
-        - 'button "Marcar: Aurora Streaming"': Marcar
-        - 'button "Agora não: Aurora Streaming"': Agora não
-      - cell "R$ 39,90"
-      - 'cell "Tipo de Aurora Streaming: Compra do mês"':
-        - 'button "Tipo de Aurora Streaming: Compra do mês"': Compra do mês
-      - 'cell "Responsável por Aurora Streaming: Você"':
-        - 'button "Responsável por Aurora Streaming: Você"': Você
-    - 'row "Academia Veio em dezembro e ainda não apareceu em janeiro Lembrete Pode chegar até o fechamento. Dispensar lembrete: Academia — Recorrente Não entra na soma"':
-      - 'cell "Academia Veio em dezembro e ainda não apareceu em janeiro Lembrete Pode chegar até o fechamento. Dispensar lembrete: Academia"':
-        - text: Academia Veio em dezembro e ainda não apareceu em janeiro Lembrete Pode chegar até o fechamento.
-        - 'button "Dispensar lembrete: Academia"': Dispensar lembrete
-      - cell "—"
-      - cell "Recorrente"
-      - cell "Não entra na soma"
-- text: Inteira, dividida, de outra pessoa, parcelada, estorno, manual, com sugestão e lembrete
-- table "Exemplos de lançamento":
-  - rowgroup:
-    - row "Lançamento Valor Tipo Responsável":
-      - columnheader "Lançamento"
-      - columnheader "Valor"
-      - columnheader "Tipo"
-      - columnheader "Responsável"
-  - rowgroup:
-    - 'row "Selecionar Mercado da Vila Mercado da Vila R$ 312,40 Tipo de Mercado da Vila: Compra do mês Responsável por Mercado da Vila: Você"':
-      - cell "Selecionar Mercado da Vila Mercado da Vila":
-        - checkbox "Selecionar Mercado da Vila"
-        - button "Mercado da Vila" [expanded]
-      - cell "R$ 312,40"
-      - 'cell "Tipo de Mercado da Vila: Compra do mês"':
-        - 'button "Tipo de Mercado da Vila: Compra do mês"': Compra do mês
-      - 'cell "Responsável por Mercado da Vila: Você"':
-        - 'button "Responsável por Mercado da Vila: Você"': Você
-    - row "Cartão Nubank •• 5530 Data 17/12 Vencimento dezembro de 2026 Valor por responsável Você R$ 312,40 Atribuição Inicial. Toda compra começa com Você. Fechar detalhe":
-      - cell "Cartão Nubank •• 5530 Data 17/12 Vencimento dezembro de 2026 Valor por responsável Você R$ 312,40 Atribuição Inicial. Toda compra começa com Você. Fechar detalhe":
-        - term: Cartão
-        - definition: Nubank •• 5530
-        - term: Data
-        - definition: 17/12
-        - term: Vencimento
-        - definition: dezembro de 2026
-        - term: Valor por responsável
-        - definition: Você R$ 312,40
-        - term: Atribuição
-        - definition: Inicial. Toda compra começa com Você.
-        - button "Fechar detalhe"
+- paragraph: Data, nome, valor, tipo e responsável. Na compra comum, o tipo é um botão com menu. Parcela, estorno e encargo têm só etiqueta. A bolinha mostra de quem é a compra. No celular, tipo e responsável ficam lado a lado embaixo do nome, e a compra dividida diz só Dividida.
+- code: lancamento · data · selecionado · aberto · editavel
+- list "Exemplos de lançamento":
+  - listitem:
+    - text: 18 dez
+    - checkbox "Selecionar Livraria Central"
+    - button "Livraria Central"
+    - text: R$ 64,50
+    - 'button "Tipo de Livraria Central: Compra do mês"': Compra do mês
+    - 'button "Responsável por Livraria Central: Você"': Você
+  - listitem:
+    - text: 10 dez
+    - checkbox "Selecionar Plano de celular"
+    - button "Plano de celular"
+    - text: R$ 100,00
+    - 'button "Tipo de Plano de celular: Recorrente"': Recorrente
+    - 'button "Responsável por Plano de celular: Você e Gabi"': Você e Gabi
+  - listitem:
+    - text: 14 dez
+    - checkbox "Selecionar Farmácia Popular"
+    - button "Farmácia Popular"
+    - text: R$ 48,70
+    - 'button "Tipo de Farmácia Popular: Compra do mês"': Compra do mês
+    - 'button "Responsável por Farmácia Popular: Mãe"': Mãe
+  - listitem:
+    - text: 5 dez
+    - checkbox "Selecionar Notebook"
+    - button "Notebook"
+    - text: total R$ 3.200,00 R$ 320,00 Parcela 4/10
+    - 'button "Responsável por Notebook: Você"': Você
+  - listitem:
+    - text: 11 dez
+    - checkbox "Selecionar Estorno Loja Online"
+    - button "Estorno Loja Online"
+    - text: "-R$ 44,60 Estorno"
+    - 'button "Responsável por Estorno Loja Online: Você"': Você
+  - listitem:
+    - text: 7 dez
+    - checkbox "Selecionar IOF de compra internacional"
+    - button "IOF de compra internacional"
+    - text: R$ 5,87 Encargo
+    - 'button "Responsável por IOF de compra internacional: Você"': Você
+  - listitem:
+    - text: 19 dez
+    - checkbox "Selecionar Restaurante da Praça"
+    - button "Restaurante da Praça"
+    - text: Manual R$ 80,00
+    - 'button "Tipo de Restaurante da Praça: Compra do mês"': Compra do mês
+    - 'button "Responsável por Restaurante da Praça: Você"': Você
+  - listitem:
+    - text: 14 dez 26
+    - checkbox "Selecionar Aurora Streaming"
+    - button "Aurora Streaming"
+    - text: Sugestão Parece uma compra que se repete. Marcar como Recorrente?
+    - 'button "Marcar: Aurora Streaming"': Marcar
+    - 'button "Agora não: Aurora Streaming"': Agora não
+    - text: R$ 39,90
+    - 'button "Tipo de Aurora Streaming: Compra do mês"': Compra do mês
+    - 'button "Responsável por Aurora Streaming: Você"': Você
+  - listitem:
+    - text: Academia Veio em dezembro e ainda não apareceu em janeiro Lembrete Pode chegar até o fechamento.
+    - 'button "Dispensar lembrete: Academia"': Dispensar lembrete
+    - text: — Recorrente Não entra na soma
+- text: Inteira, dividida, de outra pessoa, parcelada, estorno, encargo, manual, com sugestão e lembrete
+- list "Exemplos de lançamento":
+  - listitem:
+    - text: 17 dez
+    - checkbox "Selecionar Mercado da Vila"
+    - button "Mercado da Vila" [expanded]
+    - text: R$ 312,40
+    - 'button "Tipo de Mercado da Vila: Compra do mês"': Compra do mês
+    - 'button "Responsável por Mercado da Vila: Você"': Você
+    - term: Cartão
+    - definition: Nubank · Final 5530
+    - term: Data
+    - definition: 17/12
+    - term: Vencimento
+    - definition: dezembro de 2026
+    - term: Valor por responsável
+    - definition: Você R$ 312,40
+    - term: Atribuição
+    - definition: Inicial. Toda compra começa com Você.
+    - button "Fechar detalhe"
 - text: Aberta, com detalhe
+- list "Exemplos de lançamento":
+  - listitem:
+    - text: 18 dez
+    - checkbox "Selecionar Livraria Central"
+    - button "Livraria Central"
+    - text: R$ 64,50
+    - 'button "Tipo de Livraria Central: Compra do mês"': Compra do mês
+    - 'button "Responsável por Livraria Central: Você"': Você
+  - listitem:
+    - text: 14 dez
+    - checkbox "Selecionar Farmácia Popular"
+    - button "Farmácia Popular"
+    - text: R$ 48,70
+    - 'button "Tipo de Farmácia Popular: Compra do mês"': Compra do mês
+    - 'button "Responsável por Farmácia Popular: Mãe"': Mãe
+  - listitem:
+    - text: 10 dez
+    - checkbox "Selecionar Plano de celular"
+    - button "Plano de celular"
+    - text: R$ 100,00
+    - 'button "Tipo de Plano de celular: Recorrente"': Recorrente
+    - 'button "Responsável por Plano de celular: Você e Gabi"': Dividida
+  - listitem:
+    - text: 5 dez
+    - checkbox "Selecionar Notebook"
+    - button "Notebook"
+    - text: total R$ 3.200,00 R$ 320,00 Parcela 4/10
+    - 'button "Responsável por Notebook: Você"': Você
+- text: Em 375 px
 - heading "MenuDoTipo" [level=3]
-- paragraph: Troca entre compra do mês e recorrente, e já salva. A escolha vale para esta cobrança e para as próximas da mesma loja no mesmo cartão. Parcela, estorno e encargo não têm menu.
+- paragraph: Troca entre compra do mês e recorrente, e já salva. A escolha vale só para a compra. Parcela, estorno e encargo não têm menu.
 - code: tipo · aoEscolher
 - menu "Tipo de Livraria Central":
   - menuitemradio "Compra do mês" [checked]
   - menuitemradio "Recorrente"
   - separator
-  - text: Vale também para as próximas cobranças desta loja neste cartão.
+  - text: Vale só para esta compra.
 - text: Compra do mês
 - menu "Tipo de Academia":
   - menuitemradio "Compra do mês"
   - menuitemradio "Recorrente" [checked]
   - separator
-  - text: Vale também para as próximas cobranças desta loja neste cartão.
+  - text: Vale só para esta compra.
 - text: Recorrente
 - heading "MenuDoResponsavel" [level=3]
-- paragraph: Escolher uma pessoa ou dividir. Dividir separa em duas metades e já salva.
-- code: responsaveis · partes · parcela
+- paragraph: Escolher uma pessoa ou dividir. Dividir separa em duas metades e já salva. Na compra parcelada, abre antes a JanelaDoAlcance.
+- code: responsaveis · partes
 - menu "Responsável por Academia":
   - menuitemradio "Você" [checked]
   - menuitemradio "Gabi"
@@ -379,12 +498,3 @@
   - menuitem "Editar divisão"
   - menuitem "Desfazer divisão"
 - text: Compra dividida
-- 'menu "Dividir com Gabi: escolher parcelas"':
-  - strong: Dividir com Gabi
-  - text: Notebook · Parcela 4/10 de R$ 320,00
-  - separator
-  - menuitem "Só esta parcela"
-  - menuitem "Todas as parcelas"
-  - separator
-  - menuitem "Voltar"
-- text: "Parcelada: pergunta o alcance"

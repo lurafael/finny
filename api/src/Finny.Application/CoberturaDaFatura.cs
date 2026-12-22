@@ -16,17 +16,20 @@ internal sealed record CoberturaDaFatura(IReadOnlyList<CoberturaExibida> Origens
         : !HouveDadosNaTentativa && UltimaLeituraUtil is not null ? "falhaComDados"
         : Origens.Any(origem => origem.Situacao != "completa") ? "parcial" : "completa";
 
-    /// <summary>A cobertura da Geral considera todas as origens e a última leitura da conta.</summary>
+    /// <summary>
+    /// A cobertura da Geral considera todas as origens e a última leitura da conta. Uma pendência avisa pela origem inteira,
+    /// mas só muda o estado dos cartões que ela afeta.
+    /// </summary>
     public static CoberturaDaFatura Integral(LeituraPersistida leitura, string? mes, IReadOnlyList<CicloBancario> ciclos,
         ILookup<ChaveDoCartao, Ocorrencia> linhas)
     {
-        var pendentes = CobrancasPendentes.DoVencimento(leitura.Cobrancas, mes).ToLookup(item => (item.Cobranca.Conexao, item.Cobranca.Credito));
+        var pendentes = CobrancasPendentes.DoVencimento(leitura.Cobrancas, mes).ToArray();
         var origens = leitura.Cobertura.ToLookup(origem => (origem.Conexao, origem.Credito));
         var exibidas = leitura.Cobertura.Select(Exibir).ToList();
-        foreach (var grupo in pendentes)
+        foreach (var grupo in pendentes.GroupBy(item => (item.Cobranca.Conexao, item.Cobranca.Credito)))
         {
             var nome = origens[(grupo.Key.Conexao, grupo.Key.Credito)].FirstOrDefault()?.Nome ??
-                ciclos.FirstOrDefault(ciclo => ciclo.Conexao == grupo.Key.Conexao && ciclo.Credito == grupo.Key.Credito)?.Instituicao ?? "Pluggy";
+                ciclos.FirstOrDefault(ciclo => ciclo.Conexao == grupo.Key.Conexao && ciclo.Credito == grupo.Key.Credito)?.Banco ?? "Pluggy";
             exibidas.AddRange(Explicar(nome, grupo));
         }
 
@@ -35,8 +38,8 @@ internal sealed record CoberturaDaFatura(IReadOnlyList<CoberturaExibida> Origens
         {
             var chave = ChaveDoCartao.De(ciclo);
             var origensDoCartao = origens[(ciclo.Conexao, ciclo.Credito)];
-            var temPendencia = pendentes[(ciclo.Conexao, ciclo.Credito)].Any();
-            if (!origensDoCartao.Any() && !exibidas.Any(origem => origem.Origem == ciclo.Instituicao && origem.Situacao != "completa"))
+            var temPendencia = pendentes.Any(item => CobrancasPendentes.Afeta(item, chave));
+            if (!origensDoCartao.Any() && !exibidas.Any(origem => origem.Origem == ciclo.Banco && origem.Situacao != "completa"))
                 exibidas.Add(SemRetorno(ciclo));
             cartoes[chave] = new(linhas[chave].Any() || (ciclo.DadosConfirmados && !temPendencia),
                 !temPendencia && origens[(ciclo.Conexao, null)].All(origem => origem.Completa) &&
@@ -65,10 +68,10 @@ internal sealed record CoberturaDaFatura(IReadOnlyList<CoberturaExibida> Origens
             var origemCompleta = origens.Any(origem => origem.Completa) && origens.All(origem => origem.Completa);
 
             exibidas.AddRange(origens.Select(Exibir));
-            exibidas.AddRange(Explicar(origens.FirstOrDefault()?.Nome ?? ciclo.Instituicao, pendencias));
+            exibidas.AddRange(Explicar(origens.FirstOrDefault()?.Nome ?? ciclo.Banco, pendencias));
             if (origens.Length == 0) exibidas.Add(SemRetorno(ciclo));
             else if (origemCompleta && !lidoAgora)
-                exibidas.Add(new(ciclo.Instituicao, "parcial", ciclo.UltimaLeituraUtil is null
+                exibidas.Add(new(ciclo.Banco, "parcial", ciclo.UltimaLeituraUtil is null
                     ? "Atualize os dados do banco para conferir este cartão." : "A última atualização não trouxe este cartão."));
 
             var vazioConfirmado = pendencias.Length == 0 && ciclo is { UltimaLeituraUtil: not null, UltimaLeituraConfirmada: not null };
@@ -83,13 +86,13 @@ internal sealed record CoberturaDaFatura(IReadOnlyList<CoberturaExibida> Origens
     }
 
     private static CoberturaExibida Exibir(CoberturaBancaria origem) =>
-        new(origem.Nome, origem.Completa ? "completa" : "indisponivel", origem.Motivo);
+        new(NomeDoBanco.De(origem.Nome), origem.Completa ? "completa" : "indisponivel", origem.Motivo);
 
     private static CoberturaExibida SemRetorno(CicloBancario ciclo) =>
-        new(ciclo.Instituicao, "indisponivel", "A origem não retornou os dados da conta de crédito.");
+        new(ciclo.Banco, "indisponivel", "A origem não retornou os dados da conta de crédito.");
 
     private static IEnumerable<CoberturaExibida> Explicar(string origem, IEnumerable<Ocorrencia> pendentes) =>
-        pendentes.Select(item => item.MotivoPendente).Distinct().Select(motivo => new CoberturaExibida(origem, "parcial",
+        pendentes.Select(item => item.MotivoPendente).Distinct().Select(motivo => new CoberturaExibida(NomeDoBanco.De(origem), "parcial",
             motivo == "identidade" ? "Há cobranças aguardando conciliação." : "Há cobranças aguardando confirmação do vencimento."));
 
     /// <summary>Os instantes por cartão são gravados em milissegundos.</summary>

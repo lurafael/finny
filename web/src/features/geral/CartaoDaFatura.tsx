@@ -1,10 +1,16 @@
-import { memo, useEffect, useState } from 'react';
-import { Link } from 'react-router';
-import type { Cartao, Lancamento, PedidoDeParcelas, Responsavel } from '../../shared/api/fatura';
-import { Bandeira, classeDoBanco } from '../../shared/ui/Banco';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
+import type { Cartao, Fatura, Lancamento, PedidoDeParcelas, Responsavel } from '../../shared/api/fatura';
+import { idsDoNome, Pessoa } from '../../shared/ui/Pessoa';
+import { DataEmDestaque } from './DataEmDestaque';
 import { MenuDoResponsavel } from './MenuDoResponsavel';
+import { MenuDoTipo } from './MenuDoTipo';
 import type { EdicaoComAlcance } from './parcelas';
+import { sinaisDe, temSinal } from './sinais';
+import { corDoTipo, type Tipo } from './tipos';
 import type { Acompanhamento, Edicao, Envio } from './useAtribuicoes';
+
+const NO_COMECO = 10;
 
 export interface AcoesDaFatura {
   responsaveis: Responsavel[];
@@ -17,16 +23,30 @@ export interface AcoesDaFatura {
   editar: (compra: Lancamento, edicao: Edicao) => Promise<string | undefined>;
   /** Rejeita quando a gravação falha ou fica sem resposta. */
   editarParcelas: (id: string, pedido: PedidoDeParcelas, resultado: EdicaoComAlcance['resultado']) => Promise<void>;
+  trocarTipo: (compra: Lancamento, tipo: Tipo) => void;
+  /** A compra cuja troca de tipo falhou ou não foi confirmada. O aviso fica acima da lista. */
+  tipoAConferir?: string;
   reler: () => void;
   repetir: (envio: Envio) => void;
   conferir: (envio: Envio) => void;
 }
 
-function descreverLancamento(item: Lancamento) {
+/** O que a data em destaque não conta: a situação do crédito ou a data que falta nela. */
+function detalheDe(item: Lancamento) {
   if (item.sugestao) return 'O banco ainda não enviou este crédito. Se ele já aparece na sua fatura, confirme para descontar do total.';
   if (item.emConferencia) return 'Em conferência. O banco enviou mais de um crédito igual, por isso este ajuste está fora do total.';
-  return item.data;
+  return item.dia ? undefined : item.data;
 }
+
+/** A compra que aceita a troca tem o menu. Parcela, estorno e encargo têm só a etiqueta. */
+function TipoDoLancamento({ item, acoes }: { item: Lancamento; acoes: AcoesDaFatura }) {
+  if (item.versaoTipo != null) return <MenuDoTipo item={item} bloqueado={acoes.bloqueado} trocar={acoes.trocarTipo} />;
+  return <span className={'etiqueta ' + corDoTipo(item.tipo)}>{item.tipo}</span>;
+}
+
+/** Quem responde por um lançamento que não aceita edição. O estorno de uma compra dividida também é das duas pessoas. */
+const ResponsavelFixo = ({ item: { responsavel }, acoes: { responsaveis } }: { item: Lancamento; acoes: AcoesDaFatura }) =>
+  <span className="responsavel-fixo"><Pessoa nome={responsavel} ids={idsDoNome(responsavel, responsaveis)} responsaveis={responsaveis} /></span>;
 
 function AvisoDaAtribuicao({ acompanhamento: { envio, situacao }, acoes }: {
   acompanhamento: Acompanhamento; acoes: AcoesDaFatura;
@@ -48,114 +68,106 @@ function AvisoDaAtribuicao({ acompanhamento: { envio, situacao }, acoes }: {
   );
 }
 
-function LinhaDoLancamento({ item, cartao, acoes, agrupado = false }: {
-  item: Lancamento; cartao: string; acoes: AcoesDaFatura; agrupado?: boolean;
+const Valor = ({ valor }: { valor: Lancamento['valor'] }) =>
+  <strong className={valor.decimal.startsWith('-') ? 'lanc-valor negativo' : 'lanc-valor'}>{valor.formatado}</strong>;
+
+/** `data` fica ausente nos itens de uma compra agrupada, que já mostra a data dela. */
+function LinhaDoLancamento({ item, cartao, acoes, data }: {
+  item: Lancamento; cartao: Cartao; acoes: AcoesDaFatura; data?: ReactNode;
 }) {
-  const classes = [agrupado && 'linha-agrupada', item.sugestao && 'estorno-sugerido', item.emConferencia && 'ajuste-em-conferencia'];
-  const semEtiqueta = item.tipo === 'Compra do mês' || item.tipo === 'Compra' || item.tipo === 'Recorrente';
+  const classes = ['lanc', !data && 'item-compra', item.sugestao && 'estorno-sugerido', item.emConferencia && 'ajuste-em-conferencia'];
+  const detalhe = detalheDe(item);
   const salvando = acoes.salvando === item.id;
   const acompanhamento = acoes.acompanhamentos[item.id];
   const semResultado = acompanhamento?.situacao === 'indeterminada' || acompanhamento?.situacao === 'conferindo';
   return (
-    <tr className={classes.filter(Boolean).join(' ') || undefined}>
-      <th scope="row">
-        {item.descricao}{item.manual && <span className="estorno-manual">Manual</span>}
-        <small>{descreverLancamento(item)}</small>
+    <li className={classes.filter(Boolean).join(' ')}>
+      {data}
+      <div className="lanc-nome">
+        <span className="lancamento-nome">{item.descricao}</span>{item.manual && <span className="estorno-manual">Manual</span>}
+        {detalhe && <div className="lancamento-info">{detalhe}</div>}
         {item.manual && <button className="desfazer-ajuste" type="button" disabled={acoes.bloqueado}
           onClick={() => acoes.desfazer(item.id)}>{salvando ? 'Desfazendo…' : 'Desfazer'}</button>}
         {acoes.falha === item.id && <small role="alert">Não deu para salvar. Recarregue a Geral e tente de novo.</small>}
         {acompanhamento && <AvisoDaAtribuicao acompanhamento={acompanhamento} acoes={acoes} />}
-      </th>
-      <td className={item.valor.decimal.startsWith('-') ? 'numero negativo' : 'numero'} data-rotulo="Valor"><strong>{item.valor.formatado}</strong></td>
-      <td data-rotulo="Tipo">{semEtiqueta ? item.tipo
-        : <span className={item.tipo.startsWith('Estorno') ? 'tipo-lancamento tipo-estorno' : 'tipo-lancamento'}>{item.tipo}</span>}</td>
-      <td data-rotulo={item.sugestao ? 'Ação' : 'Responsável'}>
-        {item.sugestao
-          ? <button className="confirmar-estorno" type="button" disabled={acoes.bloqueado}
-              onClick={() => acoes.confirmar(item.id)}>{salvando ? 'Confirmando…' : 'Confirmar'}</button>
-          : item.atribuicao || item.divisao
-            ? <MenuDoResponsavel item={item} cartao={cartao} responsaveis={acoes.responsaveis} bloqueado={acoes.bloqueado || semResultado}
-                salvando={acompanhamento?.situacao === 'salvando'} editar={acoes.editar}
-                editarParcelas={acoes.editarParcelas} reler={acoes.reler} />
-            : item.responsavel}
-      </td>
-    </tr>
+      </div>
+      <Valor valor={item.valor} />
+      <div className="lanc-campos">
+        <div className="lanc-tipo"><TipoDoLancamento item={item} acoes={acoes} /></div>
+        <div className="lanc-resp">
+          {item.sugestao
+            ? <button className="confirmar-estorno" type="button" disabled={acoes.bloqueado}
+                onClick={() => acoes.confirmar(item.id)}>{salvando ? 'Confirmando…' : 'Confirmar'}</button>
+            : item.atribuicao || item.divisao
+              ? <MenuDoResponsavel item={item} cartao={cartao} responsaveis={acoes.responsaveis} bloqueado={acoes.bloqueado || semResultado}
+                  salvando={acompanhamento?.situacao === 'salvando'} editar={acoes.editar}
+                  editarParcelas={acoes.editarParcelas} reler={acoes.reler} />
+              : <ResponsavelFixo item={item} acoes={acoes} />}
+        </div>
+      </div>
+    </li>
   );
 }
 
-function CompraAgrupada({ compra, cartao, acoes }: { compra: Lancamento; cartao: string; acoes: AcoesDaFatura }) {
+function CompraAgrupada({ compra, cartao, acoes, data }: { compra: Lancamento; cartao: Cartao; acoes: AcoesDaFatura; data: ReactNode }) {
   const [aberta, definirAberta] = useState((compra.pendente || compra.abertoPelaBusca) ?? false);
   useEffect(() => {
     if (compra.pendente) definirAberta(true);
   }, [compra.pendente]);
   return (
-    <>
-      <tr className="compra-agrupada">
-        <th scope="row">
-          <button type="button" aria-expanded={aberta} onClick={() => definirAberta(!aberta)}>{compra.descricao}</button>
-          <small>{compra.data}</small>
-        </th>
-        <td className={compra.valor.decimal.startsWith('-') ? 'numero negativo' : 'numero'} data-rotulo="Valor"><strong>{compra.valor.formatado}</strong></td>
-        <td data-rotulo="Tipo">{compra.tipo}</td>
-        <td data-rotulo="Responsável">{compra.responsavel}</td>
-      </tr>
-      {aberta && compra.itens?.map(item => <LinhaDoLancamento key={item.id} item={item} cartao={cartao} acoes={acoes} agrupado />)}
-    </>
+    <li className="lanc compra-agrupada">
+      {data}
+      <div className="lanc-nome">
+        <button className="lancamento-nome" type="button" aria-expanded={aberta} onClick={() => definirAberta(!aberta)}>{compra.descricao}</button>
+        <div className="lancamento-info"><span>{compra.tipo}</span>{!compra.dia && <span>{compra.data}</span>}</div>
+      </div>
+      <Valor valor={compra.valor} />
+      <div className="lanc-campos"><div className="lanc-resp"><ResponsavelFixo item={compra} acoes={acoes} /></div></div>
+      {aberta && <ul className="itens-compra" aria-label={`Parcelas e estornos de ${compra.descricao}`}>
+        {compra.itens!.map(item => <LinhaDoLancamento key={item.id} item={item} cartao={cartao} acoes={acoes} />)}
+      </ul>}
+    </li>
   );
 }
 
 export const contar = (quantidade: number) => `${quantidade} ${quantidade === 1 ? 'lançamento' : 'lançamentos'}`;
 
-function contarVisiveis({ quantidadeVisivel, quantidadeTotal }: Cartao) {
-  const total = contar(Number(quantidadeTotal));
-  return quantidadeVisivel === quantidadeTotal ? total : `${quantidadeVisivel} de ${total}`;
-}
-
-function SubtotalDoCartao({ cartao: { subtotal, subtotalVisivel }, filtrado }: { cartao: Cartao; filtrado: boolean }) {
-  if (!filtrado || !subtotalVisivel)
-    return <div className="subtotal"><small>Subtotal</small><strong>{subtotal?.formatado ?? 'Indisponível'}</strong></div>;
-  return (
-    <div className="subtotal">
-      <small>Subtotal visível</small><strong>{subtotalVisivel.formatado}</strong>
-      {subtotal && subtotal.decimal !== subtotalVisivel.decimal && <small>de {subtotal.formatado}</small>}
-    </div>
-  );
-}
-
-/** `filtro` identifica os critérios da lista e fica ausente na lista integral. `dono` é a pessoa da aba e fica ausente na Geral. */
-export const CartaoDaFatura = memo(function CartaoDaFatura({ cartao, acoes, filtro, dono }: {
-  cartao: Cartao; acoes: AcoesDaFatura; filtro?: string; dono?: string;
+/** A lista de um cartão, com as compras primeiro e as parcelas no fim. Ela começa com 10 lançamentos, e a busca mostra todos. */
+export function CartaoDaFatura({ cartao, acoes, filtrado, vencimento, completa, completar }: {
+  cartao: Cartao; acoes: AcoesDaFatura; filtrado: boolean; vencimento: Fatura['vencimento'];
+  completa: boolean; completar: (completa: boolean) => void;
 }) {
-  const linhas = cartao.lancamentos?.length ?? 0;
-  const quantidade = cartao.lancamentos?.flatMap(item => item.itens ?? [item])
-    .filter(item => !item.sugestao && !item.emConferencia).length ?? 0;
-  const indisponivel = cartao.situacao === 'indisponivel';
+  const linhas = cartao.lancamentos;
+  const parcelas = cartao.partes.find(({ tipo }) => tipo === 'parcelas')?.lancamentoIds ?? [];
+  // Um lançamento sinalizado escapa do corte. Ele continua à vista depois de resolvido, para a ADM ver o resultado.
+  const mantidos = useRef(new Set<string>()).current;
+  linhas.filter(item => temSinal(item, acoes)).forEach(item => mantidos.add(item.id));
+  const visiveis = filtrado || completa ? linhas : linhas.filter((item, posicao) => posicao < NO_COMECO || mantidos.has(item.id));
+  const botaoMostrar = useRef<HTMLButtonElement>(null);
+
+  function alternarCorte() {
+    flushSync(() => completar(!completa));
+    // Ao recolher, o botão sobe com a lista. Sem isto, a tela ficaria parada em outro ponto da página.
+    if (completa) botaoMostrar.current?.scrollIntoView({ block: 'nearest' });
+  }
+
   return (
-    <section className={'painel cartao ' + classeDoBanco(cartao.nome)} aria-label={cartao.nome}>
-      <header className="cartao-cabecalho">
-        <span className="icone-cartao" aria-hidden="true" />
-        <div>
-          <h3>{cartao.nome} {cartao.bandeira && <Bandeira nome={cartao.bandeira} />}
-            {cartao.semResponsavel && <Link className="sem-responsavel" to="/configuracoes" title="Definir em Configurações">Sem responsável</Link>}
-            {indisponivel && <span className="sem-responsavel">Não chegou</span>}
-          </h3>
-          <p>{dono && <>{dono === 'Você' ? 'Seu cartão' : `Cartão de ${dono}`} · </>}{indisponivel ? 'aguardando o banco' : <>{filtro === undefined ? contar(quantidade) : contarVisiveis(cartao)}</>}
-            {cartao.vencimentoExibicao && <> · vence em {cartao.vencimentoExibicao}</>}</p>
-        </div>
-        <SubtotalDoCartao cartao={cartao} filtrado={filtro !== undefined} />
-      </header>
-      {linhas ? (
-        <table className="linhas">
-          <thead><tr><th scope="col">Lançamento</th><th scope="col" className="numero">Valor</th><th scope="col">Tipo</th><th scope="col">Responsável</th></tr></thead>
-          <tbody>
-            {cartao.lancamentos?.map(item => item.itens
-              ? <CompraAgrupada key={'compra-' + item.id + (item.abertoPelaBusca ? '-' + filtro : '')} compra={item} cartao={cartao.nome} acoes={acoes} />
-              : <LinhaDoLancamento key={item.id} item={item} cartao={cartao.nome} acoes={acoes} />)}
-          </tbody>
-        </table>
-      ) : <p className="vazio">{cartao.subtotal
-        ? 'Sem lançamentos neste vencimento.'
-        : 'Os lançamentos deste cartão ainda não chegaram. O valor dele está fora do subtotal.'}</p>}
+    <section aria-label={cartao.nome}>
+      {linhas.length > 0 && <div className="colunas-da-lista" aria-hidden="true">
+        <span>Data</span><span>Compra</span><span>Valor</span><span>Tipo</span><span>Responsável</span>
+      </div>}
+      {linhas.length ? <ul className="lancs" aria-label={`Lançamentos de ${cartao.nome}`}>
+        {visiveis.map((item, posicao) => {
+          // Nas compras, a data aparece uma vez por dia. Cada parcela mostra a própria data de compra.
+          const repetida = !parcelas.includes(item.id) && item.dia === visiveis[posicao - 1]?.dia;
+          const data = <DataEmDestaque dia={item.dia} vencimento={vencimento} repetida={repetida} />;
+          return item.itens ? <CompraAgrupada key={'compra-' + item.id} compra={item} cartao={cartao} acoes={acoes} data={data} />
+            : <LinhaDoLancamento key={item.id} item={item} cartao={cartao} acoes={acoes} data={data} />;
+        })}
+      </ul> : <p className="vazio">Os lançamentos deste cartão ainda não chegaram. O valor dele está fora do subtotal.</p>}
+      {!filtrado && (completa ? linhas.length > NO_COMECO : visiveis.length < linhas.length) &&
+        <button className="mostrar-mais" type="button" ref={botaoMostrar} aria-expanded={completa} onClick={alternarCorte}>
+          {completa ? 'Mostrar menos' : `Mostrar mais ${linhas.length - visiveis.length}`}</button>}
     </section>
   );
-});
+}

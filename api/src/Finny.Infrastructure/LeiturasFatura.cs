@@ -39,10 +39,13 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
             .ToDictionaryAsync(item => item.LancamentoId, item => item.ParaDominio(), cancelamento);
         var divisoes = await banco.Divisoes.AsNoTracking().Where(item => item.ContaId == conta.Valor)
             .ToDictionaryAsync(item => item.LancamentoId, item => item.ParaDominio(), cancelamento);
+        var tipos = await banco.Tipos.AsNoTracking().Where(item => item.ContaId == conta.Valor)
+            .ToDictionaryAsync(item => item.LancamentoId, item => item.ParaDominio(), cancelamento);
         var vinculos = await banco.Vinculos.AsNoTracking().Where(item => item.ContaId == conta.Valor).ToDictionaryAsync(
             item => new ChaveDoCartao(item.Conexao, item.Credito, item.FinalNormalizado), item => item.ParaDominio(), cancelamento);
         return new(estado.UltimaLeituraUtil, ciclos.Select(item => item.ParaDominio()).ToArray(),
-            cobrancas.Select(item => item.ParaDominio()).ToArray(), origens.Select(item => item.ParaDominio()).ToArray(),
+            cobrancas.Select(item => item.ParaDominio() with
+                { Classificacao = tipos.GetValueOrDefault(item.Id, ClassificacaoDaCompra.Inicial) }).ToArray(), origens.Select(item => item.ParaDominio()).ToArray(),
             estado.HouveDadosNaTentativa, estado.UltimaTentativa,
             responsaveis.Select(item => new Responsavel(item.Id, item.Nome)).ToArray(), atribuicoes, divisoes, vinculos);
     }
@@ -252,6 +255,32 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
         await banco.SaveChangesAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);
         return desfeita;
+    }
+
+    public async Task<GravacaoDoTipo> ClassificarAsync(
+        ContaId conta, Guid lancamento, EscolhaDeTipo escolha, CancellationToken cancelamento)
+    {
+        // Com a trava de escrita, a versão conferida continua a mesma até a gravação.
+        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        var leitura = await LerAsync(conta, cancelamento);
+        if (leitura is null || !await ConheceAsync(conta, leitura, lancamento, cancelamento))
+            return new(ResultadoDaAtribuicao.NaoEncontrada);
+        if (ClassificarCompra.Encontrar(leitura, lancamento, escolha.VersaoEsperada) is not { Classificacao: var atual })
+            return new(ResultadoDaAtribuicao.Conflito);
+        if (atual.Tipo == escolha.Tipo) return new(ResultadoDaAtribuicao.Salva, new(atual.Tipo, atual.Versao));
+
+        var tipo = await banco.Tipos.SingleOrDefaultAsync(
+            item => item.ContaId == conta.Valor && item.LancamentoId == lancamento, cancelamento);
+        if (tipo is null)
+        {
+            tipo = new() { ContaId = conta.Valor, LancamentoId = lancamento };
+            banco.Tipos.Add(tipo);
+        }
+        tipo.Tipo = escolha.Tipo;
+        tipo.Versao = atual.Versao + 1;
+        await banco.SaveChangesAsync(cancelamento);
+        await transacao.CommitAsync(cancelamento);
+        return new(ResultadoDaAtribuicao.Salva, new(tipo.Tipo, tipo.Versao));
     }
 
     /// <summary>Deixa a parcela no estado pedido e devolve a versão dessa escrita.</summary>

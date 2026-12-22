@@ -1,5 +1,8 @@
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
+import { abrirPrimeiroBanco, agrupar, emBancos } from './grupos';
 import { resumoPessoal } from './resumo-pessoal';
+
+test.beforeEach(({ page }) => abrirPrimeiroBanco(page));
 
 // Os casos levam o número do critério no plano da Spec 07.
 const dinheiro = (centavos: number) => ({
@@ -53,22 +56,23 @@ class Servidor {
       resumoPessoal: resumoPessoal(responsavelId, partes, dinheiro),
       revisao: { quantidadeTotal: doRecorte.length, quantidadeVisivel: visiveis.length, subtotalVisivel: dinheiro(soma(visiveis)),
         categorias: [{ chave: 'compras-do-mes', nome: 'Compras do mês', quantidade: doRecorte.length }] },
-      cartoes: visiveis.map(({ id, instituicao, final, compra, centavos, dono, deGabi, versaoDaCompra }) => ({
-        id, nome: `${instituicao} •• ${final}`, bandeira: 'Mastercard', subtotal: dinheiro(centavos), subtotalVisivel: dinheiro(centavos),
+      ...emBancos(visiveis.map(({ id, instituicao, final, compra, centavos, dono, deGabi, versaoDaCompra }) => ({
+        id, nome: `${instituicao} · Final ${final}`, bandeira: 'Mastercard', subtotal: dinheiro(centavos), subtotalVisivel: dinheiro(centavos),
         quantidadeTotal: 1, quantidadeVisivel: 1, situacao: 'completa', vencimentoExibicao: null, semResponsavel: !dono,
-        lancamentos: [{ id: 'compra-' + id, descricao: compra, data: '18/12/2026', tipo: 'Compra do mês', valor: dinheiro(centavos),
+        dono: pessoas.find(pessoa => pessoa.id === dono)?.nome ?? null,
+        ...agrupar([{ id: 'compra-' + id, descricao: compra, data: '18/12/2026', tipo: 'Compra do mês', valor: dinheiro(centavos),
           responsavel: !deGabi ? 'Você' : deGabi === centavos ? 'Gabi' : 'Você e Gabi',
           atribuicao: deGabi && deGabi !== centavos ? null : { responsavelId: deGabi ? gabi.id : voce.id, versao: versaoDaCompra },
           divisao: deGabi && deGabi !== centavos ? { versao: versaoDaCompra, categoria: 'Compras do mês', partes: [
             { responsavelId: voce.id, nome: 'Você', valor: dinheiro(centavos - deGabi) },
-            { responsavelId: gabi.id, nome: 'Gabi', valor: dinheiro(deGabi) }] } : null }],
-      })),
+            { responsavelId: gabi.id, nome: 'Gabi', valor: dinheiro(deGabi) }] } : null }]),
+      }))),
     };
   }
 
   catalogo() {
     const exibir = ({ id, instituicao, final, centavos, dono, versao }: Cartao) => ({
-      id, nome: `${instituicao} •• ${final}`, instituicao, final, bandeira: 'Mastercard', quantidade: 1, subtotal: dinheiro(centavos),
+      id, nome: `${instituicao} · Final ${final}`, instituicao, final, bandeira: 'Mastercard', quantidade: 1, subtotal: dinheiro(centavos),
       responsavelId: dono ?? null, versao });
     return {
       semResponsavel: this.cartoes.filter(cartao => !cartao.dono).map(exibir),
@@ -147,12 +151,12 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
     await page.getByRole('link', { name: 'Sem responsável' }).first().click();
     await expect(page.getByRole('heading', { level: 1, name: 'Configurações' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Configurações' })).toHaveAttribute('aria-current', 'page');
-    await expect(nubank(page)).toHaveAccessibleName('Nubank Mastercard •• 6120 1 lançamento R$ 100,00 Mover cartão');
+    await expect(nubank(page)).toHaveAccessibleName('Nubank Mastercard Final 6120 1 lançamento R$ 100,00 Mover cartão');
     await nubank(page).click();
-    await expect(page.getByRole('menu', { name: 'Mover Nubank •• 6120 para' }).getByRole('menuitemradio')).toHaveText(['Você', 'Gabi', 'Mãe']);
+    await expect(page.getByRole('menu', { name: 'Mover Nubank · Final 6120 para' }).getByRole('menuitemradio')).toHaveText(['Você', 'Gabi', 'Mãe']);
     await semRolagemLateral(page);
     await page.getByRole('menuitemradio', { name: 'Gabi' }).click();
-    await expect(page.locator('.aviso-gravacao')).toContainText('Nubank •• 6120 agora é de Gabi');
+    await expect(page.locator('.aviso-gravacao')).toContainText('Nubank · Final 6120 agora é de Gabi');
     await expect(coluna(page, 'Gabi').getByRole('button', { name: /^Nubank/ })).toBeFocused();
     await expect(coluna(page, 'Gabi')).toContainText('cobrados em 1 cartão');
     expect(servidor.vinculos).toEqual([{ cartaoId: 'nubank', responsavelId: gabi.id, versaoEsperada: 0 }]);
@@ -168,7 +172,7 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
     await expect(aba(page, 'Gabi')).toHaveAttribute('aria-current', 'true');
     await expect(aba(page, 'Gabi')).toBeFocused();
     await expect(page.getByText('Farmácia')).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Nubank •• 6120' })).toContainText('Cartão de Gabi · 1 lançamento');
+    await expect(page.getByRole('region', { name: 'Nubank', exact: true }).locator('.banco-dono')).toHaveText('Cartão de Gabi');
     await expect(page.getByText('Mercado')).toHaveCount(0);
     // A compra continua inteira na fatura do cartão, com a divisão registrada.
     await expect(page.getByRole('group', { name: 'Totais' })).toContainText(/Gabi.*R\$ 40,00.*Você.*R\$ 60,00/);
@@ -269,7 +273,7 @@ test('RESP-04 atualizar os dados na aba consulta de novo os cartões da pessoa',
 test('RESP-05 a aba que deixou de existir volta à Geral', async ({ page }) => {
   const servidor = new Servidor();
   await servidor.instalar(page, '/?responsavel=' + gabi.id);
-  await expect(page.getByText('Mercado')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Nubank · Final 6120' })).toBeVisible();
   await expect(page).toHaveURL(/\/$/);
   await expect(abas(page)).toHaveCount(0);
 });
@@ -361,7 +365,7 @@ test('RESP-15 arrastar mostra a vaga no destino e grava o mesmo comando do menu 
   await expect(nubank(page)).toHaveAttribute('aria-disabled', 'true');
   confirmar();
   await expect(cartaoEm(coluna(page, 'Gabi'), 'Nubank')).toBeFocused();
-  await expect(page.locator('.aviso-gravacao')).toContainText('Nubank •• 6120 agora é de Gabi');
+  await expect(page.locator('.aviso-gravacao')).toContainText('Nubank · Final 6120 agora é de Gabi');
   await expect(page.getByRole('menu')).toHaveCount(0);
   expect(servidor.vinculos).toEqual([{ cartaoId: 'nubank', responsavelId: gabi.id, versaoEsperada: 0 }]);
 });
@@ -428,7 +432,7 @@ for (const gesto of ['menu', 'arraste'])
       await page.mouse.up();
     }
     await expect(nubank(page)).toBeFocused();
-    await expect(page.locator('.aviso-gravacao')).toContainText('Nubank •• 6120 ficou sem responsável');
+    await expect(page.locator('.aviso-gravacao')).toContainText('Nubank · Final 6120 ficou sem responsável');
     expect(servidor.vinculos).toEqual([{ cartaoId: 'nubank', responsavelId: null, versaoEsperada: 1 }]);
 
     await page.goto('/?responsavel=' + gabi.id);

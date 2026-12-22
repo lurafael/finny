@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
-import type { Lancamento, PedidoDeParcelas, Responsavel } from '../../shared/api/fatura';
-import { Menu, useAbertura, useCliqueFora } from '../../shared/ui/Menu';
+import type { Cartao, Lancamento, PedidoDeParcelas, Responsavel } from '../../shared/api/fatura';
+import { Marca, Menu, Seta, useAbertura, useCliqueFora } from '../../shared/ui/Menu';
+import { Pessoa } from '../../shared/ui/Pessoa';
 import { centavosDe, metade, podeDividir } from './divisao';
 import { JanelaDaDivisao } from './JanelaDaDivisao';
 import { JanelaDoAlcance } from './JanelaDoAlcance';
@@ -13,7 +14,7 @@ export const idDoControle = (lancamento: string) => 'responsavel-' + lancamento;
 
 interface Props {
   item: Lancamento;
-  cartao: string;
+  cartao: Cartao;
   responsaveis: Responsavel[];
   bloqueado: boolean;
   salvando: boolean;
@@ -39,6 +40,7 @@ export function MenuDoResponsavel({ item, cartao, responsaveis, bloqueado, salva
   const celula = useRef<HTMLDivElement>(null);
   const botao = useRef<HTMLButtonElement>(null);
   const atual = item.atribuicao?.responsavelId;
+  const pessoas = item.divisao?.partes.map(parte => parte.responsavelId) ?? (atual ? [atual] : []);
 
   useCliqueFora(celula, aberto === 'menu', () => definirAberto(null));
 
@@ -103,17 +105,17 @@ export function MenuDoResponsavel({ item, cartao, responsaveis, bloqueado, salva
           definirRecusado(undefined);
           definirAberto(aberto ? null : 'menu');
         }}>
-        <span>{item.responsavel}</span>
+        <Pessoa nome={item.responsavel} ids={pessoas} responsaveis={responsaveis} />
         <Seta />
         {salvando && <span className="visualmente-oculto" role="status">Salvando…</span>}
       </button>
       {aberto === 'menu' && (item.divisao
-        ? <OpcoesDaDivisao compra={item} editar={() => { definirAberto(null); definirEmEdicao(item); }}
+        ? <OpcoesDaDivisao compra={item} responsaveis={responsaveis} editar={() => { definirAberto(null); definirEmEdicao(item); }}
             desfazer={() => enviar({ tipo: 'desfazer' })} fechar={fechar} sair={() => definirAberto(null)} />
         : <Opcoes rotulo={`Responsável por ${item.descricao}`} responsaveis={responsaveis} atual={atual} selecionar={selecionar}
             dividirCom={podeDividir(item) ? dividirCom : undefined} adicionar={() => definirAberto('cadastro')}
             fechar={fechar} sair={() => definirAberto(null)} />)}
-      {emEdicao && <JanelaDaDivisao compra={emEdicao} cartao={cartao} responsaveis={responsaveis} bloqueado={bloqueado}
+      {emEdicao && <JanelaDaDivisao compra={emEdicao} cartao={cartao.nome} responsaveis={responsaveis} bloqueado={bloqueado}
         aplicar={partes => enviar({ tipo: 'dividir', partes }, emEdicao)}
         desfazer={() => enviar({ tipo: 'desfazer' }, emEdicao)} fechar={fechar} />}
       {aberto === 'alcance' && rascunho && <JanelaDoAlcance compra={rascunho.compra} edicao={rascunho.edicao}
@@ -139,7 +141,7 @@ function Opcoes({ rotulo, responsaveis, atual, selecionar, dividirCom, adicionar
           {responsaveis.map(({ id, nome }) => (
             <button key={id} className="menu-opcao" type="button" role="menuitemradio" tabIndex={-1}
               aria-checked={id === atual} onClick={() => selecionar(id)}>
-              <span>{nome}</span>{id === atual && <Marca />}
+              <Pessoa nome={nome} ids={[id]} responsaveis={responsaveis} />{id === atual && <Marca />}
             </button>
           ))}
         </div>
@@ -158,14 +160,14 @@ function Opcoes({ rotulo, responsaveis, atual, selecionar, dividirCom, adicionar
   );
 }
 
-function OpcoesDaDivisao({ compra: { descricao, divisao }, editar, desfazer, fechar, sair }: {
-  compra: Lancamento; editar: () => void; desfazer: () => void; fechar: () => void; sair: () => void;
+function OpcoesDaDivisao({ compra: { descricao, divisao }, responsaveis, editar, desfazer, fechar, sair }: {
+  compra: Lancamento; responsaveis: Responsavel[]; editar: () => void; desfazer: () => void; fechar: () => void; sair: () => void;
 }) {
   return (
     <Menu rotulo={`Divisão de ${descricao}`} fechar={fechar} sair={sair}>
       <div className="menu-partes" role="presentation">
         {divisao!.partes.map(({ responsavelId, nome, valor }) => (
-          <div key={responsavelId}><span>{nome}</span><strong>{valor.formatado}</strong></div>
+          <div key={responsavelId}><Pessoa nome={nome} ids={[responsavelId]} responsaveis={responsaveis} /><strong>{valor.formatado}</strong></div>
         ))}
       </div>
       <button className="menu-opcao" type="button" role="menuitem" tabIndex={-1} onClick={editar}>Editar divisão</button>
@@ -213,6 +215,3 @@ function Cadastro({ inicial, recusa, salvando, bloqueado, cadastrar, cancelar }:
     </div>
   );
 }
-
-const Seta = () => <svg className="icone-menu" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>;
-const Marca = () => <svg className="icone-menu marca" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>;

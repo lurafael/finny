@@ -17,7 +17,7 @@ public sealed record CategoriaDaFatura(string Chave, string Nome)
 
     public static CategoriaDaFatura De(Ocorrencia item) =>
         item.Cobranca.Natureza is Natureza.Estorno or Natureza.Encargo ? EstornosEEncargos
-            : item.Cobranca.TotalParcelas > 1 ? Parcelados : ComprasDoMes;
+            : item.Cobranca.TotalParcelas > 1 || ClassificarCompra.EhRecorrente(item) ? Parcelados : ComprasDoMes;
 }
 
 /// <summary>O que a ADM procura na lista. Sem busca nem categoria, a lista é integral.</summary>
@@ -72,9 +72,12 @@ internal sealed record BuscaPorValor(string Digitado, bool SoCreditos)
     }
 }
 
-/// <summary>Uma linha da lista com as ocorrências que ela reúne.</summary>
-internal sealed record LinhaDaRevisao(LancamentoExibido Exibida, IReadOnlyList<Ocorrencia> Itens)
+/// <summary>Uma linha da lista com as ocorrências que ela reúne. Sem dia, ela fica em Parcelas.</summary>
+internal sealed record LinhaDaRevisao(LancamentoExibido Exibida, IReadOnlyList<Ocorrencia> Itens, DateOnly? Dia)
 {
+    /// <summary>O valor que a linha mostra, mesmo quando ele fica fora da soma.</summary>
+    public decimal Centavos => Exibida.Itens is null ? Itens[0].Cobranca.Centavos : Somar(Itens);
+
     public bool TemCategoria(CategoriaDaFatura categoria) => Itens.Any(item => Pertence(item, categoria));
 
     /// <summary>
@@ -109,39 +112,48 @@ internal sealed record LinhaDaRevisao(LancamentoExibido Exibida, IReadOnlyList<O
 }
 
 /// <summary>Um cartão da fatura integral, com todas as linhas, antes de aplicar a busca e a categoria.</summary>
-internal sealed record CartaoDaRevisao(CartaoExibido Exibido, IReadOnlyList<LinhaDaRevisao> Linhas);
+internal sealed record CartaoDaRevisao(CartaoExibido Exibido, IReadOnlyList<LinhaDaRevisao> Linhas)
+{
+    /// <summary>O subtotal integral. Fica nulo quando o banco não entregou o valor.</summary>
+    public decimal? Centavos => Exibido.Subtotal is null ? null : Linhas.Sum(linha => LinhaDaRevisao.Somar(linha.Itens));
+
+    public bool Vazio => Linhas.Count == 0 && Exibido.Subtotal is not null;
+}
 
 /// <summary>Escolhe as linhas visíveis. Os valores integrais dos cartões passam sem alteração.</summary>
 internal static class RevisaoDaFatura
 {
-    public static (RevisaoExibida Revisao, CartaoExibido[] Cartoes) Projetar(
+    public static (RevisaoExibida Revisao, CartaoExibido[] Cartoes, BancoDaLista[] Bancos) Projetar(
         IReadOnlyList<CartaoDaRevisao> cartoes, CriteriosDaRevisao criterios, Func<decimal, ValorExibido> dinheiro)
     {
         var linhas = cartoes.SelectMany(cartao => cartao.Linhas).ToArray();
         var visiveis = 0;
         var subtotal = 0m;
-        var projetados = new List<CartaoExibido>(cartoes.Count);
+        var projetados = new List<(CartaoExibido Cartao, decimal Visivel)>(cartoes.Count);
         foreach (var cartao in cartoes)
         {
             var encontradas = cartao.Linhas.Select(linha => (Linha: linha, Itens: linha.Correspondentes(criterios)))
                 .Where(item => item.Itens.Length > 0).ToArray();
             if (criterios.Ativos && encontradas.Length == 0) continue;
 
-            var subtotalDoCartao = encontradas.Sum(item => LinhaDaRevisao.Somar(item.Itens));
+            var valores = encontradas.Select(item => (item.Linha, Visivel: LinhaDaRevisao.Somar(item.Itens))).ToArray();
+            var subtotalDoCartao = valores.Sum(item => item.Visivel);
             visiveis += encontradas.Length;
             subtotal += subtotalDoCartao;
-            projetados.Add(cartao.Exibido with
+            projetados.Add((cartao.Exibido with
             {
                 Lancamentos = [.. encontradas.Select(item => item.Linha.Exibida with
                     { AbertoPelaBusca = item.Linha.EncontradaNosDetalhes(criterios) })],
+                Partes = ListaPorBanco.Separar(valores, dinheiro),
                 QuantidadeTotal = cartao.Linhas.Count,
                 QuantidadeVisivel = encontradas.Length,
                 SubtotalVisivel = cartao.Exibido.Subtotal is null ? null : dinheiro(subtotalDoCartao),
-            });
+            }, subtotalDoCartao));
         }
 
         var categorias = CategoriaDaFatura.Todas.Select(categoria =>
             new ContagemDaCategoria(categoria.Chave, categoria.Nome, linhas.Count(linha => linha.TemCategoria(categoria))));
-        return (new(linhas.Length, visiveis, [.. categorias], dinheiro(subtotal)), [.. projetados]);
+        return (new(linhas.Length, visiveis, [.. categorias], dinheiro(subtotal)),
+            [.. projetados.Select(item => item.Cartao)], ListaPorBanco.Agrupar(cartoes, projetados, dinheiro));
     }
 }

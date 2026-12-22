@@ -1,24 +1,24 @@
-.tela-entrada { position: relative; min-height: 100vh; overflow: hidden; display: flex; align-items: center; padding: 48px 0 76px; background: #f2f2f7; letter-spacing: -.176px; }
+.tela-entrada { position: relative; min-height: 100vh; overflow: hidden; display: flex; align-items: center; padding: 48px 0 76px; background: var(--cor-nevoa); }
 .entrada { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 72px; align-items: center; }
 .entrada > div:first-child { position: relative; z-index: 1; }
-.entrada h1 { margin: 0; color: #0e0e10; font: 600 clamp(34px, 4vw, 48px)/1.06 "Inter Tight Variable", Inter, sans-serif; letter-spacing: -.025em; text-wrap: balance; }
-.entrada h1 + p { margin: 14px 0 28px; font-size: 16px; color: #6e6e73; text-wrap: balance; }
-.aviso.aviso-info { background: #fff; border-color: #e3e3e8; color: #2a2a2e; }
+.entrada h1 { margin: 0; color: var(--cor-forte); font: 600 clamp(34px, 4vw, 48px)/1.06 "Inter Tight Variable", Inter, sans-serif; letter-spacing: -.02em; text-wrap: balance; }
+.entrada h1 + p { margin: 14px 0 28px; font-size: 16px; color: var(--cor-cinza); text-wrap: balance; }
+.aviso.aviso-info { background: var(--cor-superficie); border-color: var(--cor-linha); color: var(--cor-texto); }
 .aviso-entrada { max-width: 400px; margin-bottom: 16px; }
 .entrada-acao { display: grid; gap: 12px; max-width: 320px; }
-.entrada-acao p { font-size: 13px; color: #6e6e73; }
-.entrada-link { position: relative; padding: 0; border: 0; background: none; color: #0e0e10; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.entrada-acao p { font-size: 13px; color: var(--cor-cinza); }
+.entrada-link { position: relative; padding: 0; border: 0; background: none; color: var(--cor-forte); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .entrada-link::after { content: ''; position: absolute; inset: -13px -10px; }
-.entrada-link:focus-visible { outline: 2px solid #b39049; outline-offset: 3px; border-radius: 4px; }
-.botao-google { height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 12px; border: 1px solid transparent; border-radius: 8px; background: #1c1c1f; color: #fff; font: 600 15px/1 "Inter Variable", Inter, sans-serif; white-space: nowrap; cursor: pointer; }
+.entrada-link:focus-visible { outline: 2px solid var(--cor-ouro); outline-offset: 3px; border-radius: 4px; }
+.botao-google { height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 12px; border: 1px solid transparent; border-radius: 8px; background: var(--cor-grafite); color: var(--cor-superficie); font: 600 15px/1 "Inter Variable", Inter, sans-serif; white-space: nowrap; cursor: pointer; }
 .botao-google:hover:not(:disabled) { background: #2e2e33; }
-.botao-google:focus-visible { outline: none; box-shadow: 0 0 0 3px #f2f2f7, 0 0 0 5px #b39049; }
+.botao-google:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--cor-nevoa), 0 0 0 5px var(--cor-ouro); }
 .botao-google:disabled { color: #c9c9cf; cursor: progress; }
 .botao-google .giro { border-color: currentColor; border-right-color: transparent; }
 .logo-google { width: 18px; height: 18px; flex: none; }
 
 .pilha { --passo: 68px; --frente: 276px; position: relative; height: calc(var(--passo) * 3 + var(--frente)); }
-.pilha-cartao { position: absolute; left: 0; right: 0; top: calc(var(--passo) * var(--i)); height: var(--frente); padding: 20px 24px 22px; border-radius: 14px; display: flex; flex-direction: column; justify-content: space-between; color: #fff; font-size: 14px; font-weight: 500; box-shadow: 0 -6px 20px rgb(14 14 16 / .13); }
+.pilha-cartao { position: absolute; left: 0; right: 0; top: calc(var(--passo) * var(--i)); height: var(--frente); padding: 20px 24px 22px; border-radius: 14px; display: flex; flex-direction: column; justify-content: space-between; background: var(--cor-banco); color: var(--cor-superficie); font-size: 14px; font-weight: 500; box-shadow: 0 -6px 20px rgb(14 14 16 / .13); }
 .pilha-cartao > div { display: flex; justify-content: space-between; align-items: center; }
 .pilha-cartao strong { font-size: 17px; font-weight: 600; }
 .pilha-final { font-size: 16px; font-variant-numeric: tabular-nums; }
@@ -26,8 +26,8 @@
 .pilha-fundo { position: absolute; left: 50%; top: 50%; width: 1400px; height: 1400px; transform: translate(-50%, -50%); pointer-events: none; mask-image: linear-gradient(to right, transparent 380px, #000 520px); }
 .pilha-fundo svg { display: block; transform: rotate(-12deg); fill: none; stroke: #cdbf9c; stroke-width: 1.5; }
 .pilha-ouro, .pilha-preto { position: absolute; inset: 14px 0; border-radius: 22px; }
-.pilha-ouro { background: #b39049; transform: rotate(9deg); }
-.pilha-preto { background: #0e0e10; transform: rotate(-7deg); }
+.pilha-ouro { background: var(--cor-ouro); transform: rotate(9deg); }
+.pilha-preto { background: var(--cor-preto); transform: rotate(-7deg); }
 
 @media (max-width: 900px) {
   .tela-entrada { align-items: stretch; padding: 24px 0 36px; }

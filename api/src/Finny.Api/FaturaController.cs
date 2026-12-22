@@ -120,6 +120,26 @@ public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consulta
             _ => new DivisaoConfirmada(gravacao.Versao, gravacao.Quantidade, await consultar.ExecutarAsync(conta.Id, cancelamento)),
         };
 
+    /// <summary>Troca o tipo de uma compra avulsa. A resposta só confirma a gravação, e a tela consulta de novo a própria seleção.</summary>
+    [HttpPost("/api/faturas/aberta/lancamentos/{id:guid}/tipo")]
+    [ProducesResponseType<TipoConfirmado>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<TipoConfirmado>> Classificar(Guid id, EscolhaDeTipo escolha, CancellationToken cancelamento)
+    {
+        if (ClassificarCompra.Recusar(escolha) is { } recusa) return Recusar(recusa);
+        var gravacao = await leituras.ClassificarAsync(conta.Id, id, escolha, cancelamento);
+        return gravacao.Resultado switch
+        {
+            ResultadoDaAtribuicao.NaoEncontrada => NotFound(),
+            ResultadoDaAtribuicao.Conflito => Conflict(),
+            _ => gravacao.Confirmado!,
+        };
+    }
+
     /// <summary>Edita todas as parcelas abertas da compra ou nenhuma.</summary>
     [HttpPost("/api/faturas/aberta/lancamentos/{id:guid}/parcelas")]
     [ProducesResponseType<OperacaoDeParcelas>(StatusCodes.Status200OK)]

@@ -1,5 +1,8 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { abrirPrimeiroBanco, agrupar, emBancos } from './grupos';
 import { contarRenderizacoes } from './renderizacoes';
+
+test.beforeEach(({ page }) => abrirPrimeiroBanco(page));
 
 // Os casos levam o número do critério no plano da Spec 05.
 const dinheiro = (centavos: number) => ({
@@ -54,9 +57,9 @@ class Servidor {
         .map(responsavel => ({ responsavel, categorias: coluna(cabe(responsavel.id)), valor: dinheiro(cabe(responsavel.id)) })),
       revisao: { quantidadeTotal: linhas.length, quantidadeVisivel: visiveis.length, subtotalVisivel: dinheiro(soma(visiveis)),
         categorias: [{ chave: 'compras-do-mes', nome: 'Compras do mês', quantidade: linhas.length }] },
-      cartoes: visiveis.length ? [{ id: 'cartao-1', nome: 'Itaú •• 2345', bandeira: 'Mastercard', subtotal: dinheiro(soma(linhas)),
+      ...emBancos(visiveis.length ? [{ id: 'cartao-1', nome: 'Itaú · Final 2345', bandeira: 'Mastercard', subtotal: dinheiro(soma(linhas)),
         subtotalVisivel: dinheiro(soma(visiveis)), quantidadeTotal: linhas.length, quantidadeVisivel: visiveis.length,
-        situacao: 'completa', vencimentoExibicao: null, lancamentos: visiveis }] : [],
+        situacao: 'completa', vencimentoExibicao: null, ...agrupar(visiveis) }] : []),
     };
   }
 
@@ -164,7 +167,7 @@ test('DIV-05 cancelar, fechar ou Escape descarta o rascunho e devolve o foco', a
   for (const sair of [() => janela(page).getByRole('button', { name: 'Cancelar' }).click(),
     () => janela(page).getByRole('button', { name: 'Fechar' }).click(), () => page.keyboard.press('Escape')]) {
     await abrirJanela(page);
-    await expect(janela(page)).toContainText('Itaú •• 2345 · Compra do mês');
+    await expect(janela(page)).toContainText('Itaú · Final 2345 · Compra do mês');
     await expect(janela(page)).toContainText('As duas partes entram em Compras do mês.');
     await expect(valor(page)).toBeFocused();
     await expect(valor(page)).toHaveValue('50,00');

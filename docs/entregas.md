@@ -25,6 +25,8 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | 10 · Delegar a revisão por responsável | A conta ADM concede a edição dos cartões de um responsável e verifica que a pessoa pode atribuir ou dividir lançamentos no recorte concedido. |
 | 11 · Animar a interface conforme o canvas | Conferir as animações e transições de elementos, menus, botões, campos, carregamento, janelas, painel lateral e avisos nas telas entregues. Com a redução de movimento ativa no sistema, as telas funcionam sem animação. [Folha de estilo do canvas](../design/finny-canvas/project/finny.css) |
 
+**Ideia para o futuro.** Cada pessoa escolhe uma figurinha no lugar da bolinha com a inicial. Ainda sem spec (AD-042).
+
 ### Sequência da Spec 07
 
 | Rodada | Resultado verificável |
@@ -34,18 +36,19 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | **S2b · Detalhar o resumo da pessoa** | Exibir a distribuição no cartão da fatura, **Mais N** com o balão e a faixa com **Parcelados e recorrentes** e **Compras do mês**. |
 | **S3 · Trocar e remover vínculos** | Mover entre responsáveis ou deixar **Sem responsável**, pelo menu ou por arraste. Conferir a persistência e a recuperação de falhas e conflitos. |
 
-O [estado do projeto](../.specs/STATE.md#handoff) indica qual rodada está ativa. A S1 foi aprovada pelo usuário em 22/12/2026 e integrada à `main` em `427dcfb`. A S2a e a S2b foram testadas e aprovadas pelo usuário em 22/12/2026 e integradas à `main` em `c3ea4bd`. A S3 foi aprovada pelo usuário em 22/12/2026 e aguarda a publicação do PR. [Entrega da S3](#s3--trocar-e-remover-vínculos) · [PR #9](https://github.com/lurafael/finny/pull/9) · [PR #10](https://github.com/lurafael/finny/pull/10) · [Entrega da S2a](#s2a--filtrar-os-cartões) · [Entrega da S2b](#s2b--detalhar-o-resumo-da-pessoa)
+O [estado do projeto](../.specs/STATE.md#handoff) indica qual rodada está ativa. A S1 foi aprovada pelo usuário em 22/12/2026 e integrada à `main` em `427dcfb`. A S2a e a S2b foram testadas e aprovadas pelo usuário em 22/12/2026 e integradas à `main` em `c3ea4bd`. A S3 foi aprovada pelo usuário em 22/12/2026 e integrada à `main` em `7265506`. [Entrega da S3](#s3--trocar-e-remover-vínculos) · [PR #9](https://github.com/lurafael/finny/pull/9) · [PR #10](https://github.com/lurafael/finny/pull/10) · [PR #11](https://github.com/lurafael/finny/pull/11) · [Entrega da S2a](#s2a--filtrar-os-cartões) · [Entrega da S2b](#s2b--detalhar-o-resumo-da-pessoa)
 
 ### Organizar a lista e definir o tipo
 
-**Spec 07.1 · Organizar e classificar a fatura.** A documentação pode avançar em paralelo à 07. A implementação fica para depois do fechamento da S3 e das demais rodadas da Spec 07, antes da Spec 08 sobre faturas fechadas. O canvas publicado em 22/12/2026 é a referência visual e de interação.
+**Spec 07.1 · Organizar e classificar a fatura.** As rodadas da Spec 07 estão integradas à `main`. A 07.1 vem antes da Spec 08 sobre faturas fechadas. O canvas publicado em 22/12/2026 é a referência visual e de interação.
 
-- **Cartões.** Seguem por banco e, no mesmo banco, por responsável do cartão. **Você** vem primeiro e **Sem responsável**, por último.
+- **Cartões.** Ficam agrupados por banco, com o maior total primeiro. Em cada banco, ficam juntos por responsável, a partir de quem tem o cartão de maior valor (AD-039). No empate, **Você** vem primeiro e **Sem responsável**, por último. Cartões sem lançamentos não aparecem na lista (AD-033).
 - **Dias.** Cada cartão separa os lançamentos por dia, do mais recente ao mais antigo, com a data, o dia da semana e o total do dia. Dentro do dia, o maior valor vem primeiro. Com busca ou categoria, o total soma o que está visível.
-- **Parcelas.** A primeira parcela fica no dia da compra. As seguintes ficam em **Parcelas**, no fim do cartão, com a data da compra na linha.
-- **Tipo.** O menu troca entre **Compra do mês** e **Recorrente** e salva na hora para a compra selecionada. Parcela, estorno e encargo mantêm seus tipos. Filtros, **Totais** e a faixa de gastos acompanham a troca.
+- **Parcelas.** A primeira parcela fica no dia da compra. As seguintes ficam em **Parcelas**, no fim do cartão, com a data da compra na linha, da mais recente para a mais antiga (AD-043).
+- **Lista por banco.** Aprovada no chat em 22/12/2026 (AD-031). Cada banco abre e fecha. Com mais de um cartão, cada um é um bloco que também abre e fecha, com o primeiro aberto (AD-038). As compras vêm primeiro e as parcelas no fim, a data aparece em destaque e a lista começa com 10 lançamentos. O resultado está no canvas e [no código](#ajuste--blocos-por-cartão). O total do dia sai da tela. [Critérios](../.specs/features/organizar-e-classificar-fatura/plan.md#s1b-lista-por-banco-p1)
+- **Tipo.** Um botão em coluna própria, antes do responsável, troca entre **Compra do mês** e **Recorrente** e salva na hora para a compra selecionada. Parcela, estorno e encargo mantêm seus tipos. Filtros, **Totais** e a faixa de gastos acompanham a troca.
 
-O plano separa a organização da lista e a edição do tipo em duas fatias. Falta combinar a data usada na primeira parcela quando o banco omite a data original da compra e apresentar o plano para aceite. [Plano da Spec 07.1](../.specs/features/organizar-e-classificar-fatura/plan.md)
+O plano separa a organização da lista e a edição do tipo em duas fatias. Se o banco omitir a data original da compra, a primeira parcela fica no dia da transação (AD-028). O plano foi aprovado em 22/12/2026. As fatias estão implementadas e foram aprovadas pelo usuário em 22/12/2026. [S1](#s1--organizar-a-lista) · [S1b](#s1b--lista-por-banco) · [S2](#s2--editar-o-tipo-da-compra) · [S3](#s3--visual-novo-do-canvas) · [Plano da Spec 07.1](../.specs/features/organizar-e-classificar-fatura/plan.md)
 
 Referências no canvas: [Geral](../design/finny-canvas/project/Finny-3-Geral.dc.html) · [Menu do tipo](../design/finny-canvas/project/Finny-2s-Menu-Tipo.dc.html) · [Folha da lista](../design/finny-canvas/project/Finny-DS-Lista.dc.html)
 
@@ -113,7 +116,7 @@ Um grupo de parcelas e estornos conta uma vez em cada categoria à qual pertence
 
 O PR #6 integrou à `main` a busca, a leitura da fatura no SQLite com transação adiada e a inclusão da Spec 11 no roteiro. A transação de leitura mantém uma visão consistente da fatura sem reservar a trava de escrita ao começar. [PR #6](https://github.com/lurafael/finny/pull/6) · [LeiturasFatura.cs](../api/src/Finny.Infrastructure/LeiturasFatura.cs)
 
-**Verificação.** Passaram 146 testes do servidor e 68 da interface com dados fictícios, além do build da web. A conferência com a fatura real permanece pendente.
+**Verificação.** Passaram 146 testes do servidor e 68 da interface com dados fictícios, além do build da web. Em 22/12/2026, o usuário confirmou que já conferiu a busca com a fatura real.
 
 A leitura da interface começa em [ListaDeLancamentos.tsx](../web/src/features/geral/ListaDeLancamentos.tsx) e segue para [useRevisao.ts](../web/src/features/geral/useRevisao.ts), que espera a pausa da digitação, descarta respostas superadas e repete a consulta depois de uma edição. A regra principal, que define o que corresponde e o que soma, está em [RevisaoDaFatura.cs](../api/src/Finny.Application/RevisaoDaFatura.cs). Verifique as regras em [EncontrarCompraTests.cs](../api/tests/Finny.Tests/EncontrarCompraTests.cs) e a interação em [encontrar-compra.spec.ts](../web/tests/encontrar-compra.spec.ts).
 
@@ -223,7 +226,7 @@ Mover um cartão não muda atribuições, divisões nem **Totais** da Geral. Na 
 
 A primeira execução cria a tabela `vinculos_cartao` e acrescenta a data de leitura de cada cartão em `ciclos_cartao`, sem mudar lançamentos, atribuições nem divisões. Todos os cartões começam em **Sem responsável**. Um cartão importado antes desta versão ainda não tem data própria, e a aba mostra **Subtotal parcial** até o próximo **Atualizar dados do banco**. Antes de atualizar uma instalação com dados reais, copie `dados/finny.db`.
 
-**Verificação.** Passaram 233 testes do servidor e 114 da interface com dados fictícios, além da checagem TypeScript e do build da web. Em 22/12/2026, a jornada também foi conferida no navegador com o servidor e o SQLite reais e uma origem bancária fictícia, em 1280 × 900 e 375 × 844. O vínculo persistiu ao recarregar e ao reiniciar o servidor, e **Totais** da Geral ficou igual antes e depois, com uma compra dividida. A conferência com a fatura real está pendente. [Revisão independente](../.specs/features/fatura-por-responsavel/review-s1.md)
+**Verificação.** Passaram 233 testes do servidor e 114 da interface com dados fictícios, além da checagem TypeScript e do build da web. Em 22/12/2026, a jornada também foi conferida no navegador com o servidor e o SQLite reais e uma origem bancária fictícia, em 1280 × 900 e 375 × 844. O vínculo persistiu ao recarregar e ao reiniciar o servidor, e **Totais** da Geral ficou igual antes e depois, com uma compra dividida. Em 22/12/2026, o usuário confirmou que já conferiu o vínculo de cartões com a fatura real. [Revisão independente](../.specs/features/fatura-por-responsavel/review-s1.md)
 
 A leitura da interface começa em [Configuracoes.tsx](../web/src/features/configuracoes/Configuracoes.tsx) e segue para [Geral.tsx](../web/src/features/geral/Geral.tsx), que abre a aba. A regra principal está em [FaturaAberta.cs](../api/src/Finny.Application/FaturaAberta.cs), que recorta a fatura pelos cartões da pessoa, com [CoberturaDaFatura.cs](../api/src/Finny.Application/CoberturaDaFatura.cs) definindo se o recorte está completo. A gravação fica em [VinculosDeCartao.cs](../api/src/Finny.Infrastructure/VinculosDeCartao.cs). Verifique as regras em [VincularCartaoTests.cs](../api/tests/Finny.Tests/VincularCartaoTests.cs) e a interação em [vincular-cartao.spec.ts](../web/tests/vincular-cartao.spec.ts).
 
@@ -261,6 +264,119 @@ A área **Sem responsável** só aparece quando tem algum cartão, como no canva
 
 Não há migração nem mudança na API.
 
-**Verificação.** Passaram 259 testes do servidor e 145 da interface com dados fictícios, além da checagem TypeScript e do build da web. A tela foi comparada com as capturas em 1280 × 900 e conferida em 375 × 844, com respostas fictícias da API. O arraste foi exercitado com mouse e toque simulados. Os 259 testes passaram com o código do servidor entregue na S3. Depois, o Controle de Aplicativo do Windows passou a bloquear a `Finny.Api.dll` recompilada (0x800711C7), e a repetição dos testes do servidor falhou por esse bloqueio. O Finny abriu normalmente no teste do usuário, que gravou vínculos. A correção da revisão só mudou a interface. Falta conferir em um celular e com a fatura real. [Revisão independente](../.specs/features/fatura-por-responsavel/review.md)
+**Verificação.** Passaram 259 testes do servidor e 145 da interface com dados fictícios, além da checagem TypeScript e do build da web. A tela foi comparada com as capturas em 1280 × 900 e conferida em 375 × 844, com respostas fictícias da API. O arraste foi exercitado com mouse e toque simulados. Os 259 testes passaram com o código do servidor entregue na S3. Depois, o Controle de Aplicativo do Windows passou a bloquear a `Finny.Api.dll` recompilada (0x800711C7), e a repetição dos testes do servidor falhou por esse bloqueio. O Finny abriu normalmente no teste do usuário, que gravou vínculos. A correção da revisão só mudou a interface. Em 22/12/2026, o usuário confirmou que já conferiu o arraste com a fatura real. O teste em um celular foi adiado pelo usuário e não bloqueia as entregas. [Revisão independente](../.specs/features/fatura-por-responsavel/review.md)
 
 A leitura da interface começa em [Configuracoes.tsx](../web/src/features/configuracoes/Configuracoes.tsx). O gesto está em [useArraste.ts](../web/src/features/configuracoes/useArraste.ts), e o menu, em [FaixaDoCartao.tsx](../web/src/features/configuracoes/FaixaDoCartao.tsx). Os dois chamam `mover`, de [useCartoes.ts](../web/src/features/configuracoes/useCartoes.ts), que grava e mostra o que o servidor confirmou. A regra principal, que protege a versão do vínculo, está em [VinculosDeCartao.cs](../api/src/Finny.Infrastructure/VinculosDeCartao.cs). Verifique as regras em [VincularCartaoTests.cs](../api/tests/Finny.Tests/VincularCartaoTests.cs) e a interação em [vincular-cartao.spec.ts](../web/tests/vincular-cartao.spec.ts).
+
+### S1 · Organizar a lista
+
+Primeira fatia da [Spec 07.1](../.specs/features/organizar-e-classificar-fatura/plan.md#resultado-da-s1). Na **Geral** e nas abas, os cartões ficam agrupados por banco, com o maior total primeiro. Em cada banco, o maior subtotal vem primeiro e o responsável desempata. Os cartões sem lançamentos ficam no fim do banco. Cada cartão separa os lançamentos por dia, do mais recente ao mais antigo, com o maior valor primeiro.
+
+O cabeçalho traz a data, o dia da semana e o total do dia. A primeira parcela fica no dia da compra. As seguintes e as compras com estorno ficam em **Parcelas**, no fim do cartão, com a data da compra na linha. Com busca ou categoria, os cabeçalhos somam só o que está visível.
+
+Não há migração. A API passou a devolver os grupos de cada cartão.
+
+**Verificação.** Passaram 270 testes do servidor e 150 da interface com dados fictícios, além da checagem TypeScript e do build da web. A tela foi comparada com as capturas em 1280 × 900 e 375 × 844, com respostas fictícias da API. O bloqueio do Windows relatado na S3 não ocorreu. No teste com a fatura real, o usuário pediu a ordem por subtotal, já aplicada, e uma lista menos carregada, a combinar.
+
+A S1b substituiu a tabela e os cabeçalhos por dia. A ordem continua valendo e está em [ListaPorBanco.cs](../api/src/Finny.Application/ListaPorBanco.cs). Verifique as regras em [OrganizarListaTests.cs](../api/tests/Finny.Tests/OrganizarListaTests.cs) e a interação em [organizar-lista.spec.ts](../web/tests/organizar-lista.spec.ts).
+
+### S1b · Lista por banco
+
+Nova apresentação da lista da [Spec 07.1](../.specs/features/organizar-e-classificar-fatura/plan.md#resultado-da-s1b). Cada banco é um painel que abre e fecha, com os cartões em abas e a lista de um cartão por vez. As compras vêm primeiro e as parcelas no fim, a data aparece em destaque e a lista começa com 8 lançamentos. O banco e seus cartões ficam presos no alto durante a rolagem. A busca abre os bancos com resultado, e limpar volta ao que estava aberto. Um estorno a confirmar ou uma gravação com problema é sinalizado no banco e no cartão fechados.
+
+Não há migração. Na API, `partes`, `bancos` e `dia` substituem os grupos por dia.
+
+A leitura da interface começa em [ListaPorBanco.tsx](../web/src/features/geral/ListaPorBanco.tsx) e segue para [CartaoDaFatura.tsx](../web/src/features/geral/CartaoDaFatura.tsx). A regra principal, que ordena e soma os bancos, os cartões e as partes, está em [ListaPorBanco.cs](../api/src/Finny.Application/ListaPorBanco.cs). Verifique as regras em [OrganizarListaTests.cs](../api/tests/Finny.Tests/OrganizarListaTests.cs) e a interação em [organizar-lista.spec.ts](../web/tests/organizar-lista.spec.ts).
+
+### S2 · Editar o tipo da compra
+
+A ADM troca uma compra avulsa entre **Compra do mês** e **Recorrente** no menu da coluna do tipo. A troca salva na hora, vale só para aquela compra e pode ser desfeita no aviso. Filtros, **Totais** e a faixa de gastos acompanham. Valor, responsável, divisão e o dado do banco não mudam. [Resultado](../.specs/features/organizar-e-classificar-fatura/plan.md#resultado-da-s2)
+
+A migração cria a tabela `tipos_lancamento` ao iniciar o Finny. As compras existentes abrem como **Compra do mês**.
+
+**Verificação da S1b e da S2.** Passaram 280 testes do servidor e 167 da interface com dados fictícios, além da checagem TypeScript e do build da web. A tela foi conferida em 1280 × 900 e 375 × 844. Falta conferir com a fatura real e em um celular. [Revisão independente](../.specs/features/organizar-e-classificar-fatura/review.md)
+
+A leitura da interface começa em [MenuDoTipo.tsx](../web/src/features/geral/MenuDoTipo.tsx). A gravação e a confirmação estão em [useTipos.ts](../web/src/features/geral/useTipos.ts). A regra principal, que decide qual compra aceita a troca e quando ela vale, está em [ClassificarCompra.cs](../api/src/Finny.Application/ClassificarCompra.cs). Verifique as regras em [ClassificarCompraTests.cs](../api/tests/Finny.Tests/ClassificarCompraTests.cs) e a interação em [classificar-compra.spec.ts](../web/tests/classificar-compra.spec.ts).
+
+### Ajuste · Layout da lista por banco
+
+A lista segue o layout aprovado depois do teste do usuário (AD-033).
+
+- Cada cartão é uma aba clara com o final e o subtotal. O banco com um só cartão mostra o final ao lado do nome.
+- O dono e o vencimento ficam embaixo do nome do banco e acompanham a aba.
+- As compras e as parcelas ficam em uma lista única, com as parcelas no fim.
+- O tipo e o responsável têm colunas próprias. Em 375 px, ficam lado a lado embaixo do nome.
+- O cartão sem lançamentos sai da lista. O que o banco não entregou continua como **Não chegou**.
+
+Não há migração.
+
+**Verificação.** Passaram 285 testes do servidor e 169 da interface com dados fictícios, além da checagem TypeScript e do build da web. A tela foi comparada com as capturas do canvas em 1280 e 375 px. Falta conferir com a fatura real e em um celular. [Revisão](../.specs/features/organizar-e-classificar-fatura/review.md#ajuste-do-layout-ad-033)
+
+A leitura começa em [ListaPorBanco.tsx](../web/src/features/geral/ListaPorBanco.tsx) e segue para [CartaoDaFatura.tsx](../web/src/features/geral/CartaoDaFatura.tsx). A regra que tira o cartão vazio da lista está no método `Agrupar`, de [ListaPorBanco.cs](../api/src/Finny.Application/ListaPorBanco.cs). Verifique em [OrganizarListaTests.cs](../api/tests/Finny.Tests/OrganizarListaTests.cs), nos testes `EsconderCartaoVazio` e `ListaSemBancos`.
+
+### Ajuste · Nomes dos bancos e lista mais limpa
+
+Pedidos do usuário no teste com a fatura real (AD-035 a AD-037).
+
+- O banco aparece como **Itaú**, **Inter** ou **Nubank** em todas as telas, sem sublinhado, e o cartão como **Final 0088**. O texto da origem continua salvo.
+- Todos os bancos começam fechados. A busca e as categorias abrem os que têm resultado.
+- A divisória aparece só na troca de dia.
+
+Não há migração.
+
+**Verificação.** Passaram 290 testes do servidor e 169 da interface com dados fictícios, além da checagem TypeScript e do build da web. Falta conferir com a fatura real e em um celular.
+
+A regra do nome está em [NomeDoBanco.cs](../api/src/Finny.Domain/NomeDoBanco.cs). Verifique em [OrganizarListaTests.cs](../api/tests/Finny.Tests/OrganizarListaTests.cs), no teste `PadronizarNomeDoBanco`, e a lista em [organizar-lista.spec.ts](../web/tests/organizar-lista.spec.ts).
+
+### Ajuste · Blocos por cartão
+
+Formato escolhido pelo usuário para os cartões do banco (AD-038 e AD-039). Substitui as abas do ajuste anterior.
+
+- O banco com dois ou mais cartões mostra um bloco por cartão, com o final, o dono, o vencimento e o subtotal. Cada bloco abre e fecha sem mexer nos outros, e o primeiro já vem aberto.
+- Cada lista tem os títulos das colunas e começa com 10 lançamentos. **Mostrar mais** traz o resto. No celular, os títulos somem.
+- Os cartões ficam juntos por responsável. Vem primeiro quem tem o cartão de maior valor.
+- Durante a rolagem, o topo do cartão fica preso no alto.
+- O canvas local e o online receberam também os nomes, os bancos fechados e as divisórias do ajuste anterior.
+
+Não há migração.
+
+**Verificação.** Passaram 291 testes do servidor e 169 da interface com dados fictícios, além da checagem TypeScript e do build da web. A tela foi conferida em 1280 e 375 px. Falta conferir com a fatura real e em um celular.
+
+A leitura começa em [ListaPorBanco.tsx](../web/src/features/geral/ListaPorBanco.tsx), no componente `BlocoDoCartao`. A regra da ordem está em [ListaPorBanco.cs](../api/src/Finny.Application/ListaPorBanco.cs). Verifique em [OrganizarListaTests.cs](../api/tests/Finny.Tests/OrganizarListaTests.cs), no teste `JuntarCartoesPorResponsavel`, e a interação em [organizar-lista.spec.ts](../web/tests/organizar-lista.spec.ts).
+
+### Ajuste · Cores e limpeza do canvas
+
+Mudança só no canvas (AD-040 e AD-041). A [S3 da Spec 07.1](#s3--visual-novo-do-canvas) levou esse visual ao app.
+
+- **Cores.** Cada banco tem fundo bem claro, nome em tom médio e a amostra em degradê. O tipo da compra e as pessoas têm cor própria. Os textos passaram a cinza escuro.
+- **Cabeçalhos.** Tabelas e listas usam o mesmo estilo de título de coluna. **Totais** mantém colunas, linhas e valores.
+- **Celular.** **Compra do mês** e **Dividida** cabem inteiros em 375 px.
+- **Alinhado às specs.** O cabeçalho mostra **Sair**. Atribuir ou dividir uma compra parcelada abre o modal **Só esta parcela** ou **Todas as parcelas**.
+- **Removido.** O quadro da escolha de parcelas dentro da divisão (`2r`), o quadro repetido do filtro de cartões (`2d`), três notas já decididas e os estilos sem uso.
+
+**Verificação.** Os 65 quadros foram gerados. As 37 tabelas de **Totais** têm os mesmos textos e valores do commit anterior. As larguras foram medidas em 375 e 1280 px, e só a faixa no ar do quadro `1g` passa da tela em 375 px, como antes. O branco sobre o laranja do Inter e sobre o botão dourado continua com contraste abaixo de 4,5.
+
+Comece pela [folha de estilo](../design/finny-canvas/project/Finny-DS-Base.dc.html). As cores estão em [finny.css](../design/finny-canvas/project/finny.css), e a lista de quadros em [quadros.cjs](../design/quadros/quadros.cjs).
+
+### S3 · Visual novo do canvas
+
+O app usa as cores, os cabeçalhos e as bolinhas do canvas (AD-040 e AD-042). Textos, valores, ordem e ações continuam iguais. [Resultado](../.specs/features/organizar-e-classificar-fatura/plan.md#resultado-da-s3)
+
+- Cada banco tem fundo claro, nome em tom médio e amostra em degradê. O C6 e os bancos desconhecidos ficam em cinza.
+- O tipo tem uma cor por categoria, igual no botão e na etiqueta.
+- Cada responsável tem uma bolinha com a inicial e a cor. Iniciais repetidas mostram duas letras. Ela substitui o destaque dourado.
+- **Totais** e a lista usam o mesmo título de coluna.
+
+Não há migração.
+
+**Verificação.** Passaram 179 testes da interface com dados fictícios e o build da web, que inclui a checagem TypeScript. O servidor não mudou desde os 291 testes do ajuste anterior. A tela foi conferida em 1280 × 900 e 375 × 844. Falta conferir com a fatura real e em um celular. [Revisão independente](../.specs/features/organizar-e-classificar-fatura/review.md#revisão-da-s3)
+
+A leitura começa nas variáveis de [style.css](../web/src/app/style.css) e segue para [Pessoa.tsx](../web/src/shared/ui/Pessoa.tsx), que tem a regra da inicial e da cor, e [ListaPorBanco.tsx](../web/src/features/geral/ListaPorBanco.tsx). Verifique em [visual-novo.spec.ts](../web/tests/visual-novo.spec.ts).
+
+### Correção · Cartão vazio na Geral
+
+Na Geral e em **Configurações**, um cartão sem lançamentos e com leitura confirmada mostra R$ 0,00 e **Sem lançamentos**, mesmo que outro cartão da mesma conta de crédito tenha uma cobrança pendente. Antes ele aparecia como **Não chegou**. O aviso da origem e a situação parcial da fatura continuam. Não há migração.
+
+**Verificação.** Os testes novos falham sem a correção e passam com ela. Passaram 283 testes do servidor e 167 da interface com dados fictícios, além do build da web. Nenhuma expectativa antiga mudou, e o bloqueio do Windows à `Finny.Api.dll` não ocorreu. Falta conferir com a fatura real.
+
+A regra está no método `Integral`, de [CoberturaDaFatura.cs](../api/src/Finny.Application/CoberturaDaFatura.cs), que usa `CobrancasPendentes.Afeta`. Verifique em [FiltrarCartoesTests.cs](../api/tests/Finny.Tests/FiltrarCartoesTests.cs), nos testes `IsolarPendenciaNaContaDeCredito` e `PendenciaSemFinal`.

@@ -1,4 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { abrirPrimeiroBanco, agrupar, emBancos } from './grupos';
+
+test.beforeEach(({ page }) => abrirPrimeiroBanco(page));
 
 const dinheiro = (centavos: number) => ({
   decimal: (centavos / 100).toFixed(2),
@@ -27,8 +30,8 @@ function fatura(atribuicoes: Atribuicoes = {}, responsaveis = [voce, ana], itens
     ultimaLeituraUtil: '2026-12-21T17:02:00Z', ultimaLeituraExibicao: '21/12/2026 às 14:02',
     cobertura: [{ origem: 'Banco Exemplo', situacao: 'completa', motivo: null }],
     total: dinheiro(soma(linhas)), categorias: coluna(soma(linhas)), responsaveis, totaisPorResponsavel,
-    cartoes: [{ id: 'cartao-1', nome: 'Banco Exemplo •• 2345', bandeira: 'VISA', subtotal: dinheiro(soma(linhas)),
-      situacao: 'completa', vencimentoExibicao: null, lancamentos: linhas }],
+    ...emBancos([{ id: 'cartao-1', nome: 'Banco Exemplo · Final 2345', bandeira: 'VISA', subtotal: dinheiro(soma(linhas)),
+      situacao: 'completa', vencimentoExibicao: null, ...agrupar(linhas) }]),
   };
 }
 
@@ -213,10 +216,10 @@ test('ATR-07 sem resposta no prazo, a escolha fica indeterminada até a consulta
   await expect(controle(page)).toBeDisabled();
   await expect(controle(page, 'Farmácia')).toBeEnabled();
 
-  await page.getByRole('button', { name: 'Conferir alteração' }).click();
+  await page.getByRole('button', { name: 'Conferir alteração', exact: true }).click();
   await expect(page.getByRole('alert')).toHaveText(semConfirmacao);
   gravada = true;
-  await page.getByRole('button', { name: 'Conferir alteração' }).click();
+  await page.getByRole('button', { name: 'Conferir alteração', exact: true }).click();
   await expect(controle(page)).toHaveText('Ana');
   await expect(page.getByRole('alert')).toHaveCount(0);
   await expect(controle(page)).toBeEnabled();
@@ -258,7 +261,7 @@ test('ATR-07 a recusa do servidor aparece na linha e mantém a atribuição', as
   await page.route('**/lancamentos/mercado/atribuicao', route => route.fulfill({ status: 404 }));
   await page.goto('/');
   await escolherAna(page);
-  await expect(page.getByRole('row', { name: /Mercado/ }).getByRole('alert')).toContainText('Não deu para salvar.');
+  await expect(page.getByRole('listitem').filter({ hasText: 'Mercado' }).getByRole('alert')).toContainText('Não deu para salvar.');
   await expect(controle(page)).toHaveText('Você');
 });
 
@@ -325,10 +328,10 @@ test('ATR-15 no grupo parcelado, a ação fica na linha da parcela', async ({ pa
   const base = fatura();
   const [parcela] = fatura({}, [voce, ana], [{ id: 'parcela-3', descricao: 'Loja Teste 03/04', centavos: 1000 }]).cartoes[0].lancamentos;
   const estorno = { ...parcela, id: 'estorno-3', descricao: 'Estorno Loja Teste 03/04', tipo: 'Estorno 3/4', atribuicao: null };
-  const comGrupo = (responsavel: typeof voce, versao: number) => ({ ...base, cartoes: [{ ...base.cartoes[0], lancamentos: [{
+  const comGrupo = (responsavel: typeof voce, versao: number) => ({ ...base, cartoes: [{ ...base.cartoes[0], ...agrupar([{
     ...parcela, descricao: 'Loja Teste', tipo: '1 parcela · 1 estorno', responsavel: responsavel.nome, atribuicao: null,
     itens: [{ ...parcela, responsavel: responsavel.nome, atribuicao: { responsavelId: responsavel.id, versao } }, { ...estorno, responsavel: responsavel.nome }],
-  }] }] });
+  }]) }] });
   await page.route('**/api/faturas/aberta', route => route.fulfill({ json: comGrupo(voce, 0) }));
   await page.route('**/lancamentos/parcela-3/atribuicao', route => route.fulfill({ json: comGrupo(ana, 1) }));
   await page.goto('/');
@@ -340,8 +343,8 @@ test('ATR-15 no grupo parcelado, a ação fica na linha da parcela', async ({ pa
   await acoes.click();
   await page.getByRole('menuitemradio', { name: 'Ana' }).click();
   await expect(acoes).toHaveText('Ana');
-  await expect(page.getByRole('row', { name: /^Estorno Loja Teste/ }).getByRole('cell').last()).toHaveText('Ana');
-  await expect(page.getByRole('row', { name: /^Loja Teste Compra|^Loja Teste 18/ }).getByRole('cell').last()).toHaveText('Ana');
+  await expect(page.locator('.item-compra', { hasText: 'Estorno Loja Teste' }).locator('.lanc-resp')).toHaveText('Ana');
+  await expect(page.locator('.compra-agrupada > .lanc-campos > .lanc-resp')).toHaveText('Ana');
 });
 
 test('ATR-09 em 375 px o menu longo rola sozinho e a página não rola para o lado', async ({ page }) => {

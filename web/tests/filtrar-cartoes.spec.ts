@@ -1,5 +1,8 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { abrirPrimeiroBanco, abrirBancos, agrupar, emBancos } from './grupos';
 import { resumoPessoal } from './resumo-pessoal';
+
+test.beforeEach(({ page }) => abrirPrimeiroBanco(page));
 
 // Os casos levam o número do critério no plano da Spec 07.
 const dinheiro = (centavos: number) => ({
@@ -16,11 +19,11 @@ interface Cartao { id: string; nome: string; dono: string; compra: string; centa
 /** Projeta o recorte pedido como o servidor. Cada consulta pode ser retida para chegar fora de ordem. */
 class Servidor {
   cartoes: Cartao[] = [
-    { id: 'item/inter/3456', nome: 'Inter •• 3456', dono: gabi.id, compra: 'Padaria do Bairro', centavos: 3000, responsavel: gabi.id, versao: 0 },
-    { id: 'item/itau/1234', nome: 'Itaú •• 1234', dono: gabi.id, compra: 'Plano de celular', centavos: 8000, responsavel: gabi.id, versao: 0 },
-    { id: 'item/itau/2345', nome: 'Itaú •• 2345', dono: voce.id, compra: 'Farmácia', centavos: 33440, responsavel: voce.id, versao: 0 },
-    { id: 'item/nubank/5530', nome: 'Nubank •• 5530', dono: voce.id, compra: 'Mercado', centavos: 97227, responsavel: voce.id, versao: 0 },
-    { id: 'item/nubank/7788', nome: 'Nubank •• 7788', dono: mae.id, compra: 'Floricultura', centavos: 4500, responsavel: mae.id, versao: 0 },
+    { id: 'item/inter/3456', nome: 'Inter · Final 3456', dono: gabi.id, compra: 'Padaria do Bairro', centavos: 3000, responsavel: gabi.id, versao: 0 },
+    { id: 'item/itau/1234', nome: 'Itaú · Final 1234', dono: gabi.id, compra: 'Plano de celular', centavos: 8000, responsavel: gabi.id, versao: 0 },
+    { id: 'item/itau/2345', nome: 'Itaú · Final 2345', dono: voce.id, compra: 'Farmácia', centavos: 33440, responsavel: voce.id, versao: 0 },
+    { id: 'item/nubank/5530', nome: 'Nubank · Final 5530', dono: voce.id, compra: 'Mercado', centavos: 97227, responsavel: voce.id, versao: 0 },
+    { id: 'item/nubank/7788', nome: 'Nubank · Final 7788', dono: mae.id, compra: 'Floricultura', centavos: 4500, responsavel: mae.id, versao: 0 },
   ];
   consultas: URLSearchParams[] = [];
   /** Assume a resposta das consultas. A fatura é calculada quando o pedido chega. */
@@ -57,12 +60,12 @@ class Servidor {
       revisao: { quantidadeTotal: recorte.length, quantidadeVisivel: visiveis.length,
         subtotalVisivel: dinheiro(visiveis.reduce((soma, item) => soma + item.centavos, 0)),
         categorias: [{ chave: 'compras-do-mes', nome: 'Compras do mês', quantidade: recorte.length }] },
-      cartoes: visiveis.map(({ id, nome, compra, centavos, responsavel: dono, versao }) => ({
+      ...emBancos(visiveis.map(({ id, nome, compra, centavos, responsavel: dono, versao }) => ({
         id, nome, bandeira: 'Mastercard', subtotal: dinheiro(centavos), subtotalVisivel: dinheiro(centavos), quantidadeTotal: 1,
         quantidadeVisivel: 1, situacao: 'completa', vencimentoExibicao: null, semResponsavel: false,
-        lancamentos: [{ id: 'compra-' + id.split('/')[2], descricao: compra, data: '18/12/2026', tipo: 'Compra do mês', valor: dinheiro(centavos),
-          responsavel: pessoas.find(pessoa => pessoa.id === dono)!.nome, atribuicao: { responsavelId: dono, versao }, divisao: null }],
-      })),
+        ...agrupar([{ id: 'compra-' + id.split('/')[2], descricao: compra, data: '18/12/2026', tipo: 'Compra do mês', valor: dinheiro(centavos),
+          responsavel: pessoas.find(pessoa => pessoa.id === dono)!.nome, atribuicao: { responsavelId: dono, versao }, divisao: null }]),
+      }))),
     };
   }
 
@@ -105,7 +108,7 @@ const semRolagemLateral = (page: Page) =>
 
 async function manterInter(page: Page) {
   await filtro(page).click();
-  await caixa(page, 'Itaú •• 1234').uncheck();
+  await caixa(page, 'Itaú · Final 1234').uncheck();
   await expect(filtro(page)).toHaveText('1 de 2 cartões');
 }
 
@@ -120,22 +123,22 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
 
     await filtro(page).click();
     await expect(menu(page).getByRole('checkbox')).toHaveCount(2);
-    for (const nome of ['Inter •• 3456', 'Itaú •• 1234']) await expect(caixa(page, nome)).toBeChecked();
+    for (const nome of ['Inter · Final 3456', 'Itaú · Final 1234']) await expect(caixa(page, nome)).toBeChecked();
     await expect(menu(page).getByRole('button', { name: 'Mostrar todos os cartões' })).toBeDisabled();
     await expect(menu(page)).toBeInViewport({ ratio: 1 });
     await semRolagemLateral(page);
 
-    await caixa(page, 'Itaú •• 1234').uncheck();
+    await caixa(page, 'Itaú · Final 1234').uncheck();
     await expect(filtro(page)).toHaveText('1 de 2 cartões');
     await expect(valor(page)).toHaveText('R$ 30,00');
     await expect(resumo(page)).toContainText('Recorte de cartões');
     await expect(resumo(page)).toContainText('R$ 110,00 em todos os cartões');
-    await expect(aviso(page)).toContainText('Você está vendo 1 de 2 cartões. Itaú •• 1234 ficou fora do recorte.');
+    await expect(aviso(page)).toContainText('Você está vendo 1 de 2 cartões. Itaú · Final 1234 ficou fora do recorte.');
     await expect(gastos(page)).toContainText('R$ 30,00');
-    await expect(lista(page).getByRole('heading')).toHaveText([/Inter •• 3456/]);
+    await expect(lista(page).getByRole('heading')).toHaveText([/^Inter/]);
     expect(servidor.cartoesPedidos()).toEqual(['item/inter/3456']);
     // O menu continua aberto, e o último cartão marcado não pode sair.
-    await expect(caixa(page, 'Inter •• 3456')).toBeDisabled();
+    await expect(caixa(page, 'Inter · Final 3456')).toBeDisabled();
     await semRolagemLateral(page);
 
     await menu(page).getByRole('button', { name: 'Mostrar todos os cartões' }).click();
@@ -161,12 +164,12 @@ test('RESP-08 com um cartão o filtro fica indisponível, e a Geral filtra todos
   await aba(page, 'Geral').click();
   await filtro(page).click();
   await expect(menu(page).getByRole('checkbox')).toHaveCount(5);
-  await caixa(page, 'Nubank •• 5530').uncheck();
-  await caixa(page, 'Itaú •• 2345').uncheck();
+  await caixa(page, 'Nubank · Final 5530').uncheck();
+  await caixa(page, 'Itaú · Final 2345').uncheck();
   await expect(filtro(page)).toHaveText('3 de 5 cartões');
   await expect(valor(page)).toHaveText('R$ 155,00');
   await expect(resumo(page)).toContainText('3 em recorte');
-  await expect(aviso(page)).toContainText('Itaú •• 2345 e Nubank •• 5530 ficaram fora do recorte. A lista e Totais usam só os cartões marcados.');
+  await expect(aviso(page)).toContainText('Itaú · Final 2345 e Nubank · Final 5530 ficaram fora do recorte. A lista e Totais usam só os cartões marcados.');
 });
 
 test('RESP-11 selecionar só o cartão indisponível não mostra valor e avisa que a referência é parcial', async ({ page }) => {
@@ -175,12 +178,12 @@ test('RESP-11 selecionar só o cartão indisponível não mostra valor e avisa q
   await servidor.instalar(page);
   await expect(resumo(page)).toContainText('Subtotal parcial');
   await filtro(page).click();
-  await caixa(page, 'Inter •• 3456').uncheck();
+  await caixa(page, 'Inter · Final 3456').uncheck();
   await expect(valor(page)).toHaveText('Total indisponível');
   await expect(resumo(page)).toContainText('Subtotal parcial de R$ 30,00 em todos os cartões');
   await expect(lista(page)).toHaveCount(0);
-  await caixa(page, 'Inter •• 3456').check();
-  await caixa(page, 'Itaú •• 1234').uncheck();
+  await caixa(page, 'Inter · Final 3456').check();
+  await caixa(page, 'Itaú · Final 1234').uncheck();
   await expect(valor(page)).toHaveText('R$ 30,00');
   await expect(resumo(page)).toContainText('Recorte de cartões');
 });
@@ -196,11 +199,11 @@ test('RESP-12 a busca procura só nos cartões marcados, e trocar o recorte repe
   await expect(gastos(page)).toContainText('R$ 30,00');
 
   await filtro(page).click();
-  await caixa(page, 'Itaú •• 1234').check();
+  await caixa(page, 'Itaú · Final 1234').check();
   await expect(page.getByRole('searchbox')).toHaveValue('celular');
   await expect(page.locator('.situacao-revisao')).toContainText('1 de 2 lançamentos · subtotal visível R$ 80,00');
   await expect(valor(page)).toHaveText('R$ 110,00');
-  await expect(lista(page).getByRole('heading')).toHaveText([/Itaú •• 1234/]);
+  await expect(lista(page).getByRole('heading')).toHaveText([/^Itaú/]);
 });
 
 test('RESP-12 limpar a busca relê o recorte, sem trazer os outros cartões', async ({ page }) => {
@@ -223,11 +226,11 @@ test('RESP-13 o filtro funciona pelo teclado e Escape devolve o foco ao controle
   await page.keyboard.press('Enter');
   await expect(filtro(page)).toHaveAttribute('aria-expanded', 'true');
   await page.keyboard.press('Tab');
-  await expect(caixa(page, 'Inter •• 3456')).toBeFocused();
+  await expect(caixa(page, 'Inter · Final 3456')).toBeFocused();
   await page.keyboard.press('Tab');
   await page.keyboard.press('Space');
   await expect(filtro(page)).toHaveText('1 de 2 cartões');
-  await expect(caixa(page, 'Itaú •• 1234')).toBeFocused();
+  await expect(caixa(page, 'Itaú · Final 1234')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(menu(page)).toHaveCount(0);
   await expect(filtro(page)).toBeFocused();
@@ -271,18 +274,18 @@ test('RESP-14 a resposta antiga que chega depois não substitui a seleção atua
     else await responder();
   };
   await filtro(page).click();
-  await caixa(page, 'Inter •• 3456').uncheck();
+  await caixa(page, 'Inter · Final 3456').uncheck();
   await expect.poll(() => retidas.length).toBe(1);
   // A última visão confirmada continua na tela enquanto a seleção carrega.
   await expect(filtro(page)).toHaveText('Todos os cartões');
-  await expect(lista(page).getByRole('heading')).toHaveCount(5);
-  await caixa(page, 'Itaú •• 1234').uncheck();
+  await expect(lista(page).getByRole('heading')).toHaveText([/^Inter/, /^Itaú/, /^Nubank/]);
+  await caixa(page, 'Itaú · Final 1234').uncheck();
   await expect(filtro(page)).toHaveText('3 de 5 cartões');
   await retidas[0]().catch(() => {});
   await page.waitForTimeout(200);
   await expect(filtro(page)).toHaveText('3 de 5 cartões');
   await expect(page.getByText('Plano de celular')).toHaveCount(0);
-  await expect(caixa(page, 'Inter •• 3456')).not.toBeChecked();
+  await expect(caixa(page, 'Inter · Final 3456')).not.toBeChecked();
 });
 
 test('RESP-14 a busca do recorte anterior não aparece com o resumo do recorte novo', async ({ page }) => {
@@ -310,7 +313,7 @@ test('RESP-14 editar uma compra consulta de novo a seleção ativa, na aba e na 
     if (visao === 'Geral') {
       await aba(page, 'Geral').click();
       await filtro(page).click();
-      for (const nome of ['Itaú •• 1234', 'Itaú •• 2345', 'Nubank •• 5530', 'Nubank •• 7788']) await caixa(page, nome).uncheck();
+      for (const nome of ['Itaú · Final 1234', 'Itaú · Final 2345', 'Nubank · Final 5530', 'Nubank · Final 7788']) await caixa(page, nome).uncheck();
       await expect(filtro(page)).toHaveText('1 de 5 cartões');
     } else await manterInter(page);
     const destino = visao === 'Gabi' ? 'Mãe' : 'Você';
@@ -359,7 +362,7 @@ test('RESP-14 a falha ao trocar mantém a seleção confirmada e permite repetir
   await servidor.instalar(page);
   await filtro(page).click();
   servidor.intervir = route => route.fulfill({ status: 500 });
-  await caixa(page, 'Itaú •• 1234').click();
+  await caixa(page, 'Itaú · Final 1234').click();
   await expect(page.getByRole('alert')).toContainText('Não deu para trocar os cartões');
   // O menu aberto cobriria o aviso.
   await expect(menu(page)).toHaveCount(0);
@@ -367,7 +370,7 @@ test('RESP-14 a falha ao trocar mantém a seleção confirmada e permite repetir
   await expect(filtro(page)).toHaveText('Todos os cartões');
   await expect(valor(page)).toHaveText('R$ 110,00');
   await filtro(page).click();
-  await expect(caixa(page, 'Itaú •• 1234')).toBeChecked();
+  await expect(caixa(page, 'Itaú · Final 1234')).toBeChecked();
   await page.keyboard.press('Escape');
   servidor.intervir = undefined;
   await page.getByRole('button', { name: 'Tentar de novo' }).click();
@@ -379,6 +382,7 @@ test('RESP-14 a alteração que falhou continua avisada quando o cartão sai do 
   const servidor = new Servidor();
   servidor.intervirNaAtribuicao = route => route.fulfill({ status: 404 });
   await servidor.instalar(page);
+  await abrirBancos(page);
   await page.getByRole('button', { name: 'Responsável por Plano de celular' }).click();
   await page.getByRole('menuitemradio', { name: 'Mãe' }).click();
   await expect(page.getByRole('alert')).toContainText('Não deu para salvar');

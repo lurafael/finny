@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import type { Lancamento, Responsavel } from '../../shared/api/fatura';
+import { classeDoBanco } from '../../shared/ui/Banco';
 import { centavosDe, lerReais, metade, mesmasPartes, paraCampo, partesDe, reais, type Partes } from './divisao';
 
 /** Edita as partes de uma compra dividida. O rascunho fica só aqui até **Aplicar**. */
@@ -58,6 +59,7 @@ export function JanelaDaDivisao({ compra, cartao, responsaveis, bloqueado, aplic
         </header>
         <div className="janela-corpo">
           <div className="janela-compra">
+            <span className={'icone-cartao ' + classeDoBanco(cartao)} aria-hidden="true" />
             <div><strong>{compra.descricao}</strong><span>{cartao} · {compra.tipo}</span></div>
             <strong>{compra.valor.formatado}</strong>
           </div>

@@ -84,6 +84,26 @@ A segunda entrega acrescenta autenticação com Google e sessão do Finny para a
 - Verificar o build TypeScript e a jornada na interface com dados fictícios e os quadros pertinentes do canvas.
 - Nas specs que adicionam interações à lista, usar o React Profiler com uma fatura representativa para verificar quais componentes renderizam ao abrir um menu, editar um campo e salvar. A interação local deve atualizar a área que a controla. Ao salvar, confira as linhas e os totais afetados.
 
+### Padrão de testes
+
+Cada regra é provada uma vez, na camada que a executa. O servidor prova cálculo, ordem, elegibilidade, concorrência e autorização. A interface prova o que só existe na tela: jornada, foco, avisos, falhas de rede e largura estreita.
+
+- **Durante o trabalho**, rode só os arquivos da parte alterada.
+- **No fechamento da fatia**, rode uma vez a suíte completa do servidor e a da interface. A da interface deve ficar perto de um minuto. Se passar disso, meça antes de continuar.
+- Acrescente um teste quando ele cobre uma falha que nenhum outro pegaria. Se o caso só troca os dados de uma regra do servidor, escreva o teste no servidor.
+- Repita uma jornada em 375 px só quando a composição ou o gesto mudar nessa largura.
+- Espere por algo visível na tela. Uma pausa fixa só serve para provar que nada aconteceu.
+
+| Parte alterada | Interface, `npm.cmd --prefix web run teste --` | Servidor, `dotnet test api/Finny.slnx --filter` |
+| --- | --- | --- |
+| Lista e tipo | `organizar classificar encontrar` | `"OrganizarLista\|ClassificarCompra\|EncontrarCompra"` |
+| Responsável, divisão e parcelas | `atribuir dividir editar` | `"AtribuirCompra\|Dividir\|EditarParcelas"` |
+| Abas, cartões e vínculos | `filtrar resumo vincular` | `"FiltrarCartoes\|ResumoPessoal\|VincularCartao"` |
+| Importação e estorno | `geral` | `"FaturaApi"` |
+| Entrada e sessão | `login` | `"Login"` |
+
+Sem argumentos, os dois comandos rodam a suíte completa. A da interface monta o Finny uma vez e usa 5 navegadores. Ela para na 10ª falha.
+
 ## Legibilidade como requisito de entrega
 
 - Use os nomes do domínio, como fatura, cartão, lançamento e responsável.

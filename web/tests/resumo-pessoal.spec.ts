@@ -1,4 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { abrirPrimeiroBanco, agrupar, emBancos } from './grupos';
+
+test.beforeEach(({ page }) => abrirPrimeiroBanco(page));
 
 // Os casos levam o número do critério no plano da Spec 07. Os valores são os do quadro de seis pessoas.
 const dinheiro = (centavos: number) => ({ decimal: (centavos / 100).toFixed(2),
@@ -24,16 +27,16 @@ async function abrir(page: Page, resumo: Resumo = seis, situacao = 'completa', e
       situacao, vencimento: '2026-12', vencimentoExibicao: 'Dezembro de 2026', total: dinheiro(130667),
       ultimaLeituraUtil: '2026-12-21T17:02:00Z', ultimaLeituraExibicao: '21/12/2026 às 14:02', cobertura: [], coberturaExibicao: '1 lançamento em 1 de 1 cartão',
       abas: [voce], abaAtiva: pessoal ? voce.id : null, responsaveis: [voce],
-      cartoesDaVisao: [{ id: 'nubank', nome: 'Nubank •• 5530', selecionado: true }], totalDaVisao: dinheiro(130667), situacaoDaVisao: situacao,
+      cartoesDaVisao: [{ id: 'nubank', nome: 'Nubank · Final 5530', selecionado: true }], totalDaVisao: dinheiro(130667), situacaoDaVisao: situacao,
       categorias: [{ nome: 'Compras do mês', valor: dinheiro(130667) }],
       totaisPorResponsavel: [{ responsavel: voce, categorias: [{ nome: 'Compras do mês', valor: dinheiro(130667) }], valor: dinheiro(130667) }],
       resumoPessoal: pessoal ? resumo : null,
       revisao: { quantidadeTotal: 1, quantidadeVisivel: visivel ? 1 : 0, subtotalVisivel: dinheiro(visivel ? 130667 : 0),
         categorias: [{ chave: 'compras-do-mes', nome: 'Compras do mês', quantidade: 1 }] },
-      cartoes: visivel ? [{ id: 'nubank', nome: 'Nubank •• 5530', bandeira: 'Mastercard', subtotal: dinheiro(130667), subtotalVisivel: dinheiro(130667),
+      ...emBancos(visivel ? [{ id: 'nubank', nome: 'Nubank · Final 5530', bandeira: 'Mastercard', subtotal: dinheiro(130667), subtotalVisivel: dinheiro(130667),
         quantidadeTotal: 1, quantidadeVisivel: 1, situacao: 'completa', vencimentoExibicao: null, semResponsavel: false,
-        lancamentos: [{ id: 'mercado', descricao: 'Mercado', data: '18/12/2026', tipo: 'Compra do mês', valor: dinheiro(130667),
-          responsavel: 'Você', atribuicao: { responsavelId: voce.id, versao: 0 }, divisao: null }] }] : [],
+        ...agrupar([{ id: 'mercado', descricao: 'Mercado', data: '18/12/2026', tipo: 'Compra do mês', valor: dinheiro(130667),
+          responsavel: 'Você', atribuicao: { responsavelId: voce.id, versao: 0 }, divisao: null }]) }] : []),
     } });
   });
   await page.goto(endereco);

@@ -72,21 +72,21 @@ export function JanelaDoAlcance({ compra, edicao: { acao, serie, resultado }, bl
               onClick={() => void enviar(etapa.pedido)}>Tentar de novo</button>
           : <>
             <button className="opcao-alcance" type="button" ref={primeiraAcao} disabled={bloqueado || salvando} onClick={soEsta}>
-              <Icone desenho="M5 6h14v12H5z M5 10h14" />
+              <Icone desenho="M3 6h18v12H3z M3 10h18 M7 15h4" />
               <span><strong>Só esta parcela</strong><small>As outras ficam como estão</small></span>
             </button>
             <button className="opcao-alcance" type="button" disabled={bloqueado || salvando}
               onClick={() => void enviar({ operacaoId: crypto.randomUUID(), versao: versaoDe(compra)!, edicao: serie })}>
-              <Icone desenho="M3 10h14v10H3z M3 14h14 M6 7h14v10 M9 4h14v10" />
+              <Icone desenho="M3 10h13v9H3z M3 13.5h13 M6 7h13v9 M9 4h12v9" />
               <span><strong>{salvando ? 'Salvando…' : 'Todas as parcelas'}</strong><small>As que já estão em faturas abertas</small></span>
             </button>
           </>}
-        <button className="cancelar-alcance" type="button" disabled={salvando} onClick={sair}>Cancelar</button>
       </div>
+      <footer><button className="tentar" type="button" disabled={salvando} onClick={sair}>Cancelar</button></footer>
     </dialog>
   );
 }
 
 function Icone({ desenho }: { desenho: string }) {
-  return <svg viewBox="0 0 26 24" aria-hidden="true"><path d={desenho} /></svg>;
+  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={desenho} /></svg>;
 }

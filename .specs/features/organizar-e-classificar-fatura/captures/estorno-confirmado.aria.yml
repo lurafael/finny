@@ -5,7 +5,7 @@
       - /url: Finny-3-Geral.dc.html
     - link "Configurações":
       - /url: Finny-1-Cartoes.dc.html
-  - status: Edições salvas no Finny
+  - button "Sair"
 - main:
   - heading "Geral" [level=1]
   - text: Vencimento Dezembro
@@ -70,106 +70,51 @@
     - searchbox "Buscar por valor ou lançamento"
     - checkbox "Selecionar todos"
     - text: Selecionar todos
-    - region "Itaú •• 2345":
-      - checkbox "Selecionar todos de Itaú •• 2345"
-      - heading "Itaú •• 2345 Mastercard" [level=3]:
-        - text: Itaú •• 2345
-        - img "Mastercard"
-      - text: Seu cartão · 5 lançamentos Subtotal
+    - region "Itaú":
+      - heading "Itaú Final 2345" [level=3]:
+        - button "Itaú Final 2345" [expanded]
+      - text: Seu cartão · vence em 28/12
       - strong: R$ 304,40
-      - table "Lançamentos de Itaú •• 2345":
-        - rowgroup:
-          - row "Lançamento Valor Tipo Responsável":
-            - columnheader "Lançamento"
-            - columnheader "Valor"
-            - columnheader "Tipo"
-            - columnheader "Responsável"
-        - rowgroup:
-          - row "19 de dezembro sábado R$ 80,00":
-            - rowheader "19 de dezembro sábado R$ 80,00"
-          - 'row "Selecionar Restaurante da Praça Restaurante da Praça Manual R$ 80,00 Tipo de Restaurante da Praça: Compra do mês Responsável por Restaurante da Praça: Você"':
-            - cell "Selecionar Restaurante da Praça Restaurante da Praça Manual":
-              - checkbox "Selecionar Restaurante da Praça"
-              - button "Restaurante da Praça"
-              - text: Manual
-            - cell "R$ 80,00"
-            - 'cell "Tipo de Restaurante da Praça: Compra do mês"':
-              - 'button "Tipo de Restaurante da Praça: Compra do mês"': Compra do mês
-            - 'cell "Responsável por Restaurante da Praça: Você"':
-              - 'button "Responsável por Restaurante da Praça: Você"': Você
-        - rowgroup:
-          - row "18 de dezembro sexta-feira R$ 64,50":
-            - rowheader "18 de dezembro sexta-feira R$ 64,50"
-          - 'row "Selecionar Livraria Central Livraria Central R$ 64,50 Tipo de Livraria Central: Compra do mês Responsável por Livraria Central: Você"':
-            - cell "Selecionar Livraria Central Livraria Central":
-              - checkbox "Selecionar Livraria Central"
-              - button "Livraria Central"
-            - cell "R$ 64,50"
-            - 'cell "Tipo de Livraria Central: Compra do mês"':
-              - 'button "Tipo de Livraria Central: Compra do mês"': Compra do mês
-            - 'cell "Responsável por Livraria Central: Você"':
-              - 'button "Responsável por Livraria Central: Você"': Você
-        - rowgroup:
-          - row "10 de dezembro quinta-feira R$ 189,90":
-            - rowheader "10 de dezembro quinta-feira R$ 189,90"
-          - 'row "Selecionar Plano de celular Plano de celular R$ 100,00 Tipo de Plano de celular: Recorrente Responsável por Plano de celular: Você e Gabi"':
-            - cell "Selecionar Plano de celular Plano de celular":
-              - checkbox "Selecionar Plano de celular"
-              - button "Plano de celular"
-            - cell "R$ 100,00"
-            - 'cell "Tipo de Plano de celular: Recorrente"':
-              - 'button "Tipo de Plano de celular: Recorrente"': Recorrente
-            - 'cell "Responsável por Plano de celular: Você e Gabi"':
-              - 'button "Responsável por Plano de celular: Você e Gabi"': Você e Gabi
-          - 'row "Selecionar Academia Academia R$ 89,90 Tipo de Academia: Recorrente Responsável por Academia: Você"':
-            - cell "Selecionar Academia Academia":
-              - checkbox "Selecionar Academia"
-              - button "Academia"
-            - cell "R$ 89,90"
-            - 'cell "Tipo de Academia: Recorrente"':
-              - 'button "Tipo de Academia: Recorrente"': Recorrente
-            - 'cell "Responsável por Academia: Você"':
-              - 'button "Responsável por Academia: Você"': Você
-        - rowgroup:
-          - row "Parcelas de compras anteriores -R$ 30,00":
-            - rowheader "Parcelas de compras anteriores -R$ 30,00"
-          - row "Loja Exemplo Compra 08/10/2026 -R$ 30,00 2 parcelas · 4 estornos Você":
-            - cell "Loja Exemplo Compra 08/10/2026":
-              - button "Loja Exemplo" [expanded]
-              - text: Compra 08/10/2026
-            - cell "-R$ 30,00"
-            - cell "2 parcelas · 4 estornos"
-            - cell "Você"
-          - row "Loja Exemplo 03/04 Compra 08/10/2026 R$ 15,00 Parcela 3/4 Você":
-            - cell "Loja Exemplo 03/04 Compra 08/10/2026"
-            - cell "R$ 15,00"
-            - cell "Parcela 3/4"
-            - cell "Você"
-          - row "Loja Exemplo 04/04 Compra 08/10/2026 R$ 15,00 Parcela 4/4 Você":
-            - cell "Loja Exemplo 04/04 Compra 08/10/2026"
-            - cell "R$ 15,00"
-            - cell "Parcela 4/4"
-            - cell "Você"
-          - row "Estorno Loja Exemplo 01/04 Manual Compra 08/10/2026 Desfazer -R$ 15,00 Estorno 1/4 Você":
-            - cell "Estorno Loja Exemplo 01/04 Manual Compra 08/10/2026 Desfazer":
+      - list "Lançamentos de Itaú · Final 2345":
+        - listitem:
+          - text: 19 dez
+          - checkbox "Selecionar Restaurante da Praça"
+          - button "Restaurante da Praça"
+          - text: Manual R$ 80,00
+          - 'button "Tipo de Restaurante da Praça: Compra do mês"': Compra do mês
+          - 'button "Responsável por Restaurante da Praça: Você"': Você
+        - listitem:
+          - text: 18 dez
+          - checkbox "Selecionar Livraria Central"
+          - button "Livraria Central"
+          - text: R$ 64,50
+          - 'button "Tipo de Livraria Central: Compra do mês"': Compra do mês
+          - 'button "Responsável por Livraria Central: Você"': Você
+        - listitem:
+          - text: 10 dez
+          - checkbox "Selecionar Plano de celular"
+          - button "Plano de celular"
+          - text: R$ 100,00
+          - 'button "Tipo de Plano de celular: Recorrente"': Recorrente
+          - 'button "Responsável por Plano de celular: Você e Gabi"': Você e Gabi
+        - listitem:
+          - checkbox "Selecionar Academia"
+          - button "Academia"
+          - text: R$ 89,90
+          - 'button "Tipo de Academia: Recorrente"': Recorrente
+          - 'button "Responsável por Academia: Você"': Você
+        - listitem:
+          - text: 8 out
+          - button "Loja Exemplo" [expanded]
+          - text: 2 parcelas · 4 estornos -R$ 30,00 Você
+          - list:
+            - listitem: Loja Exemplo 03/04 Compra 08/10/2026 R$ 15,00 Parcela 3/4 Você
+            - listitem: Loja Exemplo 04/04 Compra 08/10/2026 R$ 15,00 Parcela 4/4 Você
+            - listitem:
               - text: Estorno Loja Exemplo 01/04 Manual Compra 08/10/2026
               - button "Desfazer"
-            - cell "-R$ 15,00"
-            - cell "Estorno 1/4"
-            - cell "Você"
-          - row "Est PCJ Loja Exemplo -02/04 Compra 08/10/2026 -R$ 15,00 Estorno 2/4 Você":
-            - cell "Est PCJ Loja Exemplo -02/04 Compra 08/10/2026"
-            - cell "-R$ 15,00"
-            - cell "Estorno 2/4"
-            - cell "Você"
-          - row "Est PCJ Loja Exemplo -03/04 Compra 08/10/2026 -R$ 15,00 Estorno 3/4 Você":
-            - cell "Est PCJ Loja Exemplo -03/04 Compra 08/10/2026"
-            - cell "-R$ 15,00"
-            - cell "Estorno 3/4"
-            - cell "Você"
-          - row "Est PCJ Loja Exemplo -04/04 Compra 08/10/2026 -R$ 15,00 Estorno 4/4 Você":
-            - cell "Est PCJ Loja Exemplo -04/04 Compra 08/10/2026"
-            - cell "-R$ 15,00"
-            - cell "Estorno 4/4"
-            - cell "Você"
+              - text: "-R$ 15,00 Estorno 1/4 Você"
+            - listitem: Est PCJ Loja Exemplo -02/04 Compra 08/10/2026 -R$ 15,00 Estorno 2/4 Você
+            - listitem: Est PCJ Loja Exemplo -03/04 Compra 08/10/2026 -R$ 15,00 Estorno 3/4 Você
+            - listitem: Est PCJ Loja Exemplo -04/04 Compra 08/10/2026 -R$ 15,00 Estorno 4/4 Você
 - status

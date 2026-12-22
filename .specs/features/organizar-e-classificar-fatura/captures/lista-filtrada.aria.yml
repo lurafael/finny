@@ -5,7 +5,7 @@
       - /url: Finny-3-Geral.dc.html
     - link "Configurações":
       - /url: Finny-1-Cartoes.dc.html
-  - status: Edições salvas no Finny
+  - button "Sair"
 - main:
   - heading "Geral" [level=1]
   - text: Vencimento Dezembro
@@ -30,9 +30,11 @@
     - button "Copiar resumo"
   - region "Pix e outros":
     - heading "Pix e outros" [level=2]
-    - text: R$ 85,00 2 lançamentos, à parte da fatura
+    - button "Ver os lançamentos de Pix e outros": Ver
+    - text: R$ 85,00
+    - paragraph: 2 lançamentos, à parte da fatura
   - status:
-    - text: "Cartão novo: Nubank •• 6120. As compras dele já entram como Você. Falta dizer quem é o responsável pelo cartão."
+    - text: "Cartão novo: Nubank · Final 6120. As compras dele já entram como Você. Falta dizer quem é o responsável pelo cartão."
     - link "Definir em Configurações":
       - /url: Finny-1-Cartoes.dc.html
   - region "Totais":
@@ -101,56 +103,34 @@
     - status:
       - text: Mostrando 2 de 18 lançamentos · subtotal visível na fatura R$ 160,00
       - button "Limpar filtros"
-    - region "Itaú •• 2345":
-      - checkbox "Selecionar todos de Itaú •• 2345"
-      - heading "Itaú •• 2345 Mastercard" [level=3]:
-        - text: Itaú •• 2345
-        - img "Mastercard"
-      - text: Seu cartão · 1 de 4 lançamentos Subtotal visível
+    - region "Itaú":
+      - heading "Itaú" [level=3]:
+        - button "Itaú" [expanded]
+      - text: 2 cartões
+      - strong: R$ 160,00
+      - text: de R$ 414,40
+      - heading "Final 2345" [level=4]:
+        - button "Final 2345" [expanded]
+      - text: Seu cartão · vence em 28/12
       - strong: R$ 80,00
       - text: de R$ 334,40
-      - table "Lançamentos de Itaú •• 2345":
-        - rowgroup:
-          - row "Lançamento Valor Tipo Responsável":
-            - columnheader "Lançamento"
-            - columnheader "Valor"
-            - columnheader "Tipo"
-            - columnheader "Responsável"
-        - rowgroup:
-          - row "19 de dezembro sábado R$ 80,00":
-            - rowheader "19 de dezembro sábado R$ 80,00"
-          - 'row "Selecionar Restaurante da Praça Restaurante da Praça Manual R$ 80,00 Tipo de Restaurante da Praça: Compra do mês Responsável por Restaurante da Praça: Você"':
-            - cell "Selecionar Restaurante da Praça Restaurante da Praça Manual":
-              - checkbox "Selecionar Restaurante da Praça"
-              - button "Restaurante da Praça"
-              - text: Manual
-            - cell "R$ 80,00"
-            - 'cell "Tipo de Restaurante da Praça: Compra do mês"':
-              - 'button "Tipo de Restaurante da Praça: Compra do mês"': Compra do mês
-            - 'cell "Responsável por Restaurante da Praça: Você"':
-              - 'button "Responsável por Restaurante da Praça: Você"': Você
-    - region "Itaú •• 1234":
-      - checkbox "Selecionar todos de Itaú •• 1234"
-      - heading "Itaú •• 1234" [level=3]
-      - text: Cartão de Gabi · 1 lançamento Subtotal visível
+      - list "Lançamentos de Itaú · Final 2345":
+        - listitem:
+          - text: 19 dez
+          - checkbox "Selecionar Restaurante da Praça"
+          - button "Restaurante da Praça"
+          - text: Manual R$ 80,00
+          - 'button "Tipo de Restaurante da Praça: Compra do mês"': Compra do mês
+          - 'button "Responsável por Restaurante da Praça: Você"': Você
+      - heading "Final 1234" [level=4]:
+        - button "Final 1234" [expanded]
+      - text: Cartão de Gabi · vence em 28/12
       - strong: R$ 80,00
-      - table "Lançamentos de Itaú •• 1234":
-        - rowgroup:
-          - row "Lançamento Valor Tipo Responsável":
-            - columnheader "Lançamento"
-            - columnheader "Valor"
-            - columnheader "Tipo"
-            - columnheader "Responsável"
-        - rowgroup:
-          - row "Parcelas de compras anteriores R$ 80,00":
-            - rowheader "Parcelas de compras anteriores R$ 80,00"
-          - 'row "Selecionar Fone de ouvido Fone de ouvido Compra 20/11/2026 R$ 80,00 Parcela 2/3 Responsável por Fone de ouvido: Você e Gabi"':
-            - cell "Selecionar Fone de ouvido Fone de ouvido Compra 20/11/2026":
-              - checkbox "Selecionar Fone de ouvido"
-              - button "Fone de ouvido"
-              - text: Compra 20/11/2026
-            - cell "R$ 80,00"
-            - cell "Parcela 2/3"
-            - 'cell "Responsável por Fone de ouvido: Você e Gabi"':
-              - 'button "Responsável por Fone de ouvido: Você e Gabi"': Você e Gabi
+      - list "Lançamentos de Itaú · Final 1234":
+        - listitem:
+          - text: 20 nov
+          - checkbox "Selecionar Fone de ouvido"
+          - button "Fone de ouvido"
+          - text: total R$ 240,00 R$ 80,00 Parcela 2/3
+          - 'button "Responsável por Fone de ouvido: Você e Gabi"': Você e Gabi
 - status

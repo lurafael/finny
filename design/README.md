@@ -47,5 +47,5 @@ As capturas das specs registram estados de conferência. Se houver uma versão a
    ```
 
 4. Se a altura de uma tela mudou, atualize `quadros/alturas.json` e gere outra vez. O canvas corta quadros acima de 8.000 px.
-5. Antes de enviar, compare o `canvas.json` online com o local. O gerador refaz as posições e desfaz quadros movidos ou redimensionados à mão no canvas.
+5. Antes de enviar, compare o `canvas.json` online com o local. O gerador conserva a ordem dos quadros, as notas e o tamanho ajustado à mão do quadro 3j, e refaz as posições dos demais.
 6. Envie os arquivos alterados para o canvas. Ele não se atualiza sozinho.

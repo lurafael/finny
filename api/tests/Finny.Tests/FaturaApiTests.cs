@@ -91,7 +91,7 @@ public sealed partial class FaturaApiTests : IDisposable
         var cobertura = Assert.Single(dados.GetProperty("cobertura").EnumerateArray());
         Assert.Equal("completa", cobertura.GetProperty("situacao").GetString());
         var cartao = Assert.Single(dados.GetProperty("cartoes").EnumerateArray());
-        Assert.Equal("Banco Exemplo •• 2345", cartao.GetProperty("nome").GetString());
+        Assert.Equal("Banco Exemplo · Final 2345", cartao.GetProperty("nome").GetString());
         var compra = Assert.Single(cartao.GetProperty("lancamentos").EnumerateArray());
         Assert.Equal("Livraria Central", compra.GetProperty("descricao").GetString());
         Assert.Equal("64.50", dados.GetProperty("total").GetProperty("decimal").GetString());
@@ -116,7 +116,7 @@ public sealed partial class FaturaApiTests : IDisposable
         using var consulta = await ImportarCartoes();
         var cartoes = consulta.RootElement.GetProperty("cartoes").EnumerateArray().ToArray();
         Assert.Equal(3, cartoes.Length);
-        var adicional = Assert.Single(cartoes, cartao => cartao.GetProperty("nome").GetString() == "Banco Exemplo •• 5555");
+        var adicional = Assert.Single(cartoes, cartao => cartao.GetProperty("nome").GetString() == "Banco Exemplo · Final 5555");
         Assert.Equal("Compra adicional", Assert.Single(adicional.GetProperty("lancamentos").EnumerateArray()).GetProperty("descricao").GetString());
         var semFinal = Assert.Single(cartoes, cartao => cartao.GetProperty("nome").GetString() == "Outro Banco · Sem final");
         Assert.Equal("Sem final", Assert.Single(semFinal.GetProperty("lancamentos").EnumerateArray()).GetProperty("descricao").GetString());
@@ -166,18 +166,23 @@ public sealed partial class FaturaApiTests : IDisposable
         using var fatura = await AtualizarEConsultar(cliente);
 
         var cartao = Assert.Single(fatura.RootElement.GetProperty("cartoes").EnumerateArray(),
-            item => item.GetProperty("nome").GetString() == "Banco Exemplo •• 2345");
+            item => item.GetProperty("nome").GetString() == "Banco Exemplo · Final 2345");
         var linhas = LinhasDoCartao(cartao)
             .Where(item => !item.GetProperty("sugestao").GetBoolean()).ToArray();
         string?[] agrupadas = ["Compra de novembro", "Loja Teste 03/04", "Loja Teste 04/04",
             "Est PCJ Loja Teste -02/04", "Est PCJ Loja Teste -03/04", "Est PCJ Loja Teste -04/04"];
         if (todosEstornosNoCiclo)
             agrupadas = [.. agrupadas[..3], "Est PCJ Loja Teste -01/04", .. agrupadas[3..]];
-        string?[] porData = ["Est PCJ Loja Teste -04/04", "Est PCJ Loja Teste -03/04", "Est PCJ Loja Teste -02/04",
-            "Compra de novembro", "Loja Teste 04/04", "Loja Teste 03/04"];
-        if (ambigua) porData = [.. porData, "Loja Teste 03/04"];
-        Assert.Equal(!ambigua && temDataCompra ? agrupadas : porData,
-            linhas.Select(item => item.GetProperty("descricao").GetString()));
+        var descricoes = linhas.Select(item => item.GetProperty("descricao").GetString()).ToArray();
+        if (!ambigua && temDataCompra) Assert.Equal(agrupadas, descricoes);
+        else
+        {
+            // Sem grupo, as linhas ficam em Parcelas, dos maiores valores aos menores. O ID desempata valores iguais.
+            string?[] parcelas = ambigua ? ["Loja Teste 03/04", "Loja Teste 03/04", "Loja Teste 04/04"] : ["Loja Teste 03/04", "Loja Teste 04/04"];
+            Assert.Equal("Compra de novembro", descricoes[0]);
+            Assert.Equal(parcelas, descricoes[1..(1 + parcelas.Length)].Order());
+            Assert.Equal(["Est PCJ Loja Teste -02/04", "Est PCJ Loja Teste -03/04", "Est PCJ Loja Teste -04/04"], descricoes[(1 + parcelas.Length)..].Order());
+        }
         Assert.All(linhas.Where(item => item.GetProperty("descricao").GetString()!.StartsWith("Est PCJ")),
             item => Assert.StartsWith("Estorno ", item.GetProperty("tipo").GetString()));
         Assert.Equal(ambigua ? "60.00" : todosEstornosNoCiclo ? "40.00" : "50.00",

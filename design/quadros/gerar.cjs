@@ -75,18 +75,18 @@ const ENTRE_FILEIRAS = 120;
 /* Decisões de produto em aberto, ao fim da fileira indicada. */
 const NOTAS = [
   { id: 'nL', grupo: 'g', fileira: 1, texto: 'Decidir: os limites contam só os cartões da visão ou tudo o que foi atribuído à pessoa?' },
-  { id: 'nC', grupo: 'r', fileira: 1, texto: 'Decidir: o que acontece quando o banco muda o valor de uma compra já dividida.' },
-  { id: 'nP', grupo: 'r', fileira: 2, texto: 'Decidir em Todas as parcelas: parcela que ainda não chegou, fatura já fechada, valor diferente e alcance do Desfazer.' },
   { id: 'nE', grupo: 'c', fileira: 1, texto: 'Decidir na exclusão: o que fazer com as compras da fatura em aberto.' },
-  { id: 'nV', grupo: 'c', fileira: 1, texto: 'Decidir no compartilhamento: quais edições delegar, se Gabi vê o nome de quem divide a compra e quanto do histórico aparece.' },
-  { id: 'nG', grupo: 'l', fileira: 0, texto: 'Decidir: onde fica o Sair nas outras telas.' }
+  { id: 'nV', grupo: 'c', fileira: 1, texto: 'Decidir no compartilhamento: quais edições delegar, se Gabi vê o nome de quem divide a compra e quanto do histórico aparece.' }
 ];
+
+/* Quadros redimensionados à mão no canvas. A altura é a do conteúdo nessa largura. */
+const AJUSTADOS = { 'Finny-3j-Ajuste-Manual': { x: 2206, w: 434, h: ALTURAS['Finny-3j-Ajuste-Manual@434'] } };
 
 /* Uma página do canvas por grupo. A folha de estilo é a primeira. */
 function montarCanvas(canvas) {
   const boards = {}, notes = {}, pages = [];
   const pagina = (id, nome) => { pages.push({ id, name: nome }); notes['t-' + id] = { page: id, x: 0, y: -300, text: nome, kind: 'title1', maxW: 2640 }; };
-  const quadro = (page, arquivo, x, y, h, title) => { boards[arquivo + '.dc.html'] = { page, x, y, w: LARGURA, h, title, expand: 'fill', is_interactive: true }; };
+  const quadro = (page, arquivo, x, y, h, title) => { boards[arquivo + '.dc.html'] = { page, x, y, w: LARGURA, h, title, expand: 'fill', is_interactive: true, ...AJUSTADOS[arquivo] }; };
   pagina('folha', 'Folha de estilo');
   designSystem.quadros.forEach((q, n) => quadro('folha', q.arquivo, n * COLUNA, 0, alturaDe(q.arquivo), q.titulo));
   for (const grupo of GRUPOS) {
@@ -100,7 +100,9 @@ function montarCanvas(canvas) {
       y += Math.max(...alturas) + ENTRE_FILEIRAS;
     });
   }
-  return { ...canvas, title: 'Finny: Geral e Configurações', launch: { view: 'canvas', page: 'folha' }, pages, boards, order: Object.keys(boards), notes };
+  /* A ordem de empilhamento do canvas fica como está. Quadro novo entra no fim. */
+  const order = [...new Set([...canvas.order.filter(arquivo => boards[arquivo]), ...Object.keys(boards)])];
+  return { ...canvas, title: 'Finny: Geral e Configurações', launch: { view: 'canvas', page: 'folha' }, pages, boards, order, notes: Object.fromEntries(Object.entries(notes).map(([id, nota]) => [id, { ...(canvas.notes || {})[id], ...nota }])) };
 }
 
 GRUPOS.forEach(grupo => grupo.fileiras.flat().forEach(gravarQuadro));
