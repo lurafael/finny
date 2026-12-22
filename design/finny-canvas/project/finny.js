@@ -351,9 +351,9 @@ function dataEmDestaque(s, dia) {
 }
 /* Da segunda parcela em diante a compra é antiga, então ela fica no fim da lista. A primeira fica no dia da compra. */
 const ehParcela = l => !!(l.c && (l.itens || (l.p && !l.p.startsWith('1/'))));
-/* Uma lista só. Compras primeiro, do dia mais recente ao mais antigo e, no mesmo dia, do maior valor para o menor. Parcelas no fim, da maior para a menor. */
+/* Uma lista só. Compras primeiro, do dia mais recente ao mais antigo e, no mesmo dia, do maior valor para o menor. Parcelas no fim, na mesma ordem, pela data da compra. Sem data, por último. */
 function ordenarLancamentos(s, ls) {
-  const dia = l => { const d = ehParcela(l) ? null : dataDoLancamento(s, l); return d ? d.getTime() : 0; };
+  const dia = l => { const d = dataDoLancamento(s, l); return d ? d.getTime() : 0; };
   return ls.slice().sort((a, z) => ehParcela(a) - ehParcela(z) || dia(z) - dia(a) || z.v - a.v);
 }
 /* A data aparece uma vez por dia nas compras e em toda parcela. */

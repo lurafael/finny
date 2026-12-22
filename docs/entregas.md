@@ -48,7 +48,7 @@ O [estado do projeto](../.specs/STATE.md#handoff) indica qual rodada está ativa
 - **Lista por banco.** Aprovada no chat em 22/12/2026 (AD-031). Cada banco abre e fecha. Com mais de um cartão, cada um é um bloco que também abre e fecha, com o primeiro aberto (AD-038). As compras vêm primeiro e as parcelas no fim, a data aparece em destaque e a lista começa com 10 lançamentos. O resultado está no canvas e [no código](#ajuste--blocos-por-cartão). O total do dia sai da tela. [Critérios](../.specs/features/organizar-e-classificar-fatura/plan.md#s1b-lista-por-banco-p1)
 - **Tipo.** Um botão em coluna própria, antes do responsável, troca entre **Compra do mês** e **Recorrente** e salva na hora para a compra selecionada. Parcela, estorno e encargo mantêm seus tipos. Filtros, **Totais** e a faixa de gastos acompanham a troca.
 
-O plano separa a organização da lista e a edição do tipo em duas fatias. Se o banco omitir a data original da compra, a primeira parcela fica no dia da transação (AD-028). O plano foi aprovado em 22/12/2026. As fatias estão implementadas e foram aprovadas pelo usuário em 22/12/2026. [S1](#s1--organizar-a-lista) · [S1b](#s1b--lista-por-banco) · [S2](#s2--editar-o-tipo-da-compra) · [S3](#s3--visual-novo-do-canvas) · [Plano da Spec 07.1](../.specs/features/organizar-e-classificar-fatura/plan.md)
+O plano separa a organização da lista e a edição do tipo em duas fatias. Se o banco omitir a data original da compra, a primeira parcela fica no dia da transação (AD-028). O plano foi aprovado em 22/12/2026. As fatias foram aprovadas pelo usuário em 22/12/2026 e integradas à `main` pelo [PR #12](https://github.com/lurafael/finny/pull/12). [S1](#s1--organizar-a-lista) · [S1b](#s1b--lista-por-banco) · [S2](#s2--editar-o-tipo-da-compra) · [S3](#s3--visual-novo-do-canvas) · [Plano da Spec 07.1](../.specs/features/organizar-e-classificar-fatura/plan.md)
 
 Referências no canvas: [Geral](../design/finny-canvas/project/Finny-3-Geral.dc.html) · [Menu do tipo](../design/finny-canvas/project/Finny-2s-Menu-Tipo.dc.html) · [Folha da lista](../design/finny-canvas/project/Finny-DS-Lista.dc.html)
 
@@ -357,6 +357,12 @@ Mudança só no canvas (AD-040 e AD-041). A [S3 da Spec 07.1](#s3--visual-novo-d
 **Verificação.** Os 65 quadros foram gerados. As 37 tabelas de **Totais** têm os mesmos textos e valores do commit anterior. As larguras foram medidas em 375 e 1280 px, e só a faixa no ar do quadro `1g` passa da tela em 375 px, como antes. O branco sobre o laranja do Inter e sobre o botão dourado continua com contraste abaixo de 4,5.
 
 Comece pela [folha de estilo](../design/finny-canvas/project/Finny-DS-Base.dc.html). As cores estão em [finny.css](../design/finny-canvas/project/finny.css), e a lista de quadros em [quadros.cjs](../design/quadros/quadros.cjs).
+
+### Ajuste · Parcelas por data no canvas
+
+No canvas, as parcelas do fim do cartão seguem a data da compra, da mais recente para a mais antiga, como no app (AD-043). Só o [finny.js](../design/finny-canvas/project/finny.js) mudou, na função `ordenarLancamentos`. Os quadros parados ficam iguais. A ordem aparece no [quadro 2t](../design/finny-canvas/project/Finny-2t-Lista-Longa.dc.html), em **Mostrar mais**.
+
+**Verificação.** Os 65 quadros foram gerados. No quadro `2t`, as seis parcelas ficaram na ordem da data em 1280 e 375 px. A mudança foi enviada ao canvas online.
 
 ### S3 · Visual novo do canvas
 
