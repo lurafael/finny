@@ -41,7 +41,7 @@
   - status:
     - text: Você está vendo 1 de 2 cartões. Itaú •• 1234 ficou fora do recorte. Os valores e a lista usam só os cartões marcados.
     - button "Mostrar todos os cartões"
-  - text: Parcelados e recorrentes R$ 0,00 Atribuídos a Gabi Compras do mês R$ 30,00 Atribuídos a Gabi
+  - text: Parcelados e recorrentes R$ 0,00 Compras do mês R$ 30,00
   - region "Lançamentos":
     - heading "Lançamentos" [level=2]
     - group "Categoria":

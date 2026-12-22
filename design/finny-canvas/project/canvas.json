@@ -41,7 +41,7 @@
    "x": 0,
    "y": 0,
    "w": 1280,
-   "h": 3085,
+   "h": 3095,
    "title": "Fundamentos",
    "expand": "fill",
    "is_interactive": true
@@ -61,7 +61,7 @@
    "x": 2720,
    "y": 0,
    "w": 1280,
-   "h": 7826,
+   "h": 7845,
    "title": "Componentes da Geral",
    "expand": "fill",
    "is_interactive": true
@@ -151,7 +151,7 @@
    "x": 0,
    "y": 3532,
    "w": 1280,
-   "h": 2537,
+   "h": 2543,
    "title": "3 · Visão Você, dois limites",
    "expand": "fill",
    "is_interactive": true
@@ -161,7 +161,7 @@
    "x": 1360,
    "y": 3532,
    "w": 1280,
-   "h": 2537,
+   "h": 2543,
    "title": "3 · Visão Você, seis pessoas e balão aberto",
    "expand": "fill",
    "is_interactive": true
@@ -171,7 +171,7 @@
    "x": 2720,
    "y": 3532,
    "w": 1280,
-   "h": 1671,
+   "h": 1675,
    "title": "3 · Visão Gabi, um limite",
    "expand": "fill",
    "is_interactive": true
@@ -181,7 +181,7 @@
    "x": 4080,
    "y": 3532,
    "w": 1280,
-   "h": 1647,
+   "h": 1631,
    "title": "3 · Visão Gabi, sem limite",
    "expand": "fill",
    "is_interactive": true
@@ -191,7 +191,7 @@
    "x": 5440,
    "y": 3532,
    "w": 1280,
-   "h": 1222,
+   "h": 1205,
    "title": "3 · Visão Mãe, nada fora do cartão",
    "expand": "fill",
    "is_interactive": true

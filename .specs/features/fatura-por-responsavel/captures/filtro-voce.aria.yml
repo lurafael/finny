@@ -48,9 +48,9 @@
   - region "Fora do cartão":
     - heading "Fora do cartão" [level=2]
     - text: R$ 25,00 1 lançamento, à parte da fatura
-  - text: Parcelados e recorrentes No limite R$ 619,80 Atribuídos a você · limite R$ 1.600,00 R$ 980,20 disponível
+  - text: Parcelados e recorrentes No limite R$ 619,80 Limite R$ 1.600,00 R$ 980,20 disponível
   - 'meter "Parcelados e recorrentes: 39% do limite"'
-  - text: Compras do mês No limite R$ 636,90 Atribuídos a você · limite R$ 1.600,00 R$ 963,10 disponível
+  - text: Compras do mês No limite R$ 636,90 Limite R$ 1.600,00 R$ 963,10 disponível
   - 'meter "Compras do mês: 40% do limite"'
   - region "Últimas parcelas":
     - heading "Últimas parcelas" [level=2]

@@ -217,10 +217,10 @@ function limites(s) {
   const lim = s.limites[s.visao] || {};
   const eu = totais(s).find(t => t.id === s.visao) || { fixos: 0, mes: 0 };
   return `<div class="grid2">${[['fixos', 'Parcelados e recorrentes'], ['mes', 'Compras do mês']].map(([k, r]) => {
-    const v = eu[k], l = lim[k], de = `Atribuídos a ${pessoa(s, s.visao) === 'Você' ? 'você' : pessoa(s, s.visao)}`;
-    if (!l) return `<section class="card lim-card"><div class="lim-topo">${r}</div><div class="lim-linha"><div><span class="dsp tn lim-valor">${reais(v)}</span><br><span class="mut">${de}</span></div></div></section>`;
+    const v = eu[k], l = lim[k];
+    if (!l) return `<section class="card lim-card"><div class="lim-topo">${r}</div><div class="lim-linha"><div><span class="dsp tn lim-valor">${reais(v)}</span></div></div></section>`;
     const pct = Math.round(v / l * 100), [cor, txt, cls, rot] = v > l ? ['#C4352B', '#C4352B', 'c-err', 'Estourou'] : pct >= 90 ? ['#D08A1E', '#9A5408', 'c-warn', 'Quase no limite'] : ['#2F7D4F', '#2F7D4F', 'c-ok', 'No limite'];
-    return `<section class="card lim-card"><div class="lim-topo">${r}<span class="chip ${cls}">${rot}</span></div><div class="lim-linha"><div><span class="dsp tn lim-valor">${reais(v)}</span><br><span class="mut tn">${de} · limite ${reais(l)}</span></div><div style="text-align: right"><span class="dsp tn" style="font-size: 20px; font-weight: 600; color: ${txt}">${reais(Math.abs(l - v))}</span><br><span class="mut">${v > l ? 'acima' : 'disponível'}</span></div></div><div class="bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, pct)}" aria-label="${r}: ${pct}% do limite"><div style="width: ${Math.min(100, pct)}%; background: ${cor}"></div></div></section>`;
+    return `<section class="card lim-card"><div class="lim-topo">${r}<span class="chip ${cls}">${rot}</span></div><div class="lim-linha"><div><span class="dsp tn lim-valor">${reais(v)}</span><br><span class="mut tn">Limite ${reais(l)}</span></div><div style="text-align: right"><span class="dsp tn" style="font-size: 20px; font-weight: 600; color: ${txt}">${reais(Math.abs(l - v))}</span><br><span class="mut">${v > l ? 'acima' : 'disponível'}</span></div></div><div class="bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, pct)}" aria-label="${r}: ${pct}% do limite"><div style="width: ${Math.min(100, pct)}%; background: ${cor}"></div></div></section>`;
   }).join('')}</div>`;
 }
 
