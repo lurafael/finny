@@ -118,7 +118,7 @@ test('DIV-01 DIV-02 DIV-04 dividir R$ 100,01, ajustar, recarregar e desfazer', a
   servidor.compra('mercado').dono = mae.id;
   await servidor.instalar(page);
   await controle(page, 'Mercado').click();
-  await expect(page.getByRole('menuitem')).toHaveText(['Dividir com Você', 'Dividir com Gabi', 'Adicionar responsável']);
+  await expect(page.getByRole('menuitem')).toHaveText(['Dividir com Você', 'Dividir com Gabi']);
   await page.getByRole('menuitem', { name: 'Dividir com Gabi' }).click();
   await expect(controle(page, 'Mercado')).toHaveText('Mãe e Gabi');
   await expect(controle(page, 'Mercado')).toBeFocused();
@@ -145,7 +145,7 @@ test('DIV-01 uma compra de R$ 0,01 só aceita atribuição integral', async ({ p
   await new Servidor().instalar(page);
   await controle(page, 'Bala').click();
   await expect(page.getByRole('menuitemradio')).toHaveText(['Você', 'Gabi', 'Mãe']);
-  await expect(page.getByRole('menuitem')).toHaveText(['Adicionar responsável']);
+  await expect(page.getByRole('menuitem')).toHaveCount(0);
 });
 
 test('DIV-03 o menu da compra dividida mostra as partes e as duas ações, também pelo teclado', async ({ page }) => {

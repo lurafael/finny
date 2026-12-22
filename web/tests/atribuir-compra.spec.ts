@@ -73,7 +73,7 @@ test('ATR-09 ATR-10 o menu identifica a escolha atual, volta a Você e ignora a 
   const menu = page.getByRole('menu', { name: 'Responsável por Mercado' });
   await expect(menu.getByRole('menuitemradio')).toHaveText(['Você', 'Ana']);
   await expect(menu.getByRole('menuitemradio', { checked: true })).toHaveText('Ana');
-  await expect(menu.getByRole('menuitem', { name: 'Adicionar responsável' })).toBeVisible();
+  await expect(menu.getByRole('textbox', { name: 'Buscar ou criar responsável' })).toBeFocused();
 
   await menu.getByRole('menuitemradio', { name: 'Ana' }).click();
   await expect(menu).toHaveCount(0);
@@ -93,17 +93,20 @@ test('ATR-09 o teclado percorre o menu e escolhe', async ({ page }) => {
   await page.goto('/');
   await controle(page).focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('menuitemradio', { name: 'Você' })).toBeFocused();
+  await expect(campo(page)).toBeFocused();
   await page.keyboard.press('ArrowUp');
-  await expect(page.getByRole('menuitem', { name: 'Adicionar responsável' })).toBeFocused();
-  await page.keyboard.press('Home');
+  await expect(page.getByRole('menuitem', { name: 'Dividir com Ana' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(campo(page)).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('menuitemradio', { name: 'Você' })).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await expect(controle(page)).toHaveText('Ana');
   await expect(controle(page)).toBeFocused();
 });
 
-test('ATR-11 adicionar responsável atribui a compra e deixa o nome disponível nas outras', async ({ page }) => {
+test('ATR-11 criar o nome digitado atribui a compra e deixa o nome disponível nas outras', async ({ page }) => {
   await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura({}, [voce]) }));
   await page.route('**/lancamentos/mercado/atribuicao', route => {
     expect(route.request().postDataJSON()).toEqual({ versao: 0, nome: 'Ana' });
@@ -112,38 +115,64 @@ test('ATR-11 adicionar responsável atribui a compra e deixa o nome disponível 
   await page.goto('/');
   await controle(page).click();
   await expect(page.getByRole('menuitemradio')).toHaveText(['Você']);
-  await page.getByRole('menuitem', { name: 'Adicionar responsável' }).click();
-  await expect(page.getByLabel('Nome')).toBeFocused();
-  await page.getByLabel('Nome').fill('Ana');
-  await page.getByRole('button', { name: 'Adicionar', exact: true }).click();
+  await expect(page.getByRole('menuitem', { name: /Criar/ })).toHaveCount(0);
+  await campo(page).fill(' Ana ');
+  await expect(page.getByRole('menuitemradio')).toHaveCount(0);
+  await page.getByRole('menuitem', { name: 'Criar “Ana”' }).click();
   await expect(controle(page)).toHaveText('Ana');
-  await expect(page.getByLabel('Nome')).toHaveCount(0);
+  await expect(campo(page)).toHaveCount(0);
   await expect(totais(page).getByRole('row', { name: 'Ana R$ 100,00 R$ 100,00' })).toBeVisible();
   await controle(page, 'Farmácia').click();
   await expect(page.getByRole('menuitemradio')).toHaveText(['Você', 'Ana']);
 });
 
+test('ATR-11 digitar filtra as pessoas, e Enter escolhe a que já existe em vez de criar outra', async ({ page }) => {
+  const pedidos: unknown[] = [];
+  const adriana = { id: 'c0000000-0000-0000-0000-000000000003', nome: 'Adriana' };
+  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura({}, [voce, adriana, ana]) }));
+  await page.route('**/lancamentos/mercado/atribuicao', route => {
+    pedidos.push(route.request().postDataJSON());
+    return route.fulfill({ json: fatura(comAna) });
+  });
+  await page.goto('/');
+  await controle(page).click();
+  await page.keyboard.press('Enter');
+  await campo(page).fill('voce');
+  await expect(page.getByRole('menuitemradio')).toHaveText(['Você']);
+  await expect(page.getByRole('menuitem')).toHaveCount(0);
+  await campo(page).fill('ana');
+  await expect(page.getByRole('menuitemradio')).toHaveText(['Adriana', 'Ana']);
+  await expect(page.getByRole('menuitem')).toHaveText(['Dividir com Adriana', 'Dividir com Ana']);
+  await campo(page).press('Enter');
+  await expect(controle(page)).toHaveText('Ana');
+  await expect(controle(page)).toBeFocused();
+  expect(pedidos).toEqual([{ versao: 0, responsavelId: ana.id }]);
+});
+
 test('ATR-12 o nome recusado mostra o motivo no campo e mantém o texto para corrigir', async ({ page }) => {
   await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura({}, [voce]) }));
-  await page.route('**/lancamentos/mercado/atribuicao', route => route.request().postDataJSON().nome === 'Você'
+  await page.route('**/lancamentos/mercado/atribuicao', route => route.request().postDataJSON().nome === 'Nome longo'
     ? route.fulfill({ status: 400, contentType: 'application/problem+json',
-      body: JSON.stringify({ status: 400, errors: { nome: ['Você já está na lista. Digite outro nome.'] } }) })
+      body: JSON.stringify({ status: 400, errors: { nome: ['Use até 60 caracteres.'] } }) })
     : route.fulfill({ json: fatura(comAna) }));
   await page.goto('/');
   await controle(page).click();
-  await page.getByRole('menuitem', { name: 'Adicionar responsável' }).click();
-  const nome = page.getByLabel('Nome');
-  await nome.fill('Você');
+  const nome = campo(page);
+  await nome.fill('Nome longo');
   await nome.press('Enter');
-  await expect(nome).toHaveAccessibleDescription('Você já está na lista. Digite outro nome.');
-  await expect(nome).toHaveValue('Você');
+  await expect(nome).toHaveAccessibleDescription('Use até 60 caracteres.');
+  await expect(nome).toHaveValue('Nome longo');
   await expect(nome).toBeFocused();
   await expect(page.getByRole('alert')).toHaveCount(1);
   await expect(controle(page)).toHaveText('Você');
   await nome.fill('Ana');
+  await expect(page.getByRole('alert')).toHaveCount(0);
   await nome.press('Enter');
   await expect(controle(page)).toHaveText('Ana');
 });
+
+/** O campo no alto do menu do responsável. */
+const campo = (page: Page) => page.getByRole('textbox', { name: 'Buscar ou criar responsável' });
 
 /** Escolhe Ana para o Mercado pelo menu. */
 async function escolherAna(page: Page) {
@@ -291,7 +320,7 @@ test('ATR-18 enquanto salva, anuncia o andamento só ao leitor de tela com o úl
   expect(pedidos).toBe(1);
 });
 
-test('ATR-18 cancelar o menu ou o cadastro devolve o foco sem alterar dados', async ({ page }) => {
+test('ATR-18 cancelar o menu, mesmo com um nome digitado, devolve o foco sem alterar dados', async ({ page }) => {
   let pedidos = 0;
   await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura() }));
   await page.route('**/atribuicao', route => { pedidos++; return route.abort(); });
@@ -300,14 +329,14 @@ test('ATR-18 cancelar o menu ou o cadastro devolve o foco sem alterar dados', as
   await page.keyboard.press('Escape');
   await expect(page.getByRole('menu')).toHaveCount(0);
   await expect(controle(page)).toBeFocused();
-  for (const cancelar of [() => page.getByRole('button', { name: 'Cancelar' }).click(), () => page.keyboard.press('Escape')]) {
-    await controle(page).click();
-    await page.getByRole('menuitem', { name: 'Adicionar responsável' }).click();
-    await page.getByLabel('Nome').fill('Bia');
-    await cancelar();
-    await expect(page.getByLabel('Nome')).toHaveCount(0);
-    await expect(controle(page)).toBeFocused();
-  }
+  await controle(page).click();
+  await campo(page).fill('Bia');
+  await page.keyboard.press('Escape');
+  await expect(campo(page)).toHaveCount(0);
+  await expect(controle(page)).toBeFocused();
+  // O nome não fica guardado para a próxima vez.
+  await controle(page).click();
+  await expect(campo(page)).toHaveValue('');
   await expect(controle(page)).toHaveText('Você');
   expect(pedidos).toBe(0);
 });
@@ -353,12 +382,11 @@ test('ATR-09 em 375 px o menu longo rola sozinho e a página não rola para o la
   await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura({}, pessoas) }));
   await page.goto('/');
   await controle(page, 'Farmácia').click();
-  // Responsáveis e divisões rolam juntos, acima de Adicionar responsável.
+  // Responsáveis e divisões rolam juntos, abaixo do campo de busca.
   const lista = page.locator('.menu-lista');
   expect(await lista.evaluate(item => item.scrollHeight > item.clientHeight)).toBe(true);
-  await page.keyboard.press('End');
   await page.keyboard.press('ArrowUp');
   await expect(page.getByRole('menuitem', { name: 'Dividir com Pessoa com um nome bem comprido 19' })).toBeInViewport();
-  await expect(page.getByRole('menuitem', { name: 'Adicionar responsável' })).toBeInViewport();
+  await expect(campo(page)).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

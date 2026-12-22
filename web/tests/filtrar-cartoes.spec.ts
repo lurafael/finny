@@ -135,7 +135,7 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
     await expect(resumo(page)).toContainText('R$ 110,00 em todos os cartões');
     await expect(aviso(page)).toContainText('Você está vendo 1 de 2 cartões. Itaú · Final 1234 ficou fora do recorte.');
     await expect(gastos(page)).toContainText('R$ 30,00');
-    await expect(lista(page).getByRole('heading')).toHaveText([/^Inter/]);
+    await expect(lista(page).getByRole('heading', { level: 3 })).toHaveText([/^Inter/]);
     expect(servidor.cartoesPedidos()).toEqual(['item/inter/3456']);
     // O menu continua aberto, e o último cartão marcado não pode sair.
     await expect(caixa(page, 'Inter · Final 3456')).toBeDisabled();
@@ -145,7 +145,7 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
     await expect(menu(page)).toHaveCount(0);
     await expect(filtro(page)).toBeFocused();
     await expect(valor(page)).toHaveText('R$ 110,00');
-    await expect(lista(page).getByRole('heading')).toHaveCount(2);
+    await expect(lista(page).getByRole('heading', { level: 3 })).toHaveCount(2);
     expect(servidor.cartoesPedidos()).toEqual([]);
 
     await manterInter(page);
@@ -203,7 +203,7 @@ test('RESP-12 a busca procura só nos cartões marcados, e trocar o recorte repe
   await expect(page.getByRole('searchbox')).toHaveValue('celular');
   await expect(page.locator('.situacao-revisao')).toContainText('1 de 2 lançamentos · subtotal visível R$ 80,00');
   await expect(valor(page)).toHaveText('R$ 110,00');
-  await expect(lista(page).getByRole('heading')).toHaveText([/^Itaú/]);
+  await expect(lista(page).getByRole('heading', { level: 3 })).toHaveText([/^Itaú/]);
 });
 
 test('RESP-12 limpar a busca relê o recorte, sem trazer os outros cartões', async ({ page }) => {
@@ -216,7 +216,7 @@ test('RESP-12 limpar a busca relê o recorte, sem trazer os outros cartões', as
   await expect.poll(() => servidor.consultas.at(-1)!.has('busca')).toBe(false);
   expect(servidor.cartoesPedidos()).toEqual(['item/inter/3456']);
   await expect(filtro(page)).toHaveText('1 de 2 cartões');
-  await expect(lista(page).getByRole('heading')).toHaveCount(1);
+  await expect(lista(page).getByRole('heading', { level: 3 })).toHaveCount(1);
 });
 
 test('RESP-13 o filtro funciona pelo teclado e Escape devolve o foco ao controle', async ({ page }) => {
@@ -278,7 +278,7 @@ test('RESP-14 a resposta antiga que chega depois não substitui a seleção atua
   await expect.poll(() => retidas.length).toBe(1);
   // A última visão confirmada continua na tela enquanto a seleção carrega.
   await expect(filtro(page)).toHaveText('Todos os cartões');
-  await expect(lista(page).getByRole('heading')).toHaveText([/^Inter/, /^Itaú/, /^Nubank/]);
+  await expect(lista(page).getByRole('heading', { level: 3 })).toHaveText([/^Inter/, /^Itaú/, /^Nubank/]);
   await caixa(page, 'Itaú · Final 1234').uncheck();
   await expect(filtro(page)).toHaveText('3 de 5 cartões');
   await retidas[0]().catch(() => {});
@@ -323,7 +323,7 @@ test('RESP-14 editar uma compra consulta de novo a seleção ativa, na aba e na 
     if (visao === 'Gabi') await expect(gastos(page)).not.toContainText('R$ 30,00');
     else await expect(totais(page).getByRole('row', { name: `${destino} R$ 30,00` })).toBeVisible();
     await expect(valor(page)).toHaveText('R$ 30,00');
-    await expect(lista(page).getByRole('heading')).toHaveCount(1);
+    await expect(lista(page).getByRole('heading', { level: 3 })).toHaveCount(1);
     expect(servidor.cartoesPedidos()).toEqual(['item/inter/3456']);
   }
   await page.getByRole('button', { name: 'Atualizar dados do banco' }).click();

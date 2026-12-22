@@ -103,10 +103,8 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
     // Só o primeiro cartão vem aberto.
     await expect(cartao(page, '2345')).toHaveAttribute('aria-expanded', 'true');
     for (const final of ['1111', '0000']) await expect(cartao(page, final)).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.locator('.banco-dono')).toHaveText(['3 cartões', 'Cartão de Gabi · vence em 28/12']);
+    await expect(page.locator('.banco-dono')).toHaveText(['3 cartões', '1 cartão']);
     await expect(page.locator('.colunas-da-lista')).toBeVisible({ visible: largura > 700 });
-    // O final aparece ao lado do nome só quando o banco tem um cartão.
-    await expect(page.locator('.banco-final')).toHaveText(['Final 5530']);
 
     // A data aparece uma vez por dia. O leitor de tela recebe a data em todas as linhas.
     await expect(nomes(page)).toHaveText(['Restaurante da Praça', 'Plano de celular', 'Academia', 'Notebook']);
@@ -129,7 +127,10 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
     await abre(page, 'Nubank').focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('region', { name: 'Nubank · Final 5530' })).toContainText('Livraria');
-    await expect(banco(page, 'Nubank').locator('.cartao-abre')).toHaveCount(0);
+    // O banco com um cartão só segue o mesmo formato.
+    await expect(banco(page, 'Nubank').locator('.cartao-abre')).toHaveText(['Final 5530']);
+    await expect(banco(page, 'Nubank').locator('.cartao-dono')).toHaveText('Cartão de Gabi · vence em 28/12');
+    await expect(cartao(page, '5530')).toHaveAttribute('aria-expanded', 'true');
     await abre(page, 'Itaú').press('Space');
     await expect(cartao(page, '2345')).toHaveCount(0);
     await semRolagemLateral(page);
@@ -182,13 +183,12 @@ test('ORG-13 a busca abre os bancos com resultado sem corte, e limpar restaura o
   await expect(abre(page, 'Itaú')).toHaveAttribute('aria-expanded', 'true');
   await expect(nomes(page)).toHaveCount(19);
   await expect(page.locator('.banco-total')).toHaveText(['R$ 190,00de R$ 779,90']);
-  await expect(page.locator('.cartao-abre')).toHaveCount(0);
-  await expect(page.locator('.banco-final')).toHaveText(['Final 1111']);
+  await expect(page.locator('.cartao-abre')).toHaveText(['Final 1111']);
 
   // Uma busca nova escolhe o cartão que tem resultado.
   await busca(page).fill('notebook');
   await expect(nomes(page)).toHaveText(['Notebook']);
-  await expect(page.locator('.banco-final')).toHaveText(['Final 2345']);
+  await expect(page.locator('.cartao-abre')).toHaveText(['Final 2345']);
   await busca(page).fill('inexistente');
   await expect(page.getByText('Nenhum lançamento encontrado')).toBeVisible();
   await expect(page.locator('.banco')).toHaveCount(0);
