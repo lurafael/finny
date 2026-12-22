@@ -1,6 +1,6 @@
 # Spec 07 · Ver a fatura por pessoa
 
-**Status** · S1 implementada e verificada com dados fictícios em 2026-12-22. Aprovada pelo usuário em 2026-12-22. A S2a e a S2b estão implementadas, verificadas com dados fictícios, testadas e aprovadas pelo usuário em 2026-12-22. A S3 está implementada e verificada com dados fictícios em 2026-12-22 e aguarda o teste do usuário. [PR #9 da S1](https://github.com/lurafael/finny/pull/9) e [PR #10 da S2](https://github.com/lurafael/finny/pull/10), integrados à `main` · [Resultado da S1](#resultado-da-s1) · [Resultado da S2a](#resultado-da-s2a) · [Resultado da S2b](#resultado-da-s2b) · [Resultado da S3](#resultado-da-s3)
+**Status** · S1 implementada e verificada com dados fictícios em 2026-12-22. Aprovada pelo usuário em 2026-12-22. A S2a e a S2b estão implementadas, verificadas com dados fictícios, testadas e aprovadas pelo usuário em 2026-12-22. A S3 está implementada, verificada com dados fictícios e aprovada pelo usuário em 2026-12-22. [PR #9 da S1](https://github.com/lurafael/finny/pull/9) e [PR #10 da S2](https://github.com/lurafael/finny/pull/10), integrados à `main` · [Resultado da S1](#resultado-da-s1) · [Resultado da S2a](#resultado-da-s2a) · [Resultado da S2b](#resultado-da-s2b) · [Resultado da S3](#resultado-da-s3)
 
 **Approved**: 2026-12-22 - user: "Eu aprovo a S1." (somente S1)
 
@@ -11,6 +11,8 @@
 **Approved**: 2026-12-22 - user: "ok aprovo ja testei td" (aceite da S2a e da S2b entregues)
 
 **Approved**: 2026-12-22 - user: "Implemente a S3 da Spec 07 do Finny (trocar e remover vínculos de cartão, RESP-15 a RESP-19), seguindo a skill tlc-spec-lean. Este pedido é minha aprovação para começar." (somente S3)
+
+**Approved**: 2026-12-22 - user: "confirmo" (aceite da S3 entregue, depois do teste)
 
 **Review:** sent at 0716fb9 - revisão independente do conjunto da Spec 07. A S1 teve uma revisão própria em d6d0340, sem mudanças na aplicação. [Revisão da S1](review-s1.md)
 
