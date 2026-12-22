@@ -68,14 +68,23 @@
 | AD-015 | O desfazimento do aviso restaura todas as parcelas alteradas se as versões e a elegibilidade ainda coincidirem. Desfazer uma divisão pelo menu não pergunta e volta as parcelas divididas na mesma operação. | Q4, “Pode seguir com essas proteções”. | active | 2026-12-21 |
 | AD-016 | Um modal único pergunta **Só esta parcela**, **Todas as parcelas** ou **Cancelar**, e a escolha grava na hora. Todas substitui o ajuste de cada parcela. **Dividir com** aplica metade, e **Editar divisão** vale só para a parcela aberta. | [Revisão do plano](features/editar-todas-as-parcelas/plan.md#revisão-de-2026-12-21), “Vamos voltar a simplicidade”. | active | 2026-12-21 |
 
+### Spec 07 · Ver a fatura por pessoa
+
+| ID | Decision | Rationale | Status | Date |
+| --- | --- | --- | --- | --- |
+| AD-017 | Usar o canvas para **Visão dos cartões**, **Todos os cartões** e vínculo em **Configurações**. As abas pessoais mostram os cartões vinculados no vencimento. O recorte da Spec 07 mantém a fatura em aberto e os controles de revisão já entregues. | À pergunta “O canvas também mostra calendário, limites, Copiar resumo, gastos fora do cartão e controles de acesso. Para a Spec 07, minha recomendação é seguir o desenho das abas, do filtro e de mover cartões, deixando esses outros controles para as etapas próprias. Confirma esse recorte do canvas?”, o usuário respondeu “Confirmo o recorte”. [Limites do recorte](features/fatura-por-responsavel/plan.md#out-of-scope) | active | 2026-12-21 |
+| AD-018 | Entregar **Mover para** na primeira fatia e arraste entre responsáveis na terceira. A ordenação do Finny determina a posição dos cartões na coluna. | À pergunta “Em Configurações, o canvas deixa mover por menu e arrastar. Recomendo entregar primeiro o menu Mover para, depois permitir arrastar entre responsáveis na terceira fatia. A ordem dos cartões dentro de uma coluna segue a ordenação do Finny. Confirma?”, o usuário respondeu “Confirmo menu primeiro e arrastar entre responsáveis depois”. | active | 2026-12-21 |
+| AD-019 | O vínculo atual é separado das atribuições de lançamentos e usa a identidade do cartão independente do ciclo. A migração para a Spec 07 começa com cartões sem responsável e mantém a distribuição financeira salva. | O vínculo precisa sobreviver à troca de vencimento sem reatribuir compras. [Persistência planejada](features/fatura-por-responsavel/plan.md#landing) | active | 2026-12-21 |
+| AD-020 | O recorte por cartões usa evidência de leitura por ciclo de cartão. A data da última atualização da conta não confirma a leitura de um cartão omitido. | A revisão do plano encontrou casos em que uma atualização de outro cartão faria o valor anterior parecer recém-confirmado. [Cobertura do recorte](features/fatura-por-responsavel/plan.md#landing) | active | 2026-12-21 |
+
 ## Handoff
 
 - **Spec 03**: [Atribuir uma compra](features/atribuir-compra/spec.md) implementada e verificada. Integrada à `main` pelo [PR #5](https://github.com/lurafael/finny/pull/5).
 - **Spec 04**: [Encontrar uma compra](features/encontrar-compra/plan.md) implementada, revisada e integrada à `main` pelo [PR #6](https://github.com/lurafael/finny/pull/6), no commit `366d44b`. O plano registra as correções e a verificação com dados fictícios. A conferência com a fatura real segue pendente.
 - **Spec 05** · Divisão implementada, conferida com a fatura real, revisada e integrada à `main` no commit `77c8c37`. No fechamento, passaram 176 testes do servidor, 83 de interface e o build da web. [Revisão](features/dividir-lancamento/review.md) · [PR #7](https://github.com/lurafael/finny/pull/7)
 - **Spec 06** · Edição de todas as parcelas integrada à `main` pelo [PR #8](https://github.com/lurafael/finny/pull/8), no commit `bc18c7f`. Passaram 218 testes do servidor, 102 de interface e o build da web. Atribuir todas, dividir todas e desfazer foram conferidos com a fatura real. [Entrega](../docs/entregas.md#editar-todas-as-parcelas)
-- **Spec 07** · [Ver a fatura por pessoa](features/fatura-por-responsavel/spec.md) em discussão na branch `docs/spec-07-abas-por-responsavel`.
-- **Next step** · Confirmar as escolhas em aberto da Spec 07 e aprovar a especificação para detalhar o design e o plano de implementação.
+- **Spec 07** · [Ver a fatura por pessoa](features/fatura-por-responsavel/plan.md) documentada na branch `docs/spec-07-abas-por-responsavel` com TLC Spec Lean.
+- **Next step** · Aprovar o plano e repassar a branch para implementar a S1, de **Mover para** à conferência do cartão na Geral.
 - **Roadmap**: A Spec 11, **Animar a interface conforme o canvas**, está prevista após a Spec 10. [Sequência de entregas](../docs/entregas.md#sequência-de-specs)
 
 ## Testing

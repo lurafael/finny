@@ -1,0 +1,229 @@
+# Spec 07 · Ver a fatura por pessoa
+
+**Status** · Plano para aprovação. A implementação começa pela S1 após o aceite deste documento.
+
+**Break the plan:** round 1 - critical: 0 - Quatro achados de alto impacto. Corrigidos data e cobertura de cartões omitidos, e integração da escrita com as proteções existentes. A quarta observação delimita o vínculo ao agrupamento identificável na fatura, com a limitação explícita em Landing.
+
+## Problem
+
+Na Geral, a ADM vê a fatura agrupada por cartão e a distribuição por responsável em **Totais**. Para conferir só os cartões de uma pessoa, precisa localizar cada cartão na lista. Também não há uma tela para registrar o vínculo entre cartão e responsável.
+
+A ADM pode mover um cartão em **Configurações**, abrir a aba da pessoa em **Visão dos cartões** e escolher quais cartões entram na fatura exibida, como no canvas. **Totais** mostra a distribuição dos lançamentos do recorte ativo. Por exemplo, uma parte atribuída à Gabi em um cartão de Você continua em **Totais** na **Geral** com todos os cartões selecionados.
+
+## Must never
+
+| Must never | Mechanism | Criterion |
+| --- | --- | --- |
+| Uma sessão ausente, expirada ou de outra conta lê dados ou grava um vínculo. | Proteção de sessão da área privada e consultas e validações com o ID da conta do servidor. | criterion 1, criterion 17 |
+| Mover um cartão altera a atribuição, uma divisão, a versão do lançamento ou o valor da fatura integral. | Persistência de vínculo por cartão, em tabela separada. O cálculo usa as partes já registradas. | criterion 4, criterion 16 |
+| **Totais**, o resumo e a lista usam conjuntos de cartões diferentes ou contam a mesma cobrança duas vezes. | Projeção do mesmo conjunto contabilizado na aplicação. Busca e categoria entram depois dessa projeção. | criterion 9, criterion 10, criterion 12 |
+| Uma leitura indisponível aparece como R$ 0,00. | Cobertura e valor conhecido vêm da leitura persistida do recorte. | criterion 11 |
+| Uma gravação desatualizada sobrescreve um vínculo confirmado. | Chave única do cartão, versão esperada e gravação atômica no SQLite. | criterion 18 |
+
+## External behavior
+
+None - O vínculo e o recorte usam SQLite. A autenticação e a atualização da Pluggy mantêm suas jornadas existentes. Mover cartões ou mudar o recorte usa somente a API local.
+
+## Shape
+
+Reusar **Geral**, a consulta da fatura aberta, a lista de revisão, a distribuição atual das partes e a proteção de sessão. A aplicação determina as abas, os cartões elegíveis, a cobertura, as contagens e todos os valores. React mantém apenas o recorte selecionado e os estados de interação e apresenta os dados preparados pela API.
+
+1. A área privada em `main.tsx` (exists) abre a tela `Geral` (exists) ou **Configurações**. A ADM envia a escolha da aba e dos cartões pela Geral ou a mudança de vínculo por Configurações (new).
+2. `FaturaController` (exists) recebe parâmetros opcionais do recorte. O controller de Configurações (new) recebe a consulta e a troca de vínculo na conta selecionada pelo servidor.
+3. `ConsultarFaturas` (exists) determina o mesmo vencimento aberto da Geral e aplica o recorte de cartões antes de chamar `DistribuicaoPorResponsavel` (exists) e `RevisaoDaFatura` (exists). O caso de uso de vínculo (new) valida o cartão, o destino e a versão.
+4. `LeiturasFatura` (exists) lê ciclos, cobranças, vínculos e cobertura em uma transação adiada. A importação marca a evidência recebida de cada ciclo de cartão. O armazenamento de Configurações (new) grava o vínculo no `BancoFinny` (exists) em transação.
+5. A API devolve o catálogo de Configurações ou a fatura projetada. `Geral` (exists) e a tela de Configurações (new) mostram a leitura confirmada e descartam respostas superadas.
+
+```mermaid
+sequenceDiagram
+    participant UI as main.tsx, Geral e Configurações
+    participant API as FaturaController e controller de Configurações
+    participant APP as ConsultarFaturas, DistribuicaoPorResponsavel e RevisaoDaFatura
+    participant DB as LeiturasFatura e BancoFinny
+    UI->>API: 1. Recorte ou vínculo escolhido
+    API->>APP: 2. Entrada validada e conta da sessão
+    APP->>APP: 3. Delimitar o recorte ou validar a mudança
+    APP->>DB: 4. Ler retrato ou aplicar vínculo versionado
+    DB-->>APP: 4. Dados confirmados
+    APP-->>API: 5. Projeção da resposta
+    API-->>UI: 5. Catálogo ou fatura
+```
+
+```mermaid
+erDiagram
+    CONTA ||--o{ CICLO_CARTAO : importa
+    CONTA ||--o{ RESPONSAVEL : cadastra
+    CONTA ||--o{ VINCULO_CARTAO : guarda
+    VINCULO_CARTAO o|--o{ CICLO_CARTAO : "identifica o mesmo cartão em vários ciclos"
+    RESPONSAVEL o|--o{ VINCULO_CARTAO : recebe
+    CONTA ||--o{ LANCAMENTO : importa
+    LANCAMENTO ||--o| ATRIBUICAO : distribui
+    ATRIBUICAO ||--o| DIVISAO : "detalha as partes"
+```
+
+New: `VINCULO_CARTAO` identifica o cartão por conta, conexão, conta de crédito e final normalizado. A chave é independente do ciclo e aceita um único vínculo atual por cartão. **Você** é o responsável implícito e distinto de **Sem responsável**. [Persistência](#landing)
+
+```mermaid
+stateDiagram-v2
+    state "Sem responsável" as Sem
+    state "Vinculado" as Vinculado
+    state "Gravando" as Gravando
+    [*] --> Sem: cartão importado sem vínculo salvo
+    Sem --> Gravando: escolher responsável
+    Vinculado --> Gravando: trocar ou remover vínculo
+    Gravando --> Vinculado: confirmar responsável no SQLite
+    Gravando --> Sem: confirmar remoção no SQLite
+    Gravando --> Sem: erro com vínculo anterior ausente
+    Gravando --> Vinculado: erro com vínculo anterior existente
+```
+
+Na Geral, uma troca de aba recupera todos os cartões da nova visão. Um filtro enviado mantém a última visão confirmada enquanto carrega. Se a seleção perder validade por mudança confirmada de vínculos ou ciclos, recarregar a visão sem o recorte obsoleto. Se a aba deixar de existir, recuperar **Geral**.
+
+**Changes underneath**
+
+| Front | What changes |
+| --- | --- |
+| Domínio | Dono do cartão passa a ter estado persistido. `Responsavel`, `Atribuicao`, `Divisao` e a regra de estorno continuam com o significado atual. |
+| Dados | A migração aditiva permite abrir um banco da Spec 06. Os cartões existentes começam em **Sem responsável**. Um novo ciclo usa o vínculo pela mesma chave do cartão. A cobertura de uma seleção usa a evidência registrada por ciclo de cartão depois da migração. |
+| Leitores da fatura | `FaturaController` atende a consulta e retorna fatura integral após atualizar, atribuir, dividir, editar parcelas ou tratar um estorno. `Geral.tsx`, `useRevisao.ts` e `useAtribuicoes.ts` leem essas respostas. Manter as respostas antigas integrais e refazer a consulta do recorte ativo após uma edição confirmada. Nunca pintar o payload integral na aba de uma pessoa. |
+| Shared code | `ConsultarFaturas.ExecutarAsync` é usado por `FaturaController`, `EditarParcelas` e `ImportarCobrancas`. A alteração de parâmetro é aditiva e o caminho padrão continua integral. `LancamentosDoRecorte` e `SugestoesDoRecorte` ainda sustentam a elegibilidade dos comandos de atribuição e ajuste em `AtribuirCompra` e `LeiturasFatura`. Filtrar a projeção de leitura sem mudar a elegibilidade dos comandos. |
+| Busca e categorias | `RevisaoDaFatura` recebe só os cartões da visão selecionada. A busca e a categoria afetam lista, contagens pertinentes e subtotal visível, preservando o resumo financeiro e **Totais** da seleção de cartões. |
+| Interface | `AreaPrivada` ganha a navegação para Configurações. A lista por cartão, edição em série, sessão e tratamento da cobertura reutilizam os componentes atuais ao abrir a Geral. |
+
+## Surface
+
+| Route | In | Out | Status | Who |
+| --- | --- | --- | --- | --- |
+| `GET /api/configuracoes/cartoes` | Sem parâmetros. | Cartões conhecidos a partir dos ciclos persistidos da conta, catálogo de responsáveis, vínculo e versão por cartão. A resposta inclui nome com final mascarado e, quando conhecido, subtotal e contagem do vencimento aberto. | `200` com catálogo vazio ou preenchido. `401` sem sessão. `500` com Problem Details em falha inesperada. | ADM. |
+| `POST /api/configuracoes/cartoes/vinculo` | `cartaoId`, `responsavelId` obrigatório no corpo, anulável para **Sem responsável**, e `versaoEsperada`. O cliente usa `escrever` com o token antifalsificação atual. | Vínculo confirmado e versão. A ADM pode recuperar o catálogo após uma falha de transporte para descobrir se a gravação foi confirmada. | `200` confirmação ou mesma escolha já confirmada. `400` corpo inválido ou token antifalsificação ausente ou inválido. `401` sem sessão. `403` origem externa recusada. `404` cartão ou destino desconhecido ou de outra conta. `409` visão desatualizada. `500` com Problem Details em falha inesperada. | ADM. O cliente não fornece o ID da conta. |
+| `GET /api/faturas/aberta` | `busca` e `categoria` existentes. `responsavelId` opcional. Ausente indica **Geral**. `cartaoId` repetido opcional. Ausente usa todos os cartões da visão. | Resposta existente com o recorte projetado. Campos aditivos identificam a aba ativa, abas elegíveis, cartões selecionáveis e selecionados, total do recorte e cobertura. **Totais** e lista usam a seleção. | `200` em recorte válido. `400` para formato, categoria ou seleção inválida. `401` sem sessão. `404` se a aba não estiver disponível. `500` com Problem Details em falha inesperada. | ADM. |
+
+Responsável **Você** usa o `Guid.Empty` já definido no domínio. `cartaoId` é o identificador opaco já exposto em `CartaoExibido.Id`. A API resolve o valor contra cartões da conta, sem confiar no nome, no final ou no ID enviados isoladamente. A busca, a categoria e os IDs passam pelo cliente tipado. Ao alterar o contrato, atualizar `web/openapi/finny.json` e regenerar os tipos com o comando já usado no build.
+
+## Landing
+
+| One-way door | Literal shape | Alternative rejected |
+| --- | --- | --- |
+| Persistência do vínculo | `vinculos_cartao` com chave única `(conta_id, conexao, credito, final_normalizado)`. Normalizar `null` para texto vazio, como o agrupamento atual. A coluna de versão é inteira. Sem linha, a versão inicial é `0`. Preservar a versão ao remover o vínculo para proteger contra uma nova gravação baseada em dados antigos. Guardar `vinculado` e `responsavel_id` opcional. `vinculado = false` requer `responsavel_id = null`. `vinculado = true` com ID nulo indica **Você**. Um ID cadastrado tem referência composta à mesma conta. | Guardar por ciclo perderia o vínculo quando o vencimento muda. Gravar no lançamento mudaria a semântica da atribuição e duplicaria o estado. |
+| Evidência de leitura para o recorte | Acrescentar a `ciclos_cartao` dois instantes UTC anuláveis em milissegundos, `ultima_leitura_util` e `ultima_leitura_confirmada`. A primeira coluna avança quando a tentativa recebe dados contabilizáveis ou confirma uma fatura vazia. A segunda avança somente se a tentativa trouxer aquele ciclo aberto e a leitura da origem estiver completa. Uma confirmação de fatura vazia requer o ciclo recebido, cobertura completa e ausência de pendência que afete o cartão. Comparar os instantes com a última tentativa da conta no mesmo retrato. A migração mantém os dois campos nulos nos ciclos legados. | Copiar a data global para todos os cartões daria uma data recente ao cartão omitido quando outra conta de crédito acabou de ser lida. |
+| Compatibilidade HTTP | Rotas de Configurações privadas e parâmetros opcionais na consulta existente. Identificar o cartão com a chave já usada por `CartaoExibido.Id`, omitindo mês e vencimento. A resposta sem parâmetros preserva os campos e valores atuais. | Uma consulta paralela para a aba pessoal duplicaria a regra de cobertura, distribuição e revisão. Um identificador só com final confundiria origens e cartões adicionais. |
+
+O catálogo usa a identidade do agrupamento que já aparece na fatura. Cartões com finais distintos podem ser vinculados separadamente. Quando o banco só identificou **Sem final**, vincular o agrupamento da conta de crédito. Quando dois cartões físicos compartilham a mesma chave normalizada, a origem persistida só permite mostrar um agrupamento e o vínculo vale para ele inteiro. O sistema não tenta separar esse grupo nem associá-lo a um novo identificador. Uma mudança de final produz outro agrupamento em **Sem responsável**.
+
+Nos recortes por pessoa ou cartões, restringir a cobertura a conexões, contas de crédito e ciclos selecionados. Uma cobrança pendente com final conhecido afeta o cartão correspondente. Pendência sem final ou falha da conexão afeta os cartões potencialmente envolvidos. Um ciclo que a tentativa atual omitir fica sem confirmação nova. Mostrar seus dados anteriores, quando úteis, com a cobertura degradada. Um zero confirmado anteriormente só aparece como dado anterior se houver evidência datada do cartão. O legado sem data própria pode mostrar os lançamentos persistidos como parciais, sem atribuir a eles a data global. Em falha com dados úteis datados, mostrar a data do cartão selecionado. Com mais de um cartão, usar a data útil mais antiga entre as que sustentam o valor exibido. O caminho integral da Geral sem filtro de cartões mantém a semântica de cobertura e os contratos das specs anteriores.
+
+## Criteria
+
+### S1: Vincular e conferir a fatura (P1)
+
+A ADM começa pela jornada completa, do menu **Mover para** à fatura do cartão na aba da pessoa.
+
+**Acceptance Criteria**
+
+1. IF a sessão ADM não estiver válida THEN o Finny SHALL devolver `401` para as leituras e gravações privadas da jornada e mostrar o fluxo de entrada existente. **RESP-01**
+
+2. WHEN a ADM abrir **Configurações** e clicar ou usar o teclado no cartão THEN o Finny SHALL mostrar o menu **Mover para** com os responsáveis cadastrados, incluindo **Você**, conforme [Configurações](captures/configuracoes-mover-cartao.png) ([estrutura ARIA](captures/configuracoes-mover-cartao.aria.yml)). **RESP-02**
+
+3. WHEN a ADM mover um cartão sem responsável para Gabi e voltar à **Geral** THEN o Finny SHALL mostrar uma aba **Gabi** com a fatura integral dos cartões vinculados a ela no vencimento aberto e restaurar o vínculo após reabrir Configurações ou reiniciar o servidor. **RESP-03**
+
+4. WHEN a ADM vincular um cartão com uma compra de R$ 100,00 dividida em R$ 60,00 para Você e R$ 40,00 para Gabi THEN o Finny SHALL conservar a compra de R$ 100,00 e a distribuição de R$ 60,00 e R$ 40,00 em **Totais** na Geral com todos os cartões. Gravar o vínculo não cria atribuições nem altera as versões delas. **RESP-04**
+
+5. WHILE a fatura aberta contiver cartões vinculados, o Finny SHALL mostrar **Geral** e uma aba por responsável com pelo menos um cartão desse vencimento, conforme a [visão por responsável](captures/filtro-gabi.png). Um responsável com compra atribuída em cartão de outra pessoa, sem cartão vinculado no vencimento, aparece em **Totais** na Geral e não gera aba. **RESP-05**
+
+6. IF a conta tiver banco da Spec 06 ou ainda não tiver cartão importado THEN o Finny SHALL abrir **Configurações** com os cartões existentes em **Sem responsável** ou o estado de catálogo vazio, conforme o caso. A abertura do catálogo não solicita nova importação. **RESP-06**
+
+7. IF a leitura de Configurações demorar ou falhar THEN o Finny SHALL mostrar carregamento ou aviso com **Tentar de novo**, conforme o estado. Uma falha de leitura não remove da Geral os vínculos confirmados. **RESP-07**
+
+### S2: Escolher os cartões exibidos (P1)
+
+O seletor refina os cartões da aba ativa e aplica o mesmo recorte aos valores e à lista.
+
+**Acceptance Criteria**
+
+8. WHEN a ADM clicar em **Todos os cartões** THEN o Finny SHALL mostrar apenas os cartões da aba ativa, todos marcados inicialmente, conforme [Você](captures/filtro-voce.png) e [Gabi](captures/filtro-gabi.png). O controle fica indisponível com zero ou um cartão. **RESP-08**
+
+9. WHEN a ADM desmarcar um cartão mantendo outro marcado THEN o Finny SHALL indicar `N de M cartões` e **Recorte de cartões**, recalcular o resumo e **Totais**, e listar somente os cartões marcados, conforme [Gabi com Inter selecionado](captures/filtro-gabi-inter.png). Na fixture do canvas, a passagem de dois cartões para o Inter muda o resumo de R$ 110,00 para R$ 30,00, e o resumo mantém R$ 110,00 como referência de todos os cartões da aba. O último cartão marcado não pode ser desmarcado. **RESP-09**
+
+10. WHEN um recorte selecionar o cartão de uma compra dividida ou estornada THEN o Finny SHALL calcular as partes com a regra atual e contabilizar o valor da compra uma vez no total da fatura. Uma compra de R$ 100,00 dividida em R$ 60,00 e R$ 40,00 soma R$ 100,00 ao cartão e mostra as duas partes em **Totais** do recorte. **RESP-10**
+
+11. IF o recorte estiver parcial ou sem leitura útil THEN o Finny SHALL exibir **Subtotal parcial** com os valores conhecidos ou o estado indisponível sem valor, respectivamente. Se só outro cartão foi lido hoje, a tela conserva os dados anteriores úteis com a data do cartão selecionado. Se um cartão antes vazio for omitido na nova leitura, o painel não mostra zero como confirmado hoje. Selecionar só um cartão indisponível continua sem valor mesmo com outro cartão conhecido fora do recorte. Uma pendência de um cartão identificado fora da seleção não degrada a cobertura da seleção. **RESP-11**
+
+12. WHEN a ADM buscar por nome ou valor, ou trocar a categoria, dentro de um recorte de cartões THEN o Finny SHALL filtrar a lista e o **Subtotal visível** apenas dentro desse recorte sem recalcular o resumo financeiro ou **Totais** por causa da busca ou da categoria. **RESP-12**
+
+13. WHEN a ADM clicar em **Mostrar todos os cartões** ou mudar de aba THEN o Finny SHALL selecionar todos os cartões da visão ativa. Alterações de filtro mantêm o menu acessível por teclado, e **Escape** fecha o menu com foco no controle de abertura. **RESP-13**
+
+14. IF a aba, a seleção ou a consulta mudar com outra resposta em trânsito THEN o Finny SHALL mostrar só os dados da seleção mais recente. Ao mudar de aba, o recorte anterior não pode aparecer durante o carregamento. Ao editar uma cobrança, consultar de novo a seleção ativa. **RESP-14**
+
+### S3: Trocar e remover vínculos (P1)
+
+A ADM move cartões entre responsáveis com o menu ou por arraste e consegue se recuperar de falhas.
+
+**Acceptance Criteria**
+
+15. WHEN a ADM escolher outro responsável em **Mover para** ou arrastar um cartão para outra coluna THEN o Finny SHALL aplicar o mesmo comando de vínculo nos dois gestos e mostrar o cartão na coluna do destino depois da confirmação. Durante o arraste, indicar o destino conforme a [captura](captures/configuracoes-arrastar-cartao.png) ([estrutura ARIA](captures/configuracoes-arrastar-cartao.aria.yml)). **Escape** cancela o arraste. Soltar na própria coluna preserva o vínculo e a ordem adotada pelo Finny. **RESP-15**
+
+16. WHEN a ADM mover um cartão vinculado para **Sem responsável** THEN o Finny SHALL retirar o cartão da aba anterior, preservá-lo na Geral e manter as atribuições e divisões. A aba anterior desaparece quando perde o último cartão do vencimento, e a Geral é aberta se essa aba ainda estiver selecionada. **RESP-16**
+
+17. IF o cartão ou o destino não pertencer à conta ou se o filtro pedir cartão fora da aba ativa THEN o Finny SHALL rejeitar a operação sem expor os dados do cartão nem alterar o vínculo. Dois cartões de conexões diferentes com o mesmo final podem ser vinculados separadamente. Uma chave normalizada já agrupada na fatura aparece uma vez em Configurações. Uma escrita com token inválido ou origem externa é recusada antes da gravação. **RESP-17**
+
+18. IF duas telas tentarem gravar destinos diferentes a partir da mesma versão, ou a gravação falhar, THEN o Finny SHALL manter o estado confirmado e mostrar um aviso que permita recarregar. Se a resposta se perder depois da gravação, a nova consulta deve revelar o vínculo confirmado. Repetir o mesmo destino já confirmado não cria outra linha. **RESP-18**
+
+19. WHEN a Pluggy fornecer o próximo ciclo para o mesmo cartão ou a leitura útil for repetida THEN o Finny SHALL conservar o vínculo salvo desse cartão. A aba do vencimento aberto usa o vínculo atual. A exibição de faturas fechadas fica na Spec 08. **RESP-19**
+
+## Out of scope
+
+| Excluded | Why |
+| --- | --- |
+| Subabas **A pagar** e **Meus cartões** | A navegação aprovada usa **Visão dos cartões** e **Todos os cartões**. |
+| Calendário, vencimentos futuros e faturas fechadas | O recorte da Spec 07 é a fatura em aberto. A Spec 08 define o histórico. |
+| Limites, gastos fora do cartão, **Copiar resumo**, lançamento manual e edição em lote | Controles de outras jornadas do canvas. A busca, as categorias e as edições individuais e em série já entregues continuam disponíveis. |
+| Convites, concessões e permissões, cadastro e exclusão de responsável em Configurações | A Spec 07 vincula cartões aos responsáveis existentes. O cadastro atual pelo menu do lançamento continua disponível. Specs 09 e 10 definem o acesso compartilhado. |
+| Reordenação manual dentro da coluna ou histórico de vínculo | O gesto aprovado troca o vínculo entre responsáveis. O plano preserva a ordenação do Finny e a Spec 08 decide as regras de histórico. |
+
+## Assumptions
+
+Os dados de exemplo ficam nas capturas e nas fixtures de teste. O Finny em uso lê os dados persistidos da conta. Aplicar a mesma composição em 1280 × 900 e conferir a jornada também em 375 × 844, usando o empilhamento e a rolagem já adotados na Geral. Os novos menus devem ficar acessíveis sem rolagem horizontal da página em largura estreita.
+
+**Open questions:** none - decisões de escopo registradas abaixo.
+
+## Answers
+
+- Q1 · Proteções do acesso, das atribuições e dos valores indisponíveis: "Aprovo essas proteções" - criteria RESP-01, RESP-04, RESP-09, RESP-10, RESP-11. A conciliação aprovada na proposta anterior é aplicada a **Totais** e ao resumo da mesma seleção, conforme Q2.
+- Q2 · Seguir o recorte testado no canvas: "Show. Segue o canva então e monta a doc seguindo a TLC que vc achar adequada para essa spec." - criteria RESP-02, RESP-03, RESP-05, RESP-08, RESP-09, RESP-13 / Out of scope.
+- Q3 · Manter a spec em três fatias e preparar a entrega para outro modelo: "ta, pode ser. ja ajeita isso ai, deixa a branch criada ja no padrao q vinhamos fazendo e faz toda documentação pra deixar pronta pra um modelo mais barato fazer a parte operacional. Siga a tlc q vc quiser mas siga meticulosamente, até o fim da documentação só." - criteria S1, S2, S3 / Handoff.
+- Q4 · Limitar os controles do canvas à jornada de vínculo e consulta: "Confirmo o recorte" - AD-017 / Out of scope.
+- Q5 · Menu primeiro, arraste entre responsáveis na terceira fatia: "Confirmo menu primeiro e arrastar entre responsáveis depois" - criteria RESP-02, RESP-15, RESP-16 / AD-018.
+
+## Differences from the source
+
+| Source shows | Product shows | Confirmed |
+| --- | --- | --- |
+| Calendário, Dezembro/Janeiro/Fevereiro, **Copiar resumo**, limites, **Fora do cartão**, lançamento manual, seleção em lote. | Fatura em aberto e o controle de cartões da Spec 07. Os controles de outras jornadas ficam fora da entrega. | y - AD-017 |
+| Em Configurações, **Novo responsável**, nome, limites, e-mail, convite e permissões. | Colunas dos responsáveis já cadastrados, cartões e comandos de vínculo. | y - AD-017 |
+| Arrastar cartões entre colunas e posicionar a faixa dentro da coluna. | **Mover para** desde S1 e arraste entre responsáveis na S3. O Finny mantém a ordenação dos cartões dentro de cada coluna. | y - AD-018 |
+
+## Sources
+
+- [Canvas local · Fatura da Gabi](../../../design/finny-canvas/project/Finny-3-Sem-Limite.dc.html) - binding - abas **Visão dos cartões**, menu e resumo do recorte. Conferido em 21/12/2026.
+- [Canvas local · Configurações](../../../design/finny-canvas/project/Finny-1-Cartoes.dc.html) - binding - colunas e movimento de cartão. Conferido em 21/12/2026.
+- ![Você · Todos os cartões](captures/filtro-voce.png) - binding - filtro aberto na aba **Você**. [ARIA](captures/filtro-voce.aria.yml)
+- ![Gabi · Todos os cartões](captures/filtro-gabi.png) - binding - filtro aberto na aba **Gabi**. [ARIA](captures/filtro-gabi.aria.yml)
+- ![Gabi · 1 de 2 cartões](captures/filtro-gabi-inter.png) - binding - seleção de um cartão e total do recorte. [ARIA](captures/filtro-gabi-inter.aria.yml)
+- ![Configurações · Mover para](captures/configuracoes-mover-cartao.png) - binding - mover um cartão sem responsável. [ARIA](captures/configuracoes-mover-cartao.aria.yml)
+- ![Configurações · Arrastar para Gabi](captures/configuracoes-arrastar-cartao.png) - binding - indicação da coluna de destino durante o arraste. [ARIA](captures/configuracoes-arrastar-cartao.aria.yml)
+
+## Handoff
+
+Branch `docs/spec-07-abas-por-responsavel`, baseada na integração da Spec 06 em `bc18c7f`. Este plano é a referência da implementação. Começar pela S1 após a aprovação do documento. Na S1, a ADM precisa navegar de Configurações à fatura real da fixture e recarregar para confirmar o vínculo persistido. Na S2, usar o filtro do canvas e provar os recortes na API e na interface. Na S3, cobrir menu, arraste e recuperação de conflitos.
+
+Comece por `web/src/app/main.tsx`, `web/src/features/geral/Geral.tsx`, `api/src/Finny.Application/FaturaAberta.cs` e `api/src/Finny.Infrastructure/LeiturasFatura.cs`. Use testes de integração com SQLite temporário no padrão de `api/tests/Finny.Tests/AtribuirCompraApiTests.cs` e as jornadas Playwright no padrão de `web/tests/encontrar-compra.spec.ts`. Identifique os testes pelos IDs RESP. Verifique as capturas do canvas em 1280 × 900 e a jornada estreita em 375 × 844. Recrie os cartões e valores das capturas em fixtures. Comece o cenário de S1 com Gabi cadastrada e o cartão sem vínculo, e faça o vínculo pela interface. Exercite apenas dados fictícios e o fluxo completo de atribuição/estorno na Geral para provar a compatibilidade.
+
+Comandos do projeto para o fechamento da implementação:
+
+```powershell
+dotnet test api/Finny.slnx
+npm.cmd --prefix web run build
+node web/node_modules/@playwright/test/cli.js test --config web/playwright.config.ts --reporter=list
+```
+
+Fechar cada fatia em um commit local após seus testes e conferência no navegador. Após a última, fazer a revisão independente da TLC Spec Lean e registrar o resultado da entrega. O estado atual é documentação.

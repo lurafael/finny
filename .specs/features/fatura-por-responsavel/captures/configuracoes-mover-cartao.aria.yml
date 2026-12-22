@@ -1,0 +1,97 @@
+- banner:
+  - strong: Finny
+  - navigation "Principal":
+    - link "Geral":
+      - /url: Finny-3-Geral.dc.html
+    - link "Configurações":
+      - /url: Finny-1-Cartoes.dc.html
+  - status: Edições salvas no Finny
+- main:
+  - heading "Configurações" [level=1]
+  - paragraph: Arraste cada cartão para quem costuma pagar e diga quem pode acessar.
+  - button "Novo responsável"
+  - region "Sem responsável":
+    - heading "Sem responsável" [level=2]
+    - paragraph: As compras já entram como Você. Arraste o cartão para a coluna de quem costuma pagar.
+    - button "Nubank Mastercard •• 6120 1 lançamento R$ 72,00 Mover cartão" [expanded]:
+      - strong: Nubank
+      - img "Mastercard"
+      - text: •• 6120 1 lançamento R$ 72,00 Mover cartão
+    - menu "Mover Nubank •• 6120 para":
+      - text: Mover para
+      - menuitemradio "Você"
+      - menuitemradio "Gabi"
+      - menuitemradio "Mãe"
+  - region "Cartões de Você":
+    - heading "Você" [level=2]
+    - button "Configurar Você"
+    - text: R$ 1.306,67 cobrados em 4 cartões Quem acessa estes cartões
+    - combobox "Quem acessa estes cartões"
+    - list:
+      - listitem:
+        - text: Gabi
+        - combobox "Permissão de Gabi":
+          - option "Pode ver" [selected]
+          - option "Pode editar"
+        - button "Tirar o acesso de Gabi"
+    - button "Itaú Mastercard •• 2345 4 lançamentos R$ 334,40 Mover cartão":
+      - strong: Itaú
+      - img "Mastercard"
+      - text: •• 2345 4 lançamentos R$ 334,40 Mover cartão
+    - button "Nubank Mastercard •• 5530 4 lançamentos R$ 686,97 Mover cartão":
+      - strong: Nubank
+      - img "Mastercard"
+      - text: •• 5530 4 lançamentos R$ 686,97 Mover cartão
+    - button "Santander VISA •• 4021 3 lançamentos R$ 285,30 Mover cartão":
+      - strong: Santander
+      - text: VISA •• 4021 3 lançamentos R$ 285,30 Mover cartão
+    - button "C6 elo •• 9012 0 lançamentos R$ 0,00 Mover cartão":
+      - strong: C6
+      - text: elo •• 9012 0 lançamentos R$ 0,00 Mover cartão
+    - term: Parcelados e recorrentes
+    - definition: R$ 1.600,00
+    - term: Compras do mês
+    - definition: R$ 1.600,00
+  - region "Cartões de Gabi":
+    - heading "Gabi" [level=2]
+    - button "Configurar Gabi"
+    - text: R$ 110,00 cobrados em 2 cartões Quem acessa estes cartões
+    - combobox "Quem acessa estes cartões"
+    - list:
+      - listitem:
+        - text: Gabi
+        - combobox "Permissão de Gabi":
+          - option "Pode ver"
+          - option "Pode editar" [selected]
+        - button "Tirar o acesso de Gabi"
+    - button "Itaú •• 1234 1 lançamento R$ 80,00 Mover cartão":
+      - strong: Itaú
+      - text: •• 1234 1 lançamento R$ 80,00 Mover cartão
+    - button "Inter Mastercard •• 3456 1 lançamento R$ 30,00 Mover cartão":
+      - strong: Inter
+      - img "Mastercard"
+      - text: •• 3456 1 lançamento R$ 30,00 Mover cartão
+    - term: Parcelados e recorrentes
+    - definition: Sem limite
+    - term: Compras do mês
+    - definition: Sem limite
+  - region "Cartões de Mãe":
+    - heading "Mãe" [level=2]
+    - button "Configurar Mãe"
+    - text: R$ 305,30 cobrados em 1 cartão Quem acessa estes cartões
+    - combobox "Quem acessa estes cartões"
+    - list:
+      - listitem:
+        - text: Rafael
+        - combobox "Permissão de Rafael":
+          - option "Pode ver" [selected]
+          - option "Pode editar"
+        - button "Tirar o acesso de Rafael"
+    - button "Santander VISA •• 7788 2 lançamentos R$ 305,30 Mover cartão":
+      - strong: Santander
+      - text: VISA •• 7788 2 lançamentos R$ 305,30 Mover cartão
+    - term: Parcelados e recorrentes
+    - definition: Sem limite
+    - term: Compras do mês
+    - definition: Sem limite
+- status

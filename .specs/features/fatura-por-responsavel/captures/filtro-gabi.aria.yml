@@ -1,0 +1,160 @@
+- banner:
+  - strong: Finny
+  - navigation "Principal":
+    - link "Geral":
+      - /url: Finny-3-Geral.dc.html
+    - link "Configurações":
+      - /url: Finny-1-Cartoes.dc.html
+  - status: Edições salvas no Finny
+- main:
+  - heading "Geral" [level=1]
+  - text: Vencimento Dezembro
+  - link "Janeiro":
+    - /url: Finny-3b-Proxima-Fatura.dc.html
+  - link "Fevereiro":
+    - /url: Finny-3b-Fevereiro.dc.html
+  - button "Escolher outro vencimento"
+  - text: Visão dos cartões
+  - group "Visão dos cartões":
+    - button "Geral"
+    - button "Você"
+    - button "Gabi"
+    - button "Mãe"
+    - button "Todos os cartões" [expanded]
+    - group "Cartões que aparecem":
+      - checkbox "Itaú •• 1234" [checked]
+      - text: Itaú •• 1234
+      - checkbox "Inter •• 3456" [checked]
+      - text: Inter •• 3456
+      - button "Mostrar todos os cartões" [disabled]
+  - region "Faturas em aberto · cartões de Gabi":
+    - heading "Faturas em aberto · cartões de Gabi" [level=2]
+    - status:
+      - text: "Dados do banco: hoje às 14:02"
+      - button "Atualizar dados do banco"
+    - text: 2 lançamentos em 2 de 2 cartões R$ 110,00
+    - button "Copiar resumo"
+  - region "Fora do cartão":
+    - heading "Fora do cartão" [level=2]
+    - text: R$ 60,00 1 lançamento, à parte da fatura
+  - region "Totais":
+    - heading "Totais" [level=2]
+    - table "Totais por responsável":
+      - rowgroup:
+        - row "Responsável Parcelados e recorrentes Compras do mês Total das faturas Fora do cartão":
+          - columnheader "Responsável"
+          - columnheader "Parcelados e recorrentes"
+          - columnheader "Compras do mês"
+          - columnheader "Total das faturas"
+          - columnheader "Fora do cartão"
+      - rowgroup:
+        - row "Você R$ 30,00 — R$ 30,00 —":
+          - rowheader "Você"
+          - cell "R$ 30,00"
+          - cell "—"
+          - cell "R$ 30,00":
+            - strong: R$ 30,00
+          - cell "—"
+        - row "Gabi R$ 50,00 R$ 30,00 R$ 80,00 R$ 60,00":
+          - rowheader "Gabi"
+          - cell "R$ 50,00"
+          - cell "R$ 30,00"
+          - cell "R$ 80,00":
+            - strong: R$ 80,00
+          - cell "R$ 60,00":
+            - strong: R$ 60,00
+      - rowgroup:
+        - row "Total R$ 80,00 R$ 30,00 R$ 110,00 R$ 60,00":
+          - rowheader "Total"
+          - cell "R$ 80,00"
+          - cell "R$ 30,00"
+          - cell "R$ 110,00":
+            - strong: R$ 110,00
+          - cell "R$ 60,00":
+            - strong: R$ 60,00
+  - region "Lançamentos":
+    - heading "Lançamentos" [level=2]
+    - group "Categoria":
+      - button "Todos 3" [pressed]
+      - button "Parcelados e recorrentes 1"
+      - button "Compras do mês 2"
+      - button "Estornos e encargos 0"
+    - button "Adicionar lançamento"
+    - searchbox "Buscar por valor ou lançamento"
+    - group "Origem":
+      - button "Tudo" [pressed]
+      - button "Cartões"
+      - button "Fora do cartão"
+    - checkbox "Selecionar todos"
+    - text: Selecionar todos
+    - region "Itaú •• 1234":
+      - checkbox "Selecionar todos de Itaú •• 1234"
+      - heading "Itaú •• 1234" [level=3]
+      - text: Cartão de Gabi · 1 lançamento Subtotal
+      - strong: R$ 80,00
+      - table "Lançamentos de Itaú •• 1234":
+        - rowgroup:
+          - row "Lançamento Valor Tipo Responsável":
+            - columnheader "Lançamento"
+            - columnheader "Valor"
+            - columnheader "Tipo"
+            - columnheader "Responsável"
+        - rowgroup:
+          - 'row "Selecionar Fone de ouvido Fone de ouvido Compra 20/11/2026 R$ 80,00 Parcela 2/3 Responsável por Fone de ouvido: Você e Gabi"':
+            - cell "Selecionar Fone de ouvido Fone de ouvido Compra 20/11/2026":
+              - checkbox "Selecionar Fone de ouvido"
+              - button "Fone de ouvido"
+              - text: Compra 20/11/2026
+            - cell "R$ 80,00"
+            - cell "Parcela 2/3"
+            - 'cell "Responsável por Fone de ouvido: Você e Gabi"':
+              - 'button "Responsável por Fone de ouvido: Você e Gabi"': Você e Gabi
+    - region "Inter •• 3456":
+      - checkbox "Selecionar todos de Inter •• 3456"
+      - heading "Inter •• 3456 Mastercard" [level=3]:
+        - text: Inter •• 3456
+        - img "Mastercard"
+      - text: Cartão de Gabi · 1 lançamento Subtotal
+      - strong: R$ 30,00
+      - table "Lançamentos de Inter •• 3456":
+        - rowgroup:
+          - row "Lançamento Valor Tipo Responsável":
+            - columnheader "Lançamento"
+            - columnheader "Valor"
+            - columnheader "Tipo"
+            - columnheader "Responsável"
+        - rowgroup:
+          - 'row "Selecionar Padaria do Bairro Padaria do Bairro 15/12 R$ 30,00 Tipo de Padaria do Bairro: Compra do mês Responsável por Padaria do Bairro: Gabi"':
+            - cell "Selecionar Padaria do Bairro Padaria do Bairro 15/12":
+              - checkbox "Selecionar Padaria do Bairro"
+              - button "Padaria do Bairro"
+              - text: 15/12
+            - cell "R$ 30,00"
+            - 'cell "Tipo de Padaria do Bairro: Compra do mês"':
+              - 'button "Tipo de Padaria do Bairro: Compra do mês"': Compra do mês
+            - 'cell "Responsável por Padaria do Bairro: Gabi"':
+              - 'button "Responsável por Padaria do Bairro: Gabi"': Gabi
+    - region "Fora do cartão":
+      - checkbox "Selecionar todos de Fora do cartão"
+      - heading "Fora do cartão" [level=3]
+      - text: À parte da fatura · 1 lançamento Subtotal
+      - strong: R$ 60,00
+      - table "Lançamentos de Fora do cartão":
+        - rowgroup:
+          - row "Lançamento Valor Tipo Responsável":
+            - columnheader "Lançamento"
+            - columnheader "Valor"
+            - columnheader "Tipo"
+            - columnheader "Responsável"
+        - rowgroup:
+          - 'row "Selecionar Conserto da bicicleta Conserto da bicicleta Manual Pix · gasto em 18/12 R$ 60,00 Tipo de Conserto da bicicleta: Compra do mês Responsável por Conserto da bicicleta: Gabi"':
+            - cell "Selecionar Conserto da bicicleta Conserto da bicicleta Manual Pix · gasto em 18/12":
+              - checkbox "Selecionar Conserto da bicicleta"
+              - button "Conserto da bicicleta"
+              - text: Manual Pix · gasto em 18/12
+            - cell "R$ 60,00"
+            - 'cell "Tipo de Conserto da bicicleta: Compra do mês"':
+              - 'button "Tipo de Conserto da bicicleta: Compra do mês"': Compra do mês
+            - 'cell "Responsável por Conserto da bicicleta: Gabi"':
+              - 'button "Responsável por Conserto da bicicleta: Gabi"': Gabi
+- status

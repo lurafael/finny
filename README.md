@@ -20,4 +20,4 @@ A fatura em aberto, o login com Google, a atribuição de compras, a busca, a di
 | [Encontrar uma compra](.specs/features/encontrar-compra/plan.md) | Spec 04. Plano aprovado e verificação da busca por nome ou valor, categorias com contagem e subtotal visível. |
 | [Dividir um lançamento](.specs/features/dividir-lancamento/plan.md) | Spec 05. Plano, decisões e verificação da divisão entre duas pessoas, com edição, desfazimento e conferência em **Totais**. |
 | [Editar todas as parcelas](.specs/features/editar-todas-as-parcelas/plan.md) | Spec 06. Plano, revisão e critérios do modal que aplica a edição a uma ou a todas as parcelas e do desfazimento. |
-| [Ver a fatura por pessoa](.specs/features/fatura-por-responsavel/spec.md) | Spec 07. Rascunho da consulta por responsável na Geral e dos vínculos de cartões em Configurações. |
+| [Ver a fatura por pessoa](.specs/features/fatura-por-responsavel/plan.md) | Spec 07. Plano do vínculo em Configurações, das abas por responsável e do filtro de cartões na Geral. |

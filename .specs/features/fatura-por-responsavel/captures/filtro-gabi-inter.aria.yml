@@ -1,0 +1,132 @@
+- banner:
+  - strong: Finny
+  - navigation "Principal":
+    - link "Geral":
+      - /url: Finny-3-Geral.dc.html
+    - link "Configurações":
+      - /url: Finny-1-Cartoes.dc.html
+  - status: Edições salvas no Finny
+- main:
+  - heading "Geral" [level=1]
+  - text: Vencimento Dezembro
+  - link "Janeiro":
+    - /url: Finny-3b-Proxima-Fatura.dc.html
+  - link "Fevereiro":
+    - /url: Finny-3b-Fevereiro.dc.html
+  - button "Escolher outro vencimento"
+  - text: Visão dos cartões
+  - group "Visão dos cartões":
+    - button "Geral"
+    - button "Você"
+    - button "Gabi"
+    - button "Mãe"
+    - button "1 de 2 cartões" [expanded]
+    - group "Cartões que aparecem":
+      - checkbox "Itaú •• 1234"
+      - text: Itaú •• 1234
+      - checkbox "Inter •• 3456" [checked] [disabled]
+      - text: Inter •• 3456
+      - button "Mostrar todos os cartões"
+  - region "Faturas em aberto · cartões de Gabi":
+    - heading "Faturas em aberto · cartões de Gabi" [level=2]
+    - text: Recorte de cartões
+    - status:
+      - text: "Dados do banco: hoje às 14:02"
+      - button "Atualizar dados do banco"
+    - text: 1 lançamento em 1 cartão R$ 110,00 em todos os cartões R$ 30,00
+    - button "Copiar resumo"
+  - region "Fora do cartão":
+    - heading "Fora do cartão" [level=2]
+    - text: R$ 60,00 1 lançamento, à parte da fatura
+  - status:
+    - text: Você está vendo 1 de 2 cartões. Itaú •• 1234 ficou fora do recorte. A lista e Totais usam só os cartões marcados.
+    - button "Mostrar todos os cartões"
+  - region "Totais":
+    - heading "Totais" [level=2]
+    - table "Totais por responsável":
+      - rowgroup:
+        - row "Responsável Compras do mês Total das faturas Fora do cartão":
+          - columnheader "Responsável"
+          - columnheader "Compras do mês"
+          - columnheader "Total das faturas"
+          - columnheader "Fora do cartão"
+      - rowgroup:
+        - row "Gabi R$ 30,00 R$ 30,00 R$ 60,00":
+          - rowheader "Gabi"
+          - cell "R$ 30,00"
+          - cell "R$ 30,00":
+            - strong: R$ 30,00
+          - cell "R$ 60,00":
+            - strong: R$ 60,00
+      - rowgroup:
+        - row "Total do recorte R$ 30,00 R$ 30,00 R$ 60,00":
+          - rowheader "Total do recorte"
+          - cell "R$ 30,00"
+          - cell "R$ 30,00":
+            - strong: R$ 30,00
+          - cell "R$ 60,00":
+            - strong: R$ 60,00
+  - region "Lançamentos":
+    - heading "Lançamentos" [level=2]
+    - group "Categoria":
+      - button "Todos 2" [pressed]
+      - button "Parcelados e recorrentes 0"
+      - button "Compras do mês 2"
+      - button "Estornos e encargos 0"
+    - button "Adicionar lançamento"
+    - searchbox "Buscar por valor ou lançamento"
+    - group "Origem":
+      - button "Tudo" [pressed]
+      - button "Cartões"
+      - button "Fora do cartão"
+    - checkbox "Selecionar todos"
+    - text: Selecionar todos
+    - region "Inter •• 3456":
+      - checkbox "Selecionar todos de Inter •• 3456"
+      - heading "Inter •• 3456 Mastercard" [level=3]:
+        - text: Inter •• 3456
+        - img "Mastercard"
+      - text: Cartão de Gabi · 1 lançamento Subtotal
+      - strong: R$ 30,00
+      - table "Lançamentos de Inter •• 3456":
+        - rowgroup:
+          - row "Lançamento Valor Tipo Responsável":
+            - columnheader "Lançamento"
+            - columnheader "Valor"
+            - columnheader "Tipo"
+            - columnheader "Responsável"
+        - rowgroup:
+          - 'row "Selecionar Padaria do Bairro Padaria do Bairro 15/12 R$ 30,00 Tipo de Padaria do Bairro: Compra do mês Responsável por Padaria do Bairro: Gabi"':
+            - cell "Selecionar Padaria do Bairro Padaria do Bairro 15/12":
+              - checkbox "Selecionar Padaria do Bairro"
+              - button "Padaria do Bairro"
+              - text: 15/12
+            - cell "R$ 30,00"
+            - 'cell "Tipo de Padaria do Bairro: Compra do mês"':
+              - 'button "Tipo de Padaria do Bairro: Compra do mês"': Compra do mês
+            - 'cell "Responsável por Padaria do Bairro: Gabi"':
+              - 'button "Responsável por Padaria do Bairro: Gabi"': Gabi
+    - region "Fora do cartão":
+      - checkbox "Selecionar todos de Fora do cartão"
+      - heading "Fora do cartão" [level=3]
+      - text: À parte da fatura · 1 lançamento Subtotal
+      - strong: R$ 60,00
+      - table "Lançamentos de Fora do cartão":
+        - rowgroup:
+          - row "Lançamento Valor Tipo Responsável":
+            - columnheader "Lançamento"
+            - columnheader "Valor"
+            - columnheader "Tipo"
+            - columnheader "Responsável"
+        - rowgroup:
+          - 'row "Selecionar Conserto da bicicleta Conserto da bicicleta Manual Pix · gasto em 18/12 R$ 60,00 Tipo de Conserto da bicicleta: Compra do mês Responsável por Conserto da bicicleta: Gabi"':
+            - cell "Selecionar Conserto da bicicleta Conserto da bicicleta Manual Pix · gasto em 18/12":
+              - checkbox "Selecionar Conserto da bicicleta"
+              - button "Conserto da bicicleta"
+              - text: Manual Pix · gasto em 18/12
+            - cell "R$ 60,00"
+            - 'cell "Tipo de Conserto da bicicleta: Compra do mês"':
+              - 'button "Tipo de Conserto da bicicleta: Compra do mês"': Compra do mês
+            - 'cell "Responsável por Conserto da bicicleta: Gabi"':
+              - 'button "Responsável por Conserto da bicicleta: Gabi"': Gabi
+- status
