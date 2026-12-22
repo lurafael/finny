@@ -40,11 +40,11 @@ O [estado do projeto](../.specs/STATE.md#handoff) indica qual rodada está ativa
 
 **Spec 07.1 · Organizar e classificar a fatura.** As rodadas da Spec 07 estão integradas à `main`. A 07.1 vem antes da Spec 08 sobre faturas fechadas. O canvas publicado em 22/12/2026 é a referência visual e de interação.
 
-- **Cartões.** Ficam agrupados por banco, com o maior total primeiro. Em cada banco, o maior subtotal vem primeiro. No empate, **Você** vem primeiro e **Sem responsável**, por último. Cartões sem lançamentos ficam no fim do banco.
+- **Cartões.** Ficam agrupados por banco, com o maior total primeiro. Em cada banco, o maior subtotal vem primeiro. No empate, **Você** vem primeiro e **Sem responsável**, por último. Cartões sem lançamentos não aparecem na lista (AD-033).
 - **Dias.** Cada cartão separa os lançamentos por dia, do mais recente ao mais antigo, com a data, o dia da semana e o total do dia. Dentro do dia, o maior valor vem primeiro. Com busca ou categoria, o total soma o que está visível.
 - **Parcelas.** A primeira parcela fica no dia da compra. As seguintes ficam em **Parcelas**, no fim do cartão, com a data da compra na linha.
-- **Lista por banco.** Aprovada no chat em 22/12/2026 (AD-031). Cada banco abre e fecha, com os cartões como botões e um cartão por vez. **Compras** e **Parcelas** ficam separadas, a data aparece em destaque e a lista começa com 8 lançamentos. O total do dia sai da tela. [Critérios](../.specs/features/organizar-e-classificar-fatura/plan.md#s1b-lista-por-banco-p1)
-- **Tipo.** O menu troca entre **Compra do mês** e **Recorrente** e salva na hora para a compra selecionada. Parcela, estorno e encargo mantêm seus tipos. Filtros, **Totais** e a faixa de gastos acompanham a troca.
+- **Lista por banco.** Aprovada no chat em 22/12/2026 (AD-031). Cada banco abre e fecha e mostra um cartão por vez, em abas claras quando há mais de um. As compras vêm primeiro e as parcelas no fim, a data aparece em destaque e a lista começa com 8 lançamentos. O ajuste da AD-033 está aprovado e ainda não foi implementado. O total do dia sai da tela. [Critérios](../.specs/features/organizar-e-classificar-fatura/plan.md#s1b-lista-por-banco-p1)
+- **Tipo.** Um botão em coluna própria, antes do responsável, troca entre **Compra do mês** e **Recorrente** e salva na hora para a compra selecionada. Parcela, estorno e encargo mantêm seus tipos. Filtros, **Totais** e a faixa de gastos acompanham a troca.
 
 O plano separa a organização da lista e a edição do tipo em duas fatias. Se o banco omitir a data original da compra, a primeira parcela fica no dia da transação (AD-028). O plano foi aprovado em 22/12/2026. As fatias estão implementadas e aguardam o teste do usuário. [S1](#s1--organizar-a-lista) · [S1b](#s1b--lista-por-banco) · [S2](#s2--editar-o-tipo-da-compra) · [Plano da Spec 07.1](../.specs/features/organizar-e-classificar-fatura/plan.md)
 
