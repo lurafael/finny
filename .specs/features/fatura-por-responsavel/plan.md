@@ -1,6 +1,12 @@
 # Spec 07 · Ver a fatura por pessoa
 
-**Status** · S1 implementada e verificada com dados fictícios em 2026-12-22. Aguarda a validação do usuário. A S2a começa depois do aceite. [Resultado da S1](#resultado-da-s1)
+**Status** · S1 implementada e verificada com dados fictícios em 2026-12-22. Aprovada pelo usuário em 2026-12-22. A S2a segue para planejamento. [Resultado da S1](#resultado-da-s1)
+
+**Approved**: 2026-12-22 - user: "Eu aprovo a S1." (somente S1)
+
+**Review:** sent at d6d0340 - revisão independente da S1 concluída. [Revisão da S1](review.md)
+
+**Fix pass:** done - no changes needed na aplicação.
 
 **Break the plan:** round 1 - critical: 0 - Quatro achados de alto impacto. Corrigidos data e cobertura de cartões omitidos, e integração da escrita com as proteções existentes. A quarta observação delimita o vínculo ao agrupamento identificável na fatura, com a limitação explícita em Landing.
 
@@ -207,6 +213,7 @@ Os dados de exemplo ficam nas capturas e nas fixtures de teste. O Finny em uso l
 - Q6 · Totais no cartão da fatura da pessoa, com a **Geral** mantida: "o geral é mais pra ter uma noção do todo", "Vamos de A" e, sobre o balão, "achei bom mas quero q seja preto" - criteria RESP-09, RESP-10, RESP-20, RESP-21, RESP-22 / AD-021.
 - Q7 · Entregar a faixa de duas colunas e adiar as projeções de parcelas, limites e Pix: "ok siga como vc falou mas registre em algum lugar pra n esquecermos" - criterion RESP-23 / AD-023 / Out of scope.
 - Q8 · Registrar a primeira rodada e dar prioridade ao canvas: "Beleza, mas registra em toda a documentação pertinente e que o fluxo siga certinho sabendo sempre o proximo passo sem perder nada, e o canva tem prioridade pq acabei de ajustar ele la" - AD-024 / Handoff.
+- Q9 · Aprovar a S1, abrir o PR e documentar a rodada seguinte: "Eu aprovo a S1. Bora finalizar ela, abrir o PR e trabalhar na doc da outra, siga a tlc" - criteria 1, criterion 2, criterion 3, criterion 4, criterion 5, criterion 6, criterion 7 / Handoff.
 
 ## Differences from the source
 
@@ -245,11 +252,11 @@ npm.cmd --prefix web run build
 node web/node_modules/@playwright/test/cli.js test --config web/playwright.config.ts --reporter=list
 ```
 
-Feche a S1 em um commit local após seus testes e conferência no navegador. Registre em [Entregas](../../../docs/entregas.md) o que foi verificado e no [estado do projeto](../../STATE.md#handoff) o commit, o resultado, os pontos pendentes e a S2a como próximo passo. Pare nesse ponto para a validação do usuário. Retome pela S2a quando ela for liberada e siga a [sequência das rodadas](../../../docs/entregas.md#sequência-da-spec-07). A revisão independente da implementação pela TLC Spec Lean ocorre depois da última rodada da Spec 07.
+Feche a S1 em um commit local após seus testes e conferência no navegador. Registre em [Entregas](../../../docs/entregas.md) o que foi verificado e no [estado do projeto](../../STATE.md#handoff) o commit, o resultado, os pontos pendentes e a S2a como próximo passo. Com o aceite da S1 registrado, publique a entrega para revisão na `main`. Prepare a documentação da S2a conforme a [sequência das rodadas](../../../docs/entregas.md#sequência-da-spec-07). A revisão independente do conjunto da Spec 07 ocorre depois da última rodada.
 
 ## Resultado da S1
 
-RESP-01 a RESP-07 implementados. Os quadros online de **Configurações** e da **Geral por responsável**, conferidos antes de codar, são iguais à cópia local, e as capturas continuam válidas. [Entrega e verificação](../../../docs/entregas.md#s1--vincular-e-conferir) · [Capturas da implementação](verificacao-visual)
+RESP-01 a RESP-07 implementados. Os quadros online de **Configurações** e da **Geral por responsável**, conferidos antes de codar, são iguais à cópia local, e as capturas continuam válidas. [Entrega e verificação](../../../docs/entregas.md#s1--vincular-e-conferir) · [Revisão independente](review.md)
 
 A tela da S1 difere do quadro de **Configurações** nestes pontos:
 

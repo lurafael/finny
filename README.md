@@ -2,7 +2,7 @@
 
 O Finny reúne a fatura de cartão, os totais por responsável e a revisão dos lançamentos na tela inicial. A Pluggy abastece os lançamentos. O resumo reflete o que está salvo no Finny.
 
-A fatura em aberto, o login com Google, a atribuição de compras, a busca, a divisão de um lançamento e a edição de todas as parcelas estão integrados à `main`. A divisão e a edição em série foram conferidas com a fatura real. A conferência da busca com a fatura real segue pendente. A **Spec 07 · S1, vincular e conferir a fatura**, está implementada na branch `docs/spec-07-abas-por-responsavel` e aguarda a validação do usuário. [Andamento e repasse](.specs/STATE.md#handoff) · [Sequência da Spec 07](docs/entregas.md#sequência-da-spec-07)
+A fatura em aberto, o login com Google, a atribuição de compras, a busca, a divisão de um lançamento e a edição de todas as parcelas estão integrados à `main`. A divisão e a edição em série foram conferidas com a fatura real. A conferência da busca com a fatura real segue pendente. A **Spec 07 · S1, vincular e conferir a fatura**, está implementada na branch `docs/spec-07-abas-por-responsavel` e foi aprovada pelo usuário. A próxima rodada é o filtro de cartões da aba ativa (S2a). [Andamento e repasse](.specs/STATE.md#handoff) · [Sequência da Spec 07](docs/entregas.md#sequência-da-spec-07)
 
 | Documento | Conteúdo |
 | --- | --- |
