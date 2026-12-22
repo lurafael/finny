@@ -34,6 +34,7 @@ A fatura real e um celular.
 
 ## Revisão da S3
 verified_sha: 3b9c837be73628bc22d1008219a68f225ba80b2e
+fix_pass_sha: 8dec670f9ab8af54b87ecb9a7ecca8426dcdd5b3
 
 **Veredito** · A S3 faz o que o pedido e os critérios 26 a 33 pedem, sem defeito alto ou médio. Nenhum valor, texto, ordem ou ação mudou. As respostas citadas em **Answers** para a S3 foram respeitadas: o destaque dourado saiu, **Você e Gabi** continua a 375 px, a cor segue a ordem dos responsáveis e os commits estão separados. Restam um caso raro de bolinha trocada e diferenças pequenas de aparência.
 
