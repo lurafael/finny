@@ -385,6 +385,34 @@ test('9 Ver abre o grupo com foco e limpa só o filtro que o esconde', async ({ 
   await expect(card(page)).toContainText('R$ 85,00');
 });
 
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`9 Ver acende a borda e as linhas do grupo na chegada (${reducedMotion})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.setViewportSize({ width: 1280, height: 500 });
+    const servidor = new Servidor();
+    servidor.gastos = [gasto('Conserto da bicicleta', 6000, gabi), gasto('Streaming', 2500)];
+    await servidor.instalar(page);
+    await page.evaluate(() => {
+      const animar = Element.prototype.animate;
+      const acesos: { linha: boolean; visivel: boolean }[] = [];
+      Object.assign(window, { acesos });
+      Element.prototype.animate = function (...pedido) {
+        const { top, bottom } = this.getBoundingClientRect();
+        acesos.push({ linha: this.matches('.lanc'), visivel: top < innerHeight && bottom > 0 });
+        return animar.apply(this, pedido);
+      };
+    });
+    const acesos = () => page.evaluate(() => (window as unknown as { acesos: unknown[] }).acesos);
+    const esperado = [{ linha: false, visivel: true }, { linha: true, visivel: true }, { linha: true, visivel: true }];
+    const ver = page.getByRole('button', { name: 'Ver os lançamentos de Pix e outros' });
+    await ver.click();
+    await expect.poll(acesos).toEqual(esperado);
+    // Com o grupo já aberto, o segundo clique acende de novo.
+    await ver.click();
+    await expect.poll(acesos).toEqual([...esperado, ...esperado]);
+  });
+}
+
 test('10 a remoção sem resposta avisa e pode ser repetida', async ({ page }) => {
   const servidor = new Servidor();
   servidor.gastos = [gasto('Streaming', 2500)];

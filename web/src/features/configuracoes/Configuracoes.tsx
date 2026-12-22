@@ -99,7 +99,7 @@ function CartoesDaColuna({ dono, cartoes, noAr, desenhar }: ArrasteNaColuna & { 
   );
 }
 
-function ColunaDoResponsavel({ coluna: { responsavel, total, totalParcial, cartoesNaFatura, cartoes }, responsaveis, noAr, desenhar }:
+function ColunaDoResponsavel({ coluna: { responsavel, total, cartoesNaFatura, cartoes }, responsaveis, noAr, desenhar }:
   ArrasteNaColuna & { coluna: CartoesDoResponsavel; responsaveis: Responsavel[] }) {
   const quantidade = Number(cartoesNaFatura);
   const vazia = noAr?.destino !== responsavel.id && cartoes.every(cartao => cartao.id === noAr?.cartao.id);
@@ -108,7 +108,7 @@ function ColunaDoResponsavel({ coluna: { responsavel, total, totalParcial, carto
       <div className="dono-topo"><Bolinhas ids={[responsavel.id]} responsaveis={responsaveis} /><h2>{responsavel.nome}</h2></div>
       <div className="dono-total">
         <strong className={total ? undefined : 'dono-indisponivel'}>{total?.formatado ?? 'Total indisponível'}</strong>
-        <span>{totalParcial && 'Subtotal parcial · '}cobrados em {quantidade} {quantidade === 1 ? 'cartão' : 'cartões'}</span>
+        <span>cobrados em {quantidade} {quantidade === 1 ? 'cartão' : 'cartões'}</span>
       </div>
       <div className="dono-cartoes">
         <CartoesDaColuna dono={responsavel} cartoes={cartoes} noAr={noAr} desenhar={desenhar} />

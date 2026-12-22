@@ -518,3 +518,14 @@ Um sub-agente que não escreveu o código revisou as cinco fatias em 22/12/2026.
 **Verificação.** Passaram 373 testes do servidor e 218 da interface com dados fictícios, além da checagem TypeScript e do build da web. Os estados corrigidos foram abertos no Chrome com a API em execução, em 1280 × 938 e 375 × 844. O caso do **Desfazer divisão** foi repetido pela API.
 
 **Leitura do código.** A regra está em `DividirAsync` e `ProximosAntesDaDivisaoAsync`, em [LeiturasFatura.cs](../api/src/Finny.Infrastructure/LeiturasFatura.cs), e os testes do criterion 21 em [PixEOutrosRecorrentesTests.cs](../api/tests/Finny.Tests/PixEOutrosRecorrentesTests.cs).
+
+### Ajuste · Destaque do Ver e total sem rótulo
+
+Pedidos do usuário em 22/12/2026, depois de aprovar a Spec 07.2.
+
+- **Ver.** Ao chegar em **Pix e outros**, a borda do grupo e cada linha acendem em dourado e apagam, como no canvas. A revisão não tinha notado essa diferença.
+- **Subtotal parcial.** O texto saiu da **Geral**, das abas e de **Configurações** (AD-061). O aviso com o banco e o motivo da leitura incompleta continua. O canvas ainda mostra o texto.
+
+**Verificação.** Passaram 220 testes da interface com dados fictícios e a checagem TypeScript. O destaque foi conferido em uma captura de 1280 px. O servidor não mudou.
+
+**Leitura do código.** Comece por `irAte`, em [PixEOutros.tsx](../web/src/features/geral/PixEOutros.tsx). O teste **9 Ver acende a borda e as linhas do grupo na chegada** está em [pix-e-outros.spec.ts](../web/tests/pix-e-outros.spec.ts).

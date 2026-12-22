@@ -173,7 +173,7 @@ test('FAT-24 mostra a compra em largura estreita sem rolagem lateral', async ({ 
   await expect(compra).toBeInViewport();
 });
 
-test('FAT-15 expõe o motivo da cobertura e o subtotal parcial', async ({ page }) => {
+test('FAT-15 expõe o motivo da cobertura no aviso, sem rótulo no total (AD-061)', async ({ page }) => {
   await page.route('**/api/faturas/aberta', route => route.fulfill({ json: {
     ...fatura, situacao: 'parcial',
     cobertura: [...fatura.cobertura, { origem: 'Outro Banco', situacao: 'parcial', motivo: 'A origem não retornou uma página.' }],
@@ -181,7 +181,8 @@ test('FAT-15 expõe o motivo da cobertura e o subtotal parcial', async ({ page }
   await page.goto('/');
   await expect(page.getByRole('alert')).toContainText('Outro Banco');
   await expect(page.getByRole('alert')).toContainText('A origem não retornou uma página.');
-  await expect(page.getByRole('region', { name: 'Totais' }).getByRole('row', { name: 'Subtotal parcial R$ 64,50' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Totais' }).getByRole('row', { name: 'Total R$ 64,50', exact: true })).toBeVisible();
+  await expect(page.getByText('Subtotal parcial')).toHaveCount(0);
   await expect(page.getByText('Livraria Central')).toBeVisible();
 });
 

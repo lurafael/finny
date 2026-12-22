@@ -109,16 +109,15 @@ test.describe('com toque', () => {
   });
 });
 
-test('RESP-21 sem distribuição, o cartão mantém o valor e a cobertura', async ({ page }) => {
+test('RESP-21 sem distribuição, o cartão mantém o valor', async ({ page }) => {
   await abrir(page, { ...seis, distribuicao: [], restante: null }, 'parcial');
   await expect(fatura(page)).toContainText('R$ 1.306,67');
-  await expect(fatura(page)).toContainText('Subtotal parcial');
   await expect(totais(page)).toHaveCount(0);
 });
 
-test('RESP-23 com leitura parcial, o valor avisa que é parcial e a categoria sem evidência fica indisponível', async ({ page }) => {
+test('RESP-23 com leitura parcial, a categoria sem evidência fica indisponível', async ({ page }) => {
   await abrir(page, { ...seis, gastos: [{ nome: 'Parcelados e recorrentes', valor: null }, seis.gastos[1]] }, 'parcial');
-  await expect(gastos(page).locator('.gasto')).toHaveText([/recorrentes\s*Indisponível$/, /R\$ 392,40\s*Subtotal parcial$/]);
+  await expect(gastos(page).locator('.gasto')).toHaveText([/recorrentes\s*Indisponível$/, /R\$ 392,40$/]);
 });
 
 test('RESP-20 RESP-23 a busca preserva o resumo, e a Geral mantém a tabela Totais sem a faixa', async ({ page }) => {

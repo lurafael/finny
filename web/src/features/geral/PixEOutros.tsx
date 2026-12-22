@@ -30,6 +30,36 @@ export function ResumoDePixEOutros({ pix, ver }: { pix: PixEOutros; ver: () => v
   );
 }
 
+/** Acende a borda e as linhas do grupo em ouro, uma depois da outra, para mostrar onde a página parou. */
+function destacar(grupo: HTMLElement) {
+  grupo.animate([{ boxShadow: '0 0 0 0 rgba(181,146,74,0)' }, { boxShadow: '0 0 0 4px rgba(181,146,74,.55)', offset: .25 },
+    { boxShadow: '0 0 0 0 rgba(181,146,74,0)' }], { duration: 1600, easing: 'ease-out' });
+  grupo.querySelectorAll('.lanc').forEach((linha, posicao) => linha.animate([{ backgroundColor: '#f6ebcf' }, { backgroundColor: 'transparent' }],
+    { duration: 1400, delay: posicao * 90, easing: 'ease-out' }));
+}
+
+/** Rola até o grupo e o destaca na chegada. Antes disso, o destaque terminaria fora da tela. */
+function irAte(grupo: HTMLElement, behavior: ScrollBehavior) {
+  const margem = parseFloat(getComputedStyle(grupo).scrollMarginTop);
+  const chegou = () => {
+    const fim = document.documentElement.scrollHeight - innerHeight;
+    const destino = Math.max(0, Math.min(fim, scrollY + grupo.getBoundingClientRect().top - margem));
+    return Math.abs(destino - scrollY) < 2;
+  };
+  if (chegou()) return destacar(grupo);
+  const terminar = () => {
+    clearTimeout(prazo);
+    removeEventListener('scrollend', aoParar);
+    destacar(grupo);
+  };
+  // O fim de uma rolagem anterior, feita pela pessoa, também dispara `scrollend`.
+  const aoParar = () => { if (chegou()) terminar(); };
+  // O prazo cobre os navegadores sem `scrollend`.
+  const prazo = setTimeout(terminar, 1_200);
+  addEventListener('scrollend', aoParar);
+  grupo.scrollIntoView({ block: 'start', behavior });
+}
+
 /** O grupo no fim da lista, com as mesmas linhas dos cartões. */
 export function GrupoDePixEOutros({ pix, aberto, alternar, completa, completar, filtrado, acoes, alvo, aoMostrar }: {
   pix: PixEOutros; aberto: boolean; alternar: () => void; completa: boolean; completar: (completa: boolean) => void;
@@ -45,8 +75,9 @@ export function GrupoDePixEOutros({ pix, aberto, alternar, completa, completar, 
     const destino = alvo === 'grupo' ? grupo.current : document.getElementById(idDoControle(alvo));
     if (!destino) return;
     destino.focus({ preventScroll: true });
-    destino.scrollIntoView({ block: alvo === 'grupo' ? 'start' : 'center',
-      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    if (alvo === 'grupo') irAte(destino, behavior);
+    else destino.scrollIntoView({ block: 'center', behavior });
     aoMostrar();
   }, [alvo, aberto, completa, pix]);
 

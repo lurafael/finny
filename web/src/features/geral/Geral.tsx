@@ -78,7 +78,7 @@ const Totais = memo(function Totais({ fatura }: { fatura: Fatura }) {
               {valor && <td className={valor.decimal.startsWith('-') ? 'numero negativo' : 'numero'} data-rotulo="Total das faturas"><strong>{valor.formatado}</strong></td>}
               {pix && <td className="numero coluna-pix" data-rotulo={PIX_E_OUTROS}>{pixEOutros ? <strong>{pixEOutros.formatado}</strong> : '—'}</td>}</tr>
           ))}</tbody>
-          <tfoot><tr><th scope="row">{fatura.situacao === 'parcial' ? 'Subtotal parcial' : selecaoDe(fatura) ? 'Total do recorte' : 'Total'}</th>{celulas(categorias)}
+          <tfoot><tr><th scope="row">{selecaoDe(fatura) ? 'Total do recorte' : 'Total'}</th>{celulas(categorias)}
             {fatura.total && <td className="numero" data-rotulo="Total das faturas">{fatura.total.formatado}</td>}
             {pix && <td className="numero coluna-pix" data-rotulo={PIX_E_OUTROS}>{pix.total.formatado}</td>}</tr></tfoot>
         </table>

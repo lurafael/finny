@@ -76,7 +76,6 @@ export function GastosDaPessoa({ fatura, gastos, verPix }: { fatura: Fatura; gas
         <div className="gasto" key={nome}>
           <h2>{nome}</h2>
           <span className={valor ? 'gasto-valor' : 'gasto-valor sem-valor'}>{valor?.formatado ?? 'Indisponível'}</span>
-          {valor && fatura.situacao === 'parcial' && <small>Subtotal parcial</small>}
         </div>
       ))}
       {pix && <div className="gasto"><ValorDePixEOutros pix={pix} ver={verPix} /></div>}
