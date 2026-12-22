@@ -185,16 +185,21 @@ tfoot { font-weight: 650; }
 .janela-divisao footer button { height: 44px; padding: 0 18px; border-radius: 8px; font: 600 14px/1 "Inter Variable", Inter, sans-serif; cursor: pointer; }
 .janela-divisao button:focus-visible, .aviso-gravacao button:focus-visible { outline: 2px solid #b39049; outline-offset: 2px; }
 .janela-divisao button:disabled { opacity: .6; cursor: progress; }
-.janela-alcance { width: 420px; border-radius: 16px; }
+/* Tamanhos de .alcance, .lancamento-nome e .lancamento-info na folha do canvas. */
+.janela-alcance { width: 420px; }
+.janela-alcance h2 { font-size: 20px; line-height: 1.2; }
 .janela-alcance .janela-corpo { gap: 10px; padding-bottom: 14px; }
 .janela-alcance .janela-compra { margin-bottom: 6px; }
+.janela-alcance .janela-compra div strong { font-size: 14px; line-height: 1.35; }
+.janela-alcance .janela-compra span { line-height: 1.45; }
+.janela-alcance .janela-compra > strong { font-size: 16px; }
 .motivo-alcance { padding: 10px 12px; border-radius: 8px; background: #b4342a12; color: #b4342a; }
-.opcao-alcance { display: flex; align-items: center; gap: 14px; padding: 14px; border: 1px solid #d9d9e2; border-radius: 12px; background: #fff; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, background .15s; }
+.opcao-alcance { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid #d9d9e2; border-radius: 8px; background: #fff; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, background .15s; }
 .opcao-alcance:hover:enabled { border-color: #b39049; background: #c9a55a14; }
-.opcao-alcance svg { box-sizing: border-box; flex: none; width: 42px; height: 42px; padding: 8px; border-radius: 10px; background: #c9a55a2e; fill: none; stroke: #8a6c2f; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.opcao-alcance svg { box-sizing: border-box; flex: none; width: 36px; height: 36px; padding: 7px; border-radius: 8px; background: #c9a55a2e; fill: none; stroke: #8a6c2f; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
 .opcao-alcance > span { display: grid; gap: 2px; }
-.opcao-alcance strong { font-weight: 600; font-size: 15px; }
-.opcao-alcance small { margin: 0; color: #666873; font-size: 13px; }
+.opcao-alcance strong { font-weight: 600; font-size: 14px; line-height: 1.35; }
+.opcao-alcance small { margin: 0; color: #666873; font-size: 12px; line-height: 1.4; }
 .janela-alcance .aplicar-divisao, .cancelar-alcance { height: 44px; border-radius: 8px; font: 600 14px/1 "Inter Variable", Inter, sans-serif; cursor: pointer; }
 .cancelar-alcance { border: 0; background: none; color: #666873; }
 .cancelar-alcance:hover:enabled { background: #0e0e100f; color: #0e0e10; }
