@@ -1,25 +1,10 @@
 import { memo, useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import type { Cartao, Lancamento, PedidoDeParcelas, Responsavel } from '../../shared/api/fatura';
+import { Bandeira, classeDoBanco } from '../../shared/ui/Banco';
 import { MenuDoResponsavel } from './MenuDoResponsavel';
 import type { EdicaoComAlcance } from './parcelas';
 import type { Acompanhamento, Edicao, Envio } from './useAtribuicoes';
-
-function Bandeira({ nome }: { nome: string }) {
-  switch (nome.toLowerCase()) {
-    case 'mastercard':
-      return <span className="bandeira mastercard" role="img" aria-label="Mastercard"><i /><i /></span>;
-    case 'visa':
-      return <span className="bandeira visa">VISA</span>;
-    case 'elo':
-      return <span className="bandeira elo">elo</span>;
-    default:
-      return <span className="bandeira">{nome}</span>;
-  }
-}
-
-const coresCartao: Record<string, string> = {
-  itau: 'itau', nubank: 'nubank', santander: 'santander', inter: 'inter', c6: 'c6',
-};
 
 export interface AcoesDaFatura {
   responsaveis: Responsavel[];
@@ -145,15 +130,13 @@ export const CartaoDaFatura = memo(function CartaoDaFatura({ cartao, acoes, filt
   const quantidade = cartao.lancamentos?.flatMap(item => item.itens ?? [item])
     .filter(item => !item.sugestao && !item.emConferencia).length ?? 0;
   const indisponivel = cartao.situacao === 'indisponivel';
-  const banco = cartao.nome?.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(' ')[0] ?? '';
-  const cor = coresCartao[banco] ?? 'outro';
   return (
-    <section className={'painel cartao banco-' + cor} aria-label={cartao.nome}>
+    <section className={'painel cartao ' + classeDoBanco(cartao.nome)} aria-label={cartao.nome}>
       <header className="cartao-cabecalho">
         <span className="icone-cartao" aria-hidden="true" />
         <div>
           <h3>{cartao.nome} {cartao.bandeira && <Bandeira nome={cartao.bandeira} />}
-            {cartao.semResponsavel && <span className="sem-responsavel">Sem responsável</span>}
+            {cartao.semResponsavel && <Link className="sem-responsavel" to="/configuracoes" title="Definir em Configurações">Sem responsável</Link>}
             {indisponivel && <span className="sem-responsavel">Não chegou</span>}
           </h3>
           <p>{indisponivel ? 'aguardando o banco' : <>{filtro === undefined ? contar(quantidade) : contarVisiveis(cartao)}</>}

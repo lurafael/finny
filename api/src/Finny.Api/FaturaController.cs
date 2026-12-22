@@ -14,13 +14,17 @@ public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consulta
     [ProducesResponseType<FaturaAberta>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<FaturaAberta>> Consultar(
-        [FromQuery] string? busca, [FromQuery] string? categoria, CancellationToken cancelamento)
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<FaturaAberta>> Consultar([FromQuery] string? busca, [FromQuery] string? categoria,
+        [FromQuery] Guid? responsavelId, CancellationToken cancelamento)
     {
-        if (CriteriosDaRevisao.Ler(busca, categoria) is { } criterios)
-            return await consultar.ExecutarAsync(conta.Id, criterios, cancelamento);
-        ModelState.AddModelError("categoria", "Escolha uma categoria da lista.");
-        return ValidationProblem();
+        if (CriteriosDaRevisao.Ler(busca, categoria) is not { } criterios)
+        {
+            ModelState.AddModelError("categoria", "Escolha uma categoria da lista.");
+            return ValidationProblem();
+        }
+        if (responsavelId is not { } responsavel) return await consultar.ExecutarAsync(conta.Id, criterios, cancelamento);
+        return await consultar.ExecutarAsync(conta.Id, responsavel, criterios, cancelamento) is { } aba ? aba : NotFound();
     }
 
     [HttpPost("/api/faturas/aberta/estornos-sugeridos/{id:guid}")]

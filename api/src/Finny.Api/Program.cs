@@ -30,6 +30,8 @@ builder.Services.AddDbContext<BancoFinny>((sp, options) =>
 });
 builder.Services.AddScoped<ILeiturasFatura, LeiturasFatura>();
 builder.Services.AddScoped<ConsultarFaturas>();
+builder.Services.AddScoped<ConsultarCartoes>();
+builder.Services.AddScoped<IVinculosDeCartao, VinculosDeCartao>();
 builder.Services.AddScoped<ImportarCobrancas>();
 builder.Services.AddScoped<EditarParcelas>();
 builder.Services.AddSingleton(sp => new AtualizacoesEmAndamento(async conta =>
@@ -80,6 +82,11 @@ if (Directory.Exists(dist))
     app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = arquivos });
     app.UseStaticFiles(new StaticFileOptions { FileProvider = arquivos });
 }
+
+// Abrir ou recarregar uma tela da interface pelo endereço também entrega a página pública.
+if (Directory.Exists(dist))
+    app.MapFallbackToFile("/configuracoes", "index.html", new StaticFileOptions { FileProvider = new PhysicalFileProvider(dist) })
+        .AllowAnonymous();
 
 app.UseAuthentication();
 app.UseAuthorization();

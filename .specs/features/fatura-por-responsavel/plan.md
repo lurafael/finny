@@ -1,6 +1,6 @@
 # Spec 07 · Ver a fatura por pessoa
 
-**Status** · Plano pronto para repasse. A rodada combinada cobre somente a S1. A implementação começa após o aceite deste documento.
+**Status** · S1 implementada e verificada com dados fictícios em 2026-12-22. Aguarda a validação do usuário. A S2a começa depois do aceite. [Resultado da S1](#resultado-da-s1)
 
 **Break the plan:** round 1 - critical: 0 - Quatro achados de alto impacto. Corrigidos data e cobertura de cartões omitidos, e integração da escrita com as proteções existentes. A quarta observação delimita o vínculo ao agrupamento identificável na fatura, com a limitação explícita em Landing.
 
@@ -233,7 +233,7 @@ Os dados de exemplo ficam nas capturas e nas fixtures de teste. O Finny em uso l
 
 Branch `docs/spec-07-abas-por-responsavel`, baseada na integração da Spec 06 em `bc18c7f`. Antes de codar, ler o [estado do projeto](../../STATE.md#handoff) e abrir o canvas aprovado mais recente de **Configurações** e da **Geral por responsável**. Dentro da fatia ativa, o canvas prevalece como referência da interface e das interações. Se um quadro tiver mudado, alinhar as capturas e a descrição da fatia afetada à versão atual. Quando o ajuste mexer no recorte ou numa regra combinada, registrar a decisão no plano antes de implementá-lo. [Referências do canvas](#sources)
 
-**Rodada atual · S1.** Implemente RESP-01 a RESP-07 de ponta a ponta, com a persistência e a proteção das consultas e escritas previstas em [Surface](#surface) e [Landing](#landing). Comece com Gabi cadastrada na fixture e o cartão sem vínculo. Na interface, abra **Configurações**, use **Mover para → Gabi**, abra **Geral → Gabi** e confira o cartão. Recarregue para verificar o vínculo salvo e confronte **Totais** na Geral antes e depois do movimento. O filtro, **Mais N**, a faixa, a troca de responsável e o arraste pertencem às rodadas posteriores. As proteções de conta, token e escrita versionada valem desde o primeiro comando de vínculo.
+**Rodada S1.** Implemente RESP-01 a RESP-07 de ponta a ponta, com a persistência e a proteção das consultas e escritas previstas em [Surface](#surface) e [Landing](#landing). Comece com Gabi cadastrada na fixture e o cartão sem vínculo. Na interface, abra **Configurações**, use **Mover para → Gabi**, abra **Geral → Gabi** e confira o cartão. Recarregue para verificar o vínculo salvo e confronte **Totais** na Geral antes e depois do movimento. O filtro, **Mais N**, a faixa, a troca de responsável e o arraste pertencem às rodadas posteriores. As proteções de conta, token e escrita versionada valem desde o primeiro comando de vínculo.
 
 Comece por `web/src/app/main.tsx`, `web/src/features/geral/Geral.tsx`, `api/src/Finny.Application/FaturaAberta.cs` e `api/src/Finny.Infrastructure/LeiturasFatura.cs`. Use testes de integração com SQLite temporário no padrão de `api/tests/Finny.Tests/AtribuirCompraApiTests.cs` e as jornadas Playwright no padrão de `web/tests/encontrar-compra.spec.ts`. Identifique os testes pelos IDs RESP. Confira a jornada da rodada em 1280 × 900 e 375 × 844 com dados fictícios. Verifique também a compatibilidade da atribuição e dos estornos na Geral.
 
@@ -246,3 +246,19 @@ node web/node_modules/@playwright/test/cli.js test --config web/playwright.confi
 ```
 
 Feche a S1 em um commit local após seus testes e conferência no navegador. Registre em [Entregas](../../../docs/entregas.md) o que foi verificado e no [estado do projeto](../../STATE.md#handoff) o commit, o resultado, os pontos pendentes e a S2a como próximo passo. Pare nesse ponto para a validação do usuário. Retome pela S2a quando ela for liberada e siga a [sequência das rodadas](../../../docs/entregas.md#sequência-da-spec-07). A revisão independente da implementação pela TLC Spec Lean ocorre depois da última rodada da Spec 07.
+
+## Resultado da S1
+
+RESP-01 a RESP-07 implementados. Os quadros online de **Configurações** e da **Geral por responsável**, conferidos antes de codar, são iguais à cópia local, e as capturas continuam válidas. [Entrega e verificação](../../../docs/entregas.md#s1--vincular-e-conferir) · [Capturas da implementação](verificacao-visual)
+
+A tela da S1 difere do quadro de **Configurações** nestes pontos:
+
+| Quadro | S1 | Motivo |
+| --- | --- | --- |
+| Alça e textos que pedem para arrastar o cartão. | Sem alça. Os textos pedem para clicar no cartão. | O arraste entra na S3. |
+| **Mover cartão** também nos cartões das colunas. | Cartões vinculados aparecem sem menu. | A troca de vínculo entra na S3. |
+| **Novo responsável**, engrenagem, limites e **Quem acessa estes cartões**. | Ausentes. | Fora do recorte. O cadastro continua no menu da compra. |
+| Coluna sem cartão. | "Nenhum cartão vinculado." em uma área tracejada. | O quadro usado na S1 mostra só colunas com cartões. |
+| **Edições salvas no Finny** no topo. | Botão **Sair**. | Controle entregue no login. |
+
+O endereço guarda a aba aberta em `?responsavel=`. Se a pessoa não tiver mais cartão no vencimento, o Finny volta à **Geral**.

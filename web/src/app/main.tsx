@@ -1,7 +1,8 @@
 import '@fontsource-variable/inter';
 import '@fontsource-variable/inter-tight';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Route, Routes } from 'react-router';
+import { BrowserRouter, Navigate, NavLink, Route, Routes } from 'react-router';
+import { Configuracoes } from '../features/configuracoes/Configuracoes';
 import { Geral } from '../features/geral/Geral';
 import { Entrada } from '../features/login/Entrada';
 import { useSessao } from '../features/login/useSessao';
@@ -10,18 +11,20 @@ import './style.css';
 
 function AreaPrivada({ sair }: { sair: () => void }) {
   return (
-    <>
+    <BrowserRouter>
       <header className="topo">
         <div className="largura topo-conteudo">
           <div className="marca"><span><IconeCanvas nome="cartao" /></span> Finny</div>
-          <nav aria-label="Principal"><a href="/" aria-current="page">Geral</a></nav>
+          <nav aria-label="Principal"><NavLink to="/" end>Geral</NavLink><NavLink to="/configuracoes">Configurações</NavLink></nav>
           <button className="tentar sair" type="button" onClick={sair}>Sair</button>
         </div>
       </header>
-      <BrowserRouter>
-        <Routes><Route path="/" element={<Geral />} /></Routes>
-      </BrowserRouter>
-    </>
+      <Routes>
+        <Route path="/" element={<Geral />} />
+        <Route path="/configuracoes" element={<Configuracoes />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
 

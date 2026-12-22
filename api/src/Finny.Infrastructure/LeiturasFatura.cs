@@ -39,10 +39,12 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
             .ToDictionaryAsync(item => item.LancamentoId, item => item.ParaDominio(), cancelamento);
         var divisoes = await banco.Divisoes.AsNoTracking().Where(item => item.ContaId == conta.Valor)
             .ToDictionaryAsync(item => item.LancamentoId, item => item.ParaDominio(), cancelamento);
+        var vinculos = await banco.Vinculos.AsNoTracking().Where(item => item.ContaId == conta.Valor).ToDictionaryAsync(
+            item => new ChaveDoCartao(item.Conexao, item.Credito, item.FinalNormalizado), item => item.ParaDominio(), cancelamento);
         return new(estado.UltimaLeituraUtil, ciclos.Select(item => item.ParaDominio()).ToArray(),
             cobrancas.Select(item => item.ParaDominio()).ToArray(), origens.Select(item => item.ParaDominio()).ToArray(),
             estado.HouveDadosNaTentativa, estado.UltimaTentativa,
-            responsaveis.Select(item => new Responsavel(item.Id, item.Nome)).ToArray(), atribuicoes, divisoes);
+            responsaveis.Select(item => new Responsavel(item.Id, item.Nome)).ToArray(), atribuicoes, divisoes, vinculos);
     }
 
     public async Task<bool> ConfirmarEstornoAsync(ContaId conta, Guid sugestao, CancellationToken cancelamento)
@@ -325,8 +327,8 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
         var completos = leitura.Cobertura.Where(origem => origem.Completa && origem.Credito is not null)
             .Select(origem => (origem.Conexao, origem.Credito)).ToHashSet();
         estado.UltimaTentativa = instante;
-        var houveDados = await GravarCobrancasAsync(conta, leitura, cancelamento);
-        estado.HouveDadosNaTentativa = houveDados ||
+        var recebidos = await GravarCobrancasAsync(conta, leitura, cancelamento);
+        estado.HouveDadosNaTentativa = recebidos.Count > 0 ||
             leitura.Ciclos.Any(ciclo => ciclo.Aberto && completos.Contains((ciclo.Conexao, ciclo.Credito)));
         if (estado.HouveDadosNaTentativa)
             estado.UltimaLeituraUtil = instante;
@@ -362,6 +364,8 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
             existente.Vencimento = ciclo.Vencimento ?? existente.Vencimento;
         }
 
+        DatarCartoes(ciclos, leitura, recebidos, completos, instante);
+
         await banco.Origens.Where(item => item.ContaId == conta.Valor).ExecuteDeleteAsync(cancelamento);
         banco.Origens.AddRange(leitura.Cobertura.Select(origem => new OrigemPersistida
         {
@@ -372,7 +376,26 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
         await transacao.CommitAsync(cancelamento);
     }
 
-    private async Task<bool> GravarCobrancasAsync(ContaId conta, LeituraBancaria leitura, CancellationToken cancelamento)
+    /// <summary>Registra o que esta tentativa provou sobre cada cartão. Os cartões omitidos mantêm as datas anteriores.</summary>
+    private void DatarCartoes(IEnumerable<CicloPersistido> ciclos, LeituraBancaria leitura,
+        HashSet<(ChaveDoCartao Cartao, string Mes)> recebidos, HashSet<(string, string?)> completos, DateTimeOffset instante)
+    {
+        var trazidos = leitura.Ciclos.Where(ciclo => ciclo.Aberto).Select(ciclo => (ChaveDoCartao.De(ciclo), ciclo.Mes)).ToHashSet();
+        // O contexto já tem todas as cobranças da conta, com as alterações desta importação.
+        var cobrancas = banco.Cobrancas.Local.Select(item => item.ParaDominio()).ToArray();
+        foreach (var ciclo in ciclos.Where(item => item.Aberto))
+        {
+            var cartao = new ChaveDoCartao(ciclo.Conexao, ciclo.Credito, ciclo.Final);
+            var confirmado = trazidos.Contains((cartao, ciclo.Mes)) && completos.Contains((ciclo.Conexao, ciclo.Credito));
+            if (confirmado) ciclo.UltimaLeituraConfirmada = instante.ToUnixTimeMilliseconds();
+            if (recebidos.Contains((cartao, ciclo.Mes)) || (confirmado &&
+                !CobrancasPendentes.DoVencimento(cobrancas, ciclo.Mes).Any(item => CobrancasPendentes.Afeta(item, cartao))))
+                ciclo.UltimaLeituraUtil = instante.ToUnixTimeMilliseconds();
+        }
+    }
+
+    /// <summary>Devolve os cartões e vencimentos que receberam cobranças contabilizáveis nesta tentativa.</summary>
+    private async Task<HashSet<(ChaveDoCartao Cartao, string Mes)>> GravarCobrancasAsync(ContaId conta, LeituraBancaria leitura, CancellationToken cancelamento)
     {
         var cobrancas = await banco.Cobrancas.Where(item => item.ContaId == conta.Valor)
             .ToDictionaryAsync(item => item.Id, cancelamento);
@@ -385,7 +408,7 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
             .Select(item => new OcorrenciaConciliavel(item.Id, item.ParaDominio().Cobranca,
                 [item.Referencia, .. alternativas[item.Id]])).ToArray();
 
-        var houveDados = false;
+        var recebidos = new HashSet<(ChaveDoCartao, string)>();
         var estornosRecebidos = new HashSet<Guid>();
         foreach (var decisao in ConciliarCobrancas.Resolver(conciliaveis, leitura))
         {
@@ -416,11 +439,12 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
             if (origem.Natureza == Natureza.Estorno && item.MotivoPendente is null &&
                 EstornosParcelados.Identificar(origem) is not null)
                 estornosRecebidos.Add(item.Id);
-            houveDados |= origem.Mes is not null && origem.FaturaOficial is null &&
-                origem.Natureza != Natureza.Pagamento && item.MotivoPendente is null;
+            if (origem.Mes is not null && origem.FaturaOficial is null &&
+                origem.Natureza != Natureza.Pagamento && item.MotivoPendente is null)
+                recebidos.Add((new(item.Conexao, item.Credito, item.Final), origem.Mes));
         }
         SubstituirEstornosManuais(cobrancas.Values, estornosRecebidos);
-        return houveDados;
+        return recebidos;
     }
 
     private static void SubstituirEstornosManuais(IEnumerable<CobrancaPersistida> cobrancas, HashSet<Guid> estornosRecebidos)

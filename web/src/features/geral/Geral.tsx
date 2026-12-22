@@ -1,10 +1,14 @@
 import { memo, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router';
+import { PedidoRecusado } from '../../shared/api/cliente';
 import { atualizarFatura, confirmarEstornoSugerido, consultarFatura, desfazerEstorno, type Categoria, type Fatura } from '../../shared/api/fatura';
+import { AvisoDeGravacao } from '../../shared/ui/AvisoDeGravacao';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
-import { AvisoDeGravacao, FalhaDaDivisao, FalhaDoDesfazimento } from './AvisosDaDivisao';
+import { FalhaDaDivisao, FalhaDoDesfazimento } from './AvisosDaDivisao';
 import type { AcoesDaFatura } from './CartaoDaFatura';
 import { versaoDe } from './divisao';
 import { ListaDeLancamentos } from './ListaDeLancamentos';
+import { NavegacaoDaFatura, type Navegacao } from './NavegacaoDaFatura';
 import { faturaSemLancamentos, ResumoFatura } from './ResumoFatura';
 import { idDoControle } from './MenuDoResponsavel';
 import { encontrar, useAtribuicoes, type Envio, type GravacaoConfirmada, type Lote } from './useAtribuicoes';
@@ -98,7 +102,36 @@ function AvisoDeCobertura({ fatura, atualizando, tentar }: {
   );
 }
 
+/** A Geral ou a aba de uma pessoa. A aba faz parte do endereço, por isso continua aberta depois de recarregar. */
 export function Geral() {
+  const [parametros, definirParametros] = useSearchParams();
+  const responsavelId = parametros.get('responsavel') ?? undefined;
+  const [navegacao, definirNavegacao] = useState<Navegacao>();
+  const [ocupado, definirOcupado] = useState(false);
+
+  return (
+    <main className="largura geral">
+      <h1 className="visualmente-oculto">Geral</h1>
+      {navegacao && <NavegacaoDaFatura navegacao={navegacao} ativa={responsavelId} bloqueada={ocupado}
+        escolher={id => definirParametros(id ? { responsavel: id } : {})} />}
+      {/* Cada aba começa do zero, sem mostrar os dados nem receber as respostas da anterior. */}
+      <FaturaDaVisao key={responsavelId ?? 'geral'} responsavelId={responsavelId} aoLer={definirNavegacao} aoOcupar={definirOcupado}
+        aoPerderAba={() => definirParametros({}, { replace: true })} />
+    </main>
+  );
+}
+
+/** A aba pedida não existe mais: o último cartão saiu dela ou o endereço está errado. */
+const abaIndisponivel = (erro: unknown) => erro instanceof PedidoRecusado && (erro.status === 404 || erro.status === 400);
+
+function FaturaDaVisao({ responsavelId, aoLer, aoOcupar, aoPerderAba }: {
+  /** Ausente na Geral. */
+  responsavelId?: string;
+  aoLer: (navegacao: Navegacao) => void;
+  aoOcupar: (ocupado: boolean) => void;
+  aoPerderAba: () => void;
+}) {
+  // A leitura desta visão sem busca nem categoria.
   const [integral, definirIntegral] = useState<Fatura>();
   // A consulta filtrada também traz os valores integrais, mais novos que os da última leitura integral.
   const [filtrada, definirFiltrada] = useState<Fatura>();
@@ -108,15 +141,39 @@ export function Geral() {
   const [ajustando, definirAjustando] = useState<string | null>(null);
   const [falhaDoAjuste, definirFalhaDoAjuste] = useState<string | null>(null);
   const contexto = useRef<AbortController>(undefined);
-  const atribuicoes = useAtribuicoes(contexto, leitura => {
-    exibirIntegral(leitura);
-    definirErro(false);
-  });
+  const atribuicoes = useAtribuicoes(contexto, exibirResposta);
   const ocupado = atualizando || ajustando !== null || atribuicoes.emAndamento;
+
+  useEffect(() => {
+    aoOcupar(ocupado);
+    return () => aoOcupar(false);
+  }, [ocupado]);
 
   function exibirIntegral(leitura: Fatura) {
     definirIntegral(leitura);
     definirFiltrada(undefined);
+    aoLer(leitura);
+  }
+
+  /** Quem atualiza ou edita recebe a fatura da Geral. Na aba de uma pessoa, a tela consulta de novo os cartões dela. */
+  function exibirResposta(leitura: Fatura): void | Promise<void> {
+    if (responsavelId) return consultarAba();
+    exibirIntegral(leitura);
+    definirErro(false);
+  }
+
+  async function consultarAba() {
+    const signal = contexto.current!.signal;
+    try {
+      const leitura = await consultarFatura(signal, { responsavelId });
+      if (signal.aborted) return;
+      exibirIntegral(leitura);
+      definirErro(false);
+    } catch (erro) {
+      if (signal.aborted) return;
+      if (abaIndisponivel(erro)) aoPerderAba();
+      else definirErro(true);
+    }
   }
 
   useEffect(() => {
@@ -125,6 +182,7 @@ export function Geral() {
     contexto.current = requisicao;
 
     async function abrir() {
+      if (responsavelId) return consultarAba();
       const anterior = await consultarFatura(requisicao.signal);
       const leitura = anterior.situacao === 'primeiraLeitura'
         ? await atualizarFatura(requisicao.signal)
@@ -147,8 +205,9 @@ export function Geral() {
     try {
       const leitura = await atualizarFatura(signal);
       if (signal.aborted) return;
-      exibirIntegral(leitura);
-      definirErro(false);
+      const consulta = exibirResposta(leitura);
+      if (consulta) await consulta;
+      if (signal.aborted) return;
       atribuicoes.reavaliar(leitura);
     } catch {
       if (!signal.aborted) definirErro(true);
@@ -166,8 +225,9 @@ export function Geral() {
     try {
       const leitura = await salvar(id, signal);
       if (signal.aborted) return;
-      exibirIntegral(leitura);
-      definirErro(false);
+      const consulta = exibirResposta(leitura);
+      if (consulta) await consulta;
+      if (signal.aborted) return;
       atribuicoes.reavaliar(leitura);
     } catch {
       if (!signal.aborted) definirFalhaDoAjuste(id);
@@ -227,8 +287,7 @@ export function Geral() {
   };
 
   return (
-    <main className="largura geral">
-      <h1 className="visualmente-oculto">Geral</h1>
+    <>
       {erro && <section className="aviso aviso-erro" role="alert">
         <div>
           <strong>Não deu para consultar a fatura.</strong>
@@ -239,11 +298,8 @@ export function Geral() {
         </button>
       </section>}
       {erro && !fatura ? null :
-        !fatura ? <PrimeiraLeitura /> :
+        !fatura ? (responsavelId ? <p className="abrindo" role="status"><span className="giro" aria-hidden="true" />Abrindo a fatura…</p> : <PrimeiraLeitura />) :
           <>
-            {fatura.vencimentoExibicao && (
-              <div className="vencimento"><small>Vencimento</small><strong>{fatura.vencimentoExibicao}</strong></div>
-            )}
             <ResumoFatura fatura={fatura} atualizando={atualizando} bloqueado={ocupado} atualizar={atualizar} />
             {!erro && <AvisoDeCobertura fatura={fatura} atualizando={atualizando} tentar={atualizar} />}
             {atribuicoes.saiuDaFatura && <section className="aviso aviso-parcial" role="alert">
@@ -255,12 +311,13 @@ export function Geral() {
             {atribuicoes.desfazimento && <FalhaDoDesfazimento desfazimento={atribuicoes.desfazimento} bloqueado={ocupado}
               repetir={desfazerLote} />}
             <Totais fatura={fatura} />
-            {fatura.total && integral && <ListaDeLancamentos integral={integral} acoes={acoes} contexto={contexto}
+            {fatura.total && integral && <ListaDeLancamentos integral={integral} responsavelId={responsavelId} acoes={acoes} contexto={contexto}
               aoConsultar={definirFiltrada} aoReler={exibirIntegral} />}
           </>}
-      {atribuicoes.confirmada && <AvisoDeGravacao confirmada={atribuicoes.confirmada} bloqueado={ocupado} desfazer={reverter}
-        podeDesfazer={podeReverter(atribuicoes.confirmada)}
-        fechar={atribuicoes.fecharConfirmada} />}
-    </main>
+      {atribuicoes.confirmada && <AvisoDeGravacao mensagem={atribuicoes.confirmada.mensagem} fechar={atribuicoes.fecharConfirmada}>
+        {podeReverter(atribuicoes.confirmada) && <button type="button" disabled={ocupado}
+          onClick={() => reverter(atribuicoes.confirmada!)}>Desfazer</button>}
+      </AvisoDeGravacao>}
+    </>
   );
 }
