@@ -78,13 +78,15 @@ public sealed partial class FaturaApiTests
     [InlineData(false)]
     public async Task PreferirVencimentoDoBanco(bool daFatura)
     {
-        var origem = new OrigemVariavel(LeituraSemVencimento());
+        // A última parcela não deixa nenhuma para o Finny completar em janeiro.
+        var leitura = LeituraSemVencimento();
+        leitura = leitura with { Cobrancas = [leitura.Cobrancas[0], leitura.Cobrancas[1] with { Parcela = 12, Descricao = "Loja Teste 12/12" }] };
+        var origem = new OrigemVariavel(leitura);
         await using var host = Host(ContaLocal, origem: origem);
         using var cliente = host.CreateClient();
         using var antes = await AtualizarEConsultar(cliente);
         var id = IdDaPergunta(antes);
         Assert.Equal(HttpStatusCode.OK, await Responder(cliente, id, daFatura));
-        var leitura = LeituraSemVencimento();
         origem.Leitura = leitura with { Cobrancas = [leitura.Cobrancas[0], leitura.Cobrancas[1] with { Mes = "2026-12", FaturaOficial = "dezembro" }] };
         using var depois = await AtualizarEConsultar(cliente);
         Assert.Equal(("64.50", "completa"), (Total(depois), Situacao(depois)));

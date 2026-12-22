@@ -48,9 +48,9 @@ public static class MesDaFatura
             var cobranca = item.Ocorrencia.Cobranca;
             var mes = cobranca.FaturaOficial is { } oficial ? (oficiais.TryGetValue(oficial, out var informado) ? informado : item.MesSalvo)
                 : !item.Reavaliar ? item.MesSalvo
-                : Previsto(cobranca) ?? anteriores.Seguir(cobranca) ?? PeloFechamento(cobranca);
+                : Previsto(cobranca) ?? anteriores.Seguir(item) ?? PeloFechamento(cobranca);
             decididos[item.Id] = mes;
-            anteriores.Registrar(item.Ocorrencia, ComResposta(mes, null, item.Ocorrencia.Resposta).Mes);
+            anteriores.Registrar(item, ComResposta(mes, null, item.Ocorrencia.Resposta).Mes);
         }
         return decididos;
 
@@ -88,31 +88,26 @@ public static class MesDaFatura
         return iguais.Count(igual => !igual) <= iguais.Count(igual => igual);
     }
 
-    private static string Somar(string mes, int meses) => DateOnly.ParseExact(mes + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture)
+    internal static string Somar(string mes, int meses) => DateOnly.ParseExact(mes + "-01", "yyyy-MM-dd", CultureInfo.InvariantCulture)
         .AddMonths(meses).ToString("yyyy-MM", CultureInfo.InvariantCulture);
 
-    /// <summary>As parcelas já decididas de cada compra. Com um número repetido, não dá para saber de qual compra é cada uma.</summary>
+    /// <summary>As parcelas já decididas de cada compra. Uma parcela não identificada não segue nenhuma.</summary>
     private sealed class ParcelasAnteriores(IEnumerable<CobrancaADecidir> cobrancas)
     {
-        private readonly HashSet<SerieDeParcelas.Chave> repetidas = [.. cobrancas.Select(item => item.Ocorrencia).Where(Numerada)
-            .GroupBy(item => (Serie: SerieDeParcelas.Identificar(item.Cobranca)!, item.Cobranca.Parcela))
-            .Where(parcela => parcela.Count() > 1).Select(parcela => parcela.Key.Serie)];
-        private readonly Dictionary<SerieDeParcelas.Chave, (int Numero, string Mes)> ultimas = [];
+        // Uma cobrança em conciliação pode ser a cópia de outra parcela.
+        private readonly ComprasParceladas compras = new(cobrancas.Where(item => item.Ocorrencia.MotivoPendente != "identidade")
+            .Select(item => (item.Id, item.Ocorrencia.Cobranca)));
+        private readonly Dictionary<CompraParcelada, (int Numero, string Mes)> ultimas = [];
 
-        public void Registrar(Ocorrencia item, string? mes)
+        public void Registrar(CobrancaADecidir item, string? mes)
         {
-            if (mes is not null && Numerada(item))
-                ultimas[SerieDeParcelas.Identificar(item.Cobranca)!] = (item.Cobranca.Parcela!.Value, mes);
+            if (mes is not null && compras.De(item.Id) is { } compra)
+                ultimas[compra] = (item.Ocorrencia.Cobranca.Parcela!.Value, mes);
         }
 
         /// <summary>O mês da maior parcela anterior mais a diferença entre os números.</summary>
-        public string? Seguir(CobrancaBancaria cobranca) =>
-            cobranca.Parcela is { } numero && numero <= cobranca.TotalParcelas && SerieDeParcelas.Identificar(cobranca) is { } serie &&
-            !repetidas.Contains(serie) && ultimas.TryGetValue(serie, out var anterior) && anterior.Numero < numero
-                ? Somar(anterior.Mes, numero - anterior.Numero) : null;
-
-        // Uma cobrança em conciliação pode ser a cópia de outra parcela.
-        private static bool Numerada(Ocorrencia item) => item.MotivoPendente != "identidade" && item.Cobranca.Parcela is > 0 &&
-            item.Cobranca.Parcela <= item.Cobranca.TotalParcelas && SerieDeParcelas.Identificar(item.Cobranca) is not null;
+        public string? Seguir(CobrancaADecidir item) =>
+            compras.De(item.Id) is { } compra && ultimas.TryGetValue(compra, out var anterior) &&
+            item.Ocorrencia.Cobranca.Parcela is { } numero && anterior.Numero < numero ? Somar(anterior.Mes, numero - anterior.Numero) : null;
     }
 }

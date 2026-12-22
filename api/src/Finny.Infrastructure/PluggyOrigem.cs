@@ -243,7 +243,8 @@ public sealed class PluggyOrigem(
         var bandeira = final is not null && final == Final(conta.Number) ? Bandeira(conta.CreditData?.Brand) : null;
         return new(conexao, conta.Id!, tx.Id, tx.ProviderId, final, bandeira, descricao, data, centavos, natureza,
             Mes: null, oficial, meta?.InstallmentNumber, meta?.TotalInstallments, tx.DescriptionRaw,
-            DataCivil(meta?.PurchaseDate), DataCivil(meta?.BillPostDate ?? tx.BillPostDate), Periodo(meta?.BillForecastDate));
+            DataCivil(meta?.PurchaseDate), DataCivil(meta?.BillPostDate ?? tx.BillPostDate), Periodo(meta?.BillForecastDate),
+            Hora(meta?.PurchaseDate) ?? Hora(meta?.TransactionDateTime));
     }
 
     private static Natureza Classificar(TransacaoPluggy tx, string descricao, long centavos)
@@ -284,6 +285,10 @@ public sealed class PluggyOrigem(
     private static DateOnly? DataCivil(string? valor) =>
         valor is { Length: >= 10 } && DateOnly.TryParseExact(valor[..10], "yyyy-MM-dd",
             CultureInfo.InvariantCulture, DateTimeStyles.None, out var data) ? data : null;
+    /// <summary>A hora escrita na data. Meia-noite em ponto é como a origem escreve uma data sem hora.</summary>
+    private static TimeOnly? Hora(string? valor) =>
+        valor is { Length: >= 19 } && TimeOnly.TryParseExact(valor[11..19], "HH:mm:ss",
+            CultureInfo.InvariantCulture, DateTimeStyles.None, out var hora) && hora != TimeOnly.MinValue ? hora : null;
     private static string? Periodo(string? valor) =>
         valor?.Length == 7 && DataCivil(valor + "-01") is not null ? valor : null;
 
@@ -299,5 +304,6 @@ public sealed class PluggyOrigem(
         string? Date, decimal? Amount, decimal? AmountInAccountCurrency, string? CurrencyCode,
         string? Type, string? Category, string? OperationType, string? BillPostDate, MetadadosCartao? CreditCardMetadata);
     private sealed record MetadadosCartao(string? BillId, string? BillForecastDate, string? CardNumber,
-        string? FeeType, int? InstallmentNumber, int? TotalInstallments, string? PurchaseDate, string? BillPostDate);
+        string? FeeType, int? InstallmentNumber, int? TotalInstallments, string? PurchaseDate, string? BillPostDate,
+        string? TransactionDateTime);
 }

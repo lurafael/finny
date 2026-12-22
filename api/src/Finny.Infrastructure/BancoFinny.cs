@@ -30,6 +30,7 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
         modelo.Entity<CobrancaPersistida>().ToTable("lancamentos")
             .HasIndex("ContaId", "Conexao", "Referencia").IsUnique();
         modelo.Entity<CobrancaPersistida>().HasIndex("ContaId", "RecorrenciaId", "RecorrenciaMes").IsUnique();
+        modelo.Entity<CobrancaPersistida>().HasIndex("ContaId", "CompraChave", "Parcela").IsUnique().HasFilter("Calculada = 1");
         modelo.Entity<FaturaFechadaPersistida>().ToTable("faturas_fechadas").HasKey("ContaId", "Conexao", "Referencia");
         modelo.Entity<FaturaFechadaPersistida>().HasOne<ContaPersistida>().WithMany().HasForeignKey(item => item.ContaId)
             .OnDelete(DeleteBehavior.Restrict);
@@ -184,6 +185,8 @@ internal static class DesfechoDoAjuste
     public const string Removido = "removido";
     /// <summary>Um mês posterior que saiu porque a ADM encerrou a repetição em um mês anterior a ele.</summary>
     public const string Encerrado = "encerrado";
+    /// <summary>A compra de uma parcela calculada deixou de permitir o cálculo. Ela volta se a compra voltar a permitir.</summary>
+    public const string Suspensa = "suspensa";
 }
 
 internal sealed class CobrancaPersistida
@@ -199,6 +202,7 @@ internal sealed class CobrancaPersistida
     public string Descricao { get; set; } = "";
     public DateOnly Data { get; set; }
     public DateOnly? DataCompra { get; set; }
+    public TimeOnly? HoraCompra { get; set; }
     public long Centavos { get; set; }
     public Natureza Natureza { get; set; }
     /// <summary>O mês que <see cref="MesDaFatura"/> decidiu, sem considerar a resposta da pessoa.</summary>
@@ -220,6 +224,10 @@ internal sealed class CobrancaPersistida
     public string? RecorrenciaMes { get; set; }
     public string? Desfecho { get; set; }
     public Guid? CreditoSubstitutoId { get; set; }
+    /// <summary>Uma parcela que o banco ainda não enviou. Quando ele a envia, a mesma linha deixa de ser calculada.</summary>
+    public bool Calculada { get; set; }
+    /// <summary>A compra da parcela calculada, em <see cref="CompraParcelada.Texto"/>.</summary>
+    public string? CompraChave { get; set; }
     /// <summary>O vencimento sobre o qual a pessoa respondeu. A resposta só vale enquanto o banco não informa a fatura.</summary>
     public string? RespostaMes { get; set; }
     public bool RespostaDaFatura { get; set; }
@@ -230,8 +238,8 @@ internal sealed class CobrancaPersistida
         var (mes, motivo) = MesDaFatura.ComResposta(Mes, MotivoPendente, resposta);
         return new(Id, new(
             Conexao, Credito, Referencia, IdentificadorInstituicao, Final, Bandeira, Descricao, Data,
-            Centavos, Natureza, mes, FaturaOficial, Parcela, TotalParcelas, DescricaoOrigem, DataCompra, Lancamento, MesPrevisto),
-            motivo, Manual) { Resposta = resposta, ForaDoCartao = ForaDoCartao, RecorrenciaId = RecorrenciaId };
+            Centavos, Natureza, mes, FaturaOficial, Parcela, TotalParcelas, DescricaoOrigem, DataCompra, Lancamento, MesPrevisto, HoraCompra),
+            motivo, Manual) { Resposta = resposta, ForaDoCartao = ForaDoCartao, RecorrenciaId = RecorrenciaId, Calculada = Calculada };
     }
 
     private RespostaDoVencimento? Resposta() =>

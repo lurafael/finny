@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Finny.Infrastructure;
 
-public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio) : ILeiturasFatura
+public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio, ConfiguracaoPluggy configuracao) : ILeiturasFatura
 {
     public async Task<LeituraPersistida?> ConsultarAsync(ContaId conta, CancellationToken cancelamento)
     {
@@ -33,6 +33,8 @@ public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio) : ILe
         var ciclos = await banco.Ciclos.AsNoTracking().Where(item => item.ContaId == conta.Valor).ToListAsync(cancelamento);
         var cobrancas = await banco.Cobrancas.AsNoTracking()
             .Where(item => item.ContaId == conta.Valor && item.Desfecho == null).ToListAsync(cancelamento);
+        var faturas = new FaturasDoBanco((await banco.FaturasFechadas.AsNoTracking().Where(item => item.ContaId == conta.Valor)
+            .ToListAsync(cancelamento)).Select(item => item.ParaDominio()));
         // Inclui os meses removidos, que não aparecem nas cobranças acima.
         var meses = (await banco.Cobrancas.AsNoTracking().Where(item => item.ContaId == conta.Valor && item.RecorrenciaId != null)
             .Select(item => new { item.RecorrenciaId, item.RecorrenciaMes }).ToListAsync(cancelamento))
@@ -49,12 +51,14 @@ public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio) : ILe
             .ToDictionaryAsync(item => item.LancamentoId, item => item.ParaDominio(), cancelamento);
         var vinculos = await banco.Vinculos.AsNoTracking().Where(item => item.ContaId == conta.Valor).ToDictionaryAsync(
             item => new ChaveDoCartao(item.Conexao, item.Credito, item.FinalNormalizado), item => item.ParaDominio(), cancelamento);
-        return ComprasSemVencimento.AbrirCartoesConfirmados(new(estado.UltimaLeituraUtil, ciclos.Select(item => item.ParaDominio()).ToArray(),
+        var leitura = new LeituraPersistida(estado.UltimaLeituraUtil, ciclos.Select(item => item.ParaDominio()).ToArray(),
             cobrancas.Select(item => item.ParaDominio() with
                 { Classificacao = tipos.GetValueOrDefault(item.Id, ClassificacaoDaCompra.Inicial) }).ToArray(), origens.Select(item => item.ParaDominio()).ToArray(),
             estado.HouveDadosNaTentativa, estado.UltimaTentativa,
             responsaveis.Select(item => new Responsavel(item.Id, item.Nome)).ToArray(), atribuicoes, divisoes, vinculos)
-            { Hoje = PixEOutros.Hoje(relogio), Recorrencias = recorrencias });
+            { Hoje = PixEOutros.Hoje(relogio), Recorrencias = recorrencias };
+        // O mês aberto depende das calculadas que ainda contam, por isso elas saem antes de qualquer outra regra.
+        return ComprasSemVencimento.AbrirCartoesConfirmados(ParcelasCalculadas.SemAsVencidas(leitura, faturas, configuracao.Conexoes));
     }
 
     public async Task<ResultadoDaAtribuicao> ResponderVencimentoAsync(
@@ -615,7 +619,7 @@ public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio) : ILe
             .Select(origem => (origem.Conexao, origem.Credito)).ToHashSet();
         estado.UltimaTentativa = instante;
         var faturas = await GravarFaturasAsync(conta, leitura.Faturas, cancelamento);
-        var (recebidos, abertos) = await GravarCobrancasAsync(conta, leitura, faturas, completos, cancelamento);
+        var (recebidos, abertos, vazias) = await GravarCobrancasAsync(conta, leitura, faturas, completos, cancelamento);
         leitura = leitura with { Ciclos = [.. leitura.Ciclos, .. abertos] };
         estado.HouveDadosNaTentativa = recebidos.Count > 0 ||
             leitura.Ciclos.Any(ciclo => ciclo.Aberto && completos.Contains((ciclo.Conexao, ciclo.Credito)));
@@ -653,6 +657,13 @@ public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio) : ILe
             existente.Vencimento = ciclo.Vencimento ?? existente.Vencimento;
         }
 
+        // Só as calculadas tinham aberto essas faturas. Sem elas, o Finny não pode parar em um mês vazio.
+        foreach (var ciclo in ciclos.Where(item => item.Aberto && vazias.Contains((item.Conexao, item.Credito, item.Mes)) &&
+            !leitura.Ciclos.Any(aberto => aberto.Aberto && (aberto.Conexao, aberto.Credito, aberto.Mes) == (item.Conexao, item.Credito, item.Mes))).ToArray())
+        {
+            ciclos.Remove(ciclo);
+            banco.Ciclos.Remove(ciclo);
+        }
         foreach (var ciclo in ciclos.Where(item => item.Aberto && faturas.Fechou((item.Conexao, item.Credito), item.Mes)))
             ciclo.Aberto = false;
 
@@ -709,10 +720,11 @@ public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio) : ILe
     }
 
     /// <summary>
-    /// Devolve os cartões e vencimentos que receberam cobranças contabilizáveis nesta tentativa e as faturas em aberto
-    /// em que as cobranças caíram.
+    /// Devolve os cartões e vencimentos que receberam cobranças contabilizáveis nesta tentativa, as faturas em aberto
+    /// em que as cobranças caíram e as que só tinham parcelas calculadas e ficaram sem nenhuma.
     /// </summary>
-    private async Task<(HashSet<(ChaveDoCartao Cartao, string Mes)> Recebidos, IReadOnlyList<CicloBancario> Abertos)> GravarCobrancasAsync(
+    private async Task<(HashSet<(ChaveDoCartao Cartao, string Mes)> Recebidos, IReadOnlyList<CicloBancario> Abertos,
+        HashSet<(string Conexao, string Credito, string Mes)> Vazias)> GravarCobrancasAsync(
         ContaId conta, LeituraBancaria leitura, FaturasDoBanco faturas, HashSet<(string, string?)> completos, CancellationToken cancelamento)
     {
         var cobrancas = await banco.Cobrancas.Where(item => item.ContaId == conta.Valor)
@@ -722,12 +734,15 @@ public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio) : ILe
         var recebidas = referencias.Select(item => (item.Conexao, item.Referencia)).ToHashSet();
         var pendentes = cobrancas.Values.Where(item => !item.Manual && item.MotivoPendente == "identidade")
             .ToDictionary(item => (item.Conexao, item.Referencia));
-        var conciliaveis = cobrancas.Values.Where(item => !item.Manual && item.MotivoPendente != "identidade")
+        var conciliaveis = cobrancas.Values.Where(item => item is { Manual: false, Calculada: false } && item.MotivoPendente != "identidade")
             .Select(item => new OcorrenciaConciliavel(item.Id, item.ParaDominio().Cobranca,
                 [item.Referencia, .. alternativas[item.Id]])).ToArray();
 
+        var vazias = cobrancas.Values.Where(item => item is { Calculada: true, Desfecho: null } && completos.Contains((item.Conexao, item.Credito)))
+            .Select(item => (item.Conexao, item.Credito, item.Mes!)).ToHashSet();
         var recebidasAgora = new HashSet<Guid>();
-        foreach (var decisao in ConciliarCobrancas.Resolver(conciliaveis, leitura))
+        var calculadas = new CalculadasPersistidas(banco, conta);
+        foreach (var decisao in ConciliarCobrancas.Resolver(conciliaveis, leitura, CalculadasPersistidas.Salvas(cobrancas.Values)))
         {
             var origem = decisao.Cobranca;
             var referencia = (origem.Conexao, origem.Referencia);
@@ -735,7 +750,12 @@ public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio) : ILe
             if (cobrancas.TryGetValue(decisao.Id, out var item))
             {
                 if (pendente is not null && pendente.Id != item.Id) banco.Cobrancas.Remove(pendente);
-                if (item.Referencia != origem.Referencia && recebidas.Add(referencia))
+                if (item.Calculada)
+                {
+                    await calculadas.AjustarDivisaoAsync(item, origem.Centavos, cancelamento);
+                    CalculadasPersistidas.PassarParaOBanco(item, origem.Referencia);
+                }
+                else if (item.Referencia != origem.Referencia && recebidas.Add(referencia))
                     banco.Referencias.Add(new()
                     {
                         ContaId = conta.Valor, Conexao = origem.Conexao, Referencia = origem.Referencia,
@@ -756,16 +776,19 @@ public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio) : ILe
             recebidasAgora.Add(item.Id);
         }
 
-        var mudaram = DecidirMeses(cobrancas.Values.Where(item => !item.Manual), recebidasAgora, faturas, completos);
+        var mudaram = DecidirMeses(cobrancas.Values.Where(item => item is { Manual: false, Calculada: false }), recebidasAgora, faturas, completos);
+        var completadas = await calculadas.CompletarAsync(cobrancas, faturas, completos, cancelamento);
         // A resposta da pessoa abre o cartão só na consulta, por isso não conta aqui.
-        var emAberto = cobrancas.Values.Where(item => !item.Manual && (recebidasAgora.Contains(item.Id) || mudaram.Contains(item.Id)) &&
+        var emAberto = cobrancas.Values.Where(item => item is { Manual: false, Calculada: false } && (recebidasAgora.Contains(item.Id) || mudaram.Contains(item.Id)) &&
             item is { FaturaOficial: null, Mes: not null } && item.ParaDominio().Cobranca.Mes == item.Mes &&
             !faturas.Fechou((item.Conexao, item.Credito), item.Mes)).ToArray();
+        vazias.ExceptWith(cobrancas.Values.Where(item => item is { Manual: false, FaturaOficial: null, Desfecho: null })
+            .Select(item => (item.Conexao, item.Credito, item.ParaDominio().Cobranca.Mes!)));
         SubstituirEstornosManuais(cobrancas.Values, [.. recebidasAgora.Select(id => cobrancas[id]).Where(item =>
             item is { Natureza: Natureza.Estorno, MotivoPendente: null } &&
             EstornosParcelados.Identificar(item.ParaDominio().Cobranca) is not null).Select(item => item.Id)]);
         return ([.. emAberto.Where(item => recebidasAgora.Contains(item.Id) && item.Natureza != Natureza.Pagamento && item.MotivoPendente is null)
-            .Select(item => (new ChaveDoCartao(item.Conexao, item.Credito, item.Final), item.Mes!))], AbrirCiclos(leitura, emAberto));
+            .Select(item => (new ChaveDoCartao(item.Conexao, item.Credito, item.Final), item.Mes!))], AbrirCiclos(leitura, [.. emAberto, .. completadas]), vazias);
     }
 
     /// <summary>Grava o mês de cada cobrança e devolve as que mudaram de mês.</summary>
@@ -836,6 +859,7 @@ public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio) : ILe
         item.Descricao = origem.Descricao;
         item.Data = origem.Data;
         item.DataCompra = origem.DataCompra ?? item.DataCompra;
+        item.HoraCompra = origem.HoraCompra ?? item.HoraCompra;
         item.Centavos = origem.Centavos;
         item.Natureza = origem.Natureza;
         // O mês anterior não vale para a fatura que o banco acabou de informar.

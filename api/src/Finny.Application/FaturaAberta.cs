@@ -51,6 +51,8 @@ public sealed record Ocorrencia(Guid Id, CobrancaBancaria Cobranca, string? Moti
     public bool ForaDoCartao { get; init; }
     /// <summary>A recorrência que gerou o gasto deste mês.</summary>
     public Guid? RecorrenciaId { get; init; }
+    /// <summary>Uma parcela de <see cref="ParcelasCalculadas"/>, que o banco ainda não enviou. A tela não a distingue.</summary>
+    public bool Calculada { get; init; }
 }
 public sealed record LeituraPersistida(
     DateTimeOffset? UltimaLeituraUtil, IReadOnlyList<CicloBancario> Ciclos,

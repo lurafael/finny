@@ -14,4 +14,12 @@ public sealed record Divisao(
         var primeira = (long)Math.Round(credito * (decimal)PrimeiraParteCentavos / total, MidpointRounding.AwayFromZero);
         return (primeira, credito - primeira);
     }
+
+    /// <summary>A mesma proporção em outro valor. Nulo quando ele não comporta duas partes positivas.</summary>
+    public Divisao? ParaValor(long centavos)
+    {
+        if (centavos < 2) return null;
+        var primeira = Math.Clamp(Ratear(centavos).Primeira, 1, centavos - 1);
+        return this with { PrimeiraParteCentavos = primeira, SegundaParteCentavos = centavos - primeira };
+    }
 }

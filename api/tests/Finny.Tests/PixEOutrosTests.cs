@@ -483,6 +483,10 @@ public sealed partial class PixEOutrosTests : IDisposable
     }
 
     private Task VoltarMigracoes() => Executar("""
+        DROP INDEX IX_lancamentos_calculada;
+        ALTER TABLE lancamentos DROP COLUMN Calculada;
+        ALTER TABLE lancamentos DROP COLUMN CompraChave;
+        ALTER TABLE lancamentos DROP COLUMN HoraCompra;
         DROP TABLE faturas_fechadas;
         ALTER TABLE lancamentos DROP COLUMN Lancamento;
         ALTER TABLE lancamentos DROP COLUMN MesPrevisto;

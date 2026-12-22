@@ -126,10 +126,15 @@ public sealed partial class FaturaApiTests
         }
         // O banco como a versão anterior o deixava: sem os dados novos e com a Everest e a compra no Posto no painel.
         await Escalar("""
+            DROP INDEX IX_lancamentos_calculada;
+            ALTER TABLE lancamentos DROP COLUMN Calculada;
+            ALTER TABLE lancamentos DROP COLUMN CompraChave;
+            ALTER TABLE lancamentos DROP COLUMN HoraCompra;
+            DELETE FROM lancamentos WHERE Referencia LIKE 'calculada:%';
             DROP TABLE faturas_fechadas;
             ALTER TABLE lancamentos DROP COLUMN Lancamento;
             ALTER TABLE lancamentos DROP COLUMN MesPrevisto;
-            DELETE FROM __EFMigrationsHistory WHERE MigrationId = '202612220017_FaturaCerta';
+            DELETE FROM __EFMigrationsHistory WHERE MigrationId >= '202612220017';
             UPDATE lancamentos SET Mes = NULL, MotivoPendente = 'vencimento' WHERE FaturaOficial IS NULL;
             """);
         const string Linhas = "SELECT group_concat(Id || Referencia || coalesce(Mes, '') || coalesce(MotivoPendente, '') || Centavos) FROM (SELECT * FROM lancamentos ORDER BY Id)";
@@ -156,9 +161,9 @@ public sealed partial class FaturaApiTests
          "creditCardMetadata":{"cardNumber":"7101","billForecastDate":"2027-03","billId":{{{(fatura is null ? "null" : $"\"{fatura}\"")}}}}}
         """;
 
-    private static PluggyOrigem Origem(PluggyFicticia pluggy)
+    private static PluggyOrigem Origem(PluggyFicticia pluggy, string conexao = "item")
     {
-        var configuracao = new ConfiguracaoPluggy("ficticio", "ficticio", ["item"]);
+        var configuracao = new ConfiguracaoPluggy("ficticio", "ficticio", [conexao]);
         return new(new(pluggy) { BaseAddress = new("https://pluggy.invalid") }, configuracao, new(configuracao, TimeProvider.System), TimeProvider.System);
     }
 

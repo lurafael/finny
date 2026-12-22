@@ -111,6 +111,8 @@ flowchart TD
 | shared code | `ConsultarFaturas.MesAberto` usa o ciclo aberto mais antigo de todos os bancos. Chamadores: `CartoesConfigurados`, `ComprasSemVencimento`, `LeiturasFatura.ResponderVencimentoAsync` e o próprio `ConsultarFaturas`. Passa a ignorar o ciclo sustentado só por calculadas vencidas (criterion 15). |
 | shared code | A cobrança que o banco deixou de enviar conserva o mês salvo (AD-062). Todo ciclo da conta até o mês da última fatura fechada é fechado. Quem depende: `GravarAsync` e `ConsultarFaturas.MesAberto`. |
 | shared code | `CobrancaPersistida.ParaDominio` só considera a resposta enquanto há `MotivoPendente`. Passa a considerá-la antes das regras do Finny (criterion 2). |
+| shared code | `SerieDeParcelas.Resolver` separa pelo horário as compras iguais do mesmo dia, com a mesma regra de `ComprasParceladas`. Quem depende: **Todas as parcelas**, em `PlanoDeParcelas` (criterion 10, AD-064). |
+| shared code | `LeiturasFatura` passa a receber a `ConfiguracaoPluggy`, para saber quais conexões continuam configuradas (criterion 15). |
 | shared code | `CoberturaDaFatura`, `CobrancasPendentes.DoVencimento` e `VinculosDeCartao` continuam decidindo por `MotivoPendente`, que passa a existir só nos criteria 1 e 6. |
 
 ```mermaid
@@ -149,6 +151,8 @@ None - nenhuma rota nova nem campo novo. `GET /api/faturas/aberta` e `POST /api/
 | 1 · Fatura fechada do banco | Tabela `faturas_fechadas`: `ContaId`, `Conexao`, `Credito`, `Referencia` (o `billId`), `Vencimento`, `Fechamento` e `TotalCentavos` (nulos quando o banco não informa). Chave `(ContaId, Conexao, Referencia)`. | Guardar em `ciclos_cartao`. O ciclo é por cartão, e a fatura é da conta de crédito inteira. |
 | 2 · Parcela calculada | Linha em `lancamentos` com `Calculada INTEGER NOT NULL DEFAULT 0` e `CompraChave TEXT NULL`, com índice único `(ContaId, CompraChave, Parcela)` onde `Calculada = 1`. `Referencia = 'calculada:{id}'`. Ao receber a do banco, a linha conserva o ID, troca a `Referencia` e zera `Calculada`. `Desfecho = 'descartada'` a tira das telas, e a chegada da do banco limpa `Desfecho`. A confirmada recebe o `billId` em `FaturaOficial` e continua com `Desfecho` nulo. | Calcular a cada consulta, sem gravar. Atribuição, divisão e tipo têm chave estrangeira para `lancamentos`, e a edição não teria onde ficar nem passaria para a parcela do banco. |
 | 3 · Dados que decidem o mês | `lancamentos` ganha `Lancamento` (data do `billPostDate`) e `MesPrevisto` (`AAAA-MM`), ambos nulos quando o banco não informa. | Só usar os dados na leitura. Uma cobrança que sai da janela da Pluggy não poderia ser decidida de novo. |
+| 4 · Horário da compra (S2) | `lancamentos` ganha `HoraCompra TEXT NULL`, a hora de `purchaseDate` ou, sem ela, a de `transactionDateTime`. Meia-noite em ponto fica nula, porque é uma data sem hora. | Guardar a data inteira em `DataCompra`. O dia já faz parte da chave da compra e de outras regras. |
+| 5 · Calculada suspensa (S2) | `Desfecho = 'suspensa'` na calculada cuja compra deixou de permitir o cálculo. O Finny limpa o campo se a compra voltar a permitir. | Apagar a linha, que perderia as edições, ou usar `descartada`, que a S3 reserva para a decisão pelo total do banco. |
 
 - Nothing else in this change is hard to reverse
 
@@ -237,6 +241,19 @@ Implementada em 22/12/2026, no commit `feat(finny): põe cada compra na fatura c
 - **Resposta e previsão.** A resposta da pessoa vale mais que a previsão que chega depois (criterion 2). O teste VEN-04, que dizia o contrário, passou a usar a fatura informada pelo banco.
 - **Total ausente.** `TotalCentavos` aceita nulo, para uma fatura sem total em reais não virar R$ 0,00 na conferência da S3.
 - **Dia do lançamento.** A documentação não deixa claro se `billPostDate` fica em `creditCardMetadata` ou na transação. O Finny lê dos dois lugares. Na leitura real, o dia chegou nos cinco bancos, mas não em todas as cobranças.
+
+### Resultado da S2
+
+Implementada em 22/12/2026, no commit `feat(finny): completa as parcelas que o banco não enviou (Spec 07.3 S2)`. Falta a conferência do usuário com a fatura real.
+
+- **Ensaio.** Uma cópia do banco real recebeu de novo as cobranças que já estavam salvas, sem consultar a Pluggy. O número de parcelas e o total de janeiro foram os que o criterion 8 espera, sem parcela nova nos outros bancos. Gravar a mesma leitura outra vez não mudou nada. A cópia foi apagada.
+- **Horário.** Quando um número se repete, dois horários só provam duas compras se elas tiverem um número em comum. Sem isso, a parcela com um terceiro horário poderia ser de qualquer uma, e o cálculo somaria em dobro. O Finny trata essas compras como não identificadas (AD-064). O horário não estava salvo, então a separação ainda não foi vista com dados reais.
+- **Nome.** A calculada leva o próprio número no nome, como `10/12`, no formato que o banco usa.
+- **Compra que deixa de permitir o cálculo.** Se chega um estorno parcelado ou uma compra que não dá para separar, as calculadas ficam suspensas com as edições e saem do total.
+- **Mês vazio.** Se a parcela do banco muda de mês e deixa um vencimento sem nenhuma cobrança, esse vencimento sai da lista de abertos. Do contrário, a **Geral** pararia nele.
+- **Vencimento estimado.** É o mesmo dia da última fatura da conta. Sem fatura conhecida, é o último dia do mês.
+- **Divisão.** A parcela de menos de R$ 0,02 não comporta duas partes e volta inteira para o responsável.
+- **Teste alterado.** VEN-04 usava a parcela 11/12, que agora continua com a 12/12. Passou a usar a última parcela. Os testes não leem mais as conexões do `.env` da máquina.
 
 ## Out of scope
 

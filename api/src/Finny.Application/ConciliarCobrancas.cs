@@ -8,7 +8,7 @@ public sealed record DecisaoConciliacao(Guid Id, CobrancaBancaria Cobranca, bool
 public static class ConciliarCobrancas
 {
     public static IReadOnlyList<DecisaoConciliacao> Resolver(
-        IReadOnlyList<OcorrenciaConciliavel> persistidas, LeituraBancaria leitura)
+        IReadOnlyList<OcorrenciaConciliavel> persistidas, LeituraBancaria leitura, IReadOnlyList<CalculadaSalva> calculadas)
     {
         var novas = leitura.Cobrancas.DistinctBy(item => (item.Conexao, item.Referencia)).ToArray();
         var recebidas = novas.Select(item => (item.Conexao, item.Referencia)).ToHashSet();
@@ -64,7 +64,24 @@ public static class ConciliarCobrancas
                 origensCompletas.Contains((nova.Conexao, nova.Credito));
             decisoes.Add(unica ? new(candidata.Id, nova, false) : new(Guid.NewGuid(), nova, true));
         }
-        return decisoes;
+        return AssumirCalculadas(decisoes, persistidas, calculadas);
+    }
+
+    /// <summary>
+    /// A parcela que o banco envia pela primeira vez fica com a linha da calculada da mesma compra e número, mesmo que ela não
+    /// conte mais. Se a compra não puder ser identificada, a cobrança entra em uma linha própria.
+    /// </summary>
+    private static List<DecisaoConciliacao> AssumirCalculadas(List<DecisaoConciliacao> decisoes,
+        IReadOnlyList<OcorrenciaConciliavel> persistidas, IReadOnlyList<CalculadaSalva> calculadas)
+    {
+        if (calculadas.Count == 0) return decisoes;
+        var salvas = persistidas.Select(item => item.Id).ToHashSet();
+        var recebidas = decisoes.Select(item => item.Id).ToHashSet();
+        var compras = new ComprasParceladas(persistidas.Where(item => !recebidas.Contains(item.Id)).Select(item => (item.Id, item.Cobranca))
+            .Concat(decisoes.Where(item => !item.IdentidadePendente).Select(item => (item.Id, item.Cobranca))));
+        return [.. decisoes.Select(decisao => !salvas.Contains(decisao.Id) && compras.De(decisao.Id) is { } compra &&
+            CalculadaSalva.Encontrar(calculadas, compra, decisao.Cobranca.Parcela) is { } calculada
+                ? decisao with { Id = calculada.Id } : decisao)];
     }
 
     private static void RegistrarInstituicao(CobrancaBancaria cobranca, Guid id,

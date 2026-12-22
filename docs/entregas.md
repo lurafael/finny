@@ -75,7 +75,7 @@ Referências no canvas: [Pix](../design/finny-canvas/project/Finny-4c-Lancamento
 - **S2** completa as parcelas que continuam e que o banco ainda não enviou;
 - **S3** confere a fatura fechada com o total do banco e confirma ou descarta o que foi calculado.
 
-O [plano](../.specs/features/fatura-certa-sem-pluggy/plan.md) foi aprovado em 22/12/2026. A [S1](#s1--pôr-cada-compra-na-fatura-certa) foi conferida pelo usuário com a fatura real em 22/12/2026. A S2 é a próxima.
+O [plano](../.specs/features/fatura-certa-sem-pluggy/plan.md) foi aprovado em 22/12/2026. A [S1](#s1--pôr-cada-compra-na-fatura-certa) foi conferida pelo usuário com a fatura real em 22/12/2026. A [S2](#s2--completar-as-parcelas-que-o-banco-ainda-não-enviou) está implementada e espera a conferência com a fatura real. A S3 é a próxima.
 
 ### Selecionar vários lançamentos
 
@@ -540,6 +540,23 @@ Pedidos do usuário em 22/12/2026, depois de aprovar a Spec 07.2.
 **Verificação.** Passaram 220 testes da interface com dados fictícios e a checagem TypeScript. O destaque foi conferido em uma captura de 1280 px. O servidor não mudou.
 
 **Leitura do código.** Comece por `irAte`, em [PixEOutros.tsx](../web/src/features/geral/PixEOutros.tsx). O teste **9 Ver acende a borda e as linhas do grupo na chegada** está em [pix-e-outros.spec.ts](../web/tests/pix-e-outros.spec.ts).
+
+### S2 · Completar as parcelas que o banco ainda não enviou
+
+Segunda fatia da Spec 07.3, implementada em 22/12/2026. Muda só o servidor. A tela e o contrato da API continuam iguais.
+
+- **Parcelas que continuam.** Uma compra 9/12 na fatura de dezembro gera a 10/12, a 11/12 e a 12/12 em janeiro, fevereiro e março. Elas contam no total, em **Totais**, na busca e nos filtros, e aceitam responsável, divisão e **Todas as parcelas**.
+- **A parcela do banco assume o lugar.** Quando ela chega, usa a mesma linha, com o valor e o mês do banco, e soma uma vez. O responsável, a divisão e o tipo continuam. Se o valor mudar em centavos, a divisão conserva a proporção.
+- **Herança.** A parcela calculada nasce com o responsável, a divisão e o tipo da anterior.
+- **Sem cálculo.** Encargo, compra com estorno parcelado e compra que não dá para identificar não geram parcela.
+- **Nome e horário.** O número grudado no nome, como em `RAF01/12`, deixa de separar as parcelas. Duas compras iguais no mesmo dia se separam pelo horário (AD-064).
+- **Fatura que não chega.** Passados 10 dias do vencimento estimado, as calculadas daquele mês deixam de contar e de manter o mês aberto. O mesmo vale para as de uma conexão que saiu da configuração.
+- **Leitura incompleta.** Conserva as calculadas, sem criar nem encerrar nenhuma.
+- **Banco de dados.** A migração cria `Calculada`, `CompraChave` e `HoraCompra` em `lancamentos`. A primeira leitura completa cria as parcelas.
+
+**Verificação.** Passaram 441 testes do servidor e 220 da interface com dados fictícios. O contrato gerado pelo servidor é igual a `web/openapi/finny.json`. Em uma cópia do banco real, sem consultar a Pluggy, as parcelas do Santander bateram com o plano, e repetir a leitura não mudou o total. A conferência do usuário com a fatura real ainda falta.
+
+**Leitura do código.** Comece por `Planejar`, em [ParcelasCalculadas.cs](../api/src/Finny.Application/ParcelasCalculadas.cs), que decide quais parcelas faltam. [ComprasParceladas.cs](../api/src/Finny.Application/ComprasParceladas.cs) reúne as parcelas de cada compra, e [CalculadasPersistidas.cs](../api/src/Finny.Infrastructure/CalculadasPersistidas.cs) grava. As regras estão testadas em [ParcelasCalculadasTests.cs](../api/tests/Finny.Tests/ParcelasCalculadasTests.cs), e a jornada completa, em [CompletarParcelasTests.cs](../api/tests/Finny.Tests/CompletarParcelasTests.cs).
 
 ### S1 · Pôr cada compra na fatura certa
 
