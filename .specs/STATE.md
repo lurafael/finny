@@ -99,7 +99,7 @@
 - **Pendente na S1** · Conferir com a fatura real. Copiar `dados/finny.db` antes da primeira execução, que aplica a migração, e usar **Atualizar dados do banco** para datar a leitura de cada cartão. [Diferenças em relação ao quadro](features/fatura-por-responsavel/plan.md#resultado-da-s1)
 - **Pendente na S2a** · Validação do usuário e conferência com a fatura real. Reinicie o servidor antes de conferir, porque o filtro depende da API nova. [Diferenças em relação ao quadro](features/fatura-por-responsavel/plan.md#resultado-da-s2a)
 - **Next step** · Validar a S2a. Com o aceite, publicar a branch e abrir o PR, e preparar a S2b: **Totais** dentro do cartão da fatura, **Mais N** e a faixa de gastos (RESP-20 a RESP-23). Depois vem a S3. [Sequência da Spec 07](../docs/entregas.md#sequência-da-spec-07)
-- **Planejamento em paralelo** · Spec 07.1, [Organizar e classificar a fatura](features/organizar-e-classificar-fatura/plan.md). O alcance da edição e as proteções foram confirmados. Falta definir o grupo das linhas sem data utilizável e apresentar o plano para aceite. A implementação entra depois de concluídas todas as rodadas da Spec 07 e antes da Spec 08 de faturas fechadas.
+- **Planejamento em paralelo** · Spec 07.1, [Organizar e classificar a fatura](features/organizar-e-classificar-fatura/plan.md). O alcance da edição e as proteções foram confirmados. Falta confirmar a data usada na primeira parcela sem data original da compra e apresentar o plano para aceite. A implementação entra depois de concluídas todas as rodadas da Spec 07 e antes da Spec 08 de faturas fechadas.
 - **Roadmap**: A Spec 11, **Animar a interface conforme o canvas**, está prevista após a Spec 10. [Sequência de entregas](../docs/entregas.md#sequência-de-specs)
 
 ## Testing
