@@ -317,6 +317,143 @@ public sealed class VincularCartaoTests : IDisposable
         Assert.Equal(["Gabi"], Abas(geral));
     }
 
+    [Fact(DisplayName = "RESP-15 trocar o responsável leva o cartão de Gabi para Você e soltar na própria coluna não grava")]
+    public async Task TrocarResponsavel()
+    {
+        await Preparar();
+        await using var host = Host();
+        using var cliente = host.CreateClient();
+        await Vincular(cliente, Itau, Gabi);
+        Assert.Equal(2, (await Vincular(cliente, Itau, Você, versao: 1)).GetProperty("versao").GetInt32());
+        Assert.Equal(2, (await Vincular(cliente, Itau, Você, versao: 2)).GetProperty("versao").GetInt32());
+        Assert.Equal([("Você", "100.00", 1), ("Gabi", "0.00", 0)], Colunas(await Ler(cliente, Catalogo)));
+        Assert.Equal(["Você"], Abas(await Ler(cliente, Geral)));
+        Assert.Equal(1, await Contar("vinculos_cartao"));
+    }
+
+    [Fact(DisplayName = "RESP-16 remover o vínculo fecha a aba, mantém o cartão na Geral e conserva a divisão")]
+    public async Task RemoverVinculo()
+    {
+        await Preparar();
+        await using var host = Host();
+        using var cliente = host.CreateClient();
+        var compra = (await Ler(cliente, Geral)).GetProperty("cartoes")[0].GetProperty("lancamentos")[0].GetProperty("id").GetGuid();
+        using (var divisao = await cliente.PostAsJsonAsync($"/api/faturas/aberta/lancamentos/{compra}/divisao", new
+        {
+            versao = 0, valorDoLancamentoCentavos = 10000, primeiroResponsavelId = Você, segundoResponsavelId = Gabi, primeiraParteCentavos = 6000,
+        })) Assert.Equal(HttpStatusCode.OK, divisao.StatusCode);
+        var semVinculo = await Ler(cliente, Geral);
+        await Vincular(cliente, Itau, Gabi);
+        await Vincular(cliente, Nubank, Gabi);
+
+        await Vincular(cliente, Itau, null, versao: 1);
+        Assert.Equal([Nubank], Ids((await Ler(cliente, Aba(Gabi))).GetProperty("cartoes")));
+        await Vincular(cliente, Nubank, null, versao: 1);
+        using (var aba = await cliente.GetAsync(Aba(Gabi))) Assert.Equal(HttpStatusCode.NotFound, aba.StatusCode);
+        // Sem nenhum vínculo, a Geral volta a ser a mesma de antes, com a divisão e a versão dela.
+        Assert.Equal(semVinculo.GetRawText(), (await Ler(cliente, Geral)).GetRawText());
+        var catalogo = await Ler(cliente, Catalogo);
+        Assert.Equal([Itau, Nubank], Ids(catalogo.GetProperty("semResponsavel")));
+        Assert.All(catalogo.GetProperty("semResponsavel").EnumerateArray(), cartao => Assert.Equal(2, cartao.GetProperty("versao").GetInt32()));
+    }
+
+    [Fact(DisplayName = "RESP-17 cartões de conexões diferentes com o mesmo final têm vínculos próprios")]
+    public async Task SepararConexoes()
+    {
+        origem.RepetirEmOutraConexao = true;
+        await Preparar();
+        await using var host = Host();
+        using var cliente = host.CreateClient();
+        const string outro = "outro/itau/1234";
+        Assert.Equal(new[] { Itau, outro, Nubank }.Order(), Ids((await Ler(cliente, Catalogo)).GetProperty("semResponsavel")).Order());
+        await Vincular(cliente, Itau, Gabi);
+        await Vincular(cliente, outro, Você);
+        await Vincular(cliente, Itau, null, versao: 1);
+        Assert.Equal(["Você"], Abas(await Ler(cliente, Geral)));
+        Assert.Equal([outro], Ids((await Ler(cliente, Aba(Você))).GetProperty("cartoes")));
+    }
+
+    [Fact(DisplayName = "RESP-17 trocar ou remover com token ausente, outra origem ou destino desconhecido mantém o vínculo")]
+    public async Task ProtegerTroca()
+    {
+        await Preparar();
+        await using (var aberto = Host())
+        {
+            using var cliente = aberto.CreateClient();
+            await Vincular(cliente, Itau, Gabi);
+        }
+        await using var host = Host(SessaoDeTeste.EntrarComTokenReal);
+        using var adm = Seguro(host);
+        var remocao = new { cartaoId = Itau, responsavelId = (Guid?)null, versaoEsperada = 1 };
+        using var semToken = await Enviar(adm, token: null, vinculo: remocao);
+        using var outraOrigem = await Enviar(adm, await Token(adm), "https://outro.exemplo", remocao);
+        using var desconhecido = await Enviar(adm, await Token(adm),
+            vinculo: new { cartaoId = Itau, responsavelId = Guid.NewGuid(), versaoEsperada = 1 });
+        Assert.Equal([HttpStatusCode.BadRequest, HttpStatusCode.Forbidden, HttpStatusCode.NotFound],
+            [semToken.StatusCode, outraOrigem.StatusCode, desconhecido.StatusCode]);
+        Assert.Equal([("Você", "0.00", 0), ("Gabi", "100.00", 1)], Colunas(await Ler(adm, Catalogo)));
+        using var valida = await Enviar(adm, await Token(adm), vinculo: remocao);
+        Assert.Equal(HttpStatusCode.OK, valida.StatusCode);
+    }
+
+    [Fact(DisplayName = "RESP-18 duas telas que trocam o mesmo vínculo gravam um destino, e a versão antiga não desfaz a remoção")]
+    public async Task DisputarTroca()
+    {
+        await Preparar();
+        await using var host = Host();
+        using var cliente = host.CreateClient();
+        await Vincular(cliente, Itau, Gabi);
+        var respostas = await Task.WhenAll(new Guid?[] { null, Você }.Select(destino =>
+            cliente.PostAsJsonAsync(Vinculo, new { cartaoId = Itau, responsavelId = destino, versaoEsperada = 1 })));
+        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict], respostas.Select(item => item.StatusCode).Order());
+
+        await Vincular(cliente, Itau, Gabi, versao: 2);
+        await Vincular(cliente, Itau, null, versao: 3);
+        // Repetir a remoção recupera o resultado. A versão guardada recusa uma tela que ainda via o cartão com Gabi.
+        Assert.Equal(4, (await Vincular(cliente, Itau, null, versao: 3)).GetProperty("versao").GetInt32());
+        using var antiga = await cliente.PostAsJsonAsync(Vinculo, new { cartaoId = Itau, responsavelId = Você, versaoEsperada = 3 });
+        Assert.Equal(HttpStatusCode.Conflict, antiga.StatusCode);
+        Assert.Equal([Itau, Nubank], Ids((await Ler(cliente, Catalogo)).GetProperty("semResponsavel")));
+        Assert.Equal(1, await Contar("vinculos_cartao"));
+    }
+
+    [Fact(DisplayName = "RESP-18 a falha ao gravar mantém o vínculo confirmado")]
+    public async Task ManterAposFalha()
+    {
+        await Preparar();
+        await using var host = Host();
+        using var cliente = host.CreateClient();
+        await Vincular(cliente, Itau, Gabi);
+        await Executar("CREATE TRIGGER falhar BEFORE UPDATE ON vinculos_cartao BEGIN SELECT RAISE(ABORT, 'falha de teste'); END");
+        using var falha = await cliente.PostAsJsonAsync(Vinculo, new { cartaoId = Itau, responsavelId = Você, versaoEsperada = 1 });
+        Assert.Equal(HttpStatusCode.InternalServerError, falha.StatusCode);
+        Assert.Equal([("Você", "0.00", 0), ("Gabi", "100.00", 1)], Colunas(await Ler(cliente, Catalogo)));
+        await Executar("DROP TRIGGER falhar");
+        await Vincular(cliente, Itau, Você, versao: 1);
+    }
+
+    [Fact(DisplayName = "RESP-19 repetir a leitura e virar o vencimento conservam a troca e a remoção")]
+    public async Task ConservarNasLeituras()
+    {
+        await Preparar();
+        await using var host = Host();
+        using var cliente = host.CreateClient();
+        await Vincular(cliente, Itau, Gabi);
+        await Vincular(cliente, Itau, Você, versao: 1);
+        await Vincular(cliente, Nubank, Gabi);
+        await Vincular(cliente, Nubank, null, versao: 1);
+        foreach (var virar in new[] { false, true })
+        {
+            origem.VirarParaJaneiro = virar;
+            await Importar(cliente);
+            var geral = await Ler(cliente, Geral);
+            Assert.Equal(virar ? "2027-01" : Dezembro, geral.GetProperty("vencimento").GetString());
+            Assert.Equal(["Você"], Abas(geral));
+            Assert.Equal([Itau], Ids((await Ler(cliente, Aba(Você))).GetProperty("cartoes")));
+            Assert.Equal([Nubank], Ids((await Ler(cliente, Catalogo)).GetProperty("semResponsavel")));
+        }
+    }
+
     private const string Geral = "/api/faturas/aberta";
     private static string Aba(Guid responsavel) => $"{Geral}?responsavelId={responsavel}";
 
@@ -338,9 +475,9 @@ public sealed class VincularCartaoTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
     }
 
-    private static async Task<JsonElement> Vincular(HttpClient cliente, string cartao, Guid responsavel)
+    private static async Task<JsonElement> Vincular(HttpClient cliente, string cartao, Guid? responsavel, int versao = 0)
     {
-        using var resposta = await cliente.PostAsJsonAsync(Vinculo, new { cartaoId = cartao, responsavelId = responsavel, versaoEsperada = 0 });
+        using var resposta = await cliente.PostAsJsonAsync(Vinculo, new { cartaoId = cartao, responsavelId = responsavel, versaoEsperada = versao });
         Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
         return await resposta.Content.ReadFromJsonAsync<JsonElement>();
     }
@@ -353,11 +490,11 @@ public sealed class VincularCartaoTests : IDisposable
     private static async Task<string?> Token(HttpClient cliente) =>
         (await Ler(cliente, "/api/auth/sessao")).GetProperty("antifalsificacao").GetString();
 
-    private static async Task<HttpResponseMessage> Enviar(HttpClient cliente, string? token, string? origemDoPedido = null)
+    private static async Task<HttpResponseMessage> Enviar(HttpClient cliente, string? token, string? origemDoPedido = null, object? vinculo = null)
     {
         using var pedido = new HttpRequestMessage(HttpMethod.Post, Vinculo)
         {
-            Content = JsonContent.Create(new { cartaoId = Itau, responsavelId = Gabi, versaoEsperada = 0 }),
+            Content = JsonContent.Create(vinculo ?? new { cartaoId = Itau, responsavelId = Gabi, versaoEsperada = 0 }),
         };
         if (token is not null) pedido.Headers.Add("X-Finny-Antifalsificacao", token);
         if (origemDoPedido is not null) pedido.Headers.Add("Origin", origemDoPedido);
@@ -438,6 +575,8 @@ public sealed class VincularCartaoTests : IDisposable
         /// <summary>A conta de crédito que informa o cartão, mas não os lançamentos.</summary>
         public string? Falhar { get; set; }
         public bool VirarParaJaneiro { get; set; }
+        /// <summary>Traz o mesmo cartão Itaú também por outra conexão.</summary>
+        public bool RepetirEmOutraConexao { get; set; }
 
         public Task<LeituraBancaria> LerAsync(CancellationToken cancelamento)
         {
@@ -447,6 +586,12 @@ public sealed class VincularCartaoTests : IDisposable
             CobrancaBancaria[] cobrancas = [Compra("itau", Final, "Plano de celular", 10000, mes), Compra("nubank", "6120", "Papelaria Aurora", 7200, mes)];
             CoberturaBancaria[] cobertura = [.. ciclos.Select(ciclo => new CoberturaBancaria("item", ciclo.Credito, ciclo.Instituicao,
                 ciclo.Credito != Falhar, ciclo.Credito == Falhar ? "Sem resposta." : null))];
+            if (RepetirEmOutraConexao)
+            {
+                ciclos = [.. ciclos, ciclos[0] with { Conexao = "outro" }];
+                cobrancas = [.. cobrancas, cobrancas[0] with { Conexao = "outro" }];
+                cobertura = [.. cobertura, cobertura[0] with { Conexao = "outro" }];
+            }
             var fechados = VirarParaJaneiro ? ciclos.Select(ciclo => ciclo with { Mes = Dezembro, Aberto = false }) : [];
             return Task.FromResult(new LeituraBancaria([.. fechados, .. ciclos.Where(item => item.Credito != Omitir)],
                 [.. cobrancas.Where(item => item.Credito != Omitir && item.Credito != Falhar)], [.. cobertura.Where(item => item.Credito != Omitir)]));

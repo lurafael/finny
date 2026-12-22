@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { PedidoRecusado } from '../../shared/api/cliente';
 import { consultarCartoes, vincularCartao, type CartaoConfigurado, type CartoesConfigurados } from '../../shared/api/configuracoes';
-import type { Responsavel } from '../../shared/api/fatura';
+import type { Destino } from './FaixaDoCartao';
 
 /** Lê o catálogo e grava um vínculo por vez. A tela só muda o cartão de lugar com o estado que o servidor confirmou. */
 export function useCartoes() {
@@ -39,7 +39,7 @@ export function useCartoes() {
     void ler(contexto.current!.signal);
   }
 
-  async function mover(cartao: CartaoConfigurado, { id, nome }: Responsavel) {
+  async function mover(cartao: CartaoConfigurado, { id, nome }: Destino) {
     const signal = contexto.current!.signal;
     definirMovendo(cartao.id);
     definirRecusa(undefined);
@@ -56,11 +56,17 @@ export function useCartoes() {
     if (signal.aborted) return;
     definirMovendo(undefined);
     if (!lido) return;
-    if (lido.responsaveis.some(coluna => coluna.responsavel.id === id && coluna.cartoes.some(item => item.id === cartao.id)))
-      definirConfirmado({ cartaoId: cartao.id, mensagem: `${cartao.nome} agora é de ${nome}` });
-    else definirRecusa({ nome: cartao.nome, motivo: erro instanceof PedidoRecusado && erro.status === 409
+    const atual = vinculoDe(lido, cartao.id);
+    const mudouEmOutraTela = atual !== cartao.responsavelId || (erro instanceof PedidoRecusado && erro.status === 409);
+    if (atual === id)
+      definirConfirmado({ cartaoId: cartao.id, mensagem: id === null ? `${cartao.nome} ficou sem responsável` : `${cartao.nome} agora é de ${nome}` });
+    else definirRecusa({ nome: cartao.nome, motivo: mudouEmOutraTela
       ? 'O vínculo mudou em outra tela. Confira onde o cartão está agora.' : 'O vínculo continua como estava. Tente de novo.' });
   }
 
   return { catalogo, falhou, movendo, recusa, confirmado, tentarDeNovo, mover, fecharConfirmado: () => definirConfirmado(undefined) };
 }
+
+/** O responsável do cartão no catálogo. Indefinido quando o cartão não está nele. */
+const vinculoDe = ({ semResponsavel, responsaveis }: CartoesConfigurados, cartaoId: string) =>
+  [...semResponsavel, ...responsaveis.flatMap(coluna => coluna.cartoes)].find(cartao => cartao.id === cartaoId)?.responsavelId;

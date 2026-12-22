@@ -1,6 +1,6 @@
 # Spec 07 · Ver a fatura por pessoa
 
-**Status** · S1 implementada e verificada com dados fictícios em 2026-12-22. Aprovada pelo usuário em 2026-12-22. A S2a e a S2b estão implementadas, verificadas com dados fictícios, testadas e aprovadas pelo usuário em 2026-12-22. Falta a S3. [PR #9 da S1](https://github.com/lurafael/finny/pull/9), integrado à `main` · [Resultado da S1](#resultado-da-s1) · [Resultado da S2a](#resultado-da-s2a) · [Resultado da S2b](#resultado-da-s2b)
+**Status** · S1 implementada e verificada com dados fictícios em 2026-12-22. Aprovada pelo usuário em 2026-12-22. A S2a e a S2b estão implementadas, verificadas com dados fictícios, testadas e aprovadas pelo usuário em 2026-12-22. A S3 está implementada, verificada com dados fictícios e aprovada pelo usuário em 2026-12-22. [PR #9 da S1](https://github.com/lurafael/finny/pull/9) e [PR #10 da S2](https://github.com/lurafael/finny/pull/10), integrados à `main` · [Resultado da S1](#resultado-da-s1) · [Resultado da S2a](#resultado-da-s2a) · [Resultado da S2b](#resultado-da-s2b) · [Resultado da S3](#resultado-da-s3)
 
 **Approved**: 2026-12-22 - user: "Eu aprovo a S1." (somente S1)
 
@@ -10,9 +10,13 @@
 
 **Approved**: 2026-12-22 - user: "ok aprovo ja testei td" (aceite da S2a e da S2b entregues)
 
-**Review:** sent at d6d0340 - revisão independente da S1 concluída. [Revisão da S1](review.md)
+**Approved**: 2026-12-22 - user: "Implemente a S3 da Spec 07 do Finny (trocar e remover vínculos de cartão, RESP-15 a RESP-19), seguindo a skill tlc-spec-lean. Este pedido é minha aprovação para começar." (somente S3)
 
-**Fix pass:** done - no changes needed na aplicação.
+**Approved**: 2026-12-22 - user: "confirmo" (aceite da S3 entregue, depois do teste)
+
+**Review:** sent at 0716fb9 - revisão independente do conjunto da Spec 07. A S1 teve uma revisão própria em d6d0340, sem mudanças na aplicação. [Revisão da S1](review-s1.md)
+
+**Fix pass:** done - sem defeito de comportamento. Aparência da Geral e do cabeçalho alinhada às capturas: valor principal, rótulo **Vencimento**, posição do cartão preto, **Mostrar todos os cartões**, subtotal do Inter, altura do aviso do recorte e "Cartão de Gabi" no cabeçalho do cartão. [Revisão da Spec 07](review.md)
 
 **Break the plan:** round 1 - critical: 0 - Quatro achados de alto impacto. Corrigidos data e cobertura de cartões omitidos, e integração da escrita com as proteções existentes. A quarta observação delimita o vínculo ao agrupamento identificável na fatura, com a limitação explícita em Landing.
 
@@ -280,7 +284,7 @@ A branch local `docs/spec-07-s2a-filtro-de-cartoes` parte do topo do PR da S1. A
 
 ## Resultado da S1
 
-RESP-01 a RESP-07 implementados. Os quadros online de **Configurações** e da **Geral por responsável**, conferidos antes de codar, são iguais à cópia local, e as capturas continuam válidas. [Entrega e verificação](../../../docs/entregas.md#s1--vincular-e-conferir) · [Revisão independente](review.md)
+RESP-01 a RESP-07 implementados. Os quadros online de **Configurações** e da **Geral por responsável**, conferidos antes de codar, são iguais à cópia local, e as capturas continuam válidas. [Entrega e verificação](../../../docs/entregas.md#s1--vincular-e-conferir) · [Revisão independente](review-s1.md)
 
 A tela da S1 difere do quadro de **Configurações** nestes pontos:
 
@@ -323,3 +327,21 @@ Uma categoria sem nenhuma parte da pessoa só mostra R$ 0,00 quando a leitura do
 | **Copiar resumo**, limites, **Pix e outros** e **Últimas parcelas**. | Ausentes. | AD-017 e AD-023. |
 
 A revisão independente do conjunto continua prevista para depois da S3.
+
+## Resultado da S3
+
+RESP-15 a RESP-19 implementados. O canvas online, conferido antes de codar, era igual à cópia local, e as capturas de **Configurações** continuam válidas. [Entrega e verificação](../../../docs/entregas.md#s3--trocar-e-remover-vínculos)
+
+O comando de vínculo da S1 já aceitava a troca e a remoção com versão. A S3 abre o menu em todos os cartões, acrescenta o arraste e cobre as regras da troca com testes do servidor. A API e o banco não mudaram.
+
+| Quadro | S3 | Motivo |
+| --- | --- | --- |
+| A vaga e o cartão ficam na posição em que ele é solto. | A vaga aparece no topo da coluna de destino, como na captura. Depois de confirmado, o cartão entra na ordem do Finny. Na própria coluna, a vaga fica no lugar do cartão. | AD-018. |
+| O cartão muda de coluna ao ser solto. | O cartão volta ao lugar salvo e muda quando a gravação é confirmada. | RESP-15. |
+| As faixas deslizam ao abrir espaço e o cartão pousa na vaga. | Sem essas animações. | Spec 11. |
+| "Arraste cada cartão para quem costuma pagar e diga quem pode acessar." | "Arraste cada cartão para quem costuma pagar." | O acesso está fora do recorte, AD-017. |
+| A página rola só enquanto o ponteiro se move perto da borda. | A página também rola com o ponteiro parado na borda. | Em 375 px as colunas ficam empilhadas. |
+
+A área **Sem responsável** segue o canvas e só aparece quando tem algum cartão. Sem ela, a remoção é pelo menu. Soltar o cartão fora das colunas vale para a última coluna por onde ele passou, a que mostra a vaga, também como no canvas.
+
+A revisão do conjunto não confirmou defeito de comportamento. Duas linhas da comparação ficaram como estão: o fundo de **Mais N** com o ponteiro em cima, que o `finny.css` do canvas também desenha, e a faixa 2 px mais baixa, que é o efeito do canvas ao passar o ponteiro. O dono do cartão ("Cartão de Gabi", "Seu cartão") aparece nas abas de pessoa, como nas capturas. Na **Geral**, a API ainda não informa o dono de cada cartão.

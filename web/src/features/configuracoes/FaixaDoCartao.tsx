@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type Ref } from 'react';
 import type { CartaoConfigurado } from '../../shared/api/configuracoes';
 import type { Responsavel } from '../../shared/api/fatura';
 import { Bandeira, classeDoBanco } from '../../shared/ui/Banco';
@@ -7,24 +7,24 @@ import { Menu, useCliqueFora } from '../../shared/ui/Menu';
 /** Permite levar o foco ao cartão depois que ele muda de coluna. */
 export const idDaFaixa = (cartao: string) => 'cartao-' + cartao;
 
-/** Um cartão já vinculado. */
-export function FaixaDoCartao({ cartao }: { cartao: CartaoConfigurado }) {
-  return (
-    <div className={'faixa ' + classeDoBanco(cartao.instituicao)} id={idDaFaixa(cartao.id)} role="group" aria-label={cartao.nome} tabIndex={-1}>
-      <Conteudo cartao={cartao} />
-    </div>
-  );
-}
+/** O destino de um cartão. O ID nulo indica Sem responsável. */
+export interface Destino { id: string | null; nome: string }
+export const semResponsavel: Destino = { id: null, nome: 'Sem responsável' };
 
-/** Um cartão sem responsável, com o menu Mover para. */
-export function FaixaParaMover({ cartao, responsaveis, movendo, bloqueado, mover }: {
+/** Um cartão, que muda de responsável pelo menu Mover para ou arrastado. */
+export function FaixaDoCartao({ cartao, responsaveis, movendo, bloqueado, noAr, mover, pegar }: {
   cartao: CartaoConfigurado; responsaveis: Responsavel[]; movendo: boolean; bloqueado: boolean;
-  mover: (responsavel: Responsavel) => void;
+  /** O cartão está sendo arrastado e deixa o lugar para a vaga. */
+  noAr: boolean;
+  mover: (cartao: CartaoConfigurado, destino: Destino) => void;
+  pegar: (evento: PointerEvent<HTMLElement>, cartao: CartaoConfigurado) => void;
 }) {
   const [aberto, definirAberto] = useState(false);
   const area = useRef<HTMLDivElement>(null);
   const botao = useRef<HTMLButtonElement>(null);
+  const destinos: Destino[] = cartao.responsavelId === null ? responsaveis : [...responsaveis, semResponsavel];
   useCliqueFora(area, aberto, () => definirAberto(false));
+  useEffect(() => { if (noAr) definirAberto(false); }, [noAr]);
 
   function fechar() {
     definirAberto(false);
@@ -32,20 +32,36 @@ export function FaixaParaMover({ cartao, responsaveis, movendo, bloqueado, mover
   }
 
   return (
-    <div className="faixa-caixa" ref={area}>
+    <div className="faixa-caixa" ref={area} hidden={noAr}>
       <button className={'faixa ' + classeDoBanco(cartao.instituicao)} type="button" ref={botao} id={idDaFaixa(cartao.id)}
-        aria-haspopup="menu" aria-expanded={aberto} aria-disabled={bloqueado} onClick={() => { if (!bloqueado) definirAberto(!aberto); }}>
+        aria-haspopup="menu" aria-expanded={aberto} aria-disabled={bloqueado}
+        onPointerDown={evento => { if (!bloqueado) pegar(evento, cartao); }}
+        onClick={() => { if (!bloqueado) definirAberto(!aberto); }}>
         <Conteudo cartao={cartao} />
         <span className="visualmente-oculto">Mover cartão</span>
       </button>
       {movendo && <span className="visualmente-oculto" role="status">Movendo {cartao.nome}…</span>}
       {aberto && <Menu rotulo={`Mover ${cartao.nome} para`} fechar={fechar} sair={() => definirAberto(false)}>
         <span className="menu-rotulo" role="presentation">Mover para</span>
-        {responsaveis.map(responsavel => (
-          <button key={responsavel.id} className="menu-opcao" type="button" role="menuitemradio" aria-checked={false} tabIndex={-1}
-            onClick={() => { fechar(); mover(responsavel); }}><span>{responsavel.nome}</span></button>
-        ))}
+        {destinos.map(destino => {
+          const atual = destino.id === cartao.responsavelId;
+          return (
+            <button key={destino.id} className="menu-opcao" type="button" role="menuitemradio" aria-checked={atual} tabIndex={-1}
+              onClick={() => { fechar(); if (!atual) mover(cartao, destino); }}>
+              <span>{destino.nome}</span>{atual && <Marca />}
+            </button>
+          );
+        })}
       </Menu>}
+    </div>
+  );
+}
+
+/** A cópia do cartão que segue o ponteiro. */
+export function FaixaNoAr({ cartao, origem, ref }: { cartao: CartaoConfigurado; origem: CSSProperties; ref: Ref<HTMLDivElement> }) {
+  return (
+    <div className="voando" aria-hidden="true" style={origem} ref={ref}>
+      <div className={'faixa arrastando ' + classeDoBanco(cartao.instituicao)}><Conteudo cartao={cartao} /></div>
     </div>
   );
 }
@@ -54,6 +70,7 @@ function Conteudo({ cartao: { instituicao, final, bandeira, quantidade, subtotal
   const lancamentos = Number(quantidade);
   return (
     <>
+      <Pontinhos />
       <span className="faixa-linha"><strong>{instituicao}</strong>{bandeira && <Bandeira nome={bandeira} />}</span>
       <span className="faixa-linha">
         <span className="faixa-final">{final ? `•• ${final}` : 'Sem final'}
@@ -63,3 +80,11 @@ function Conteudo({ cartao: { instituicao, final, bandeira, quantidade, subtotal
     </>
   );
 }
+
+/** Mostra que o cartão pode ser arrastado. No toque, o arraste começa aqui. */
+const Pontinhos = () => (
+  <svg className="pega" viewBox="0 0 14 22" aria-hidden="true">
+    {[4, 11, 18].flatMap(y => [4, 10].map(x => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.6" />))}
+  </svg>
+);
+const Marca = () => <svg className="icone-menu marca" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>;

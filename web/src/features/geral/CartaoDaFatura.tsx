@@ -122,9 +122,9 @@ function SubtotalDoCartao({ cartao: { subtotal, subtotalVisivel }, filtrado }: {
   );
 }
 
-/** `filtro` identifica os critérios da lista e fica ausente na lista integral. */
-export const CartaoDaFatura = memo(function CartaoDaFatura({ cartao, acoes, filtro }: {
-  cartao: Cartao; acoes: AcoesDaFatura; filtro?: string;
+/** `filtro` identifica os critérios da lista e fica ausente na lista integral. `dono` é a pessoa da aba e fica ausente na Geral. */
+export const CartaoDaFatura = memo(function CartaoDaFatura({ cartao, acoes, filtro, dono }: {
+  cartao: Cartao; acoes: AcoesDaFatura; filtro?: string; dono?: string;
 }) {
   const linhas = cartao.lancamentos?.length ?? 0;
   const quantidade = cartao.lancamentos?.flatMap(item => item.itens ?? [item])
@@ -139,7 +139,7 @@ export const CartaoDaFatura = memo(function CartaoDaFatura({ cartao, acoes, filt
             {cartao.semResponsavel && <Link className="sem-responsavel" to="/configuracoes" title="Definir em Configurações">Sem responsável</Link>}
             {indisponivel && <span className="sem-responsavel">Não chegou</span>}
           </h3>
-          <p>{indisponivel ? 'aguardando o banco' : <>{filtro === undefined ? contar(quantidade) : contarVisiveis(cartao)}</>}
+          <p>{dono && <>{dono === 'Você' ? 'Seu cartão' : `Cartão de ${dono}`} · </>}{indisponivel ? 'aguardando o banco' : <>{filtro === undefined ? contar(quantidade) : contarVisiveis(cartao)}</>}
             {cartao.vencimentoExibicao && <> · vence em {cartao.vencimentoExibicao}</>}</p>
         </div>
         <SubtotalDoCartao cartao={cartao} filtrado={filtro !== undefined} />
