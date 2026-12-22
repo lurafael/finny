@@ -16,15 +16,25 @@ public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consulta
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<FaturaAberta>> Consultar([FromQuery] string? busca, [FromQuery] string? categoria,
-        [FromQuery] Guid? responsavelId, CancellationToken cancelamento)
+        [FromQuery] Guid? responsavelId, [FromQuery] string[]? cartaoId, CancellationToken cancelamento)
     {
         if (CriteriosDaRevisao.Ler(busca, categoria) is not { } criterios)
         {
             ModelState.AddModelError("categoria", "Escolha uma categoria da lista.");
             return ValidationProblem();
         }
-        if (responsavelId is not { } responsavel) return await consultar.ExecutarAsync(conta.Id, criterios, cancelamento);
-        return await consultar.ExecutarAsync(conta.Id, responsavel, criterios, cancelamento) is { } aba ? aba : NotFound();
+        var recorte = new RecorteDaFatura(responsavelId, cartaoId is { Length: > 0 } ? cartaoId : null);
+        var consulta = await consultar.ExecutarAsync(conta.Id, recorte, criterios, cancelamento);
+        switch (consulta.Resultado)
+        {
+            case ResultadoDoRecorte.AbaIndisponivel:
+                return NotFound();
+            case ResultadoDoRecorte.SelecaoInvalida:
+                ModelState.AddModelError("cartaoId", "Escolha cartões da visão ativa.");
+                return ValidationProblem();
+            default:
+                return consulta.Fatura!;
+        }
     }
 
     [HttpPost("/api/faturas/aberta/estornos-sugeridos/{id:guid}")]

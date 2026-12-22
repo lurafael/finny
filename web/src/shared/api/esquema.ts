@@ -17,6 +17,7 @@ export interface paths {
                     busca?: string;
                     categoria?: string;
                     responsavelId?: string;
+                    cartaoId?: string[];
                 };
                 header?: never;
                 path?: never;
@@ -1194,6 +1195,9 @@ export interface components {
             abas?: null | components["schemas"]["Responsavel"][];
             /** Format: uuid */
             abaAtiva?: null | string;
+            cartoesDaVisao?: null | components["schemas"]["CartaoDaVisao"][];
+            totalDaVisao?: null | components["schemas"]["ValorExibido"];
+            situacaoDaVisao?: null | string;
         };
         LancamentoExibido: {
             /** Format: uuid */
@@ -1400,6 +1404,11 @@ export interface components {
             responsavelId: null | string;
             /** Format: int32 */
             versao: number | string;
+        };
+        CartaoDaVisao: {
+            id: string;
+            nome: string;
+            selecionado: boolean;
         };
     };
     responses: never;

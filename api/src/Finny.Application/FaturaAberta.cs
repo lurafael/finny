@@ -61,8 +61,11 @@ public sealed record ContagemDaCategoria(string Chave, string Nome, int Quantida
 /// <summary>O que a lista mostra. <c>QuantidadeTotal</c> e <c>Categorias</c> são da fatura integral.</summary>
 public sealed record RevisaoExibida(
     int QuantidadeTotal, int QuantidadeVisivel, IReadOnlyList<ContagemDaCategoria> Categorias, ValorExibido SubtotalVisivel);
+/// <summary>Um cartão da visão ativa, oferecido no filtro mesmo quando está fora da seleção.</summary>
+public sealed record CartaoDaVisao(string Id, string Nome, bool Selecionado);
 /// <summary>
-/// A fatura integral ou a de uma aba. <c>Abas</c> traz quem tem cartão neste vencimento, e <c>AbaAtiva</c> fica nula na Geral.
+/// A fatura dos cartões selecionados na Geral ou em uma aba. <c>Abas</c> traz quem tem cartão neste vencimento, e
+/// <c>AbaAtiva</c> fica nula na Geral. <c>TotalDaVisao</c> e <c>SituacaoDaVisao</c> consideram todos os <c>CartoesDaVisao</c>.
 /// </summary>
 public sealed record FaturaAberta(
     string Situacao, string? Vencimento, string? VencimentoExibicao, DateTimeOffset? UltimaLeituraUtil,
@@ -71,45 +74,63 @@ public sealed record FaturaAberta(
     string? CoberturaExibicao = null, string? UltimaTentativaExibicao = null,
     IReadOnlyList<CategoriaExibida>? Categorias = null,
     IReadOnlyList<Responsavel>? Responsaveis = null, IReadOnlyList<TotalDoResponsavel>? TotaisPorResponsavel = null,
-    RevisaoExibida? Revisao = null, IReadOnlyList<Responsavel>? Abas = null, Guid? AbaAtiva = null);
+    RevisaoExibida? Revisao = null, IReadOnlyList<Responsavel>? Abas = null, Guid? AbaAtiva = null,
+    IReadOnlyList<CartaoDaVisao>? CartoesDaVisao = null, ValorExibido? TotalDaVisao = null, string? SituacaoDaVisao = null);
+
+/// <summary>A visão pedida. Sem responsável, é a Geral. Sem cartões, vale a visão inteira.</summary>
+public sealed record RecorteDaFatura(Guid? Responsavel = null, IReadOnlyCollection<string>? Cartoes = null)
+{
+    public static readonly RecorteDaFatura Geral = new();
+}
+public enum ResultadoDoRecorte { Encontrado, AbaIndisponivel, SelecaoInvalida }
+/// <summary>A fatura só vem quando o recorte foi encontrado.</summary>
+public sealed record ConsultaDoRecorte(ResultadoDoRecorte Resultado, FaturaAberta? Fatura = null);
 
 public sealed class ConsultarFaturas(ILeiturasFatura leituras)
 {
     private static readonly CultureInfo Portugues = Exibicao.Portugues;
 
     /// <summary>A fatura integral, com a lista completa.</summary>
-    public Task<FaturaAberta> ExecutarAsync(ContaId conta, CancellationToken cancelamento) =>
-        ExecutarAsync(conta, CriteriosDaRevisao.Nenhum, cancelamento);
-
-    /// <summary>Os critérios escolhem o que a lista mostra. O total, os saldos e os subtotais continuam integrais.</summary>
-    public async Task<FaturaAberta> ExecutarAsync(ContaId conta, CriteriosDaRevisao criterios, CancellationToken cancelamento)
-    {
-        var leitura = await leituras.ConsultarAsync(conta, cancelamento);
-        return leitura is null ? new("primeiraLeitura", null, null, null, null, [], null, []) : Projetar(leitura, null, criterios);
-    }
+    public async Task<FaturaAberta> ExecutarAsync(ContaId conta, CancellationToken cancelamento) =>
+        (await ExecutarAsync(conta, RecorteDaFatura.Geral, CriteriosDaRevisao.Nenhum, cancelamento)).Fatura!;
 
     /// <summary>
-    /// A fatura só com os cartões vinculados ao responsável ou nulo quando ele não tem cartão neste vencimento.
+    /// O recorte escolhe os cartões do resumo, de Totais e da lista. Os critérios escolhem só o que a lista mostra.
     /// </summary>
-    public async Task<FaturaAberta?> ExecutarAsync(
-        ContaId conta, Guid responsavel, CriteriosDaRevisao criterios, CancellationToken cancelamento)
+    public async Task<ConsultaDoRecorte> ExecutarAsync(
+        ContaId conta, RecorteDaFatura recorte, CriteriosDaRevisao criterios, CancellationToken cancelamento)
     {
         var leitura = await leituras.ConsultarAsync(conta, cancelamento);
-        return leitura is null || !Abas(leitura).Any(aba => aba.Id == responsavel) ? null : Projetar(leitura, responsavel, criterios);
+        if (recorte.Responsavel is { } responsavel && (leitura is null || !Abas(leitura).Any(aba => aba.Id == responsavel)))
+            return new(ResultadoDoRecorte.AbaIndisponivel);
+
+        var daVisao = leitura is null ? [] : CiclosAbertos(leitura)
+            .Where(ciclo => recorte.Responsavel is null || DonoDoCartao(leitura, ciclo) == recorte.Responsavel).ToArray();
+        var selecionados = recorte.Cartoes is null ? daVisao
+            : [.. daVisao.Where(ciclo => recorte.Cartoes.Contains(ChaveDoCartao.De(ciclo).Id))];
+        if (recorte.Cartoes is not null && (selecionados.Length == 0 || selecionados.Length != recorte.Cartoes.Distinct().Count()))
+            return new(ResultadoDoRecorte.SelecaoInvalida);
+
+        return new(ResultadoDoRecorte.Encontrado, leitura is null
+            ? new("primeiraLeitura", null, null, null, null, [], null, [])
+            : Projetar(leitura, recorte.Responsavel, daVisao, selecionados, criterios));
     }
 
-    private static FaturaAberta Projetar(LeituraPersistida leitura, Guid? aba, CriteriosDaRevisao criterios)
+    private static FaturaAberta Projetar(LeituraPersistida leitura, Guid? aba, CicloBancario[] daVisao, CicloBancario[] ciclos,
+        CriteriosDaRevisao criterios)
     {
         var mes = MesAberto(leitura);
-        var ciclos = CiclosAbertos(leitura).Where(ciclo => aba is null || DonoDoCartao(leitura, ciclo) == aba).ToArray();
         var fatura = LancamentosDoRecorte(leitura).ToArray();
-        // A distribuição parte da fatura inteira, para uma compra ter as mesmas partes na Geral e nas abas.
+        // A distribuição parte da fatura inteira, para uma compra ter as mesmas partes em qualquer recorte.
         var distribuicao = new DistribuicaoPorResponsavel(leitura, fatura);
+        var itens = fatura.ToLookup(item => ChaveDoCartao.De(item.Cobranca));
+        var recortada = ciclos.Length < daVisao.Length;
+        var visao = Resumir(daVisao, aba is null ? CoberturaDaFatura.Integral(leitura, mes, daVisao, itens)
+            : CoberturaDaFatura.DosCartoes(leitura, mes, daVisao, itens), itens);
+        var (cobertura, total, situacao) = recortada
+            ? Resumir(ciclos, CoberturaDaFatura.DosCartoes(leitura, mes, ciclos, itens), itens) : visao;
         var chaves = ciclos.Select(ChaveDoCartao.De).ToHashSet();
         var recorte = fatura.Where(item => chaves.Contains(ChaveDoCartao.De(item.Cobranca))).ToArray();
-        var itens = recorte.ToLookup(item => ChaveDoCartao.De(item.Cobranca));
-        var cobertura = aba is null ? CoberturaDaFatura.Integral(leitura, mes, ciclos, itens)
-            : CoberturaDaFatura.DosCartoes(leitura, mes, ciclos, itens);
 
         var cartoes = ciclos.Select(ciclo =>
         {
@@ -122,9 +143,6 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
                 estado.Situacao, DonoDoCartao(leitura, ciclo) is null);
         }).ToArray();
 
-        var temValor = cobertura.Cartoes.Values.Any(cartao => cartao.ValorConhecido);
-        var total = temValor ? Dinheiro(recorte.Sum(item => (decimal)item.Cobranca.Centavos)) : null;
-        var situacao = cobertura.Situar(temValor);
         var exibicao = mes is null ? null : DateOnly.ParseExact(mes + "-01", "yyyy-MM-dd")
             .ToString("MMMM 'de' yyyy", Portugues);
         var instante = cobertura.UltimaLeituraUtil;
@@ -134,8 +152,19 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
         return new(situacao, mes,
             exibicao is null ? null : Portugues.TextInfo.ToTitleCase(exibicao).Replace(" De ", " de "),
             instante, ExibirInstante(instante), cobertura.Origens, total, visiveis,
-            ExibirCobertura(situacao, recorte.Length, [.. cartoes.Select(cartao => cartao.Exibido)]), ExibirInstante(leitura.UltimaTentativa),
-            TotalizarCategorias(totais), responsaveis, [.. totais.Select(ExibirTotal)], revisao, Abas(leitura), aba);
+            ExibirCobertura(situacao, recorte.Length, [.. cartoes.Select(cartao => cartao.Exibido)], recortada), ExibirInstante(leitura.UltimaTentativa),
+            TotalizarCategorias(totais), responsaveis, [.. totais.Select(ExibirTotal)], revisao, Abas(leitura), aba,
+            [.. daVisao.Select(ciclo => new CartaoDaVisao(ChaveDoCartao.De(ciclo).Id, NomeDoCartao(ciclo), chaves.Contains(ChaveDoCartao.De(ciclo))))],
+            visao.Total, visao.Situacao);
+    }
+
+    /// <summary>O valor de um conjunto de cartões e o que a cobertura permite afirmar sobre ele.</summary>
+    private static (CoberturaDaFatura Cobertura, ValorExibido? Total, string Situacao) Resumir(
+        CicloBancario[] ciclos, CoberturaDaFatura cobertura, ILookup<ChaveDoCartao, Ocorrencia> itens)
+    {
+        var temValor = cobertura.Cartoes.Values.Any(cartao => cartao.ValorConhecido);
+        var centavos = ciclos.SelectMany(ciclo => itens[ChaveDoCartao.De(ciclo)]).Sum(item => (decimal)item.Cobranca.Centavos);
+        return (cobertura, temValor ? Dinheiro(centavos) : null, cobertura.Situar(temValor));
     }
 
     /// <summary>Os responsáveis com pelo menos um cartão vinculado no vencimento aberto.</summary>
@@ -277,13 +306,14 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
         [.. responsaveis.OrderBy(item => item != Responsavel.Voce)
             .ThenBy(item => item.Nome, StringComparer.Create(Portugues, ignoreCase: true)).ThenBy(item => item.Id)];
 
-    private static string ExibirCobertura(string situacao, int lancamentos, List<CartaoExibido> cartoes)
+    private static string ExibirCobertura(string situacao, int lancamentos, List<CartaoExibido> cartoes, bool recortada)
     {
         if (situacao == "indisponivel") return "Nenhum lançamento recebido do banco";
         var quantidade = lancamentos == 1 ? "1 lançamento" : $"{lancamentos} lançamentos";
         var totalCartoes = cartoes.Count == 1 ? "1 cartão" : $"{cartoes.Count} cartões";
         return situacao == "parcial"
             ? $"{quantidade} · recebidos {cartoes.Count(cartao => cartao.Subtotal is not null)} de {totalCartoes}"
+            : recortada ? $"{quantidade} em {totalCartoes}"
             : $"{quantidade} em {cartoes.Count(cartao => cartao.Lancamentos.Count > 0)} de {totalCartoes}";
     }
 

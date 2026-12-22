@@ -33,7 +33,7 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | **S2b · Detalhar o resumo da pessoa** | Exibir a distribuição no cartão da fatura, **Mais N** com o balão e a faixa com **Parcelados e recorrentes** e **Compras do mês**. |
 | **S3 · Trocar e remover vínculos** | Mover entre responsáveis ou deixar **Sem responsável**, pelo menu ou por arraste. Conferir a persistência e a recuperação de falhas e conflitos. |
 
-O [estado do projeto](../.specs/STATE.md#handoff) indica qual rodada está ativa. A S1 foi aprovada pelo usuário em 22/12/2026 e integrada à `main` em `427dcfb`. A **S2a está em andamento local**, com os critérios RESP-08 a RESP-14. O próximo passo dessa rodada é fechar a conferência do filtro na Geral e nas abas pessoais. Depois vêm S2b, S3 e o fechamento da Spec 07. [PR #9](https://github.com/lurafael/finny/pull/9) · [Repasse da S2a](../.specs/features/fatura-por-responsavel/plan.md#repasse-da-s2a)
+O [estado do projeto](../.specs/STATE.md#handoff) indica qual rodada está ativa. A S1 foi aprovada pelo usuário em 22/12/2026 e integrada à `main` em `427dcfb`. A S2a está implementada e aguarda a validação do usuário. Depois vêm S2b, S3 e o fechamento da Spec 07. [PR #9](https://github.com/lurafael/finny/pull/9) · [Entrega da S2a](#s2a--filtrar-os-cartões)
 
 ### Organizar a lista e definir o tipo
 
@@ -213,3 +213,15 @@ A primeira execução cria a tabela `vinculos_cartao` e acrescenta a data de lei
 **Verificação.** Passaram 233 testes do servidor e 114 da interface com dados fictícios, além da checagem TypeScript e do build da web. Em 22/12/2026, a jornada também foi conferida no navegador com o servidor e o SQLite reais e uma origem bancária fictícia, em 1280 × 900 e 375 × 844. O vínculo persistiu ao recarregar e ao reiniciar o servidor, e **Totais** da Geral ficou igual antes e depois, com uma compra dividida. A conferência com a fatura real está pendente. [Revisão independente](../.specs/features/fatura-por-responsavel/review.md)
 
 A leitura da interface começa em [Configuracoes.tsx](../web/src/features/configuracoes/Configuracoes.tsx) e segue para [Geral.tsx](../web/src/features/geral/Geral.tsx), que abre a aba. A regra principal está em [FaturaAberta.cs](../api/src/Finny.Application/FaturaAberta.cs), que recorta a fatura pelos cartões da pessoa, com [CoberturaDaFatura.cs](../api/src/Finny.Application/CoberturaDaFatura.cs) definindo se o recorte está completo. A gravação fica em [VinculosDeCartao.cs](../api/src/Finny.Infrastructure/VinculosDeCartao.cs). Verifique as regras em [VincularCartaoTests.cs](../api/tests/Finny.Tests/VincularCartaoTests.cs) e a interação em [vincular-cartao.spec.ts](../web/tests/vincular-cartao.spec.ts).
+
+### S2a · Filtrar os cartões
+
+Entrega da segunda rodada da [Spec 07](../.specs/features/fatura-por-responsavel/plan.md#resultado-da-s2a). Em **Visão dos cartões**, abra **Todos os cartões** e desmarque os que não quer ver. O resumo, **Totais** e a lista passam a usar só os marcados, e o resumo mantém o valor de todos os cartões como referência. A busca e as categorias procuram dentro da seleção, sem mudar o resumo.
+
+**Mostrar todos os cartões** desfaz o filtro. Trocar de aba ou recarregar a página também. O último cartão marcado não pode sair. Se a seleção deixar de valer, porque um cartão mudou de pessoa, a aba volta a mostrar todos.
+
+Não há migração. Reinicie o servidor depois de atualizar, porque o filtro depende da API nova.
+
+**Verificação.** Passaram 244 testes do servidor e 129 da interface com dados fictícios, além da checagem TypeScript e do build da web. Em 22/12/2026, a jornada foi conferida no navegador com a API e o SQLite do Finny e uma origem bancária fictícia, em 1280 × 900 e 375 × 844. Na aba Gabi, manter só o Inter passou de R$ 110,00 para R$ 30,00. Na aba Você, desmarcar um cartão passou de R$ 1.306,67 para R$ 972,27. Respostas atrasadas e falhas foram exercitadas nos testes da interface. A conferência com a fatura real está pendente.
+
+A leitura da interface começa em [FiltroDeCartoes.tsx](../web/src/features/geral/FiltroDeCartoes.tsx) e segue para `consultarRecorte` em [Geral.tsx](../web/src/features/geral/Geral.tsx), que confirma a seleção junto dos dados e descarta respostas superadas. A regra principal está em `ConsultarFaturas`, de [FaturaAberta.cs](../api/src/Finny.Application/FaturaAberta.cs), que valida a seleção e calcula os dois totais. Verifique as regras em [FiltrarCartoesTests.cs](../api/tests/Finny.Tests/FiltrarCartoesTests.cs) e a interação em [filtrar-cartoes.spec.ts](../web/tests/filtrar-cartoes.spec.ts).

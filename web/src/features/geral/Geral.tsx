@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router';
 import { PedidoRecusado } from '../../shared/api/cliente';
 import { atualizarFatura, confirmarEstornoSugerido, consultarFatura, desfazerEstorno, type Categoria, type Fatura } from '../../shared/api/fatura';
@@ -7,8 +8,10 @@ import { IconeCanvas } from '../../shared/ui/IconeCanvas';
 import { FalhaDaDivisao, FalhaDoDesfazimento } from './AvisosDaDivisao';
 import type { AcoesDaFatura } from './CartaoDaFatura';
 import { versaoDe } from './divisao';
+import { FiltroDeCartoes } from './FiltroDeCartoes';
 import { ListaDeLancamentos } from './ListaDeLancamentos';
 import { NavegacaoDaFatura, type Navegacao } from './NavegacaoDaFatura';
+import { mesmaSelecao, selecaoDe } from './recorte';
 import { faturaSemLancamentos, ResumoFatura } from './ResumoFatura';
 import { idDoControle } from './MenuDoResponsavel';
 import { encontrar, useAtribuicoes, type Envio, type GravacaoConfirmada, type Lote } from './useAtribuicoes';
@@ -59,7 +62,7 @@ const Totais = memo(function Totais({ fatura }: { fatura: Fatura }) {
             <tr key={responsavel.id}><th scope="row">{responsavel.nome}</th>{celulas(valores)}
               <td className={valor.decimal.startsWith('-') ? 'numero negativo' : 'numero'} data-rotulo="Total das faturas"><strong>{valor.formatado}</strong></td></tr>
           ))}</tbody>
-          <tfoot><tr><th scope="row">{fatura.situacao === 'parcial' ? 'Subtotal parcial' : 'Total'}</th>{celulas(categorias)}<td className="numero" data-rotulo="Total das faturas">{fatura.total.formatado}</td></tr></tfoot>
+          <tfoot><tr><th scope="row">{fatura.situacao === 'parcial' ? 'Subtotal parcial' : selecaoDe(fatura) ? 'Total do recorte' : 'Total'}</th>{celulas(categorias)}<td className="numero" data-rotulo="Total das faturas">{fatura.total.formatado}</td></tr></tfoot>
         </table>
       ) : <p className="vazio">Sem lançamentos recebidos, não dá para calcular quanto cabe a cada um nas faturas.</p>}
     </section>
@@ -102,45 +105,73 @@ function AvisoDeCobertura({ fatura, atualizando, tentar }: {
   );
 }
 
+function AvisoDoRecorte({ fatura, bloqueado, mostrarTodos }: { fatura: Fatura; bloqueado: boolean; mostrarTodos: () => void }) {
+  const cartoes = fatura.cartoesDaVisao ?? [];
+  const fora = cartoes.filter(cartao => !cartao.selecionado).map(cartao => cartao.nome);
+  if (!fora.length) return null;
+  return (
+    <section className="aviso aviso-recorte" role="status">
+      <IconeCanvas nome="info" />
+      <div>
+        <strong>Você está vendo {cartoes.length - fora.length} de {cartoes.length} cartões.</strong>{' '}
+        {listaDeOrigens.format(fora)} {fora.length === 1 ? 'ficou' : 'ficaram'} fora do recorte.{' '}
+        {fatura.abaAtiva ? 'Os valores e a lista' : 'A lista e Totais'} usam só os cartões marcados.
+      </div>
+      <button className="tentar" type="button" disabled={bloqueado} onClick={mostrarTodos}>Mostrar todos os cartões</button>
+    </section>
+  );
+}
+
 /** A Geral ou a aba de uma pessoa. A aba faz parte do endereço, por isso continua aberta depois de recarregar. */
 export function Geral() {
   const [parametros, definirParametros] = useSearchParams();
   const responsavelId = parametros.get('responsavel') ?? undefined;
   const [navegacao, definirNavegacao] = useState<Navegacao>();
   const [ocupado, definirOcupado] = useState(false);
+  const [lugarDoFiltro, definirLugarDoFiltro] = useState<HTMLElement | null>(null);
 
   return (
     <main className="largura geral">
       <h1 className="visualmente-oculto">Geral</h1>
       {navegacao && <NavegacaoDaFatura navegacao={navegacao} ativa={responsavelId} bloqueada={ocupado}
-        escolher={id => definirParametros(id ? { responsavel: id } : {})} />}
+        escolher={id => definirParametros(id ? { responsavel: id } : {})} lugarDoFiltro={definirLugarDoFiltro} />}
       {/* Cada aba começa do zero, sem mostrar os dados nem receber as respostas da anterior. */}
-      <FaturaDaVisao key={responsavelId ?? 'geral'} responsavelId={responsavelId} aoLer={definirNavegacao} aoOcupar={definirOcupado}
+      <FaturaDaVisao key={responsavelId ?? 'geral'} responsavelId={responsavelId} lugarDoFiltro={lugarDoFiltro} aoLer={definirNavegacao} aoOcupar={definirOcupado}
         aoPerderAba={() => definirParametros({}, { replace: true })} />
     </main>
   );
 }
 
-/** A aba pedida não existe mais: o último cartão saiu dela ou o endereço está errado. */
-const abaIndisponivel = (erro: unknown) => erro instanceof PedidoRecusado && (erro.status === 404 || erro.status === 400);
+/** O recorte pedido não existe mais: um cartão saiu da visão ou o endereço está errado. */
+const recorteIndisponivel = (erro: unknown) => erro instanceof PedidoRecusado && (erro.status === 404 || erro.status === 400);
 
-function FaturaDaVisao({ responsavelId, aoLer, aoOcupar, aoPerderAba }: {
+function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerderAba }: {
   /** Ausente na Geral. */
   responsavelId?: string;
+  /** O filtro aparece junto das abas, mas a seleção pertence a esta visão e recomeça com ela. */
+  lugarDoFiltro: HTMLElement | null;
   aoLer: (navegacao: Navegacao) => void;
   aoOcupar: (ocupado: boolean) => void;
   aoPerderAba: () => void;
 }) {
-  // A leitura desta visão sem busca nem categoria.
+  // A leitura do recorte sem busca nem categoria. Ela também diz quais cartões estão confirmados.
   const [integral, definirIntegral] = useState<Fatura>();
   // A consulta filtrada também traz os valores integrais, mais novos que os da última leitura integral.
   const [filtrada, definirFiltrada] = useState<Fatura>();
-  const fatura = filtrada ?? integral;
+  const confirmada = integral && selecaoDe(integral);
+  const fatura = filtrada && mesmaSelecao(selecaoDe(filtrada), confirmada) ? filtrada : integral;
+  // Os cartões marcados, que podem estar à frente da leitura confirmada. Sem seleção, valem todos.
+  const [marcados, definirMarcados] = useState<string[]>();
+  // As operações assíncronas leem daqui a seleção mais recente e a última confirmada.
+  const selecao = useRef<{ marcada?: string[]; confirmada?: string[] }>({});
+  const [selecaoComFalha, definirSelecaoComFalha] = useState<{ cartoes?: string[] }>();
   const [erro, definirErro] = useState(false);
   const [atualizando, definirAtualizando] = useState(false);
   const [ajustando, definirAjustando] = useState<string | null>(null);
   const [falhaDoAjuste, definirFalhaDoAjuste] = useState<string | null>(null);
   const contexto = useRef<AbortController>(undefined);
+  const consulta = useRef<AbortController>(undefined);
+  const botaoDoFiltro = useRef<HTMLButtonElement>(null);
   const atribuicoes = useAtribuicoes(contexto, exibirResposta);
   const ocupado = atualizando || ajustando !== null || atribuicoes.emAndamento;
 
@@ -149,31 +180,69 @@ function FaturaDaVisao({ responsavelId, aoLer, aoOcupar, aoPerderAba }: {
     return () => aoOcupar(false);
   }, [ocupado]);
 
+  function marcar(cartoes?: string[]) {
+    selecao.current.marcada = cartoes;
+    definirMarcados(cartoes);
+  }
+
   function exibirIntegral(leitura: Fatura) {
+    selecao.current.confirmada = selecaoDe(leitura);
     definirIntegral(leitura);
     definirFiltrada(undefined);
     aoLer(leitura);
   }
 
-  /** Quem atualiza ou edita recebe a fatura da Geral. Na aba de uma pessoa, a tela consulta de novo os cartões dela. */
+  /** Quem atualiza ou edita recebe a fatura da Geral. Em uma aba ou seleção de cartões, a tela consulta o recorte de novo. */
   function exibirResposta(leitura: Fatura): void | Promise<void> {
-    if (responsavelId) return consultarAba();
+    consulta.current?.abort();
+    if (responsavelId || selecao.current.marcada) return consultarRecorte();
     exibirIntegral(leitura);
+    definirSelecaoComFalha(undefined);
     definirErro(false);
   }
 
-  async function consultarAba() {
-    const signal = contexto.current!.signal;
+  /** Consulta os cartões marcados. Uma consulta nova descarta a anterior, e uma falha volta à seleção confirmada. */
+  async function consultarRecorte(aoFalhar = () => definirErro(true)): Promise<void> {
+    consulta.current?.abort();
+    const atual = new AbortController();
+    consulta.current = atual;
+    const signal = AbortSignal.any([contexto.current!.signal, atual.signal]);
+    const cartoes = selecao.current.marcada;
     try {
-      const leitura = await consultarFatura(signal, { responsavelId });
+      const leitura = await consultarFatura(signal, { responsavelId, cartoes });
       if (signal.aborted) return;
       exibirIntegral(leitura);
+      marcar(selecaoDe(leitura));
+      definirSelecaoComFalha(undefined);
       definirErro(false);
     } catch (erro) {
       if (signal.aborted) return;
-      if (abaIndisponivel(erro)) aoPerderAba();
-      else definirErro(true);
+      if (recorteIndisponivel(erro) && cartoes) {
+        marcar(undefined);
+        return consultarRecorte(aoFalhar);
+      }
+      if (recorteIndisponivel(erro) && responsavelId) return aoPerderAba();
+      marcar(selecao.current.confirmada);
+      aoFalhar();
     }
+  }
+
+  function selecionar(cartoes?: string[]) {
+    if (ocupado) return;
+    definirSelecaoComFalha(undefined);
+    marcar(cartoes?.length === integral?.cartoesDaVisao?.length ? undefined : cartoes);
+    void consultarRecorte(() => definirSelecaoComFalha({ cartoes }));
+  }
+
+  /** O botão que chamou pode sumir com o aviso, então o foco vai para o filtro. */
+  function mostrarTodos() {
+    botaoDoFiltro.current?.focus();
+    selecionar();
+  }
+
+  /** Limpar a busca relê a lista. A resposta não vale se a seleção confirmada mudou enquanto isso. */
+  function exibirReleitura(leitura: Fatura) {
+    if (mesmaSelecao(selecaoDe(leitura), selecao.current.confirmada)) exibirIntegral(leitura);
   }
 
   useEffect(() => {
@@ -182,7 +251,7 @@ function FaturaDaVisao({ responsavelId, aoLer, aoOcupar, aoPerderAba }: {
     contexto.current = requisicao;
 
     async function abrir() {
-      if (responsavelId) return consultarAba();
+      if (responsavelId) return consultarRecorte();
       const anterior = await consultarFatura(requisicao.signal);
       const leitura = anterior.situacao === 'primeiraLeitura'
         ? await atualizarFatura(requisicao.signal)
@@ -286,8 +355,19 @@ function FaturaDaVisao({ responsavelId, aoLer, aoOcupar, aoPerderAba }: {
     conferir: envio => { if (!ocupado) void atribuicoes.conferir(envio); },
   };
 
+  const cartoesDaVisao = integral?.cartoesDaVisao ?? [];
+
   return (
     <>
+      {lugarDoFiltro && createPortal(<FiltroDeCartoes cartoes={cartoesDaVisao} marcados={marcados ?? cartoesDaVisao.map(cartao => cartao.id)}
+        consultando={!mesmaSelecao(marcados, confirmada)} falhou={selecaoComFalha !== undefined} bloqueado={ocupado} botao={botaoDoFiltro} selecionar={selecionar} />, lugarDoFiltro)}
+      {selecaoComFalha && <section className="aviso aviso-erro" role="alert">
+        <div><strong>Não deu para trocar os cartões.</strong> Os valores e a lista continuam com a seleção anterior.</div>
+        <button className="tentar" type="button" disabled={ocupado} onClick={() => {
+          botaoDoFiltro.current?.focus();
+          selecionar(selecaoComFalha.cartoes);
+        }}>Tentar de novo</button>
+      </section>}
       {erro && <section className="aviso aviso-erro" role="alert">
         <div>
           <strong>Não deu para consultar a fatura.</strong>
@@ -302,6 +382,7 @@ function FaturaDaVisao({ responsavelId, aoLer, aoOcupar, aoPerderAba }: {
           <>
             <ResumoFatura fatura={fatura} atualizando={atualizando} bloqueado={ocupado} atualizar={atualizar} />
             {!erro && <AvisoDeCobertura fatura={fatura} atualizando={atualizando} tentar={atualizar} />}
+            <AvisoDoRecorte fatura={fatura} bloqueado={ocupado} mostrarTodos={mostrarTodos} />
             {atribuicoes.saiuDaFatura && <section className="aviso aviso-parcial" role="alert">
               <IconeCanvas nome="aviso" />
               <div><strong>A compra saiu da fatura em aberto.</strong> Estes são os valores atuais.</div>
@@ -312,7 +393,8 @@ function FaturaDaVisao({ responsavelId, aoLer, aoOcupar, aoPerderAba }: {
               repetir={desfazerLote} />}
             <Totais fatura={fatura} />
             {fatura.total && integral && <ListaDeLancamentos integral={integral} responsavelId={responsavelId} acoes={acoes} contexto={contexto}
-              aoConsultar={definirFiltrada} aoReler={exibirIntegral} />}
+              aoConsultar={definirFiltrada} aoReler={exibirReleitura}
+              aoPerderRecorte={() => void consultarRecorte()} mostrarTodos={mostrarTodos} />}
           </>}
       {atribuicoes.confirmada && <AvisoDeGravacao mensagem={atribuicoes.confirmada.mensagem} fechar={atribuicoes.fecharConfirmada}>
         {podeReverter(atribuicoes.confirmada) && <button type="button" disabled={ocupado}

@@ -1,8 +1,10 @@
 # Spec 07 · Ver a fatura por pessoa
 
-**Status** · S1 implementada e verificada com dados fictícios em 2026-12-22. Aprovada pelo usuário em 2026-12-22. A S2a está documentada e aguarda aceite para implementação. [PR #9 da S1](https://github.com/lurafael/finny/pull/9) [Resultado da S1](#resultado-da-s1)
+**Status** · S1 implementada e verificada com dados fictícios em 2026-12-22. Aprovada pelo usuário em 2026-12-22. A S2a está implementada e verificada com dados fictícios, e aguarda a validação do usuário. [PR #9 da S1](https://github.com/lurafael/finny/pull/9), integrado à `main` · [Resultado da S1](#resultado-da-s1) · [Resultado da S2a](#resultado-da-s2a)
 
 **Approved**: 2026-12-22 - user: "Eu aprovo a S1." (somente S1)
+
+**Approved**: 2026-12-22 - user: "Implemente a S2a da Spec 07 do Finny, seguindo a skill tlc-spec-lean." (somente S2a)
 
 **Review:** sent at d6d0340 - revisão independente da S1 concluída. [Revisão da S1](review.md)
 
@@ -287,3 +289,17 @@ A tela da S1 difere do quadro de **Configurações** nestes pontos:
 | **Edições salvas no Finny** no topo. | Botão **Sair**. | Controle entregue no login. |
 
 O endereço guarda a aba aberta em `?responsavel=`. Se a pessoa não tiver mais cartão no vencimento, o Finny volta à **Geral**.
+
+## Resultado da S2a
+
+RESP-08 a RESP-14 implementados. O canvas online, conferido antes de codar, era igual à cópia local usada nas capturas do filtro. A mudança posterior do canvas, da Spec 07.1, não altera o filtro. A ordem dos cartões continua a do Finny, conforme a AD-025. [Entrega e verificação](../../../docs/entregas.md#s2a--filtrar-os-cartões)
+
+A S2a acrescenta à resposta de `GET /api/faturas/aberta` os campos `cartoesDaVisao` (`id`, `nome`, `selecionado`), `totalDaVisao` e `situacaoDaVisao`. Marcar todos os cartões equivale a não enviar `cartaoId`.
+
+| Quadro | S2a | Motivo |
+| --- | --- | --- |
+| Resumo pessoal com **Totais** dentro do cartão e a etiqueta **Recorte de cartões** à direita. | Tabela **Totais** abaixo do resumo e etiqueta ao lado do título. | A apresentação pessoal entra na S2b. |
+| Itaú antes de Inter no menu. | Ordem alfabética por banco, a mesma da lista. | AD-025 mantém a ordem atual até a Spec 07.1. |
+| A referência mostra só o valor de todos os cartões. | Quando esse valor está incompleto, o texto diz **Subtotal parcial** ou **com dados anteriores**. | RESP-11. O quadro só mostra leituras completas. |
+
+O filtro não fica no endereço: recarregar a página volta a mostrar todos os cartões da aba. Enquanto uma gravação ou atualização está em andamento, a seleção espera, como a troca de aba. A revisão independente do conjunto continua prevista para depois da S3.

@@ -1,5 +1,6 @@
 import type { Fatura } from '../../shared/api/fatura';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
+import { selecaoDe } from './recorte';
 
 /** A lista pode estar filtrada, por isso a contagem integral decide. */
 export function faturaSemLancamentos(fatura: Fatura) {
@@ -8,12 +9,20 @@ export function faturaSemLancamentos(fatura: Fatura) {
       : fatura.cartoes?.every(cartao => !cartao.lancamentos?.length));
 }
 
+/** O valor de todos os cartões da visão, para comparar com a seleção. Um valor incompleto diz que é incompleto. */
+function referenciaDaVisao({ totalDaVisao, situacaoDaVisao }: Fatura) {
+  if (!totalDaVisao) return 'Total de todos os cartões indisponível';
+  if (situacaoDaVisao === 'parcial') return `Subtotal parcial de ${totalDaVisao.formatado} em todos os cartões`;
+  return `${totalDaVisao.formatado} em todos os cartões${situacaoDaVisao === 'falhaComDados' ? ', com dados anteriores' : ''}`;
+}
+
 export function ResumoFatura({ fatura, atualizando, bloqueado, atualizar }: {
   fatura: Fatura;
   atualizando: boolean;
   bloqueado: boolean;
   atualizar: () => void;
 }) {
+  const recortada = selecaoDe(fatura) !== undefined;
   const classe = faturaSemLancamentos(fatura) ? 'fatura fatura-resumo fatura-zerada' : 'fatura fatura-resumo';
 
   return (
@@ -21,7 +30,8 @@ export function ResumoFatura({ fatura, atualizando, bloqueado, atualizar }: {
       <div className="fatura-cabecalho">
         <div className="fatura-titulo">
           <h2>Faturas em aberto</h2>
-          {fatura.situacao === 'parcial' && <span className="chip-parcial">Subtotal parcial</span>}
+          {fatura.situacao === 'parcial' ? <span className="chip-resumo">Subtotal parcial</span>
+            : recortada && fatura.total && <span className="chip-resumo">Recorte de cartões</span>}
         </div>
         <div className="fatura-cobertura">
           <div className="fatura-acoes">
@@ -34,7 +44,8 @@ export function ResumoFatura({ fatura, atualizando, bloqueado, atualizar }: {
               <IconeCanvas nome="atualizar" />
             </button>
           </div>
-          <p>{fatura.coberturaExibicao}</p>
+          {!(recortada && fatura.abaAtiva) && <p>{fatura.coberturaExibicao}</p>}
+          {recortada && <p>{referenciaDaVisao(fatura)}</p>}
         </div>
       </div>
       <div className="fatura-valor">

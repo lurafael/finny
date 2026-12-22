@@ -37,6 +37,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "cartaoId",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
           }
         ],
         "responses": {
@@ -1692,6 +1702,31 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "cartoesDaVisao": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CartaoDaVisao"
+            }
+          },
+          "totalDaVisao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ValorExibido"
+              }
+            ]
+          },
+          "situacaoDaVisao": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -2541,6 +2576,25 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "CartaoDaVisao": {
+        "required": [
+          "id",
+          "nome",
+          "selecionado"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "selecionado": {
+            "type": "boolean"
           }
         }
       }
