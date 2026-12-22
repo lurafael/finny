@@ -2,8 +2,8 @@
 
 **Approved**: 2026-12-22 - user: "Aprovo, pode começar" (plano completo, com início pela S1)
 **Settled mid-build:** ordem dos bancos por total e dos cartões por subtotal, com os vazios no fim do banco (AD-030). Lista por banco, com um cartão por vez e a data em destaque (AD-031).
-**Review:** após a implementação.
-**Fix pass:** após a revisão da implementação.
+**Review:** 2026-12-22, sem defeito grave. [Revisão](review.md)
+**Fix pass:** 2026-12-22, cinco achados corrigidos.
 **Break the plan:** round 1 - critical: 0 - high: 3. A revisão independente corrigiu o contrato de proteção da escrita e delimitou a elegibilidade de compras 1/1 e de cobranças bancárias pendentes já contabilizadas no ciclo aberto.
 
 ## Problem
@@ -99,7 +99,7 @@ stateDiagram-v2
 | One-way door | Literal shape | Alternative rejected |
 | --- | --- | --- |
 | 1. Classificação local | `tipos_lancamento` com PK e FK composta `(ContaId, LancamentoId)` sobre `lancamentos(ContaId, Id)`, tipo restrito a `compra-do-mes` e `recorrente`, versão positiva. Sem linha equivale a **Compra do mês**, versão `0`. Voltar para **Compra do mês** preserva a linha e o avanço da versão. Sem backfill. | Gravar em `Natureza` faria a classificação local disputar propriedade com o importador. Excluir a linha ao reverter faria uma versão `0` antiga voltar a ser válida. |
-| 2. Contrato aditivo | `cartoes[].grupos` contém `tipo` (`dia`, `parcelas`), `data` civil ISO para `dia` e `null` em `parcelas`, `titulo`, `apoio` opcional, `subtotalVisivel` no formato monetário existente e `lancamentoIds` em ordem de exibição. `cartoes[].lancamentos` conserva o formato atual. `versaoTipo` é inteira para linha elegível e ausente nas demais. `tipo` exibido ganha o rótulo **Recorrente**. O comando de escrita devolve confirmação mínima. | Substituir a lista plana quebraria consumidores existentes. Responder à gravação com uma fatura não recortada poderia substituir a visão selecionada pela Geral. |
+| 2. Contrato da lista | `cartoes[]` traz `banco`, `final`, `dono` e `partes`, com `tipo` (`compras`, `parcelas`), `quantidade`, `totalVisivel` e `lancamentoIds` em ordem de exibição. `bancos[]` traz `nome`, `total`, `totalVisivel` e `cartaoIds` na ordem da tela. Cada lançamento traz `dia`, a data em destaque, e `versaoTipo`, presente só na linha elegível. `tipo` exibido ganha o rótulo **Recorrente**. O comando de escrita devolve confirmação mínima. Na S1b, `partes`, `bancos` e `dia` substituíram `cartoes[].grupos`. | Substituir a lista plana quebraria consumidores existentes. Responder à gravação com uma fatura não recortada poderia substituir a visão selecionada pela Geral. |
 
 ## Criteria
 
@@ -181,10 +181,10 @@ A ADM alterna a classificação da compra avulsa selecionada e confere seus efei
 | **Vale também para as próximas cobranças desta loja neste cartão.** e confirmação que menciona as próximas cobranças. | **Vale só para esta compra.** O aviso confirma a edição da cobrança selecionada. | y - AD-026 |
 | Outros controles e estados de jornadas futuras nos quadros da Geral e da aba pessoal. | Aplicam-se os recortes já aprovados e o roteiro de entregas. | y - AD-017, AD-023 |
 
-| **Seu cartão** ou **Cartão de Gabi** abaixo do nome do cartão também na Geral. | O dono aparece nas abas pessoais, como na Spec 07. Na Geral, aparecem a contagem e a etiqueta **Sem responsável**. | n - apresentar no teste da S1 |
+| **Seu cartão** ou **Cartão de Gabi** abaixo do nome do cartão também na Geral. | Igual ao canvas desde a S1b, na linha de **Compras** e **Parcelas**. | y - AD-031 |
 | Bancos em ordem alfabética e cartões por responsável e final. | Banco com maior total primeiro, maior subtotal em cada banco, responsável no empate e vazios no fim do banco. | y - AD-030 |
-| Lista com todos os cartões empilhados em tabela e um cabeçalho por dia com o total. | Painel por banco, um cartão por vez, **Compras** e **Parcelas** separadas e data em destaque. O canvas ainda precisa receber essa mudança. | y - AD-031 |
-| Valor, tipo e responsável lado a lado na linha a 375 px. | A linha continua empilhada com rótulos, como nas specs anteriores. | n - apresentar no teste da S1 |
+| Lista com todos os cartões empilhados em tabela e um cabeçalho por dia com o total. | Painel por banco, um cartão por vez, **Compras** e **Parcelas** separadas e data em destaque. O canvas recebeu essa mudança em 2026-12-22. | y - AD-031 |
+| Valor e responsável à direita da linha a 375 px, com o tipo abaixo do nome. | Igual ao canvas desde a S1b. | y - AD-031 |
 
 Q2 está resolvida pela AD-028: a primeira parcela isolada sem a data original da compra usa a data da transação.
 
@@ -197,10 +197,25 @@ ORG-01 a ORG-08 implementados. Aguarda o teste do usuário. [Entrega e verifica�
 - Em **Parcelas**, o maior valor também vem primeiro, como no canvas.
 - O estorno de uma compra parcelada fica em **Parcelas** mesmo quando é o 1º, porque a data da compra não é a do crédito.
 
+## Resultado da S1b
+
+ORG-09 a ORG-15 implementados, com o canvas atualizado antes. [Entrega e verificação](../../../docs/entregas.md#s1b--lista-por-banco)
+
+- Um lançamento sinalizado escolhe a parte que abre primeiro e aparece mesmo depois do 8º. Ele continua à vista depois de resolvido, para a ADM ver o resultado.
+- **Mostrar lançamento** abre o banco, o cartão e a parte da compra que o filtro escondia.
+- A data mostra o ano quando a compra tem um ano ou mais.
+
+## Resultado da S2
+
+TIPO-01 a TIPO-09 implementados. [Entrega e verificação](../../../docs/entregas.md#s2--editar-o-tipo-da-compra)
+
+- O menu fica abaixo do nome da compra, como no quadro 2s.
+- Sem resposta do servidor, a tela lê a fatura aberta sem filtros. Se ainda não der para saber, oferece **Conferir tipo** e **Repetir troca**.
+
 ## Sources
 
 - Pedido da Spec 07.1 - binding - duas fatias, preservação do design e documentação antes da implementação.
-- [Canvas publicado do Finny](https://claude.ai/artifact/SNnRVh4a6497UygEkK8oM5) - binding - versão de 2026-12-22, observada no Claude. Capturas abaixo renderizadas da cópia `design/finny-canvas/project` do commit `930db9c`, com dados fictícios.
+- [Canvas publicado do Finny](https://claude.ai/artifact/SNnRVh4a6497UygEkK8oM5) - binding - versão de 2026-12-22, observada no Claude. Capturas abaixo renderizadas da cópia `design/finny-canvas/project` do commit `759043d`, com dados fictícios.
 - ![Geral por cartão e dia](captures/geral.png) - binding - ordem e grupos da lista. [ARIA](captures/geral.aria.yml)
 - ![Geral a 375 px](captures/geral-375.png) - binding - composição em largura estreita. [ARIA](captures/geral-375.aria.yml)
 - ![Visão pessoal](captures/visao-pessoal.png) - binding - faixa e lista por cartão. [ARIA](captures/visao-pessoal.aria.yml)
@@ -208,6 +223,7 @@ ORG-01 a ORG-08 implementados. Aguarda o teste do usuário. [Entrega e verifica�
 - ![Compra agrupada aberta, estorno a confirmar](captures/compra-agrupada.png) - binding - parcelas, estornos e crédito em conferência. [ARIA](captures/compra-agrupada.aria.yml)
 - ![Ajuste de estorno confirmado](captures/estorno-confirmado.png) - binding - crédito contabilizado e **Desfazer**. [ARIA](captures/estorno-confirmado.aria.yml)
 - ![Menu de tipo aberto](captures/menu-tipo.png) - binding - opções e alcance publicado. [ARIA](captures/menu-tipo.aria.yml)
+- ![Cartão com muitos lançamentos](captures/lista-longa.png) - binding - corte em 8 e **Mostrar mais**. [ARIA](captures/lista-longa.aria.yml)
 - ![Folha de estilo da lista](captures/folha-lista.png) - binding - variações de cabeçalho, cartão e tipo. [ARIA](captures/folha-lista.aria.yml)
 - [Plano da Spec 07](../fatura-por-responsavel/plan.md) e [roteiro de entregas](../../../docs/entregas.md#sequência-da-spec-07) - binding - dependência da S3 e projeção da S2b.
 

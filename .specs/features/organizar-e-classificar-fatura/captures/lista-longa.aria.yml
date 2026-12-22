@@ -1,0 +1,199 @@
+- banner:
+  - strong: Finny
+  - navigation "Principal":
+    - link "Geral":
+      - /url: Finny-3-Geral.dc.html
+    - link "Configurações":
+      - /url: Finny-1-Cartoes.dc.html
+  - status: Edições salvas no Finny
+- main:
+  - heading "Geral" [level=1]
+  - text: Vencimento Dezembro
+  - link "Janeiro":
+    - /url: Finny-3b-Proxima-Fatura.dc.html
+  - link "Fevereiro":
+    - /url: Finny-3b-Fevereiro.dc.html
+  - button "Escolher outro vencimento"
+  - text: Visão dos cartões
+  - group "Visão dos cartões":
+    - button "Geral"
+    - button "Você"
+    - button "Gabi"
+    - button "Mãe"
+    - button "Todos os cartões"
+  - region "Faturas em aberto":
+    - heading "Faturas em aberto" [level=2]
+    - status:
+      - text: "Dados do banco: hoje às 14:02"
+      - button "Atualizar dados do banco"
+    - text: 37 lançamentos em 7 de 8 cartões R$ 4.480,97
+    - button "Copiar resumo"
+  - region "Pix e outros":
+    - heading "Pix e outros" [level=2]
+    - text: R$ 85,00 2 lançamentos, à parte da fatura
+  - status:
+    - text: "Cartão novo: Nubank •• 6120. As compras dele já entram como Você. Falta dizer quem é o responsável pelo cartão."
+    - link "Definir em Configurações":
+      - /url: Finny-1-Cartoes.dc.html
+  - region "Totais":
+    - heading "Totais" [level=2]
+    - table "Totais por responsável":
+      - rowgroup:
+        - row "Responsável Parcelados e recorrentes Compras do mês Estornos e encargos Total das faturas Pix e outros":
+          - columnheader "Responsável"
+          - columnheader "Parcelados e recorrentes"
+          - columnheader "Compras do mês"
+          - columnheader "Estornos e encargos"
+          - columnheader "Total das faturas"
+          - columnheader "Pix e outros"
+      - rowgroup:
+        - row "Você R$ 1.384,80 R$ 2.660,90 -R$ 38,73 R$ 4.006,97 R$ 25,00":
+          - rowheader "Você"
+          - cell "R$ 1.384,80"
+          - cell "R$ 2.660,90"
+          - cell "-R$ 38,73"
+          - cell "R$ 4.006,97":
+            - strong: R$ 4.006,97
+          - cell "R$ 25,00":
+            - strong: R$ 25,00
+        - row "Gabi R$ 90,00 R$ 30,00 — R$ 120,00 R$ 60,00":
+          - rowheader "Gabi"
+          - cell "R$ 90,00"
+          - cell "R$ 30,00"
+          - cell "—"
+          - cell "R$ 120,00":
+            - strong: R$ 120,00
+          - cell "R$ 60,00":
+            - strong: R$ 60,00
+        - row "Mãe R$ 210,00 R$ 144,00 — R$ 354,00 —":
+          - rowheader "Mãe"
+          - cell "R$ 210,00"
+          - cell "R$ 144,00"
+          - cell "—"
+          - cell "R$ 354,00":
+            - strong: R$ 354,00
+          - cell "—"
+      - rowgroup:
+        - row "Total R$ 1.684,80 R$ 2.834,90 -R$ 38,73 R$ 4.480,97 R$ 85,00":
+          - rowheader "Total"
+          - cell "R$ 1.684,80"
+          - cell "R$ 2.834,90"
+          - cell "-R$ 38,73"
+          - cell "R$ 4.480,97":
+            - strong: R$ 4.480,97
+          - cell "R$ 85,00":
+            - strong: R$ 85,00
+  - region "Lançamentos":
+    - heading "Lançamentos" [level=2]
+    - group "Categoria":
+      - button "Todos 39" [pressed]
+      - button "Parcelados e recorrentes 12"
+      - button "Compras do mês 25"
+      - button "Estornos e encargos 2"
+    - button "Adicionar lançamento"
+    - searchbox "Buscar por valor ou lançamento"
+    - group "Origem":
+      - button "Tudo" [pressed]
+      - button "Cartões"
+      - button "Pix e outros"
+    - checkbox "Selecionar todos"
+    - text: Selecionar todos
+    - region "Nubank":
+      - heading "Nubank R$ 3.445,97" [level=3]:
+        - button "Nubank R$ 3.445,97" [expanded]:
+          - text: Nubank
+          - strong: R$ 3.445,97
+      - group "Cartões do Nubank":
+        - button "•• 5530 R$ 3.373,97" [pressed]:
+          - strong: •• 5530
+          - text: R$ 3.373,97
+        - button "•• 6120 R$ 72,00":
+          - strong: •• 6120
+          - text: R$ 72,00
+      - checkbox "Selecionar todos de Nubank •• 5530"
+      - group "Lançamentos de Nubank •• 5530":
+        - button "Compras 19 · R$ 2.318,97" [pressed]
+        - button "Parcelas 6 · R$ 1.055,00"
+      - img "Mastercard"
+      - text: Seu cartão
+      - list "Nubank •• 5530, compras":
+        - listitem:
+          - text: 19 dez
+          - checkbox "Selecionar Farmácia Popular"
+          - button "Farmácia Popular"
+          - 'button "Tipo de Farmácia Popular: Compra do mês"': Compra do mês
+          - text: R$ 60,70
+          - 'button "Responsável por Farmácia Popular: Você"': Você
+        - listitem:
+          - checkbox "Selecionar Mercado da Vila"
+          - button "Mercado da Vila"
+          - 'button "Tipo de Mercado da Vila: Compra do mês"': Compra do mês
+          - text: R$ 23,00
+          - 'button "Responsável por Mercado da Vila: Você"': Você
+        - listitem:
+          - text: 18 dez
+          - checkbox "Selecionar Posto Avenida"
+          - button "Posto Avenida"
+          - 'button "Tipo de Posto Avenida: Compra do mês"': Compra do mês
+          - text: R$ 98,40
+          - 'button "Responsável por Posto Avenida: Você"': Você
+        - listitem:
+          - text: 17 dez
+          - checkbox "Selecionar Mercado da Vila"
+          - button "Mercado da Vila"
+          - 'button "Tipo de Mercado da Vila: Compra do mês"': Compra do mês
+          - text: R$ 312,40
+          - 'button "Responsável por Mercado da Vila: Você"': Você
+        - listitem:
+          - checkbox "Selecionar Padaria do Bairro"
+          - button "Padaria do Bairro"
+          - 'button "Tipo de Padaria do Bairro: Compra do mês"': Compra do mês
+          - text: R$ 136,10
+          - 'button "Responsável por Padaria do Bairro: Você"': Você
+        - listitem:
+          - text: 16 dez
+          - checkbox "Selecionar Restaurante da Praça"
+          - button "Restaurante da Praça"
+          - 'button "Tipo de Restaurante da Praça: Compra do mês"': Compra do mês
+          - text: R$ 173,80
+          - 'button "Responsável por Restaurante da Praça: Você"': Você
+        - listitem:
+          - text: 15 dez
+          - checkbox "Selecionar Livraria Central"
+          - button "Livraria Central"
+          - 'button "Tipo de Livraria Central: Compra do mês"': Compra do mês
+          - text: R$ 211,50
+          - 'button "Responsável por Livraria Central: Você"': Você
+        - listitem:
+          - checkbox "Selecionar Papelaria Aurora"
+          - button "Papelaria Aurora"
+          - 'button "Tipo de Papelaria Aurora: Compra do mês"': Compra do mês
+          - text: R$ 39,20
+          - 'button "Responsável por Papelaria Aurora: Você"': Você
+      - button "Mostrar mais 11"
+    - region "Santander":
+      - heading "Santander R$ 590,60" [level=3]:
+        - button "Santander R$ 590,60":
+          - text: Santander
+          - strong: R$ 590,60
+    - region "Itaú":
+      - heading "Itaú R$ 414,40" [level=3]:
+        - button "Itaú R$ 414,40":
+          - text: Itaú
+          - strong: R$ 414,40
+    - region "Inter":
+      - heading "Inter R$ 30,00" [level=3]:
+        - button "Inter R$ 30,00":
+          - text: Inter
+          - strong: R$ 30,00
+    - region "C6":
+      - heading "C6 R$ 0,00" [level=3]:
+        - button "C6 R$ 0,00":
+          - text: C6
+          - strong: R$ 0,00
+    - region "Pix e outros":
+      - heading "Pix e outros R$ 85,00" [level=3]:
+        - button "Pix e outros R$ 85,00":
+          - text: Pix e outros
+          - strong: R$ 85,00
+- status
