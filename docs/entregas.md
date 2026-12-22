@@ -42,9 +42,9 @@ O [estado do projeto](../.specs/STATE.md#handoff) indica qual rodada está ativa
 - **Cartões.** Seguem por banco e, no mesmo banco, por responsável do cartão. **Você** vem primeiro e **Sem responsável**, por último.
 - **Dias.** Cada cartão separa os lançamentos por dia, do mais recente ao mais antigo, com a data, o dia da semana e o total do dia. Dentro do dia, o maior valor vem primeiro. Com busca ou categoria, o total soma o que está visível.
 - **Parcelas.** A primeira parcela fica no dia da compra. As seguintes ficam em **Parcelas**, no fim do cartão, com a data da compra na linha.
-- **Tipo.** O menu troca entre **Compra do mês** e **Recorrente** e salva na hora. Parcela, estorno e encargo mantêm seus tipos. Filtros, **Totais** e a faixa de gastos acompanham a troca.
+- **Tipo.** O menu troca entre **Compra do mês** e **Recorrente** e salva na hora para a compra selecionada. Parcela, estorno e encargo mantêm seus tipos. Filtros, **Totais** e a faixa de gastos acompanham a troca.
 
-O plano separa a organização da lista e a edição do tipo em duas fatias. O aceite das regras de alcance e de agrupamento de lançamentos sem data precede o aceite do plano. [Plano da Spec 07.1](../.specs/features/organizar-e-classificar-fatura/plan.md)
+O plano separa a organização da lista e a edição do tipo em duas fatias. Falta combinar o grupo dos lançamentos sem data utilizável e apresentar o plano para aceite. [Plano da Spec 07.1](../.specs/features/organizar-e-classificar-fatura/plan.md)
 
 Referências no canvas: [Geral](../design/finny-canvas/project/Finny-3-Geral.dc.html) · [Menu do tipo](../design/finny-canvas/project/Finny-2s-Menu-Tipo.dc.html) · [Folha da lista](../design/finny-canvas/project/Finny-DS-Lista.dc.html)
 

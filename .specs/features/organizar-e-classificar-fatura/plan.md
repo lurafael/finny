@@ -23,7 +23,7 @@ Ao concluir a 07.1, a ADM consegue localizar lançamentos por cartão e dia e co
 
 ## External behavior
 
-None - A classificação usa os registros locais. A integração existente descarta antes de persistir transações cuja data bancária obrigatória não é interpretável, e aceita `DataCompra` opcional. Isso foi conferido em `PluggyOrigem.Normalizar` e `DataCivil`. A ordenação cobre as ocorrências já persistidas. Reconhecimento automático de loja depende da resposta a Q1.
+None - A classificação usa os registros locais. A integração existente descarta antes de persistir transações cuja data bancária obrigatória não é interpretável, e aceita `DataCompra` opcional. Isso foi conferido em `PluggyOrigem.Normalizar` e `DataCivil`. A ordenação cobre as ocorrências já persistidas.
 
 ## Shape
 
@@ -120,14 +120,14 @@ Na Geral e nas abas pessoais, conferir os cartões do recorte e encontrar as cob
 
 ### S2: Editar o tipo da compra (P1)
 
-A ADM alterna a classificação da compra avulsa e confere seus efeitos na mesma visão. Os critérios desta fatia usam o alcance recomendado em Q1, sujeito à resposta.
+A ADM alterna a classificação da compra avulsa selecionada e confere seus efeitos na mesma visão.
 
 **Acceptance Criteria**
 
-9. WHEN a ADM abrir o seletor **Tipo** de uma compra editável por clique, toque ou teclado THEN o Finny SHALL mostrar **Compra do mês** e **Recorrente**, com a seleção atual marcada, conforme [menu 2s](captures/menu-tipo.png) ([estrutura ARIA](captures/menu-tipo.aria.yml)). **Escape** fecha o menu e devolve o foco. A mensagem de alcance segue Q1. **TIPO-01**
+9. WHEN a ADM abrir o seletor **Tipo** de uma compra editável por clique, toque ou teclado THEN o Finny SHALL mostrar **Compra do mês** e **Recorrente**, com a seleção atual marcada, conforme [menu 2s](captures/menu-tipo.png) ([estrutura ARIA](captures/menu-tipo.aria.yml)). O menu informa **Vale só para esta compra.**, conforme AD-026. **Escape** fecha o menu e devolve o foco. **TIPO-01**
 10. WHEN a ADM escolher o outro tipo THEN o Finny SHALL gravar imediatamente só a ocorrência selecionada, fechar o menu e confirmar a escolha após a gravação. O aviso oferece **Desfazer**, que solicita o tipo anterior com a versão recém-confirmada. Se a linha sumir do filtro ativo, o foco segue para o controle de categoria ativa ou para o aviso, com acesso por teclado ao **Desfazer**. Escolher o tipo atual fecha o menu sem gravação. **TIPO-02**
 11. WHEN uma compra dividida de R$ 100, com R$ 60 para Você e R$ 40 para Gabi, passar a **Recorrente** THEN o Finny SHALL mover uma contagem de **Compras do mês** para **Parcelados e recorrentes**, refinar a lista e seus subtotais conforme o filtro ativo, mover R$ 60 e R$ 40 nas respectivas categorias de **Totais** na Geral e usar apenas a parte da pessoa na faixa da aba pessoal, limitada aos cartões selecionados. A troca inversa ou **Desfazer** devolve os mesmos valores às categorias iniciais. Busca e categoria refinam a lista, e os valores da faixa e **Totais** continuam derivados de todos os lançamentos do recorte de cartões. **TIPO-03**
-12. WHEN a ADM recarregar, reiniciar o servidor ou atualizar o banco com a mesma ocorrência conciliada THEN o Finny SHALL conservar a escolha vinculada ao ID persistido. Uma base anterior à migração abre sem perder atribuições, divisões ou totais. Compras da mesma descrição no mesmo cartão ou em outro cartão mantêm o tipo próprio, inclusive cobranças importadas depois (proposta Q1). **TIPO-04**
+12. WHEN a ADM recarregar, reiniciar o servidor ou atualizar o banco com a mesma ocorrência conciliada THEN o Finny SHALL conservar a escolha vinculada ao ID persistido. Uma base anterior à migração abre sem perder atribuições, divisões ou totais. Compras da mesma descrição no mesmo cartão ou em outro cartão mantêm o tipo próprio, inclusive cobranças importadas depois. **TIPO-04**
 13. IF o alvo for parcela, estorno, encargo, agrupamento, pendência de conciliação ou ajuste em conferência, pagamento ou pertencer a ciclo fechado THEN o Finny SHALL manter o tipo existente sem seletor e recusar a gravação direta em alvo conhecido inelegível com `409`. A compra avulsa contabilizada no ciclo aberto é elegível inclusive com metadados `1/1` ou status bancário `PENDING`. Um número de parcela sem total mantém a proteção de parcela. A elegibilidade usa o domínio e o recorte persistido vigente. Se uma correção bancária tornar uma ocorrência já editada inelegível, a projeção prioriza a natureza e os metadados vigentes, oculta o seletor e preserva a classificação local armazenada. **TIPO-05**
 14. IF a escrita tiver origem externa, sessão ausente, entrada ou token antifalsificação inválido, ou ID de outra conta ou inexistente THEN a API SHALL responder conforme a ordem das proteções vigentes, respectivamente `403`, `401`, `400` e `404`, sem modificar estado e sem dados do lançamento. Evidências de teste usam dados fictícios ou mascarados e logs excluem credenciais e descrições bancárias. **TIPO-06**
 15. WHEN a troca ou o desfazimento for confirmado THEN o Finny SHALL conservar valor, natureza, responsável, partes, versões das atribuições e divisões, vínculo do cartão, saldo da fatura e total líquido de cada pessoa. **TIPO-07**
@@ -140,28 +140,32 @@ A ADM alterna a classificação da compra avulsa e confere seus efeitos na mesma
 | --- | --- |
 | Faturas fechadas ou previstas, calendário, **Últimas parcelas**, **Copiar resumo**, limites, **Pix e outros**, lançamentos manuais, importação de dados fictícios na conta e edição em lote. | Jornadas próprias no roteiro. A 07.1 atua nos controles do canvas que correspondem à fatura em aberto do Finny. AD-017 e AD-023 delimitam as jornadas anteriores. |
 | Compartilhamento e edição delegada. | Specs 09 e 10 definem o acesso delegado. A 07.1 aplica a sessão ADM vigente. |
+| Classificação automática de outras cobranças da mesma loja. | A troca de tipo vale para a compra selecionada, conforme AD-026. |
 
 ## Assumptions
 
 | Assumption | Chosen default | Rationale | Confirmed? |
 | --- | --- | --- | --- |
-| Alcance da escolha (Q1) | Só a ocorrência selecionada. Mensagem proposta **Vale só para esta compra.** | A versão publicada anuncia futuras cobranças. A descrição e a descrição original guardadas podem variar ou coincidir entre lojas. | n |
-| Regras de ordenação (Q2) | Dias → **Sem data** → **Parcelas**. Demais responsáveis por nome como no Finny. Ordenar valores com sinal, inclusive créditos. | O canvas confirma a hierarquia e mantém grupos expansíveis em **Parcelas**, mas o protótipo também joga qualquer data ausente nesse grupo. | n |
-| Proteções e dados de conferência (Q3) | Confirmar as proteções de **Must never**. Usar fixtures fictícias nos testes e manter a conta com seus próprios dados. | Preserva a fatura da ADM e permite testar ausência de data, recortes e escrita concorrente. | n |
+| Alcance da escolha (Q1) | Só a ocorrência selecionada. O menu informa **Vale só para esta compra.** | AD-026 registra a mudança em relação à versão publicada. | y |
+| Grupo para linha sem data utilizável (Q2) | Dias → **Sem data** → **Parcelas**. | A hierarquia dos cartões e dos dias segue o pedido e o canvas. O grupo **Sem data** é o acréscimo proposto. O protótipo coloca também essas linhas em **Parcelas**. | n |
+| Proteções e dados de conferência (Q3) | Aplicar as proteções de **Must never**. Usar fixtures fictícias nos testes e manter a conta com seus próprios dados. | Preserva a fatura da ADM e permite testar ausência de data, recortes e escrita concorrente. | y |
 
-**Open questions:** Q1 `blocks` alcance e frase do menu. Q2 `blocks` regra de ausência de data e detalhes da ordem. Q3 `blocks` confirmar proteções e dados de conferência.
+**Open questions:** Q2 `blocks` confirmar se os lançamentos sem data utilizável entram em **Sem data**, logo antes de **Parcelas**.
 
 ## Answers
 
-none - respostas pendentes.
+- Q1 · Alcance da troca de tipo: "1- é isso msm, pode fazer assim" - criteria 9, 10, 12 / AD-026 / Out of scope.
+- Q2 · Diferença em relação ao pedido de ordenação: "2 - QUal a diferença do que eu falei?" - esclarecimento solicitado, ainda sem aceite do grupo **Sem data** / criteria 1 a 4.
+- Q3 · Proteções da edição e dados fictícios: "3 - Ok." - criteria 7, 12, 14, 15, 16 e 17 / Must never.
 
 ## Differences from the source
 
 | Source shows | Product shows | Confirmed |
 | --- | --- | --- |
+| **Vale também para as próximas cobranças desta loja neste cartão.** e confirmação que menciona as próximas cobranças. | **Vale só para esta compra.** O aviso confirma a edição da cobrança selecionada. | y - AD-026 |
 | Outros controles e estados de jornadas futuras nos quadros da Geral e da aba pessoal. | Aplicam-se os recortes já aprovados e o roteiro de entregas. | y - AD-017, AD-023 |
 
-Q1 e Q2 propõem diferenças que dependem de aceite. Registrar cada diferença aprovada nesta tabela e no log de decisões.
+Q2 propõe um grupo próprio para linhas sem data utilizável. Registrar a decisão do usuário nesta tabela e no log de decisões se a diferença for aprovada.
 
 ## Sources
 
