@@ -3,11 +3,15 @@ using Finny.Domain;
 
 namespace Finny.Application;
 
-/// <summary>Um responsável já disponível ou o nome de um novo, com a versão da edição que a ADM estava vendo.</summary>
+/// <summary>
+/// Um responsável já disponível ou o nome de um novo, com a versão da edição que a ADM estava vendo. O alcance é
+/// obrigatório no gasto que se repete.
+/// </summary>
 public sealed record EscolhaDeResponsavel(
-    [property: JsonRequired] int Versao, Guid? ResponsavelId = null, string? Nome = null);
+    [property: JsonRequired] int Versao, Guid? ResponsavelId = null, string? Nome = null, string? Alcance = null);
 
-public enum ResultadoDaAtribuicao { Salva, NaoEncontrada, Conflito }
+/// <summary><c>FaltaAlcance</c> só acontece no gasto que se repete.</summary>
+public enum ResultadoDaAtribuicao { Salva, NaoEncontrada, Conflito, FaltaAlcance }
 
 /// <summary>A edição da ADM sobre uma ocorrência. A versão zero indica que ela nunca foi editada.</summary>
 public sealed record Atribuicao(Guid ResponsavelId, int Versao)
@@ -26,7 +30,7 @@ public static class AtribuirCompra
     {
         if (escolha.ResponsavelId is null == escolha.Nome is null)
             return ("responsavelId", "Informe um responsável ou um nome.");
-        return escolha.Nome is { } nome && Responsavel.RecusarNome(nome) is { } motivo ? ("nome", motivo) : null;
+        return escolha.Nome is { } nome && Responsavel.RecusarNome(nome) is { } motivo ? ("nome", motivo) : AlcanceDoGasto.Recusar(escolha.Alcance);
     }
 
     /// <summary>Encontra o responsável escolhido. Um nome sem cadastro gera um responsável ainda não gravado.</summary>

@@ -1,6 +1,7 @@
 using Finny.Application;
 using Finny.Domain;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace Finny.Api;
 
@@ -92,6 +93,7 @@ public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consulta
         }
         return await leituras.AtribuirAsync(conta.Id, id, escolha, cancelamento) switch
         {
+            ResultadoDaAtribuicao.FaltaAlcance => Recusar(AlcanceDoGasto.Recusa),
             ResultadoDaAtribuicao.NaoEncontrada => NotFound(),
             ResultadoDaAtribuicao.Conflito => Conflict(),
             _ => await consultar.ExecutarAsync(conta.Id, cancelamento),
@@ -131,9 +133,11 @@ public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consulta
     private async Task<ActionResult<DivisaoConfirmada>> Responder(
         GravacaoDaDivisao gravacao, CancellationToken cancelamento) => gravacao.Resultado switch
         {
+            ResultadoDaAtribuicao.FaltaAlcance => Recusar(AlcanceDoGasto.Recusa),
             ResultadoDaAtribuicao.NaoEncontrada => NotFound(),
             ResultadoDaAtribuicao.Conflito => Conflict(),
-            _ => new DivisaoConfirmada(gravacao.Versao, gravacao.Quantidade, await consultar.ExecutarAsync(conta.Id, cancelamento)),
+            _ => new DivisaoConfirmada(gravacao.Versao, gravacao.Quantidade, await consultar.ExecutarAsync(conta.Id, cancelamento),
+                gravacao.ComProximos),
         };
 
     /// <summary>Troca o tipo de uma compra avulsa. A resposta só confirma a gravação, e a tela consulta de novo a própria seleção.</summary>
@@ -176,14 +180,39 @@ public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consulta
         };
     }
 
-    [HttpPost("/api/pix-e-outros/{id:guid}/remover")]
+    /// <summary>Volta um gasto que se repete e os próximos ao que eram antes de uma edição de Este e os próximos.</summary>
+    [HttpPost("/api/pix-e-outros/{id:guid}/alcance/desfazer")]
     [ProducesResponseType<FaturaAberta>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<FaturaAberta>> RemoverGasto(Guid id, CancellationToken cancelamento) =>
-        await leituras.RemoverGastoAsync(conta.Id, id, cancelamento) ? await consultar.ExecutarAsync(conta.Id, cancelamento) : NotFound();
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<FaturaAberta>> DesfazerAlcance(Guid id, DesfazimentoDoAlcance pedido, CancellationToken cancelamento) =>
+        await leituras.DesfazerAlcanceAsync(conta.Id, id, pedido.Versao, cancelamento) switch
+        {
+            ResultadoDaAtribuicao.NaoEncontrada => NotFound(),
+            ResultadoDaAtribuicao.Conflito => Conflict(),
+            _ => await consultar.ExecutarAsync(conta.Id, cancelamento),
+        };
+
+    [HttpPost("/api/pix-e-outros/{id:guid}/remover")]
+    [ProducesResponseType<FaturaAberta>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<FaturaAberta>> RemoverGasto(Guid id,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] RemocaoDoGasto? pedido, CancellationToken cancelamento)
+    {
+        if (AlcanceDoGasto.Recusar(pedido?.Alcance) is { } recusa) return Recusar(recusa);
+        return await leituras.RemoverGastoAsync(conta.Id, id, pedido?.Alcance, cancelamento) switch
+        {
+            ResultadoDaAtribuicao.FaltaAlcance => Recusar(AlcanceDoGasto.Recusa),
+            ResultadoDaAtribuicao.NaoEncontrada => NotFound(),
+            _ => await consultar.ExecutarAsync(conta.Id, cancelamento),
+        };
+    }
 
     [HttpPost("/api/pix-e-outros/{id:guid}/restaurar")]
     [ProducesResponseType<FaturaAberta>(StatusCodes.Status200OK)]

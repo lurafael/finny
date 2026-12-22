@@ -386,7 +386,7 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
     const leitura = await gastos.cadastrar(pedido);
     if (!leitura) return;
     const doMes = encontrar(leitura, pedido.id) !== undefined;
-    aoGravarGasto({ gasto: pedido, desfazer: 'remover',
+    aoGravarGasto({ gasto: pedido, desfazer: pedido.tipo === 'recorrente' ? 'encerrar' : 'remover',
       mensagem: `${pedido.descricao} adicionado em ${PIX_E_OUTROS}${doMes ? '' : ' de ' + mesPorExtenso(pedido.data)}` });
     fecharCadastro();
     if (doMes) revelarGasto(leitura, pedido.id);
@@ -445,8 +445,10 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
 
   // Com filtro ativo, a leitura mais nova é a filtrada, mas a compra pode estar fora dela.
   const compraAtual = (id: string) => encontrar(filtrada, id) ?? encontrar(integral, id);
+  // Um gasto de Pix e outros sai da aba quando deixa de ter parte da pessoa, e o aviso ainda precisa trazê-lo de volta.
+  const saiuDaAba = ({ id, compra }: Envio) => responsavelId !== undefined && compra.manual && !compraAtual(id);
   const podeReverter = ({ reversao, lote }: GravacaoConfirmada) =>
-    reversao ? versaoDe(compraAtual(reversao.id)) === reversao.versao
+    reversao ? saiuDaAba(reversao) || versaoDe(compraAtual(reversao.id)) === reversao.versao
       : lote !== undefined && versaoDe(compraAtual(lote.ancora)) === lote.versao;
   const trocaSalva = tipos.resultado?.situacao === 'salva' ? tipos.resultado.troca : undefined;
   const podeDesfazerTipo = trocaSalva && Number(compraAtual(trocaSalva.id)?.versaoTipo) === trocaSalva.versao + 1;
@@ -462,7 +464,7 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
     falha: falhaDoAjuste,
     confirmar: id => ajustar(id, confirmarEstornoSugerido),
     desfazer: id => ajustar(id, desfazerEstorno),
-    remover: gasto => void mudarGasto('remover', gasto),
+    remover: (gasto, mudanca) => void mudarGasto(mudanca, gasto),
     desfazerVencimento: id => void responder(id, null),
     acompanhamentos: atribuicoes.acompanhamentos,
     editar: (compra, edicao) => editar({ id: compra.id, versao: versaoDe(compra)!, compra, edicao }),
@@ -517,8 +519,8 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
             {atribuicoes.desfazimento && <FalhaDoDesfazimento desfazimento={atribuicoes.desfazimento} bloqueado={ocupado}
               repetir={desfazerLote} />}
             {gastos.falha && <section className="aviso aviso-erro" role="alert">
-              <div><strong>{gastos.falha.mudanca === 'remover' ? `Não deu para confirmar se ${gastos.falha.gasto.descricao} foi removido.`
-                : `Não deu para confirmar se ${gastos.falha.gasto.descricao} voltou para a lista.`}</strong></div>
+              <div><strong>{gastos.falha.mudanca === 'restaurar' ? `Não deu para confirmar se ${gastos.falha.gasto.descricao} voltou para a lista.`
+                : `Não deu para confirmar se ${gastos.falha.gasto.descricao} foi removido.`}</strong></div>
               <button className="tentar" type="button" disabled={ocupado}
                 onClick={() => void mudarGasto(gastos.falha!.mudanca, gastos.falha!.gasto)}>Tentar de novo</button>
             </section>}

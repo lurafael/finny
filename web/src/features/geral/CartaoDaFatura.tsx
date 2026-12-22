@@ -2,13 +2,16 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type { Cartao, Fatura, Lancamento, PedidoDeParcelas, Responsavel } from '../../shared/api/fatura';
 import { idsDoNome, Pessoa } from '../../shared/ui/Pessoa';
+import { AlcanceDoGasto } from './AlcanceDoGasto';
 import { DataEmDestaque } from './DataEmDestaque';
 import { MenuDoResponsavel } from './MenuDoResponsavel';
 import { MenuDoTipo } from './MenuDoTipo';
+import { FREQUENCIAS } from './gastos';
 import type { EdicaoComAlcance } from './parcelas';
 import { sinaisDe, temSinal } from './sinais';
 import { corDoTipo, type Tipo } from './tipos';
 import type { Acompanhamento, Edicao, Envio } from './useAtribuicoes';
+import type { MudancaDoGasto } from './useGastos';
 
 const NO_COMECO = 10;
 
@@ -23,7 +26,7 @@ export interface AcoesDaFatura {
   confirmar: (id: string) => void;
   desfazer: (id: string) => void;
   /** Tira da lista um gasto de Pix e outros. */
-  remover: (gasto: Lancamento) => void;
+  remover: (gasto: Lancamento, mudanca: Exclude<MudancaDoGasto, 'restaurar'>) => void;
   /** Tira do total a compra sem vencimento que a pessoa tinha confirmado. */
   desfazerVencimento: (id: string) => void;
   acompanhamentos: Record<string, Acompanhamento | undefined>;
@@ -43,6 +46,7 @@ function detalheDe(item: Lancamento) {
   if (item.sugestao) return 'O banco ainda não enviou este crédito. Se ele já aparece na sua fatura, confirme para descontar do total.';
   if (item.emConferencia) return 'Em conferência. O banco enviou mais de um crédito igual, por isso este ajuste está fora do total.';
   if (item.vencimentoConfirmado) return 'Você confirmou que é desta fatura.';
+  if (item.repeticao) return `Vence em ${item.data.slice(0, 5)} · ${FREQUENCIAS[item.repeticao].toLowerCase()}`;
   return item.dia ? undefined : item.data;
 }
 
@@ -79,6 +83,25 @@ function AvisoDaAtribuicao({ acompanhamento: { envio, situacao }, acoes }: {
 const Valor = ({ valor }: { valor: Lancamento['valor'] }) =>
   <strong className={valor.decimal.startsWith('-') ? 'lanc-valor negativo' : 'lanc-valor'}>{valor.formatado}</strong>;
 
+/** Tira um gasto da lista. O que se repete pergunta antes se os próximos saem junto. */
+function RemoverGasto({ item, acoes }: { item: Lancamento; acoes: AcoesDaFatura }) {
+  const [perguntando, definirPerguntando] = useState(false);
+  const botao = useRef<HTMLButtonElement>(null);
+
+  function fechar() {
+    // Atrás da janela aberta, o botão não recebe foco.
+    flushSync(() => definirPerguntando(false));
+    botao.current?.focus();
+  }
+
+  return <>
+    <button className="desfazer-ajuste" type="button" ref={botao} aria-label={`Remover ${item.descricao}`} disabled={acoes.bloqueado}
+      onClick={() => item.repeticao ? definirPerguntando(true) : acoes.remover(item, 'remover')}>{acoes.salvando === item.id ? 'Removendo…' : 'Remover'}</button>
+    {perguntando && <AlcanceDoGasto gasto={item} acao={`Remover ${item.descricao}`} bloqueado={acoes.bloqueado} fechar={fechar}
+      escolher={alcance => { fechar(); acoes.remover(item, alcance === 'este' ? 'remover' : 'encerrar'); }} />}
+  </>;
+}
+
 /** `data` fica ausente nos itens de uma compra agrupada, que já mostra a data dela. */
 function LinhaDoLancamento({ item, cartao, acoes, data }: {
   item: Lancamento; cartao: GrupoDaLista; acoes: AcoesDaFatura; data?: ReactNode;
@@ -94,8 +117,7 @@ function LinhaDoLancamento({ item, cartao, acoes, data }: {
       <div className="lanc-nome">
         <span className="lancamento-nome">{item.descricao}</span>{item.manual && <span className="estorno-manual">Manual</span>}
         {detalhe && <div className="lancamento-info">{detalhe}</div>}
-        {cartao.foraDoCartao ? <button className="desfazer-ajuste" type="button" aria-label={`Remover ${item.descricao}`} disabled={acoes.bloqueado}
-          onClick={() => acoes.remover(item)}>{salvando ? 'Removendo…' : 'Remover'}</button> : item.manual && <button className="desfazer-ajuste" type="button" disabled={acoes.bloqueado}
+        {cartao.foraDoCartao ? <RemoverGasto item={item} acoes={acoes} /> : item.manual && <button className="desfazer-ajuste" type="button" disabled={acoes.bloqueado}
           onClick={() => acoes.desfazer(item.id)}>{salvando ? 'Desfazendo…' : 'Desfazer'}</button>}
         {item.vencimentoConfirmado && <button className="desfazer-ajuste" type="button" disabled={acoes.bloqueado}
           onClick={() => acoes.desfazerVencimento(item.id)}>{salvando ? 'Desfazendo…' : 'Desfazer'}</button>}

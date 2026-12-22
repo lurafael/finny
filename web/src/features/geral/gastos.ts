@@ -5,6 +5,12 @@ export const PIX_E_OUTROS = 'Pix e outros';
 /** O que o aviso e as ações precisam saber de um gasto que pode já ter saído da lista. */
 export type Gasto = Pick<Lancamento, 'id' | 'descricao'>;
 
+/** Até onde vai a edição ou a remoção de um gasto que se repete. */
+export type Alcance = 'este' | 'este-e-proximos';
+
+/** De quanto em quanto tempo um gasto se repete, com a chave que o servidor usa. */
+export const FREQUENCIAS: Record<string, string> = { mes: 'Todo mês', ano: 'Todo ano' };
+
 /** O que a lista precisa mostrar e receber o foco: o grupo inteiro ou o gasto com este ID. */
 export type AlvoDoPix = 'grupo' | (string & {});
 

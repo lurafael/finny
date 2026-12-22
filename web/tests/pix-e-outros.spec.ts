@@ -3,9 +3,10 @@ import { fatura, gabi, pessoas, voce } from './fatura-do-canvas';
 import { dinheiro } from './grupos';
 
 // Os casos levam o número do critério no plano da Spec 07.2. As regras do cadastro e do mês têm testes próprios no servidor.
-interface Pedido { id: string; tipo: string; descricao: string; valorCentavos: number; data: string; responsavelId: string }
+interface Pedido { id: string; tipo: string; descricao: string; valorCentavos: number; data: string; responsavelId: string; frequencia?: string }
 interface Partes { primeiroResponsavelId: string; segundoResponsavelId: string; primeiraParteCentavos: number }
-type Gravado = Pedido & { removido?: boolean; versao?: number; partes?: Partes };
+/** `antes` guarda o estado anterior de uma edição de **Este e os próximos**. */
+type Gravado = Pedido & { removido?: boolean; versao?: number; partes?: Partes; antes?: string };
 
 const nomeDe = (responsavelId: string) => pessoas.find(({ id }) => id === responsavelId)!.nome;
 /** Quanto do gasto cabe à pessoa. Sem pessoa, é o valor inteiro. */
@@ -19,6 +20,8 @@ class Servidor {
   gastos: Gravado[] = [];
   pedidos: Pedido[] = [];
   mudancas: string[] = [];
+  /** O alcance de cada remoção, atribuição e divisão, na ordem. */
+  alcances: (string | undefined)[] = [];
   leituras = 0;
   situacao: 'completa' | 'zerada' | 'indisponivel' = 'completa';
   /** Assume a resposta de uma gravação. `gravar` aplica o pedido como o servidor. */
@@ -32,7 +35,7 @@ class Servidor {
     const soma = (itens: Gravado[], pessoa = responsavelId) => dinheiro(itens.reduce((total, item) => total + parteDe(item, pessoa), 0));
     const pixEOutros = doMes.length ? { mes: '2026-12', mesExibicao: 'dezembro', total: soma(linhas), totalVisivel: soma(visiveis),
       quantidadeTotal: linhas.length, quantidadeVisivel: visiveis.length, lancamentos: visiveis.map(item => ({
-        id: item.id, descricao: item.descricao, data: item.data.split('-').reverse().join('/'), dia: item.data, tipo: 'Compra do mês', valor: dinheiro(item.valorCentavos),
+        id: item.id, descricao: item.descricao, data: item.data.split('-').reverse().join('/'), dia: item.data, tipo: item.frequencia ? 'Recorrente' : 'Compra do mês', repeticao: item.frequencia ?? null, valor: dinheiro(item.valorCentavos),
         manual: true, versaoTipo: 1, ...(item.partes ? {
           responsavel: `${nomeDe(item.partes.primeiroResponsavelId)} e ${nomeDe(item.partes.segundoResponsavelId)}`, atribuicao: null,
           divisao: { versao: item.versao, categoria: 'Compras do mês', partes: [item.partes.primeiroResponsavelId, item.partes.segundoResponsavelId]
@@ -70,9 +73,18 @@ class Servidor {
     await page.route('**/api/pix-e-outros/*/*', route => {
       const [id, mudanca] = new URL(route.request().url()).pathname.split('/').slice(-2);
       this.mudancas.push(mudanca);
+      if (mudanca === 'remover') this.alcances.push(route.request().postDataJSON().alcance);
       const gravar = () => { this.gastos.find(item => item.id === id)!.removido = mudanca === 'remover'; };
       if (this.intervir) return this.intervir(route, gravar);
       gravar();
+      return route.fulfill({ json: this.ler() });
+    });
+    await page.route('**/api/pix-e-outros/*/alcance/desfazer', route => {
+      const id = new URL(route.request().url()).pathname.split('/').at(-3);
+      const item = this.gastos.find(gravado => gravado.id === id)!;
+      expect(route.request().postDataJSON()).toEqual({ versao: item.versao });
+      this.mudancas.push('alcance/desfazer');
+      Object.assign(item, { partes: undefined, ...JSON.parse(item.antes!), antes: undefined, versao: item.versao! + 1 });
       return route.fulfill({ json: this.ler() });
     });
     await page.route('**/api/faturas/aberta/lancamentos/**', route => {
@@ -81,10 +93,14 @@ class Servidor {
       const item = this.gastos.find(gravado => gravado.id === id)!;
       expect(pedido.versao).toBe(item.versao ?? 1);
       this.mudancas.push(acao.join('/'));
+      const desfaz = acao[1] === 'desfazer';
+      const comProximos = desfaz ? item.antes !== undefined : pedido.alcance === 'este-e-proximos';
+      if (!desfaz) this.alcances.push(pedido.alcance);
+      item.antes = comProximos && !desfaz ? JSON.stringify({ responsavelId: item.responsavelId, partes: item.partes }) : undefined;
       item.versao = pedido.versao + 1;
       item.partes = acao.join('/') === 'divisao' ? pedido : undefined;
       if (acao[0] === 'atribuicao') item.responsavelId = pedido.responsavelId;
-      return route.fulfill({ json: acao[0] === 'atribuicao' ? this.ler() : { versaoConfirmada: item.versao, quantidade: 1, fatura: this.ler() } });
+      return route.fulfill({ json: acao[0] === 'atribuicao' ? this.ler() : { versaoConfirmada: item.versao, quantidade: 1, comProximos, fatura: this.ler() } });
     });
     await page.goto(caminho);
   }
@@ -92,6 +108,8 @@ class Servidor {
 
 const gasto = (descricao: string, valorCentavos: number, dono = voce, data = '2026-12-18'): Gravado =>
   ({ id: 'gasto-' + descricao, tipo: 'compra-do-mes', descricao, valorCentavos, data, responsavelId: dono.id });
+const recorrente = (descricao: string, valorCentavos: number, dono = voce): Gravado =>
+  ({ ...gasto(descricao, valorCentavos, dono, '2026-12-27'), tipo: 'recorrente', frequencia: 'mes' });
 const janela = (page: Page) => page.getByRole('dialog', { name: 'Adicionar lançamento' });
 const card = (page: Page) => page.locator('.resumo-pix');
 const grupo = (page: Page) => page.locator('.grupo-pix');
@@ -430,4 +448,139 @@ test('15 atribuir um gasto na aba leva a parte para a outra pessoa', async ({ pa
   await expect(grupo(page)).toHaveCount(0);
   await expect(faixa(page)).toContainText('R$ 0,00');
   await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+const alcance = (page: Page, acao: string) => page.getByRole('dialog', { name: acao });
+const opcao = (page: Page, nome: 'Só este' | 'Este e os próximos') => page.getByRole('button', { name: new RegExp('^' + nome) });
+const abrirGrupo = (page: Page) => page.getByRole('button', { name: 'Ver os lançamentos de Pix e outros' }).click();
+
+for (const [largura, altura] of [[1280, 900], [375, 844]])
+  test(`17 e 19 em ${largura} px, cadastra um recorrente e pergunta ao remover`, async ({ page }) => {
+    await page.setViewportSize({ width: largura, height: altura });
+    const servidor = new Servidor();
+    await servidor.instalar(page);
+    await abrir(page);
+    await expect(janela(page).getByLabel('Frequência')).toHaveCount(0);
+    await janela(page).getByText('Recorrente', { exact: true }).click();
+    await janela(page).getByLabel('Descrição').fill('Aluguel');
+    await janela(page).getByLabel('Valor de cada vez').fill('1.800,00');
+    await expect(janela(page).getByLabel('Frequência').locator('option')).toHaveText(['Todo mês', 'Todo ano']);
+    // Um dia passado deste mês vale. Um mês passado, não.
+    await janela(page).getByLabel('Próxima data').fill('30/11/2026');
+    await janela(page).getByLabel('Responsável').focus();
+    await expect(janela(page).getByRole('alert')).toHaveText('Informe uma data a partir deste mês.');
+    await expect(botao(page, 'Adicionar')).toBeDisabled();
+    await janela(page).getByLabel('Próxima data').fill('01/12/2026');
+    await expect(janela(page).getByRole('alert')).toHaveCount(0);
+    await semRolagemLateral(page);
+    await expect(janela(page)).toBeInViewport({ ratio: 1 });
+    await botao(page, 'Adicionar').click();
+    await expect(linha(page, 'Aluguel')).toContainText('Vence em 01/12 · todo mês');
+    expect(servidor.pedidos).toEqual([{ id: expect.any(String), tipo: 'recorrente', descricao: 'Aluguel', valorCentavos: 180000,
+      data: '2026-12-01', responsavelId: voce.id, frequencia: 'mes' }]);
+    await expect(linha(page, 'Aluguel').locator('.etiqueta')).toHaveText('Recorrente');
+
+    const remover = page.getByRole('button', { name: 'Remover Aluguel' });
+    await remover.click();
+    await expect(alcance(page, 'Remover Aluguel')).toContainText('Recorrente · todo mês');
+    await expect(opcao(page, 'Só este')).toBeFocused();
+    await semRolagemLateral(page);
+    await alcance(page, 'Remover Aluguel').getByRole('button', { name: 'Cancelar' }).click();
+    await expect(remover).toBeFocused();
+    expect(servidor.mudancas).toEqual([]);
+
+    for (const [nome, mensagem] of [['Só este', 'Aluguel removido de Pix e outros'], ['Este e os próximos', 'Aluguel e os próximos removidos de Pix e outros']] as const) {
+      await remover.click();
+      await opcao(page, nome).click();
+      await expect(aviso(page)).toContainText(mensagem);
+      await expect(grupo(page)).toHaveCount(0);
+      await aviso(page).getByRole('button', { name: 'Desfazer' }).click();
+      await expect(linha(page, 'Aluguel')).toBeVisible();
+    }
+    expect(servidor.alcances).toEqual(['este', 'este-e-proximos']);
+    expect(servidor.mudancas).toEqual(['remover', 'restaurar', 'remover', 'restaurar']);
+  });
+
+test('17 desfazer o cadastro de um recorrente tira também os próximos', async ({ page }) => {
+  const servidor = new Servidor();
+  await servidor.instalar(page);
+  await preencher(page);
+  await janela(page).getByText('Recorrente', { exact: true }).click();
+  await janela(page).getByLabel('Frequência').selectOption('Todo ano');
+  await botao(page, 'Adicionar').click();
+  await expect(linha(page, 'Presente de aniversário')).toContainText('todo ano');
+  await aviso(page).getByRole('button', { name: 'Desfazer' }).click();
+  await expect(grupo(page)).toHaveCount(0);
+  expect(servidor.alcances).toEqual(['este-e-proximos']);
+});
+
+test('21 atribuir pergunta o alcance, e Desfazer devolve o gasto e os próximos', async ({ page }) => {
+  const servidor = new Servidor();
+  servidor.gastos = [recorrente('Aluguel', 180000)];
+  await servidor.instalar(page);
+  await abrirGrupo(page);
+  for (const [nome, mensagem, volta] of [['Só este', 'Aluguel agora é de Gabi', 'atribuicao'],
+    ['Este e os próximos', 'Aluguel e os próximos agora são de Gabi', 'alcance/desfazer']] as const) {
+    await responsavelDe(page, 'Aluguel').click();
+    await page.getByRole('menuitemradio', { name: 'Gabi' }).click();
+    await expect(opcao(page, 'Só este')).toBeFocused();
+    await opcao(page, nome).click();
+    await expect(aviso(page)).toContainText(mensagem);
+    expect(servidor.gastos[0].responsavelId).toBe(gabi.id);
+    await aviso(page).getByRole('button', { name: 'Desfazer' }).click();
+    await expect.poll(() => servidor.gastos[0].responsavelId).toBe(voce.id);
+    expect(servidor.mudancas.at(-1)).toBe(volta);
+    await expect(responsavelDe(page, 'Aluguel')).toContainText('Você');
+  }
+  expect(servidor.alcances).toEqual(['este', 'este', 'este-e-proximos']);
+});
+
+test('21 na aba da pessoa, o gasto que saiu ainda pode voltar pelo aviso', async ({ page }) => {
+  const servidor = new Servidor();
+  servidor.gastos = [recorrente('Aluguel', 90000, gabi)];
+  await servidor.instalar(page, '/?responsavel=' + gabi.id);
+  await faixa(page).getByRole('button', { name: 'Ver os lançamentos de Pix e outros' }).click();
+  await responsavelDe(page, 'Aluguel').click();
+  await page.getByRole('menuitemradio', { name: 'Você' }).click();
+  await opcao(page, 'Este e os próximos').click();
+  await expect(grupo(page)).toHaveCount(0);
+  await aviso(page).getByRole('button', { name: 'Desfazer' }).click();
+  await expect(faixa(page)).toContainText('R$ 900,00');
+  await expect(aviso(page)).toContainText('Edição desfeita em Aluguel e nos próximos');
+  expect(servidor.gastos[0].responsavelId).toBe(gabi.id);
+});
+
+test('21 dividir pergunta o alcance, editar vale só para o mês, e desfazer não pergunta', async ({ page }) => {
+  const servidor = new Servidor();
+  servidor.gastos = [recorrente('Aluguel', 180000)];
+  await servidor.instalar(page);
+  await abrirGrupo(page);
+  const dividir = async (nome: 'Só este' | 'Este e os próximos') => {
+    await responsavelDe(page, 'Aluguel').click();
+    await page.getByRole('menuitem', { name: 'Dividir com Gabi' }).click();
+    await opcao(page, nome).click();
+  };
+  await dividir('Este e os próximos');
+  await expect(aviso(page)).toContainText('Aluguel e os próximos: divididos com Gabi');
+  await aviso(page).getByRole('button', { name: 'Desfazer' }).click();
+  await expect(aviso(page)).toContainText('Edição desfeita');
+  expect(servidor.gastos[0].partes).toBeUndefined();
+
+  // Pelo menu, quem foi dividido junto volta junto, sem outra pergunta.
+  await dividir('Este e os próximos');
+  await responsavelDe(page, 'Aluguel').click();
+  await page.getByRole('menuitem', { name: 'Desfazer divisão' }).click();
+  await expect(aviso(page)).toContainText('Divisão desfeita em Aluguel e nos próximos');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await dividir('Só este');
+  await expect(aviso(page)).toContainText('Aluguel: dividida com Gabi');
+  await responsavelDe(page, 'Aluguel').click();
+  await page.getByRole('menuitem', { name: 'Editar divisão' }).click();
+  const divisao = page.getByRole('dialog', { name: 'Editar divisão' });
+  await divisao.getByLabel('Valor', { exact: true }).fill('1.000,00');
+  await divisao.getByRole('button', { name: 'Aplicar' }).click();
+  await expect(aviso(page)).toContainText('Divisão salva');
+  expect(servidor.gastos[0].partes!.primeiraParteCentavos).toBe(100000);
+  expect(servidor.alcances).toEqual(['este-e-proximos', 'este-e-proximos', 'este', 'este']);
 });

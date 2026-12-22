@@ -27,6 +27,8 @@ type TipoConfirmado = components['schemas']['TipoConfirmado'];
 type EscolhaDeDivisao = components['schemas']['EscolhaDeDivisao'];
 type DesfazimentoDaDivisao = components['schemas']['DesfazimentoDaDivisao'];
 type EscolhaDeResponsavel = components['schemas']['EscolhaDeResponsavel'];
+type DesfazimentoDoAlcance = components['schemas']['DesfazimentoDoAlcance'];
+type RemocaoDoGasto = components['schemas']['RemocaoDoGasto'];
 
 const PRAZO_DA_RESPOSTA = 20_000;
 
@@ -105,9 +107,14 @@ export function cadastrarGasto(gasto: CadastroDeGasto, signal: AbortSignal) {
   return comPrazo(signal, limite => escrever('/api/pix-e-outros', limite, 'POST', gasto));
 }
 
-/** Remover e restaurar aceitam repetição. O gasto restaurado volta com o mesmo responsável e a mesma divisão. */
-export function removerGasto(id: string, signal: AbortSignal) {
-  return comPrazo(signal, limite => escrever('/api/pix-e-outros/' + encodeURIComponent(id) + '/remover', limite));
+/** Volta um gasto que se repete e os próximos ao que eram antes da edição que gravou esta versão. */
+export function desfazerAlcance(id: string, pedido: DesfazimentoDoAlcance, signal: AbortSignal) {
+  return comPrazo(signal, limite => escrever('/api/pix-e-outros/' + encodeURIComponent(id) + '/alcance/desfazer', limite, 'POST', pedido));
+}
+
+/** Remover e restaurar aceitam repetição. O gasto restaurado volta com o mesmo responsável, a mesma divisão e, se for o caso, a repetição. */
+export function removerGasto(id: string, pedido: RemocaoDoGasto, signal: AbortSignal) {
+  return comPrazo(signal, limite => escrever('/api/pix-e-outros/' + encodeURIComponent(id) + '/remover', limite, 'POST', pedido));
 }
 
 export function restaurarGasto(id: string, signal: AbortSignal) {

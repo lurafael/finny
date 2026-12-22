@@ -329,7 +329,17 @@ button.lancamento-nome[aria-expanded="true"]::before { transform: none; }
 .partes select:focus-visible, .partes input:focus { outline: none; border-color: var(--cor-preto); box-shadow: 0 0 0 4px #c9a55a4d; }
 .partes input[aria-invalid="true"], .partes input[aria-invalid="true"]:focus, .partes select[aria-invalid="true"] { border-color: var(--cor-erro); box-shadow: 0 0 0 4px #c4352b1f; }
 .campos-do-lancamento { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); min-width: 0; margin: 0; padding: 0; border: 0; gap: 14px 10px; align-items: start; }
-.campos-do-lancamento > :nth-child(n + 3) { grid-column: 1 / -1; }
+.campos-do-lancamento > :is(.segmento, .quando, .quando ~ div) { grid-column: 1 / -1; }
+.partes > .quando { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; align-items: start; }
+.quando > div { display: grid; gap: 7px; min-width: 0; }
+.segmento { min-width: 0; margin: 0; padding: 0; border: 0; }
+.segmento legend { margin-bottom: 7px; padding: 0; color: var(--cor-texto); font-size: 13px; font-weight: 500; line-height: 1.2; }
+.partes > .segmento { display: block; }
+.segmento > div { display: flex; gap: 3px; height: 44px; padding: 3px; border: 1px solid var(--cor-linha); border-radius: 8px; background: var(--cor-neutro); }
+.segmento label { position: relative; flex: 1; display: grid; place-content: center; border: 1px solid transparent; border-radius: 6px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; }
+.segmento label:has(:checked) { border-color: var(--cor-linha-forte); background: var(--cor-superficie); color: #533b0b; box-shadow: 0 1px 2px #0e0e100f; }
+.segmento label:has(:focus-visible) { outline: 2px solid var(--cor-ouro); }
+.partes .segmento input { position: absolute; inset: 0; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
 .partes :is(input, select):disabled { background-color: var(--cor-suave); opacity: 1; }
 .erro-do-campo { display: flex; gap: 6px; color: var(--cor-erro-texto); font-size: 13px; line-height: 1.4; }
 .erro-do-campo .icone-canvas { width: 15px; height: 15px; margin-top: 1px; }
@@ -496,6 +506,7 @@ button.lancamento-nome[aria-expanded="true"]::before { transform: none; }
   .janela-divisao header, .janela-corpo, .janela-divisao footer { padding-inline: 12px; }
   .partes select, .partes input { font-size: 16px; }
   .campos-do-lancamento { grid-template-columns: minmax(0, 1fr); }
+  .partes > .quando { grid-auto-flow: row; }
   .dica-divisao { flex-wrap: wrap; }
   .dica-divisao .tentar { width: 100%; }
   .janela-divisao footer { gap: 8px; }

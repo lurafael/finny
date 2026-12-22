@@ -466,3 +466,18 @@ Implementada em 22/12/2026, criteria 14 a 16 do [plano](../.specs/features/lanca
 **Verificação.** Passaram 328 testes do servidor e 201 da interface com dados fictícios, além da checagem TypeScript e do build da web. A divisão de R$ 100,00 em R$ 60,00 e R$ 40,00 foi conferida no Chrome em 1280 × 900 e 375 × 844, com a API e um SQLite temporário, uma origem bancária fictícia e a sessão simulada.
 
 **Leitura do código.** Comece por `GastosDaPessoa` em [ResumoPessoal.tsx](../web/src/features/geral/ResumoPessoal.tsx) e siga para `ValorDePixEOutros` em [PixEOutros.tsx](../web/src/features/geral/PixEOutros.tsx). A parte de cada pessoa é calculada por `Projetar` em [PixEOutros.cs](../api/src/Finny.Application/PixEOutros.cs), com teste em `ConferirPorPessoa` de [PixEOutrosTests.cs](../api/tests/Finny.Tests/PixEOutrosTests.cs).
+
+### S3 · Repetir um gasto na mesma data
+
+Implementada em 22/12/2026, criteria 17 a 21 do [plano](../.specs/features/lancamentos-manuais/plan.md#s3-repetir-um-gasto-na-mesma-data-p1). Aguarda o teste do usuário com a fatura real.
+
+- **Cadastro.** A janela ganha **Tipo**, com **Gasto por Pix** e **Recorrente**, como no quadro 4d. **Recorrente** pede **Valor de cada vez**, **Próxima data** e **Frequência**, todo mês ou todo ano. Uma data de mês anterior é recusada. Na linha, o gasto diz **Vence em 27/12 · todo mês**. **Desfazer** no aviso do cadastro tira também os próximos.
+- **Repetição.** Abrir a **Geral** grava os meses que faltam, uma vez cada. Um gasto do dia 31 fica no último dia dos meses mais curtos e volta ao dia 31 depois.
+- **Remover.** Pergunta **Só este**, **Este e os próximos** ou **Cancelar**. O mês removido não volta nas próximas consultas, e **Desfazer** devolve o gasto e a repetição.
+- **Atribuir e dividir.** Fazem a mesma pergunta, e **Desfazer** no aviso volta o gasto e os próximos. **Editar divisão** vale só para o mês. **Desfazer divisão** volta também os próximos quando eles foram divididos junto, sem perguntar.
+
+**Até as próximas fatias.** O tipo do gasto só pode ser escolhido no cadastro, até a S5.
+
+**Verificação.** Passaram 345 testes do servidor e 207 da interface com dados fictícios, além da checagem TypeScript e do build da web. No navegador, em 1280 × 900 e 375 × 844, foram conferidas a janela do cadastro e a pergunta do **Remover**. Em 1280 × 900, também encerrar, atribuir com os próximos e desfazer os dois. Com o relógio do servidor adiantado, o aluguel de 31/12/2026 apareceu em 31/01, 28/02 e 31/03, sem repetir ao reler. A API e o SQLite eram temporários, com origem bancária fictícia e sessão simulada.
+
+**Leitura do código.** Comece por `ExecutarAsync` de `ConsultarFaturas`, em [FaturaAberta.cs](../api/src/Finny.Application/FaturaAberta.cs), que grava os meses que faltam antes de ler. A regra das datas está em `Faltam`, em [Recorrencia.cs](../api/src/Finny.Application/Recorrencia.cs), com testes em [PixEOutrosRecorrentesTests.cs](../api/tests/Finny.Tests/PixEOutrosRecorrentesTests.cs). O alcance é gravado em [LeiturasFatura.cs](../api/src/Finny.Infrastructure/LeiturasFatura.cs), por `EditarProximosAsync` e `RemoverGastoAsync`. Na tela, a pergunta está em [AlcanceDoGasto.tsx](../web/src/features/geral/AlcanceDoGasto.tsx), com testes em [pix-e-outros.spec.ts](../web/tests/pix-e-outros.spec.ts).

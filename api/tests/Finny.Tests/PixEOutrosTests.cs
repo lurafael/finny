@@ -255,7 +255,8 @@ public sealed partial class PixEOutrosTests : IDisposable
         using var anonimo = fechado.CreateClient(new() { BaseAddress = new("https://localhost") });
         using var sem = semToken.CreateClient(new() { BaseAddress = new("https://localhost") });
         var gasto = Gasto("Presente", 9000, "2026-12-22");
-        foreach (var (rota, corpo) in new (string, object?)[] { (Pix, gasto), ($"{Pix}/{gasto.id}/remover", null), ($"{Pix}/{gasto.id}/restaurar", null) })
+        foreach (var (rota, corpo) in new (string, object?)[] { (Pix, gasto), ($"{Pix}/{gasto.id}/remover", null), ($"{Pix}/{gasto.id}/restaurar", null),
+            ($"{Pix}/{gasto.id}/alcance/desfazer", new { versao = 1 }) })
         {
             Assert.Equal(HttpStatusCode.Unauthorized, await Tentar(anonimo, rota, corpo));
             Assert.Equal(HttpStatusCode.BadRequest, await Tentar(sem, rota, corpo));
@@ -362,11 +363,16 @@ public sealed partial class PixEOutrosTests : IDisposable
     }
 
     private Task VoltarMigracoes() => Executar("""
+        DROP TABLE edicoes_recorrencia;
+        DROP TABLE recorrencias;
+        DROP INDEX IX_lancamentos_ContaId_RecorrenciaId_RecorrenciaMes;
+        ALTER TABLE lancamentos DROP COLUMN RecorrenciaId;
+        ALTER TABLE lancamentos DROP COLUMN RecorrenciaMes;
         ALTER TABLE lancamentos DROP COLUMN ForaDoCartao;
         DELETE FROM __EFMigrationsHistory WHERE MigrationId >= '202612220015';
         """);
 
-    private sealed record Pedido(Guid id, string tipo, string descricao, long valorCentavos, string data, Guid responsavelId);
+    private sealed record Pedido(Guid id, string tipo, string descricao, long valorCentavos, string data, Guid responsavelId, string? frequencia = null);
     private static Pedido Gasto(string descricao, long centavos, string data, Guid? responsavel = null) =>
         new(Guid.NewGuid(), "compra-do-mes", descricao, centavos, data, responsavel ?? Você);
 

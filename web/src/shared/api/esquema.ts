@@ -1456,7 +1456,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/pix-e-outros/{id}/remover": {
+    "/api/pix-e-outros/{id}/alcance/desfazer": {
         parameters: {
             query?: never;
             header?: never;
@@ -1474,7 +1474,13 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DesfazimentoDoAlcance"];
+                    "text/json": components["schemas"]["DesfazimentoDoAlcance"];
+                    "application/*+json": components["schemas"]["DesfazimentoDoAlcance"];
+                };
+            };
             responses: {
                 /** @description OK */
                 200: {
@@ -1493,9 +1499,109 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
                         "text/plain": components["schemas"]["ProblemDetails"];
                         "application/json": components["schemas"]["ProblemDetails"];
                         "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pix-e-outros/{id}/remover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": null | components["schemas"]["RemocaoDoGasto"];
+                    "text/json": null | components["schemas"]["RemocaoDoGasto"];
+                    "application/*+json": null | components["schemas"]["RemocaoDoGasto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["FaturaAberta"];
+                        "application/json": components["schemas"]["FaturaAberta"];
+                        "text/json": components["schemas"]["FaturaAberta"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -1713,6 +1819,7 @@ export interface components {
             versaoTipo?: null | number | string;
             /** @default false */
             vencimentoConfirmado: boolean;
+            repeticao?: null | string;
         };
         ParteDoCartao: {
             tipo: string;
@@ -1728,6 +1835,9 @@ export interface components {
             status?: null | number | string;
             detail?: null | string;
             instance?: null | string;
+        };
+        RemocaoDoGasto: {
+            alcance?: null | string;
         };
         ResultadoDaTentativa: {
             estado: string;
@@ -1760,6 +1870,7 @@ export interface components {
             /** Format: uuid */
             responsavelId?: null | string;
             nome?: null | string;
+            alcance?: null | string;
         };
         Responsavel: {
             /** Format: uuid */
@@ -1803,12 +1914,18 @@ export interface components {
             /** Format: int64 */
             valorDoLancamentoCentavos: number | string;
         };
+        DesfazimentoDoAlcance: {
+            /** Format: int32 */
+            versao: number | string;
+        };
         DivisaoConfirmada: {
             /** Format: int32 */
             versaoConfirmada: number | string;
             /** Format: int32 */
             quantidade: number | string;
             fatura: components["schemas"]["FaturaAberta"];
+            /** @default false */
+            comProximos: boolean;
         };
         DivisaoExibida: {
             partes: components["schemas"]["ParteExibida"][];
@@ -1827,6 +1944,7 @@ export interface components {
             segundoResponsavelId: string;
             /** Format: int64 */
             primeiraParteCentavos: number | string;
+            alcance?: null | string;
         };
         ParteExibida: {
             /** Format: uuid */
@@ -1960,6 +2078,7 @@ export interface components {
             data: string;
             /** Format: uuid */
             responsavelId: string;
+            frequencia?: null | string;
         };
         PixEOutrosExibido: {
             mes: string;

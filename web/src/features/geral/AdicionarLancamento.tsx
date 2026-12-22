@@ -3,10 +3,14 @@ import { PedidoRecusado } from '../../shared/api/cliente';
 import type { CadastroDeGasto, Responsavel } from '../../shared/api/fatura';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
 import { lerReais } from './divisao';
-import { hojeEmSaoPaulo, lerData, paraCampoDeData } from './gastos';
+import { FREQUENCIAS, hojeEmSaoPaulo, lerData, paraCampoDeData } from './gastos';
+import type { Tipo } from './tipos';
 
 type Campo = 'descricao' | 'valorCentavos' | 'data';
 const CAMPOS: Campo[] = ['descricao', 'valorCentavos', 'data'];
+
+/** Os nomes do canvas nesta janela. Na lista, o gasto por Pix é uma compra do mês. */
+const TIPOS: [Tipo, string][] = [['compra-do-mes', 'Gasto por Pix'], ['recorrente', 'Recorrente']];
 
 type Etapa =
   /** `recusa` é um motivo que não pertence a nenhum campo. Nada foi gravado. */
@@ -28,6 +32,8 @@ export function AdicionarLancamento({ responsaveis, adicionar, fechar, reler }: 
   reler: () => void;
 }) {
   const [id] = useState(() => crypto.randomUUID());
+  const [tipo, definirTipo] = useState<Tipo>('compra-do-mes');
+  const [frequencia, definirFrequencia] = useState('mes');
   const [descricao, definirDescricao] = useState('');
   const [valor, definirValor] = useState('');
   const [data, definirData] = useState(() => paraCampoDeData(hojeEmSaoPaulo()));
@@ -44,11 +50,13 @@ export function AdicionarLancamento({ responsaveis, adicionar, fechar, reler }: 
 
   const centavos = lerReais(valor);
   const dia = lerData(data);
+  const recorrente = tipo === 'recorrente';
+  const mesPassado = recorrente && dia !== undefined && dia.slice(0, 7) < hojeEmSaoPaulo().slice(0, 7);
   const invalidos: Partial<Record<Campo, string>> = {
     descricao: descricao.trim() ? undefined : 'Digite uma descrição.',
     valorCentavos: centavos ? undefined
       : centavos === undefined && valor.trim() && !valor.trim().startsWith('-') ? 'Digite um valor como 90,00.' : 'Informe um valor maior que zero.',
-    data: dia ? undefined : 'Informe uma data como 22/12/2026.',
+    data: !dia ? 'Informe uma data como 22/12/2026.' : mesPassado ? 'Informe uma data a partir deste mês.' : undefined,
   };
   const pronto = CAMPOS.every(campo => !invalidos[campo]);
   const erroDe = (campo: Campo) => recusas[campo] ?? (visitados[campo] ? invalidos[campo] : undefined);
@@ -90,7 +98,7 @@ export function AdicionarLancamento({ responsaveis, adicionar, fechar, reler }: 
     evento.preventDefault();
     if (etapa.tipo === 'incerta') void gravar(etapa.pedido);
     else if (etapa.tipo === 'editando' && pronto)
-      void gravar({ id, tipo: 'compra-do-mes', descricao: descricao.trim(), valorCentavos: centavos!, data: dia!, responsavelId });
+      void gravar({ id, tipo, descricao: descricao.trim(), valorCentavos: centavos!, data: dia!, responsavelId, frequencia: recorrente ? frequencia : undefined });
   }
 
   function sair() {
@@ -124,19 +132,31 @@ export function AdicionarLancamento({ responsaveis, adicionar, fechar, reler }: 
         </header>
         <div className="janela-corpo">
           <fieldset className="partes campos-do-lancamento" disabled={etapa.tipo !== 'editando'}>
+            <fieldset className="segmento"><legend>Tipo</legend>
+              <div>{TIPOS.map(([chave, nome]) => <label key={chave}>
+                <input type="radio" name={prefixo + '-tipo'} value={chave} checked={tipo === chave}
+                  onChange={() => { definirTipo(chave); definirRecusas(atuais => ({ ...atuais, data: undefined })); }} />{nome}</label>)}</div>
+            </fieldset>
             <div><label htmlFor={idDe('descricao')}>Descrição</label>
               <input {...propsDe('descricao')} value={descricao} onChange={evento => editar('descricao', definirDescricao, evento.target.value)} />
               {erro('descricao')}
             </div>
-            <div><label htmlFor={idDe('valorCentavos')}>Valor</label>
+            <div><label htmlFor={idDe('valorCentavos')}>{recorrente ? 'Valor de cada vez' : 'Valor'}</label>
               <span className="campo-dinheiro"><span aria-hidden="true">R$</span>
                 <input {...propsDe('valorCentavos')} inputMode="decimal" maxLength={15} value={valor}
                   onChange={evento => editar('valorCentavos', definirValor, evento.target.value)} /></span>
               {erro('valorCentavos')}
             </div>
-            <div><label htmlFor={idDe('data')}>Data do gasto</label>
-              <input {...propsDe('data')} inputMode="numeric" value={data} onChange={evento => editar('data', definirData, evento.target.value)} />
-              {erro('data')}
+            <div className="quando">
+              <div><label htmlFor={idDe('data')}>{recorrente ? 'Próxima data' : 'Data do gasto'}</label>
+                <input {...propsDe('data')} inputMode="numeric" value={data} onChange={evento => editar('data', definirData, evento.target.value)} />
+                {erro('data')}
+              </div>
+              {recorrente && <div><label htmlFor={prefixo + '-frequencia'}>Frequência</label>
+                <select id={prefixo + '-frequencia'} value={frequencia} onChange={evento => definirFrequencia(evento.target.value)}>
+                  {Object.entries(FREQUENCIAS).map(([chave, nome]) => <option key={chave} value={chave}>{nome}</option>)}
+                </select>
+              </div>}
             </div>
             <div><label htmlFor={prefixo + '-responsavel'}>Responsável</label>
               <select id={prefixo + '-responsavel'} value={responsavelId} onChange={evento => definirResponsavelId(evento.target.value)}>

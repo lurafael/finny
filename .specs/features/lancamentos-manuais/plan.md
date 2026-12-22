@@ -3,7 +3,7 @@
 [Índice do Finny](../../../README.md) · [Estado do projeto](../../STATE.md#handoff) · [Roteiro](../../../docs/entregas.md#lançamentos-manuais-e-pix-e-outros)
 
 **Approved**: 2026-12-22 - user: "Aprovo o plano em .specs/features/lancamentos-manuais/plan.md, incluindo as linhas de Assumptions como recomendadas."
-**Settled mid-build:** none
+**Settled mid-build:** S3 - o **Desfazer** do aviso depois de **Este e os próximos** (criterion 21) precisava do estado anterior do gasto e dos próximos. Entraram a tabela `edicoes_recorrencia` (door 4) e a rota `alcance/desfazer`.
 **Review:**
 **Fix pass:**
 **Break the plan:** round 1 - critical: 1, high: 3 - resposta perdida ainda duplicava o gasto: o ID passa a ser conferido antes do vencimento, e a janela trava os campos até confirmar (criteria 4 e 13). Fatura zerada ou indisponível escondia o Pix: as condições da tela e do servidor entraram em **Changes underneath** (criterion 7). Gasto cadastrado na aba de outra pessoa sumia: a tela volta para a Geral, como no canvas (criterion 2). Remover prometia detectar mudança em outra aba sem ter como: deixa de depender de versão, porque conserva tudo e pode ser desfeito (criteria 10 e 11). Depois da rodada, as respostas do usuário tiraram o vínculo entre Pix e vencimento e incluíram a repetição (criteria 2, 5, 11 e 17 a 20). Essa parte não passou por outra rodada, porque a skill prevê uma só.
@@ -102,6 +102,7 @@ stateDiagram-v2
 | --- | --- | --- | --- | --- |
 | `POST /api/pix-e-outros` | `id`, `tipo`, `descricao`, `valorCentavos`, `data`, `frequencia`, `responsavelId` | `FaturaAberta` | `200`, `400`, `401`, `403`, `404`, `409` | ADM com sessão. Sem sessão `401`, sem antifalsificação válida como nas escritas atuais. |
 | `POST /api/pix-e-outros/{id}/remover` | `alcance`: `este` ou `este-e-proximos` | `FaturaAberta` | `200`, `400`, `401`, `403`, `404` | ADM com sessão, como acima. |
+| `POST /api/pix-e-outros/{id}/alcance/desfazer` | `versao` | `FaturaAberta` | `200`, `400`, `401`, `403`, `404`, `409` | ADM com sessão, como acima. |
 | `POST /api/pix-e-outros/{id}/restaurar` | nada | `FaturaAberta` | `200`, `401`, `403`, `404` | ADM com sessão, como acima. |
 | `POST /api/faturas/aberta/lancamentos/{id}/atribuicao` e `/divisao` | acrescentam `alcance`, obrigatório só no gasto que se repete: `este` ou `este-e-proximos` | como hoje | `200`, `400`, `401`, `403`, `404`, `409` | ADM com sessão, como acima. |
 | `GET /api/faturas/aberta` | acrescenta `origem`: `tudo`, `cartoes` ou `pix-e-outros` | acrescenta `pixEOutros`, com o mês, e a parte de cada pessoa em **Totais** | `200`, `400`, `401`, `404` | ADM com sessão. |
@@ -114,6 +115,7 @@ stateDiagram-v2
 | 1 · Onde o gasto fica | `lancamentos.ForaDoCartao INTEGER NOT NULL DEFAULT 0`. O gasto grava `ForaDoCartao = 1`, `Manual = 1`, `Conexao = ''`, `Credito = ''`, `Final = NULL`, `Mes = NULL`, `Referencia = 'manual:{id}'` e `Natureza = Compra`. O mês vem de `Data`. | Tabela própria. Atribuição e divisão têm chave estrangeira para `lancamentos`, e seria preciso duplicá-las. Gravar o vencimento ligaria o Pix à fatura, o que o usuário recusou. |
 | 2 · Identidade do cadastro | A tela envia `id` (UUID). Mesmo ID com o mesmo conteúdo devolve `200` sem gravar de novo. Com outro conteúdo, `409`. | ID criado no servidor. Depois de uma resposta perdida, tentar de novo criaria outro gasto. |
 | 3 · Repetição | Tabela `recorrencias` com descrição, valor, primeira data, frequência (`mes` ou `ano`), responsável, divisão opcional em duas partes e último mês, vazio enquanto repete. Responsável e divisão são os que valem para os próximos meses. `lancamentos` ganha `RecorrenciaId` e `RecorrenciaMes` (`AAAA-MM`), com índice único `(ContaId, RecorrenciaId, RecorrenciaMes)`. | Calcular a repetição a cada leitura, sem gravar. O mês não teria registro próprio para receber responsável, divisão ou remoção. |
+| 4 · Volta de **Este e os próximos** | Tabela `edicoes_recorrencia`, com chave `(ContaId, LancamentoId)`: a versão que a edição gravou, o responsável anterior do gasto e o responsável e a divisão que valiam para os próximos. Guarda só a última edição de cada gasto. | Enviar o estado anterior pela tela. O servidor aceitaria um estado que nunca existiu. |
 
 - Nothing else in this change is hard to reverse
 
@@ -249,6 +251,7 @@ O gasto usa o mesmo menu **Tipo** das compras de cartão. Entra depois da S3, de
 | Nenhuma forma de remover depois que o aviso some. | **Remover** na linha e, no recorrente, a pergunta sobre os próximos. | y - AD-054, AD-055 |
 | O menu do tipo diz **Vale só para este lançamento.** | No gasto, o texto diz que **Recorrente** repete todo mês na mesma data. | y - AD-058 |
 | O cadastro de responsável traz os limites de gasto. | Só o nome. | y - AD-058 |
+| O quadro 2q pergunta **Só esta parcela** ou **Todas as parcelas**. | No gasto que se repete, a mesma janela pergunta **Só este** ou **Este e os próximos**. | y - AD-054, AD-056 |
 | Nenhum quadro para a resposta que não chegou no cadastro. | **Não deu para confirmar se foi salvo.**, com os campos travados e **Tentar de novo**. | y - AD-058 |
 | O subtítulo diz **Para o que ainda não chegou do banco ou foi pago sem cartão.** | **Para o que foi pago sem cartão.**, porque o cadastro em cartão está fora. | decorre da AD-052 |
 | **Editar divisão** diz **A compra continua no cartão em que foi cobrada.** e só tem quadro para compras de cartão | Em um gasto, diz **O gasto continua à parte da fatura.**, e as partes entram em **Pix e outros** | decorre do criterion 15 |

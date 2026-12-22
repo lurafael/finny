@@ -5,11 +5,12 @@ namespace Finny.Application;
 
 /// <summary>
 /// Um gasto fora do cartão, como a tela o enviou. A tela cria o <c>Id</c> ao abrir a janela, para uma repetição do
-/// pedido ser reconhecida.
+/// pedido ser reconhecida. <c>Frequencia</c> só vem no recorrente.
 /// </summary>
 public sealed record CadastroDeGasto(
     [property: JsonRequired] Guid Id, [property: JsonRequired] string Tipo, [property: JsonRequired] string Descricao,
-    [property: JsonRequired] long ValorCentavos, [property: JsonRequired] DateOnly Data, [property: JsonRequired] Guid ResponsavelId);
+    [property: JsonRequired] long ValorCentavos, [property: JsonRequired] DateOnly Data, [property: JsonRequired] Guid ResponsavelId,
+    string? Frequencia = null);
 
 /// <summary>O desfecho do cadastro. <c>Recusa</c> traz o campo e o motivo quando o gasto é inválido.</summary>
 public sealed record GravacaoDoGasto(ResultadoDaAtribuicao Resultado, (string Campo, string Motivo)? Recusa = null);
@@ -38,14 +39,19 @@ public static class PixEOutros
     /// <summary>O campo e o motivo da recusa ou nulo quando o gasto pode ser gravado.</summary>
     public static (string Campo, string Motivo)? Recusar(CadastroDeGasto gasto, DateOnly hoje) =>
         gasto.Id == Guid.Empty ? ("id", "Informe a identificação do gasto.")
-        : gasto.Tipo != ClassificacaoDaCompra.CompraDoMes ? ("tipo", "Escolha um tipo da lista.")
+        : gasto.Tipo is not (ClassificacaoDaCompra.CompraDoMes or ClassificacaoDaCompra.Recorrente) ? ("tipo", "Escolha um tipo da lista.")
+        : EhRecorrente(gasto) && gasto.Frequencia is not (Recorrencia.TodoMes or Recorrencia.TodoAno) ? ("frequencia", "Escolha Todo mês ou Todo ano.")
+        : !EhRecorrente(gasto) && gasto.Frequencia is not null ? ("frequencia", "Só um gasto recorrente tem frequência.")
         : gasto.Descricao.Any(char.IsControl) ? ("descricao", "Use só letras, números e sinais na descrição.")
         : Aparar(gasto.Descricao).Length == 0 ? ("descricao", "Digite uma descrição.")
         : Aparar(gasto.Descricao).Length > TamanhoDaDescricao ? ("descricao", $"Use até {TamanhoDaDescricao} caracteres.")
         : gasto.ValorCentavos <= 0 ? ("valorCentavos", "Informe um valor maior que zero.")
         : gasto.ValorCentavos > ValorMaximoEmCentavos ? ("valorCentavos", "Informe um valor de até R$ 999.999,99.")
         : gasto.Data < hoje.AddYears(-1) || gasto.Data > hoje.AddYears(1) ? ("data", "Informe uma data até um ano antes ou depois de hoje.")
+        : EhRecorrente(gasto) && gasto.Data < new DateOnly(hoje.Year, hoje.Month, 1) ? ("data", "Informe uma data a partir deste mês.")
         : null;
+
+    public static bool EhRecorrente(CadastroDeGasto gasto) => gasto.Tipo == ClassificacaoDaCompra.Recorrente;
 
     public static string Aparar(string descricao) => descricao.Trim();
 
@@ -58,12 +64,25 @@ public static class PixEOutros
         var atribuicao = leitura.Atribuicoes.GetValueOrDefault(gravado.Id, Atribuicao.Inicial);
         return gravado.ForaDoCartao && gravado.Cobranca.Descricao == Aparar(pedido.Descricao) &&
             gravado.Cobranca.Centavos == pedido.ValorCentavos && gravado.Cobranca.Data == pedido.Data &&
+            RecorrenciaDe(leitura, gravado)?.Frequencia == pedido.Frequencia &&
             (atribuicao.Versao > VersaoDoCadastro || atribuicao.ResponsavelId == pedido.ResponsavelId) &&
             (gravado.Classificacao.Versao > VersaoDoCadastro || gravado.Classificacao.Tipo == pedido.Tipo);
     }
 
     /// <summary>O cadastro já grava o responsável e o tipo. Uma versão maior indica que a ADM os editou depois.</summary>
     public const int VersaoDoCadastro = 1;
+
+    /// <summary>A recorrência que gerou o lançamento, mesmo encerrada.</summary>
+    private static Recorrencia? RecorrenciaDe(LeituraPersistida leitura, Ocorrencia? item) =>
+        item?.RecorrenciaId is { } id ? leitura.Recorrencias.GetValueOrDefault(id) : null;
+
+    /// <summary>A recorrência de um gasto que ainda se repete. Nulo nos outros lançamentos.</summary>
+    public static Recorrencia? Repeticao(LeituraPersistida leitura, Guid lancamento) =>
+        RecorrenciaDe(leitura, leitura.Cobrancas.FirstOrDefault(item => item.Id == lancamento)) is { Repete: true } repeticao ? repeticao : null;
+
+    /// <summary>Os meses de cada recorrência que chegaram e ainda não têm lançamento.</summary>
+    public static IEnumerable<(Recorrencia Recorrencia, DateOnly Data)> RepeticoesQueFaltam(LeituraPersistida leitura) =>
+        leitura.Recorrencias.Values.SelectMany(item => item.Faltam(leitura.Hoje), (item, data) => (item, data));
 
     /// <summary>Os gastos do mês atual.</summary>
     public static IEnumerable<Ocorrencia> DoMes(LeituraPersistida leitura) => leitura.Cobrancas.Where(item => item.ForaDoCartao &&
@@ -77,7 +96,8 @@ public static class PixEOutros
         if (doMes.Length == 0) return null;
 
         var linhas = ListaPorBanco.OrdenarLinhas(doMes.Where(item => aba is null || TemParte(item)).Select(item => new LinhaDaRevisao(
-            ConsultarFaturas.ExibirLancamento(item, distribuicao) with { Dia = item.Cobranca.Data }, [item], item.Cobranca.Data)));
+            ConsultarFaturas.ExibirLancamento(item, distribuicao) with
+                { Dia = item.Cobranca.Data, Repeticao = Repeticao(leitura, item.Id)?.Frequencia }, [item], item.Cobranca.Data)));
         var visiveis = linhas.Where(linha => linha.Correspondentes(criterios).Length > 0).ToArray();
         return new(leitura.Hoje.ToString("yyyy-MM", Exibicao.Portugues), leitura.Hoje.ToString("MMMM", Exibicao.Portugues),
             Somar(linhas), Somar(visiveis), linhas.Length, visiveis.Length, [.. visiveis.Select(linha => linha.Exibida)]);

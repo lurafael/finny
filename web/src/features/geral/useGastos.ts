@@ -2,7 +2,8 @@ import { useState, type RefObject } from 'react';
 import { cadastrarGasto, removerGasto, restaurarGasto, type CadastroDeGasto, type Fatura } from '../../shared/api/fatura';
 import { PIX_E_OUTROS, type Gasto } from './gastos';
 
-export type MudancaDoGasto = 'remover' | 'restaurar';
+/** `encerrar` remove o gasto e os próximos. */
+export type MudancaDoGasto = 'remover' | 'encerrar' | 'restaurar';
 
 /** Um gasto gravado, com o caminho de volta que o aviso oferece. */
 export interface GastoGravado { gasto: Gasto; mensagem: string; desfazer?: MudancaDoGasto }
@@ -12,6 +13,7 @@ export interface FalhaDoGasto { gasto: Gasto; mudanca: MudancaDoGasto }
 
 const CONFIRMACOES: Record<MudancaDoGasto, Omit<GastoGravado, 'gasto'>> = {
   remover: { mensagem: `removido de ${PIX_E_OUTROS}`, desfazer: 'restaurar' },
+  encerrar: { mensagem: `e os próximos removidos de ${PIX_E_OUTROS}`, desfazer: 'restaurar' },
   restaurar: { mensagem: `voltou para ${PIX_E_OUTROS}` },
 };
 
@@ -45,7 +47,8 @@ export function useGastos(contexto: RefObject<AbortController | undefined>, exib
 
   async function mudar(mudanca: MudancaDoGasto, gasto: Gasto) {
     try {
-      const fatura = await gravar(gasto.id, signal => (mudanca === 'remover' ? removerGasto : restaurarGasto)(gasto.id, signal));
+      const fatura = await gravar(gasto.id, signal => mudanca === 'restaurar' ? restaurarGasto(gasto.id, signal)
+        : removerGasto(gasto.id, { alcance: mudanca === 'encerrar' ? 'este-e-proximos' : 'este' }, signal));
       const { mensagem, desfazer } = CONFIRMACOES[mudanca];
       return fatura && { fatura, gravado: { gasto, mensagem: `${gasto.descricao} ${mensagem}`, desfazer } };
     } catch {

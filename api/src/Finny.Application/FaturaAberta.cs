@@ -29,8 +29,13 @@ public interface ILeiturasFatura
     Task<RespostaDeParcelas<GravacaoDeParcelas>> DesfazerParcelasAsync(
         ContaId conta, Guid operacao, bool atualizacaoEmAndamento, CancellationToken cancelamento);
     Task<GravacaoDoGasto> CadastrarGastoAsync(ContaId conta, CadastroDeGasto gasto, CancellationToken cancelamento);
-    /// <summary>Tira o gasto da lista sem apagar o registro. Devolve falso quando a conta não tem o gasto.</summary>
-    Task<bool> RemoverGastoAsync(ContaId conta, Guid gasto, CancellationToken cancelamento);
+    /// <summary>Grava uma vez os meses dos gastos recorrentes que chegaram desde a última consulta.</summary>
+    Task GravarRepeticoesAsync(ContaId conta, CancellationToken cancelamento);
+    /// <summary>Volta o gasto e os próximos ao que eram antes da edição que gravou esta versão.</summary>
+    Task<ResultadoDaAtribuicao> DesfazerAlcanceAsync(ContaId conta, Guid gasto, int versao, CancellationToken cancelamento);
+    /// <summary>Tira o gasto da lista sem apagar o registro. Com os próximos, também encerra a repetição.</summary>
+    Task<ResultadoDaAtribuicao> RemoverGastoAsync(ContaId conta, Guid gasto, string? alcance, CancellationToken cancelamento);
+    /// <summary>Devolve o gasto e, se a remoção encerrou a repetição, os próximos. Falso quando a conta não tem o gasto.</summary>
     Task<bool> RestaurarGastoAsync(ContaId conta, Guid gasto, CancellationToken cancelamento);
     Task<GravacaoDoTipo> ClassificarAsync(ContaId conta, Guid lancamento, EscolhaDeTipo escolha, CancellationToken cancelamento);
 }
@@ -44,6 +49,8 @@ public sealed record Ocorrencia(Guid Id, CobrancaBancaria Cobranca, string? Moti
     public RespostaDoVencimento? Resposta { get; init; }
     /// <summary>Um gasto de <see cref="PixEOutros"/>. Ele também é manual, mas não é um ajuste de estorno.</summary>
     public bool ForaDoCartao { get; init; }
+    /// <summary>A recorrência que gerou o gasto deste mês.</summary>
+    public Guid? RecorrenciaId { get; init; }
 }
 public sealed record LeituraPersistida(
     DateTimeOffset? UltimaLeituraUtil, IReadOnlyList<CicloBancario> Ciclos,
@@ -54,6 +61,7 @@ public sealed record LeituraPersistida(
 {
     /// <summary>O dia da consulta em São Paulo. O mês dele define os gastos de <see cref="PixEOutros"/>.</summary>
     public DateOnly Hoje { get; init; }
+    public IReadOnlyDictionary<Guid, Recorrencia> Recorrencias { get; init; } = new Dictionary<Guid, Recorrencia>();
 }
 
 public sealed record ValorExibido([property: JsonPropertyName("decimal")] string Decimal, string Formatado);
@@ -75,12 +83,13 @@ public sealed record Parcelamento(int? Numero, int? Total);
 /// Uma compra editável traz <c>Atribuicao</c> quando está inteira ou <c>Divisao</c> quando está dividida.
 /// <c>Dia</c> é a data em destaque na lista. Nas parcelas, é a data da compra, que o banco pode não informar.
 /// <c>VersaoTipo</c> só vem na compra que aceita trocar o tipo.
+/// <c>Repeticao</c> é <c>mes</c> ou <c>ano</c> no gasto que se repete. Editar ou remover exige o alcance.
 /// </summary>
 public sealed record LancamentoExibido(Guid Id, string Descricao, string Data, string Tipo, ValorExibido Valor,
     bool Manual = false, bool Sugestao = false, bool EmConferencia = false, bool Pendente = false,
     IReadOnlyList<LancamentoExibido>? Itens = null, string? Responsavel = null, Atribuicao? Atribuicao = null,
     bool AbertoPelaBusca = false, DivisaoExibida? Divisao = null, Parcelamento? Parcelamento = null,
-    DateOnly? Dia = null, int? VersaoTipo = null, bool VencimentoConfirmado = false);
+    DateOnly? Dia = null, int? VersaoTipo = null, bool VencimentoConfirmado = false, string? Repeticao = null);
 /// <summary><c>Dono</c> é o responsável vinculado e fica nulo quando não há vínculo.</summary>
 public sealed record CartaoExibido(
     string Id, string Nome, string Banco, string? Final, string? Dono, string? Bandeira, ValorExibido? Subtotal, string Situacao,
@@ -135,6 +144,11 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
         ContaId conta, RecorteDaFatura recorte, CriteriosDaRevisao criterios, CancellationToken cancelamento)
     {
         var leitura = await leituras.ConsultarAsync(conta, cancelamento);
+        if (leitura is not null && PixEOutros.RepeticoesQueFaltam(leitura).Any())
+        {
+            await leituras.GravarRepeticoesAsync(conta, cancelamento);
+            leitura = await leituras.ConsultarAsync(conta, cancelamento);
+        }
         if (recorte.Responsavel is { } responsavel && (leitura is null || !Abas(leitura).Any(aba => aba.Id == responsavel)))
             return new(ResultadoDoRecorte.AbaIndisponivel);
 
