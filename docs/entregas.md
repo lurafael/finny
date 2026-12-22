@@ -369,7 +369,7 @@ O app usa as cores, os cabeçalhos e as bolinhas do canvas (AD-040 e AD-042). Te
 
 Não há migração.
 
-**Verificação.** Passaram 177 testes da interface com dados fictícios e o build da web, que inclui a checagem TypeScript. O servidor não mudou desde os 291 testes do ajuste anterior. A tela foi conferida em 1280 × 900 e 375 × 844. Falta conferir com a fatura real e em um celular.
+**Verificação.** Passaram 179 testes da interface com dados fictícios e o build da web, que inclui a checagem TypeScript. O servidor não mudou desde os 291 testes do ajuste anterior. A tela foi conferida em 1280 × 900 e 375 × 844. Falta conferir com a fatura real e em um celular. [Revisão independente](../.specs/features/organizar-e-classificar-fatura/review.md#revisão-da-s3)
 
 A leitura começa nas variáveis de [style.css](../web/src/app/style.css) e segue para [Pessoa.tsx](../web/src/shared/ui/Pessoa.tsx), que tem a regra da inicial e da cor, e [ListaPorBanco.tsx](../web/src/features/geral/ListaPorBanco.tsx). Verifique em [visual-novo.spec.ts](../web/tests/visual-novo.spec.ts).
 

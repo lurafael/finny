@@ -3,7 +3,7 @@
 .configuracoes > * { min-width: 0; }
 .configuracoes h1 { margin: 0; font: 600 32px/1.15 "Inter Tight Variable", Inter, sans-serif; letter-spacing: -.028em; }
 .configuracoes h1 + p { margin-top: 6px; color: var(--cor-cinza); }
-.configuracoes .sem-dono h2, .configuracoes .dono h2, .configuracoes .sem-cartoes h2 { padding: 0; font: 600 20px/1.2 "Inter Tight Variable", Inter, sans-serif; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.configuracoes .sem-dono h2, .configuracoes .dono h2, .configuracoes .sem-cartoes h2 { padding: 0; font: 600 20px/1.2 "Inter Tight Variable", Inter, sans-serif; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .sem-dono { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 20px; padding: 18px; border: 1px solid #f0d9b0; border-radius: 8px; background: #fff7ea; }
 .sem-dono p { margin-top: 4px; color: #6b3b05; font-size: 13px; }
 .sem-dono-cartoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; max-width: 612px; min-height: 88px; }
@@ -13,7 +13,7 @@
 .dono-topo { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .dono-topo h2 { min-width: 0; }
 .dono-total { display: grid; gap: 2px; }
-.dono-total strong { font: 600 28px/1.1 "Inter Tight Variable", Inter, sans-serif; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
+.dono-total strong { font: 600 28px/1.1 "Inter Tight Variable", Inter, sans-serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .dono-total .dono-indisponivel { font-size: 20px; }
 .dono-total span { color: var(--cor-cinza); font-size: 13px; }
 .dono-cartoes { display: grid; gap: 10px; }
@@ -36,7 +36,7 @@ button.faixa:hover { transform: translateY(-2px); box-shadow: 0 10px 22px #0e0e1
 .faixa .bandeira.visa { color: #1a1f71; }
 .faixa-final { font-size: 13px; line-height: 1.3; font-variant-numeric: tabular-nums; }
 .faixa-final span { display: block; font-size: 12px; }
-.faixa-valor { font: 600 18px/1.2 "Inter Tight Variable", Inter, sans-serif; letter-spacing: -.025em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.faixa-valor { font: 600 18px/1.2 "Inter Tight Variable", Inter, sans-serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .faixa-caixa .menu-responsavel { right: 0; width: 100%; }
 .menu-rotulo { display: block; padding: 8px 10px 6px; color: var(--cor-cinza); font-size: 12px; font-weight: 500; }
 .osso-dono { width: 96px; height: 22px; }

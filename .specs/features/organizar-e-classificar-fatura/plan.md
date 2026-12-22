@@ -2,8 +2,8 @@
 
 **Approved**: 2026-12-22 - user: "Aprovo, pode começar" (plano completo, com início pela S1). S3 em 2026-12-22 - user: "pode fazer oq vc achar bom"
 **Settled mid-build:** ordem dos bancos por total e dos cartões por subtotal, com os vazios no fim do banco (AD-030). Lista por banco, com um cartão por vez e a data em destaque (AD-031).
-**Review:** 2026-12-22, sem defeito grave. [Revisão](review.md)
-**Fix pass:** 2026-12-22, cinco achados corrigidos.
+**Review:** 2026-12-22, sem defeito grave. [Revisão](review.md) S3 revisada no commit `3b9c837`, sem defeito alto ou médio. [Revisão da S3](review.md#revisão-da-s3)
+**Fix pass:** 2026-12-22, cinco achados corrigidos. S3: done - bolinha em nome ambíguo e medidas do canvas. Restam o botão de fechar e o foco inicial, no [resultado](#resultado-da-s3).
 **Break the plan:** round 1 - critical: 0 - high: 3. A revisão independente corrigiu o contrato de proteção da escrita e delimitou a elegibilidade de compras 1/1 e de cobranças bancárias pendentes já contabilizadas no ciclo aberto.
 
 ## Problem
@@ -225,7 +225,7 @@ A leitura parte de `web/src/app/style.css`, que recebe as cores do canvas como v
 
 Q2 está resolvida pela AD-028: a primeira parcela isolada sem a data original da compra usa a data da transação.
 
-Em 22/12/2026, depois dos ajustes no app, o canvas recebeu novas cores, cabeçalhos padronizados e uma limpeza (AD-040 e AD-041). O app ainda não acompanha essas cores. As capturas deste plano mostram o canvas atual. [Detalhes](../../../docs/entregas.md#ajuste--cores-e-limpeza-do-canvas)
+Em 22/12/2026, depois dos ajustes no app, o canvas recebeu novas cores, cabeçalhos padronizados e uma limpeza (AD-040 e AD-041). A S3 levou essas cores ao app. As capturas deste plano mostram o canvas atual. [Detalhes](../../../docs/entregas.md#ajuste--cores-e-limpeza-do-canvas)
 
 ## Resultado da S1
 
@@ -260,9 +260,19 @@ Os critérios 26 a 33 estão no app. O servidor não mudou.
 - O bloco do cartão mostra a bolinha do dono. O topo do banco com um só cartão mostra só o texto, como no canvas.
 - O teste do destaque dourado (ORG-11) passou a conferir a bolinha, como combinado. Nenhuma outra expectativa antiga mudou.
 
-**Diferença em relação à captura.** Em 375 px, as categorias da lista ocupam duas linhas, como já era no app. A captura mostra uma linha que rola para o lado.
+**Correções da revisão.**
 
-**Verificação.** Passaram 177 testes da interface com dados fictícios e o build da web, que inclui a checagem TypeScript. Os 291 testes do servidor passaram antes da S3 e o servidor não mudou depois. A tela foi conferida em 1280 × 900 e 375 × 844. Falta conferir com a fatura real e em um celular.
+- Um nome que serve para uma pessoa e para uma divisão, como **Ana e Gabi**, fica sem bolinha. Antes podia mostrar a pessoa errada.
+- A janela **Só esta parcela** / **Todas as parcelas** tem a largura, os ícones e o rodapé do canvas.
+- Em 375 px, as categorias ficam em uma linha que rola para o lado, e o valor da fatura tem o tamanho do canvas.
+- As cores da busca e da contagem, os algarismos dos totais, o espaço entre letras, as setas, as bandeiras e as alturas do menu do tipo e da janela de divisão seguem o canvas.
+
+**Diferenças em relação ao canvas.**
+
+- A janela das parcelas não tem o botão de fechar do quadro `2q`. Seria um controle novo, e a AD-016 define três opções. Aguarda a decisão do usuário.
+- **Editar divisão** abre com o foco no valor, como antes. No quadro `2b`, o foco está no botão de fechar.
+
+**Verificação.** Passaram 179 testes da interface com dados fictícios e o build da web, que inclui a checagem TypeScript. Os 291 testes do servidor passaram antes da S3 e o servidor não mudou depois. A tela foi conferida em 1280 × 900 e 375 × 844. Falta conferir com a fatura real e em um celular.
 
 ## Correções no teste do usuário
 

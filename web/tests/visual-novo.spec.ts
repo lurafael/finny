@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { gabi, instalar } from './fatura-do-canvas';
+import { fatura, gabi, instalar, voce } from './fatura-do-canvas';
 import { abrirPrimeiroBanco } from './grupos';
 
 // Os casos levam o número do critério no plano da Spec 07.1, S3. As cores são as de finny.css, a folha de estilo do canvas.
@@ -77,6 +77,17 @@ test('VIS-04 a bolinha acompanha o responsável na lista, no cartão, nos menus 
   expect(await bolinhas(page.getByRole('menu'))).toEqual(['V1', 'G5']);
 });
 
+test('VIS-04 um nome que serve para uma pessoa e para uma divisão fica sem bolinha', async ({ page }) => {
+  await instalar(page);
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({
+    json: { ...fatura(), responsaveis: [voce, gabi, { id: 'homonima', nome: 'Você e Gabi' }] } }));
+  await page.reload();
+  const responsavel = compra(page, 'Estorno de compra dividida').locator('.lanc-resp');
+  await expect(responsavel).toHaveText('Você e Gabi');
+  expect(await bolinhas(responsavel)).toEqual([]);
+  expect(await bolinhas(compra(page, 'Livraria Central').locator('.lanc-resp'))).toEqual(['G2']);
+});
+
 test('VIS-05 as cores seguem a ordem, repetem na sétima pessoa e são as mesmas nas três telas', async ({ page }) => {
   const todas = ['V1', 'Ad2', 'Ân3', 'B4', 'G5', 'M6', 'R1'];
   await instalar(page);
@@ -122,4 +133,17 @@ test('VIS-08 em 375 px, tipo e responsável ficam lado a lado com 44 px', async 
   expect([tipo!.height, responsavel!.height]).toEqual([44, 44]);
   expect(tipo!.y).toBe(responsavel!.y);
   expect(tipo!.x + tipo!.width).toBeLessThanOrEqual(responsavel!.x);
+});
+
+test('VIS-08 em 375 px, as categorias ficam em uma linha que rola e recebem o foco inteiras', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 844 });
+  await instalar(page);
+  const categorias = page.locator('.categorias button');
+  await expect(categorias).toHaveCount(4);
+  const alturas = await categorias.evaluateAll(itens => itens.map(item => item.getBoundingClientRect().top));
+  expect(new Set(alturas).size).toBe(1);
+  await categorias.last().focus();
+  // A rolagem para em pixels inteiros e pode deixar uma fração de fora.
+  await expect(categorias.last()).toBeInViewport({ ratio: .99 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
 });

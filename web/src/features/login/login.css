@@ -1,7 +1,7 @@
-.tela-entrada { position: relative; min-height: 100vh; overflow: hidden; display: flex; align-items: center; padding: 48px 0 76px; background: var(--cor-nevoa); letter-spacing: -.176px; }
+.tela-entrada { position: relative; min-height: 100vh; overflow: hidden; display: flex; align-items: center; padding: 48px 0 76px; background: var(--cor-nevoa); }
 .entrada { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 72px; align-items: center; }
 .entrada > div:first-child { position: relative; z-index: 1; }
-.entrada h1 { margin: 0; color: var(--cor-forte); font: 600 clamp(34px, 4vw, 48px)/1.06 "Inter Tight Variable", Inter, sans-serif; letter-spacing: -.025em; text-wrap: balance; }
+.entrada h1 { margin: 0; color: var(--cor-forte); font: 600 clamp(34px, 4vw, 48px)/1.06 "Inter Tight Variable", Inter, sans-serif; letter-spacing: -.02em; text-wrap: balance; }
 .entrada h1 + p { margin: 14px 0 28px; font-size: 16px; color: var(--cor-cinza); text-wrap: balance; }
 .aviso.aviso-info { background: var(--cor-superficie); border-color: var(--cor-linha); color: var(--cor-texto); }
 .aviso-entrada { max-width: 400px; margin-bottom: 16px; }

@@ -36,12 +36,15 @@ export function Pessoa({ nome, ids, responsaveis }: { nome?: string | null; ids:
   return <span className="com-pessoa"><Bolinhas ids={ids} responsaveis={responsaveis} /><span className="nome-da-pessoa">{nome}</span></span>;
 }
 
-/** Os IDs por trás de um nome que o servidor já montou, como "Gabi" ou "Você e Gabi". */
+/**
+ * Os IDs por trás de um nome que o servidor já montou, como "Gabi" ou "Você e Gabi". Se o nome servir para mais de um caso,
+ * como uma pessoa chamada "Ana e Gabi", a lista volta vazia, para não mostrar a bolinha de outra pessoa.
+ */
 export function idsDoNome(nome: string | null | undefined, responsaveis: Responsavel[]) {
-  const uma = responsaveis.find(pessoa => pessoa.nome === nome);
-  if (uma) return [uma.id];
-  for (const primeira of responsaveis)
-    for (const segunda of responsaveis)
-      if (primeira !== segunda && `${primeira.nome} e ${segunda.nome}` === nome) return [primeira.id, segunda.id];
-  return [];
+  const sozinhas = responsaveis.filter(pessoa => pessoa.nome === nome).map(pessoa => [pessoa.id]);
+  const duplas = responsaveis.flatMap(primeira => responsaveis
+    .filter(segunda => segunda !== primeira && `${primeira.nome} e ${segunda.nome}` === nome)
+    .map(segunda => [primeira.id, segunda.id]));
+  const possiveis = [...sozinhas, ...duplas];
+  return possiveis.length === 1 ? possiveis[0] : [];
 }
