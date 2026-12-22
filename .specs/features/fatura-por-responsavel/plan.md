@@ -12,7 +12,7 @@
 
 **Approved**: 2026-12-22 - user: "Implemente a S3 da Spec 07 do Finny (trocar e remover vínculos de cartão, RESP-15 a RESP-19), seguindo a skill tlc-spec-lean. Este pedido é minha aprovação para começar." (somente S3)
 
-**Review:** sent at c3ea4bd - revisão independente do conjunto da Spec 07. A S1 teve uma revisão própria em d6d0340, sem mudanças na aplicação. [Revisão da S1](review-s1.md)
+**Review:** sent at 0716fb9 - revisão independente do conjunto da Spec 07. A S1 teve uma revisão própria em d6d0340, sem mudanças na aplicação. [Revisão da S1](review-s1.md)
 
 **Fix pass:** pending
 
