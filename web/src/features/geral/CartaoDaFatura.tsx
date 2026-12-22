@@ -19,6 +19,8 @@ export interface AcoesDaFatura {
   falha: string | null;
   confirmar: (id: string) => void;
   desfazer: (id: string) => void;
+  /** Tira do total a compra sem vencimento que a pessoa tinha confirmado. */
+  desfazerVencimento: (id: string) => void;
   acompanhamentos: Record<string, Acompanhamento | undefined>;
   editar: (compra: Lancamento, edicao: Edicao) => Promise<string | undefined>;
   /** Rejeita quando a gravação falha ou fica sem resposta. */
@@ -35,6 +37,7 @@ export interface AcoesDaFatura {
 function detalheDe(item: Lancamento) {
   if (item.sugestao) return 'O banco ainda não enviou este crédito. Se ele já aparece na sua fatura, confirme para descontar do total.';
   if (item.emConferencia) return 'Em conferência. O banco enviou mais de um crédito igual, por isso este ajuste está fora do total.';
+  if (item.vencimentoConfirmado) return 'Você confirmou que é desta fatura.';
   return item.dia ? undefined : item.data;
 }
 
@@ -88,6 +91,8 @@ function LinhaDoLancamento({ item, cartao, acoes, data }: {
         {detalhe && <div className="lancamento-info">{detalhe}</div>}
         {item.manual && <button className="desfazer-ajuste" type="button" disabled={acoes.bloqueado}
           onClick={() => acoes.desfazer(item.id)}>{salvando ? 'Desfazendo…' : 'Desfazer'}</button>}
+        {item.vencimentoConfirmado && <button className="desfazer-ajuste" type="button" disabled={acoes.bloqueado}
+          onClick={() => acoes.desfazerVencimento(item.id)}>{salvando ? 'Desfazendo…' : 'Desfazer'}</button>}
         {acoes.falha === item.id && <small role="alert">Não deu para salvar. Recarregue a Geral e tente de novo.</small>}
         {acompanhamento && <AvisoDaAtribuicao acompanhamento={acompanhamento} acoes={acoes} />}
       </div>

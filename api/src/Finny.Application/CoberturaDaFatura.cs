@@ -30,7 +30,7 @@ internal sealed record CoberturaDaFatura(IReadOnlyList<CoberturaExibida> Origens
         {
             var nome = origens[(grupo.Key.Conexao, grupo.Key.Credito)].FirstOrDefault()?.Nome ??
                 ciclos.FirstOrDefault(ciclo => ciclo.Conexao == grupo.Key.Conexao && ciclo.Credito == grupo.Key.Credito)?.Banco ?? "Pluggy";
-            exibidas.AddRange(Explicar(nome, grupo));
+            exibidas.AddRange(Explicar(leitura, mes, nome, grupo));
         }
 
         var cartoes = new Dictionary<ChaveDoCartao, EstadoDoCartao>();
@@ -68,7 +68,7 @@ internal sealed record CoberturaDaFatura(IReadOnlyList<CoberturaExibida> Origens
             var origemCompleta = origens.Any(origem => origem.Completa) && origens.All(origem => origem.Completa);
 
             exibidas.AddRange(origens.Select(Exibir));
-            exibidas.AddRange(Explicar(origens.FirstOrDefault()?.Nome ?? ciclo.Banco, pendencias));
+            exibidas.AddRange(Explicar(leitura, mes, origens.FirstOrDefault()?.Nome ?? ciclo.Banco, pendencias));
             if (origens.Length == 0) exibidas.Add(SemRetorno(ciclo));
             else if (origemCompleta && !lidoAgora)
                 exibidas.Add(new(ciclo.Banco, "parcial", ciclo.UltimaLeituraUtil is null
@@ -91,9 +91,11 @@ internal sealed record CoberturaDaFatura(IReadOnlyList<CoberturaExibida> Origens
     private static CoberturaExibida SemRetorno(CicloBancario ciclo) =>
         new(ciclo.Banco, "indisponivel", "A origem não retornou os dados da conta de crédito.");
 
-    private static IEnumerable<CoberturaExibida> Explicar(string origem, IEnumerable<Ocorrencia> pendentes) =>
-        pendentes.Select(item => item.MotivoPendente).Distinct().Select(motivo => new CoberturaExibida(NomeDoBanco.De(origem), "parcial",
-            motivo == "identidade" ? "Há cobranças aguardando conciliação." : "Há cobranças aguardando confirmação do vencimento."));
+    private static IEnumerable<CoberturaExibida> Explicar(
+        LeituraPersistida leitura, string? mes, string origem, IEnumerable<Ocorrencia> pendentes) =>
+        pendentes.GroupBy(item => item.MotivoPendente).Select(motivo => new CoberturaExibida(NomeDoBanco.De(origem), "parcial",
+            motivo.Key == "identidade" ? "Há cobranças aguardando conciliação." : "Há cobranças aguardando confirmação do vencimento.",
+            mes is not null && motivo.All(item => ComprasSemVencimento.AceitaResposta(leitura, item, mes))));
 
     /// <summary>Os instantes por cartão são gravados em milissegundos.</summary>
     private static bool MesmoInstante(DateTimeOffset? cartao, DateTimeOffset? tentativa) =>
@@ -103,10 +105,11 @@ internal sealed record CoberturaDaFatura(IReadOnlyList<CoberturaExibida> Origens
 /// <summary>As cobranças que ainda não entraram na fatura, à espera do banco ou da conciliação.</summary>
 public static class CobrancasPendentes
 {
-    /// <summary>As que podem pertencer ao vencimento.</summary>
+    /// <summary>As que podem pertencer ao vencimento. A pessoa pode ter respondido que uma delas é de outra fatura.</summary>
     public static IEnumerable<Ocorrencia> DoVencimento(IEnumerable<Ocorrencia> cobrancas, string? mes) =>
         cobrancas.Where(item => item.MotivoPendente is not null &&
-            item.Cobranca.Natureza != Natureza.Pagamento && (item.Cobranca.Mes is null || item.Cobranca.Mes == mes));
+            item.Cobranca.Natureza != Natureza.Pagamento && (item.Cobranca.Mes is null || item.Cobranca.Mes == mes) &&
+            !(item.MotivoPendente == ComprasSemVencimento.Motivo && item.Resposta is { DaFatura: false } resposta && resposta.Mes == mes));
 
     /// <summary>Uma cobrança sem final pode ser de qualquer cartão da conta de crédito.</summary>
     public static bool Afeta(Ocorrencia pendente, ChaveDoCartao cartao) => pendente.Cobranca.Conexao == cartao.Conexao &&

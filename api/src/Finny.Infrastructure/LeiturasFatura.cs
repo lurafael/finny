@@ -43,11 +43,31 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
             .ToDictionaryAsync(item => item.LancamentoId, item => item.ParaDominio(), cancelamento);
         var vinculos = await banco.Vinculos.AsNoTracking().Where(item => item.ContaId == conta.Valor).ToDictionaryAsync(
             item => new ChaveDoCartao(item.Conexao, item.Credito, item.FinalNormalizado), item => item.ParaDominio(), cancelamento);
-        return new(estado.UltimaLeituraUtil, ciclos.Select(item => item.ParaDominio()).ToArray(),
+        return ComprasSemVencimento.AbrirCartoesConfirmados(new(estado.UltimaLeituraUtil, ciclos.Select(item => item.ParaDominio()).ToArray(),
             cobrancas.Select(item => item.ParaDominio() with
                 { Classificacao = tipos.GetValueOrDefault(item.Id, ClassificacaoDaCompra.Inicial) }).ToArray(), origens.Select(item => item.ParaDominio()).ToArray(),
             estado.HouveDadosNaTentativa, estado.UltimaTentativa,
-            responsaveis.Select(item => new Responsavel(item.Id, item.Nome)).ToArray(), atribuicoes, divisoes, vinculos);
+            responsaveis.Select(item => new Responsavel(item.Id, item.Nome)).ToArray(), atribuicoes, divisoes, vinculos));
+    }
+
+    public async Task<ResultadoDaAtribuicao> ResponderVencimentoAsync(
+        ContaId conta, Guid compra, EscolhaDoVencimento escolha, CancellationToken cancelamento)
+    {
+        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        var leitura = await LerAsync(conta, cancelamento);
+        var item = leitura?.Cobrancas.SingleOrDefault(item => item.Id == compra);
+        if (leitura is null || item is null) return ResultadoDaAtribuicao.NaoEncontrada;
+        // O vencimento pode ter virado, ou o banco pode ter respondido, desde que a tela foi aberta.
+        if (ConsultarFaturas.MesAberto(leitura) != escolha.Vencimento ||
+            !ComprasSemVencimento.AceitaResposta(leitura, item, escolha.Vencimento))
+            return ResultadoDaAtribuicao.Conflito;
+
+        var salva = await banco.Cobrancas.SingleAsync(item => item.ContaId == conta.Valor && item.Id == compra, cancelamento);
+        salva.RespostaMes = escolha.DaFatura is null ? null : escolha.Vencimento;
+        salva.RespostaDaFatura = escolha.DaFatura ?? false;
+        await banco.SaveChangesAsync(cancelamento);
+        await transacao.CommitAsync(cancelamento);
+        return ResultadoDaAtribuicao.Salva;
     }
 
     public async Task<bool> ConfirmarEstornoAsync(ContaId conta, Guid sugestao, CancellationToken cancelamento)
@@ -519,6 +539,6 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
         item.Parcela = origem.Parcela ?? item.Parcela;
         item.TotalParcelas = origem.TotalParcelas ?? item.TotalParcelas;
         item.DescricaoOrigem = origem.DescricaoOrigem ?? item.DescricaoOrigem;
-        item.MotivoPendente = identidadePendente ? "identidade" : item.Mes is null ? "vencimento" : null;
+        item.MotivoPendente = identidadePendente ? "identidade" : item.Mes is null ? ComprasSemVencimento.Motivo : null;
     }
 }

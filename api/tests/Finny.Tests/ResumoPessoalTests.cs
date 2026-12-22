@@ -152,6 +152,7 @@ public sealed class ResumoPessoalTests
         public Task<LeituraPersistida?> ConsultarAsync(ContaId conta, CancellationToken cancelamento) => Task.FromResult<LeituraPersistida?>(leitura);
         public Task GravarAsync(ContaId conta, LeituraBancaria nova, DateTimeOffset instante, CancellationToken cancelamento) => throw new NotSupportedException();
         public Task<bool> ConfirmarEstornoAsync(ContaId conta, Guid sugestao, CancellationToken cancelamento) => throw new NotSupportedException();
+        public Task<ResultadoDaAtribuicao> ResponderVencimentoAsync(ContaId conta, Guid compra, EscolhaDoVencimento escolha, CancellationToken cancelamento) => throw new NotSupportedException();
         public Task<bool> DesfazerEstornoAsync(ContaId conta, Guid ajuste, CancellationToken cancelamento) => throw new NotSupportedException();
         public Task<ResultadoDaAtribuicao> AtribuirAsync(ContaId conta, Guid lancamento, EscolhaDeResponsavel escolha, CancellationToken cancelamento) => throw new NotSupportedException();
         public Task<GravacaoDaDivisao> DividirAsync(ContaId conta, Guid lancamento, EscolhaDeDivisao escolha, CancellationToken cancelamento) => throw new NotSupportedException();

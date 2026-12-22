@@ -247,6 +247,15 @@ button.lancamento-nome[aria-expanded="true"]::before { transform: none; }
 .estorno-sugerido .lanc-valor, .ajuste-em-conferencia .lanc-valor { color: var(--cor-cinza); }
 .confirmar-estorno { padding: 6px 12px; border: 1px solid var(--cor-grafite); border-radius: 8px; background: var(--cor-grafite); color: var(--cor-superficie); font: inherit; font-size: 13px; cursor: pointer; }
 .confirmar-estorno:disabled, .desfazer-ajuste:disabled { opacity: .6; cursor: wait; }
+.sem-vencimento:focus { outline: none; }
+.sem-vencimento h2 { padding-bottom: 4px; }
+.sem-vencimento > p { padding: 0 18px 14px; color: var(--cor-cinza); font-size: 14px; }
+.sem-vencimento ul { margin: 0; padding: 0; list-style: none; }
+.pergunta-vencimento { display: flex; align-items: center; gap: 10px 18px; padding: 12px 18px; border-top: 1px solid var(--cor-divisoria); }
+.pergunta-compra { flex: 1; min-width: 0; }
+.pergunta-respostas { display: flex; align-items: center; gap: 8px; }
+.pergunta-respostas > span { color: var(--cor-cinza); font-size: 13px; }
+.respondida :is(.lancamento-nome, .lanc-valor) { color: var(--cor-cinza); }
 .estorno-manual { display: inline-flex; align-items: center; height: 20px; margin-left: 6px; padding: 0 7px; border-radius: 8px; background: var(--cor-neutro); color: var(--cor-texto); font-size: 11px; font-weight: 600; vertical-align: 1px; }
 .desfazer-ajuste { margin-top: 3px; border: 0; padding: 0; background: none; color: var(--cor-cinza); font: inherit; font-size: 12px; font-weight: 500; text-decoration: underline; cursor: pointer; }
 /* Responsável: a inicial e a cor de cada pessoa, sempre junto do nome. */
@@ -400,6 +409,9 @@ button.lancamento-nome[aria-expanded="true"]::before { transform: none; }
   .topo { padding: 16px 0 12px; }
   .topo-conteudo { grid-template-columns: 1fr auto; gap: 12px; }
   .tentar { min-height: 44px; }
+  .pergunta-vencimento { flex-wrap: wrap; }
+  .pergunta-respostas { flex-basis: 100%; }
+  .pergunta-respostas button { flex: 1; min-height: 44px; }
   .atualizar { width: 44px; height: 44px; }
   .topo nav { grid-row: 2; grid-column: 1 / -1; }
   .topo nav a { flex: 1; text-align: center; }

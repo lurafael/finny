@@ -59,6 +59,22 @@ public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consulta
         return await consultar.ExecutarAsync(conta.Id, cancelamento);
     }
 
+    /// <summary>Diz se uma compra que o banco enviou sem vencimento é da fatura em aberto, ou desfaz a resposta.</summary>
+    [HttpPost("/api/faturas/aberta/sem-vencimento/{id:guid}")]
+    [ProducesResponseType<FaturaAberta>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<FaturaAberta>> ResponderVencimento(
+        Guid id, EscolhaDoVencimento escolha, CancellationToken cancelamento) =>
+        await leituras.ResponderVencimentoAsync(conta.Id, id, escolha, cancelamento) switch
+        {
+            ResultadoDaAtribuicao.NaoEncontrada => NotFound(),
+            ResultadoDaAtribuicao.Conflito => Conflict(),
+            _ => await consultar.ExecutarAsync(conta.Id, cancelamento),
+        };
+
     [HttpPost("/api/faturas/aberta/lancamentos/{id:guid}/atribuicao")]
     [ProducesResponseType<FaturaAberta>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]

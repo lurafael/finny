@@ -2,12 +2,13 @@ import { memo, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router';
 import { PedidoRecusado } from '../../shared/api/cliente';
-import { atualizarFatura, confirmarEstornoSugerido, consultarFatura, desfazerEstorno, type Categoria, type Fatura } from '../../shared/api/fatura';
+import { atualizarFatura, confirmarEstornoSugerido, consultarFatura, desfazerEstorno, responderVencimento, type Categoria, type Fatura } from '../../shared/api/fatura';
 import { AvisoDeGravacao } from '../../shared/ui/AvisoDeGravacao';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
 import { Pessoa } from '../../shared/ui/Pessoa';
 import { FalhaDaDivisao, FalhaDoDesfazimento } from './AvisosDaDivisao';
 import type { AcoesDaFatura } from './CartaoDaFatura';
+import { ComprasSemVencimento, ID_DAS_PERGUNTAS } from './ComprasSemVencimento';
 import { versaoDe } from './divisao';
 import { FiltroDeCartoes } from './FiltroDeCartoes';
 import { ID_DA_LISTA, ListaDeLancamentos } from './ListaDeLancamentos';
@@ -80,8 +81,10 @@ const listaDeOrigens = new Intl.ListFormat('pt-BR');
 function AvisoDeCobertura({ fatura, atualizando, tentar }: {
   fatura: Fatura; atualizando: boolean; tentar: () => void;
 }) {
-  const incompletas = fatura.cobertura?.filter(origem => origem.situacao !== 'completa') ?? [];
-  if (fatura.situacao === 'completa') return null;
+  const pendentes = fatura.cobertura?.filter(origem => origem.situacao !== 'completa') ?? [];
+  // O que só depende de resposta já aparece em ComprasSemVencimento, e tentar de novo não resolve.
+  const incompletas = pendentes.filter(origem => !origem.dependeDeResposta);
+  if (fatura.situacao === 'completa' || (fatura.situacao === 'parcial' && pendentes.length > 0 && !incompletas.length)) return null;
   const parcial = fatura.situacao === 'parcial';
   const comDados = fatura.situacao === 'falhaComDados';
   const ausentes = [...new Set(incompletas.filter(origem => origem.situacao === 'indisponivel').map(origem => origem.origem))];
@@ -178,6 +181,7 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
   const [atualizando, definirAtualizando] = useState(false);
   const [ajustando, definirAjustando] = useState<string | null>(null);
   const [falhaDoAjuste, definirFalhaDoAjuste] = useState<string | null>(null);
+  const [focoDaResposta, definirFocoDaResposta] = useState(false);
   const contexto = useRef<AbortController>(undefined);
   const consulta = useRef<AbortController>(undefined);
   const botaoDoFiltro = useRef<HTMLButtonElement>(null);
@@ -326,6 +330,21 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
     }
   }
 
+  /** A linha respondida muda de lugar, então o foco vai para as perguntas ou, sem elas, para a lista. */
+  async function responder(id: string, daFatura: boolean | null) {
+    const vencimento = integral?.vencimento;
+    if (ocupado || !vencimento) return;
+    await ajustar(id, (compra, signal) => responderVencimento(compra, { vencimento, daFatura }, signal));
+    definirFocoDaResposta(true);
+  }
+
+  // Espera a tela mostrar o resultado, porque só então a linha respondida saiu do lugar.
+  useEffect(() => {
+    if (!focoDaResposta) return;
+    definirFocoDaResposta(false);
+    (document.getElementById(ID_DAS_PERGUNTAS) ?? document.getElementById(ID_DA_LISTA))?.focus({ preventScroll: true });
+  }, [focoDaResposta]);
+
   // Uma operação por vez nesta aba, para que as respostas sejam exibidas na ordem em que foram pedidas.
   async function editar(envio: Envio) {
     if (ocupado) return;
@@ -378,6 +397,7 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
     falha: falhaDoAjuste,
     confirmar: id => ajustar(id, confirmarEstornoSugerido),
     desfazer: id => ajustar(id, desfazerEstorno),
+    desfazerVencimento: id => void responder(id, null),
     acompanhamentos: atribuicoes.acompanhamentos,
     editar: (compra, edicao) => editar({ id: compra.id, versao: versaoDe(compra)!, compra, edicao }),
     editarParcelas: async (id, pedido, resultado) => {
@@ -430,6 +450,8 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
             {tipos.resultado && <AvisoDoTipo resultado={tipos.resultado} bloqueado={ocupado} repetir={troca => trocarTipo(troca, true)}
               conferir={tipos.conferir} recarregar={tipos.recarregar} />}
             {fatura.resumoPessoal ? <GastosDaPessoa fatura={fatura} gastos={fatura.resumoPessoal.gastos} /> : <Totais fatura={fatura} />}
+            <ComprasSemVencimento fatura={fatura} bloqueado={ocupado} salvando={ajustando} falha={falhaDoAjuste}
+              responder={(id, daFatura) => void responder(id, daFatura)} />
             {fatura.total && integral && <ListaDeLancamentos integral={integral} responsavelId={responsavelId} acoes={acoes} contexto={contexto}
               aoConsultar={definirFiltrada} aoReler={exibirReleitura}
               aoPerderRecorte={() => void consultarRecorte()} mostrarTodos={mostrarTodos} />}
