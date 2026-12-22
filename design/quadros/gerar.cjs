@@ -82,11 +82,14 @@ const NOTAS = [
   { id: 'nG', grupo: 'l', fileira: 0, texto: 'Decidir: onde fica o Sair nas outras telas.' }
 ];
 
+/* Quadros redimensionados à mão no canvas. A altura é a do conteúdo nessa largura. */
+const AJUSTADOS = { 'Finny-3j-Ajuste-Manual': { x: 2206, w: 434, h: ALTURAS['Finny-3j-Ajuste-Manual@434'] } };
+
 /* Uma página do canvas por grupo. A folha de estilo é a primeira. */
 function montarCanvas(canvas) {
   const boards = {}, notes = {}, pages = [];
   const pagina = (id, nome) => { pages.push({ id, name: nome }); notes['t-' + id] = { page: id, x: 0, y: -300, text: nome, kind: 'title1', maxW: 2640 }; };
-  const quadro = (page, arquivo, x, y, h, title) => { boards[arquivo + '.dc.html'] = { page, x, y, w: LARGURA, h, title, expand: 'fill', is_interactive: true }; };
+  const quadro = (page, arquivo, x, y, h, title) => { boards[arquivo + '.dc.html'] = { page, x, y, w: LARGURA, h, title, expand: 'fill', is_interactive: true, ...AJUSTADOS[arquivo] }; };
   pagina('folha', 'Folha de estilo');
   designSystem.quadros.forEach((q, n) => quadro('folha', q.arquivo, n * COLUNA, 0, alturaDe(q.arquivo), q.titulo));
   for (const grupo of GRUPOS) {
@@ -100,7 +103,9 @@ function montarCanvas(canvas) {
       y += Math.max(...alturas) + ENTRE_FILEIRAS;
     });
   }
-  return { ...canvas, title: 'Finny: Geral e Configurações', launch: { view: 'canvas', page: 'folha' }, pages, boards, order: Object.keys(boards), notes };
+  /* A ordem de empilhamento do canvas fica como está. Quadro novo entra no fim. */
+  const order = [...new Set([...canvas.order.filter(arquivo => boards[arquivo]), ...Object.keys(boards)])];
+  return { ...canvas, title: 'Finny: Geral e Configurações', launch: { view: 'canvas', page: 'folha' }, pages, boards, order, notes: Object.fromEntries(Object.entries(notes).map(([id, nota]) => [id, { ...(canvas.notes || {})[id], ...nota }])) };
 }
 
 GRUPOS.forEach(grupo => grupo.fileiras.flat().forEach(gravarQuadro));

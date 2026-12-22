@@ -63,6 +63,19 @@ function alterar(estado, id, mudanca) {
   Object.assign(estado.lancs.find(l => l.id === id), copiar(mudanca));
   return estado;
 }
+/* Deixa aberto na lista o banco, o cartão e a parte de um lançamento. */
+const emFoco = (id, estado) => {
+  const lista = Finny.partes.mostrar({ paineis: {}, escolhido: {}, parte: {}, cards: estado.cards, lancs: estado.lancs }, id);
+  return { ...estado, paineis: lista.paineis, escolhido: lista.escolhido, parte: lista.parte };
+};
+/* Cartão com muitas compras, para o corte de 8 e as duas partes. */
+function listaLonga(extra = {}) {
+  const lojas = ['Mercado da Vila', 'Farmácia Popular', 'Posto Avenida', 'Padaria do Bairro', 'Restaurante da Praça', 'Livraria Central', 'Papelaria Aurora', 'Café Jardim', 'Feira de sábado', 'Cinema'];
+  const itens = ['Geladeira', 'Bicicleta', 'Sofá', 'Óculos', 'Colchão'], estado = dezembro(extra);
+  for (let i = 0; i < 16; i++) estado.lancs.push(lancamento('longa' + i, 'nu5530', lojas[i % 10], String(19 - Math.floor(i * 0.8)).padStart(2, '0') + '/12', 2300 + (i * 3770) % 21000, 'mes'));
+  itens.forEach((nome, i) => estado.lancs.push(lancamento('parcelada' + i, 'nu5530', nome, `${String(4 + i * 5).padStart(2, '0')}/0${5 + i}/2026`, 21000 - i * 3150, 'parc', parcela(`${8 - i}/10`, 210000 - i * 31500))));
+  return emFoco('mercado', estado);
+}
 /* Seis pessoas nos cartões de Você. O total da fatura é o mesmo de dezembro(). */
 function comMaisPessoas(extra = {}) {
   const estado = dezembro({ visao: 'v', pessoas: [['v', 'Você'], ['g', 'Gabi'], ['m', 'Mãe'], ['a', 'Adilson'], ['j', 'João'], ['n', 'Ana']].map(([id, n]) => ({ id, n })), ...extra });
@@ -166,7 +179,7 @@ const adicionando = campos => dezembro({ modal: {
 
 const login = (campos = {}) => ({ login: campos });
 
-module.exports = { comMaisPessoas,
+module.exports = { comMaisPessoas, emFoco, listaLonga,
   copiar, lancamento, atribuida, comGabi, LIMITES, dezembro, alterar, comAviso, previsao,
   novembroFechado, janeiroAberto, semResposta, configuracoes, contaCompartilhada, adicionando, comPendente, login
 };

@@ -51,7 +51,7 @@
    "x": 1360,
    "y": 0,
    "w": 1280,
-   "h": 4988,
+   "h": 4989,
    "title": "Componentes base",
    "expand": "fill",
    "is_interactive": true
@@ -71,7 +71,7 @@
    "x": 4080,
    "y": 0,
    "w": 1280,
-   "h": 4988,
+   "h": 5771,
    "title": "Lista de lançamentos",
    "expand": "fill",
    "is_interactive": true
@@ -101,7 +101,7 @@
    "x": 0,
    "y": 0,
    "w": 1280,
-   "h": 3958,
+   "h": 1814,
    "title": "3 · Geral, fatura em aberto",
    "expand": "fill",
    "is_interactive": true
@@ -111,7 +111,7 @@
    "x": 1360,
    "y": 0,
    "w": 1280,
-   "h": 3958,
+   "h": 1814,
    "title": "3 · Calendário aberto",
    "expand": "fill",
    "is_interactive": true
@@ -121,7 +121,7 @@
    "x": 2720,
    "y": 0,
    "w": 1280,
-   "h": 2956,
+   "h": 1728,
    "title": "3b · Janeiro previsto",
    "expand": "fill",
    "is_interactive": true
@@ -131,7 +131,7 @@
    "x": 4080,
    "y": 0,
    "w": 1280,
-   "h": 2765,
+   "h": 1728,
    "title": "3b · Fevereiro previsto",
    "expand": "fill",
    "is_interactive": true
@@ -141,7 +141,7 @@
    "x": 5440,
    "y": 0,
    "w": 1280,
-   "h": 2765,
+   "h": 1728,
    "title": "3c · Março, escolhido no calendário",
    "expand": "fill",
    "is_interactive": true
@@ -151,7 +151,7 @@
    "x": 6800,
    "y": 0,
    "w": 1280,
-   "h": 2995,
+   "h": 1598,
    "title": "3d · Novembro fechado, valor oficial",
    "expand": "fill",
    "is_interactive": true
@@ -159,9 +159,9 @@
   "Finny-3-Dois-Limites.dc.html": {
    "page": "g",
    "x": 0,
-   "y": 4078,
+   "y": 1934,
    "w": 1280,
-   "h": 2857,
+   "h": 1776,
    "title": "3 · Visão Você, dois limites",
    "expand": "fill",
    "is_interactive": true
@@ -169,9 +169,9 @@
   "Finny-3-Mais-Pessoas.dc.html": {
    "page": "g",
    "x": 1360,
-   "y": 4078,
+   "y": 1934,
    "w": 1280,
-   "h": 2857,
+   "h": 1776,
    "title": "3 · Visão Você, seis pessoas e balão aberto",
    "expand": "fill",
    "is_interactive": true
@@ -179,9 +179,9 @@
   "Finny-3-Um-Limite.dc.html": {
    "page": "g",
    "x": 2720,
-   "y": 4078,
+   "y": 1934,
    "w": 1280,
-   "h": 1754,
+   "h": 1475,
    "title": "3 · Visão Gabi, um limite",
    "expand": "fill",
    "is_interactive": true
@@ -189,9 +189,9 @@
   "Finny-3-Sem-Limite.dc.html": {
    "page": "g",
    "x": 4080,
-   "y": 4078,
+   "y": 1934,
    "w": 1280,
-   "h": 1709,
+   "h": 1429,
    "title": "3 · Visão Gabi, sem limite",
    "expand": "fill",
    "is_interactive": true
@@ -199,9 +199,9 @@
   "Finny-3-Mae.dc.html": {
    "page": "g",
    "x": 5440,
-   "y": 4078,
+   "y": 1934,
    "w": 1280,
-   "h": 1244,
+   "h": 1174,
    "title": "3 · Visão Mãe, nada em Pix e outros",
    "expand": "fill",
    "is_interactive": true
@@ -209,9 +209,9 @@
   "Finny-3-Geral-Parcial.dc.html": {
    "page": "g",
    "x": 6800,
-   "y": 4078,
+   "y": 1934,
    "w": 1280,
-   "h": 3154,
+   "h": 1734,
    "title": "3 · Recorte de cartões",
    "expand": "fill",
    "is_interactive": true
@@ -219,9 +219,9 @@
   "Finny-3-Geral-Incompleta.dc.html": {
    "page": "g",
    "x": 0,
-   "y": 7352,
+   "y": 3830,
    "w": 1280,
-   "h": 3596,
+   "h": 1820,
    "title": "3 · Leitura parcial, faltam cartões",
    "expand": "fill",
    "is_interactive": true
@@ -229,9 +229,9 @@
   "Finny-3e-Indisponivel.dc.html": {
    "page": "g",
    "x": 1360,
-   "y": 7352,
+   "y": 3830,
    "w": 1280,
-   "h": 1348,
+   "h": 1261,
    "title": "3e · Falha ao carregar, total indisponível",
    "expand": "fill",
    "is_interactive": true
@@ -239,7 +239,7 @@
   "Finny-3f-Primeira-Leitura.dc.html": {
    "page": "g",
    "x": 2720,
-   "y": 7352,
+   "y": 3830,
    "w": 1280,
    "h": 900,
    "title": "3f · Primeira leitura",
@@ -249,9 +249,9 @@
   "Finny-3g-Atualizando.dc.html": {
    "page": "g",
    "x": 4080,
-   "y": 7352,
+   "y": 3830,
    "w": 1280,
-   "h": 3958,
+   "h": 1814,
    "title": "3g · Atualizando com dados na tela",
    "expand": "fill",
    "is_interactive": true
@@ -259,9 +259,9 @@
   "Finny-3h-Sem-Lancamentos.dc.html": {
    "page": "g",
    "x": 5440,
-   "y": 7352,
+   "y": 3830,
    "w": 1280,
-   "h": 1753,
+   "h": 1320,
    "title": "3h · Fatura zerada e lista vazia",
    "expand": "fill",
    "is_interactive": true
@@ -269,9 +269,9 @@
   "Finny-3i-Estorno-A-Confirmar.dc.html": {
    "page": "g",
    "x": 0,
-   "y": 11430,
+   "y": 5770,
    "w": 1280,
-   "h": 1808,
+   "h": 1483,
    "title": "3i · Compra agrupada, estorno a confirmar",
    "expand": "fill",
    "is_interactive": true
@@ -279,9 +279,9 @@
   "Finny-3j-Ajuste-Manual.dc.html": {
    "page": "g",
    "x": 2206,
-   "y": 11430,
+   "y": 5770,
    "w": 434,
-   "h": 3107,
+   "h": 2361,
    "title": "3j · Compra agrupada, ajuste confirmado",
    "expand": "fill",
    "is_interactive": true
@@ -291,7 +291,7 @@
    "x": 0,
    "y": 0,
    "w": 1280,
-   "h": 2660,
+   "h": 2146,
    "title": "2 · Filtro por Parcelados e recorrentes",
    "expand": "fill",
    "is_interactive": true
@@ -301,7 +301,7 @@
    "x": 1360,
    "y": 0,
    "w": 1280,
-   "h": 1558,
+   "h": 1336,
    "title": "2i · Busca por valor",
    "expand": "fill",
    "is_interactive": true
@@ -311,7 +311,7 @@
    "x": 2720,
    "y": 0,
    "w": 1280,
-   "h": 1225,
+   "h": 1226,
    "title": "2m · Busca sem resultado",
    "expand": "fill",
    "is_interactive": true
@@ -321,7 +321,7 @@
    "x": 4080,
    "y": 0,
    "w": 1280,
-   "h": 3064,
+   "h": 2555,
    "title": "2n · Filtro com seleção em lote",
    "expand": "fill",
    "is_interactive": true
@@ -331,27 +331,37 @@
    "x": 5440,
    "y": 0,
    "w": 1280,
-   "h": 4200,
+   "h": 2051,
    "title": "2h · Compra em foco",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-2t-Lista-Longa.dc.html": {
+   "page": "r",
+   "x": 6800,
+   "y": 0,
+   "w": 1280,
+   "h": 2182,
+   "title": "2t · Cartão com muitos lançamentos",
    "expand": "fill",
    "is_interactive": true
   },
   "Finny-2d-Pessoa-Desligada.dc.html": {
    "page": "r",
-   "x": 6800,
+   "x": 8160,
    "y": 0,
    "w": 1280,
-   "h": 3724,
+   "h": 1916,
    "title": "2d · Recorte sem o cartão da Mãe",
    "expand": "fill",
    "is_interactive": true
   },
   "Finny-2c-Lembradas.dc.html": {
    "page": "r",
-   "x": 8160,
+   "x": 9520,
    "y": 0,
    "w": 1280,
-   "h": 3340,
+   "h": 2029,
    "title": "2c · Sugestão, lembrete e edição salva",
    "expand": "fill",
    "is_interactive": true
@@ -359,9 +369,9 @@
   "Finny-2f-Menu-Pessoa.dc.html": {
    "page": "r",
    "x": 0,
-   "y": 4320,
+   "y": 2675,
    "w": 1280,
-   "h": 3958,
+   "h": 2188,
    "title": "2f · Menu aberto, dividir com alguém",
    "expand": "fill",
    "is_interactive": true
@@ -369,9 +379,9 @@
   "Finny-2g-Menu-Dividida.dc.html": {
    "page": "r",
    "x": 1360,
-   "y": 4320,
+   "y": 2675,
    "w": 1280,
-   "h": 3958,
+   "h": 2188,
    "title": "2g · Menu aberto, compra dividida",
    "expand": "fill",
    "is_interactive": true
@@ -379,9 +389,9 @@
   "Finny-2s-Menu-Tipo.dc.html": {
    "page": "r",
    "x": 2720,
-   "y": 4320,
+   "y": 2675,
    "w": 1280,
-   "h": 3958,
+   "h": 2188,
    "title": "2s · Menu aberto, compra do mês ou recorrente",
    "expand": "fill",
    "is_interactive": true
@@ -389,7 +399,7 @@
   "Finny-2b-Dividir.dc.html": {
    "page": "r",
    "x": 4080,
-   "y": 4320,
+   "y": 2675,
    "w": 1280,
    "h": 938,
    "title": "2b · Editar divisão",
@@ -399,7 +409,7 @@
   "Finny-2e-Valor-Invalido.dc.html": {
    "page": "r",
    "x": 5440,
-   "y": 4320,
+   "y": 2675,
    "w": 1280,
    "h": 938,
    "title": "2e · Valor inválido na divisão",
@@ -409,9 +419,9 @@
   "Finny-2o-Divisao-Aplicada.dc.html": {
    "page": "r",
    "x": 6800,
-   "y": 4320,
+   "y": 2675,
    "w": 1280,
-   "h": 3958,
+   "h": 2188,
    "title": "2o · Divisão salva",
    "expand": "fill",
    "is_interactive": true
@@ -419,9 +429,9 @@
   "Finny-2p-Falha-Ao-Salvar.dc.html": {
    "page": "r",
    "x": 8160,
-   "y": 4320,
+   "y": 2675,
    "w": 1280,
-   "h": 4061,
+   "h": 2290,
    "title": "2p · Falha ao salvar a edição",
    "expand": "fill",
    "is_interactive": true
@@ -429,9 +439,9 @@
   "Finny-2q-Escolher-Parcelas.dc.html": {
    "page": "r",
    "x": 0,
-   "y": 8501,
+   "y": 5085,
    "w": 1280,
-   "h": 3958,
+   "h": 1684,
    "title": "2q · Só esta parcela ou todas, no menu",
    "expand": "fill",
    "is_interactive": true
@@ -439,7 +449,7 @@
   "Finny-2r-Dividir-Parcela.dc.html": {
    "page": "r",
    "x": 1360,
-   "y": 8501,
+   "y": 5085,
    "w": 1280,
    "h": 938,
    "title": "2r · Só esta parcela ou todas, na divisão",
@@ -451,7 +461,7 @@
    "x": 0,
    "y": 0,
    "w": 1280,
-   "h": 1159,
+   "h": 1160,
    "title": "1 · Configurações",
    "expand": "fill",
    "is_interactive": true
@@ -461,7 +471,7 @@
    "x": 1360,
    "y": 0,
    "w": 1280,
-   "h": 1159,
+   "h": 1160,
    "title": "1f · Digitando o e-mail de quem vai acessar",
    "expand": "fill",
    "is_interactive": true
@@ -471,7 +481,7 @@
    "x": 2720,
    "y": 0,
    "w": 1280,
-   "h": 1159,
+   "h": 1160,
    "title": "1j · Acesso liberado, ainda não entrou",
    "expand": "fill",
    "is_interactive": true
@@ -481,7 +491,7 @@
    "x": 4080,
    "y": 0,
    "w": 1280,
-   "h": 1061,
+   "h": 1062,
    "title": "1g · Arrastando um cartão",
    "expand": "fill",
    "is_interactive": true
@@ -491,7 +501,7 @@
    "x": 5440,
    "y": 0,
    "w": 1280,
-   "h": 1159,
+   "h": 1160,
    "title": "1h · Mover sem arrastar",
    "expand": "fill",
    "is_interactive": true
@@ -519,7 +529,7 @@
   "Finny-1c-Carregando.dc.html": {
    "page": "c",
    "x": 0,
-   "y": 1279,
+   "y": 1280,
    "w": 1280,
    "h": 900,
    "title": "1c · Carregando Configurações",
@@ -529,9 +539,9 @@
   "Finny-1d-Dados-Parciais.dc.html": {
    "page": "c",
    "x": 1360,
-   "y": 1279,
+   "y": 1280,
    "w": 1280,
-   "h": 1208,
+   "h": 1209,
    "title": "1d · Acessos não carregaram",
    "expand": "fill",
    "is_interactive": true
@@ -539,7 +549,7 @@
   "Finny-1i-Falha.dc.html": {
    "page": "c",
    "x": 2720,
-   "y": 1279,
+   "y": 1280,
    "w": 1280,
    "h": 900,
    "title": "1i · Configurações não abriram",
@@ -549,9 +559,9 @@
   "Finny-5-Somente-Leitura.dc.html": {
    "page": "c",
    "x": 4080,
-   "y": 1279,
+   "y": 1280,
    "w": 1280,
-   "h": 1185,
+   "h": 1124,
    "title": "5 · Conta de Rafael, somente leitura",
    "expand": "fill",
    "is_interactive": true
@@ -559,9 +569,9 @@
   "Finny-5b-Edicao-Por-Cartao.dc.html": {
    "page": "c",
    "x": 5440,
-   "y": 1279,
+   "y": 1280,
    "w": 1280,
-   "h": 2762,
+   "h": 1588,
    "title": "5b · Conta de Gabi, edita os cartões dela",
    "expand": "fill",
    "is_interactive": true
@@ -631,7 +641,7 @@
    "x": 8160,
    "y": 0,
    "w": 1280,
-   "h": 4052,
+   "h": 2252,
    "title": "4g · De volta à lista, lançamento inserido",
    "expand": "fill",
    "is_interactive": true
@@ -763,7 +773,8 @@
   "Finny-3i-Estorno-A-Confirmar.dc.html",
   "Finny-3j-Ajuste-Manual.dc.html",
   "Finny-DS-Lista.dc.html",
-  "Finny-2s-Menu-Tipo.dc.html"
+  "Finny-2s-Menu-Tipo.dc.html",
+  "Finny-2t-Lista-Longa.dc.html"
  ],
  "notes": {
   "t-folha": {
@@ -789,7 +800,7 @@
    "text": "Decidir: os limites contam só os cartões da visão ou tudo o que foi atribuído à pessoa?",
    "w": 320,
    "x": 8160,
-   "y": 4078
+   "y": 1934
   },
   "t-r": {
    "kind": "title1",
@@ -805,14 +816,14 @@
    "text": "Decidir: o que acontece quando o banco muda o valor de uma compra já dividida.",
    "w": 320,
    "x": 9520,
-   "y": 4320
+   "y": 2675
   },
   "nP": {
    "page": "r",
    "text": "Decidir em Todas as parcelas: parcela que ainda não chegou, fatura já fechada, valor diferente e alcance do Desfazer.",
    "w": 320,
    "x": 2720,
-   "y": 8501
+   "y": 5085
   },
   "t-c": {
    "kind": "title1",
@@ -828,14 +839,14 @@
    "text": "Decidir na exclusão: o que fazer com as compras da fatura em aberto.",
    "w": 320,
    "x": 6800,
-   "y": 1279
+   "y": 1280
   },
   "nV": {
    "page": "c",
    "text": "Decidir no compartilhamento: quais edições delegar, se Gabi vê o nome de quem divide a compra e quanto do histórico aparece.",
    "w": 320,
    "x": 7180,
-   "y": 1279
+   "y": 1280
   },
   "t-m": {
    "kind": "title1",

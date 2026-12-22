@@ -45,7 +45,7 @@ const config = extra => Finny.completar(D.configuracoes(extra));
 const geral = estado(), ajustes = config(), janeiro = Finny.completar(D.janeiroAberto());
 const lancamento = (s, id) => s.lancs.find(l => l.id === id);
 const cartao = (s, id) => s.cards.find(c => c.id === id);
-const grupo = (s, id) => P.grupo(s, cartao(s, id), s.lancs.filter(l => l.c === id));
+const painel = (s, nome, primeiro = true) => P.painelDoBanco(s, P.bancosDaVisao(s).find(b => b.nome === nome), primeiro);
 const botao = (classe, texto, extra = '') => `<button class="btn ${classe}" type="button"${extra}>${texto}</button>`;
 const DESABILITADO = ' disabled=""', CARREGANDO = ' aria-busy="true" disabled=""';
 
@@ -145,15 +145,21 @@ secao(G, 'UltimasParcelas', 'Fica nas abas de pessoa. Mostra o próximo vencimen
 /* ---------- Lista de lançamentos ---------- */
 const T = 'Lista de lançamentos';
 secao(T, 'BarraDeRevisao', 'A barra em ouro só aparece quando há compras marcadas na lista. Serve para atribuir várias a uma pessoa de uma vez.', 'categoria · busca · origem · selecao', amostra(`<div class="col" style="gap: 20px">${P.ferramentas(estado({ cat: 'fixos', sel: ['plano', 'academia'] }))}</div>`));
-secao(T, 'GrupoDoCartao', 'Um cartão, o subtotal e os lançamentos separados por dia. Os cartões seguem por banco e, no mesmo banco, por responsável: Você primeiro e Sem responsável por último.', 'cartao · dias · permissao', [[geral, 'it2345', 'No mesmo dia, o maior valor vem primeiro'], [geral, 'nu5530', 'Do dia mais recente ao mais antigo, com as parcelas no fim'], [geral, 'nu6120', 'Cartão novo, ainda sem responsável'], [geral, 'c69012', 'Sem lançamentos'], [Finny.completar(D.semResposta(D.dezembro(), ['sa4021'])), 'sa4021', 'O banco não entregou'], [Finny.completar(D.contaCompartilhada('Gabi', { it1234: 'le' }, [{ id: 'v', n: 'Bruno' }, { id: 'g', n: 'Gabi (você)' }])), 'it1234', 'Somente leitura: texto no lugar dos seletores']].map(([s, id, legenda]) => amostra(grupo(s, id), legenda)).join(''));
-const tabela = linhas => `<div class="cardsec"><table class="tb tbsec" role="table" aria-label="Exemplos de lançamento"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" style="width: 43%">Lançamento</th><th role="columnheader" scope="col" style="width: 15%; text-align: right">Valor</th><th role="columnheader" scope="col" style="width: 19%">Tipo</th><th role="columnheader" scope="col" style="width: 23%">Responsável</th></tr></thead><tbody role="rowgroup">${linhas}</tbody></table></div>`;
-const linha = (s, id) => P.linhaLancamento(s, lancamento(s, id));
-const dia = (titulo, apoio, total) => `<div class="cardsec"><table class="tb tbsec" role="table" aria-label="Exemplo de cabeçalho"><tbody role="rowgroup">${P.cabecalhoDoDia(titulo, apoio, total)}</tbody></table></div>`;
-secao(T, 'CabecalhoDoDia', 'Abre cada dia da lista com a data, o dia da semana e o total. Dentro do dia, o maior valor vem primeiro. Com busca ou filtro, o total soma só o que está visível. Da segunda parcela em diante, a compra fica em Parcelas.', 'titulo · apoio · total', grade(3, amostra(dia('18 de dezembro', 'sexta-feira', 37690), 'Dia'), amostra(dia('Parcelas', 'de compras anteriores', 32000), 'Parcelas'), amostra(dia('Ainda não chegou', 'fora da soma'), 'Sem total')));
-secao(T, 'LinhaDoLancamento', 'A data fica no cabeçalho do dia. O destaque em ouro aparece quando a compra é de alguém que não é o responsável pelo cartão.', 'lancamento · selecionado · aberto · editavel', amostra(tabela([linha(geral, 'livraria'), linha(geral, 'plano'), linha(geral, 'farmacia'), linha(geral, 'notebook'), linha(geral, 'estorno'), linha(geral, 'praca'), linha(janeiro, 'aurorast'), P.linhaAusente(janeiro.ausentes[0])].join('')), 'Inteira, dividida, de outra pessoa, parcelada, estorno, manual, com sugestão e lembrete') + amostra(tabela(linha(estado({ aberta: 'mercado' }), 'mercado')), 'Aberta, com detalhe'));
+const naLista = (id, extra) => Finny.completar(D.emFoco(id, D.dezembro(extra)));
+const gabiSoVe = Finny.completar(D.contaCompartilhada('Gabi', { it1234: 'le' }, [{ id: 'v', n: 'Bruno' }, { id: 'g', n: 'Gabi (você)' }]));
+secao(T, 'PainelDoBanco', 'Um painel por banco, que abre e fecha. O banco com maior total vem primeiro e começa aberto. O topo fica preso enquanto a lista rola. Com busca ou filtro, abrem todos os que têm resultado.', 'banco · cartoes · aberto · aoAbrir', [
+  [painel(geral, 'Itaú', false), 'Fechado'], [painel(naLista('livraria'), 'Itaú'), 'Aberto, no cartão de maior subtotal'], [painel(Finny.completar(D.listaLonga()), 'Nubank'), 'Mais de 8 lançamentos'],
+  [painel(naLista('aurora'), 'Nubank'), 'Cartão novo, ainda sem responsável'], [painel(geral, 'C6'), 'Sem lançamentos'], [painel(Finny.completar(D.semResposta(D.dezembro({ escolhido: { Santander: 'sa4021' } }), ['sa4021'])), 'Santander'), 'O banco não entregou um dos cartões'],
+  [painel(gabiSoVe, 'Itaú'), 'Somente leitura: texto no lugar dos seletores']].map(([html, legenda]) => amostra(html, legenda)).join(''));
+const botaoCartao = (s, id, atual) => P.botaoDoCartao(s, 'Itaú', cartao(s, id), atual), estornoPendente = estado(); estornoPendente.lancs.push(Finny.completar({ lancs: [D.lancamento('loja', 'it1234', 'Loja', '08/10/2026', 1500, 'est', { itens: [{ falta: true }] })] }).lancs[0]);
+secao(T, 'BotaoDoCartao', 'Escolhe o cartão que aparece na lista. Todos são clicáveis, inclusive o que não tem lançamentos. O ponto avisa que há um estorno a confirmar.', 'cartao · atual · pendente · aoEscolher', lado(amostra(botaoCartao(geral, 'it2345', true), 'Escolhido'), amostra(botaoCartao(geral, 'it1234', false), 'Normal'), amostra(botaoCartao(geral, 'c69012', false), 'Sem lançamentos'), amostra(botaoCartao(estornoPendente, 'it1234', false), 'Estorno a confirmar')));
+const exemplos = linhas => `<div class="cardsec"><ul class="lancs" aria-label="Exemplos de lançamento">${linhas}</ul></div>`;
+const linha = (s, id) => P.linhaLancamento(s, lancamento(s, id), P.dataEmDestaque(s, new Date(2026, 11, Number(lancamento(s, id).q.slice(0, 2)))));
+secao(T, 'DataEmDestaque', 'Aparece uma vez por dia, à esquerda da primeira compra. Nas parcelas, é a data da compra. Quando a compra é de outro ano, o ano acompanha o mês.', 'data', lado(amostra(P.dataEmDestaque(geral, new Date(2026, 11, 18)), 'Dia'), amostra(P.dataEmDestaque(geral, new Date(2025, 8, 5)), 'De outro ano')));
+secao(T, 'LinhaDoLancamento', 'O tipo fica embaixo do nome. Na compra comum, ele abre o menu. O destaque em ouro no responsável aparece quando a compra é de alguém que não é o responsável pelo cartão.', 'lancamento · data · selecionado · aberto · editavel', amostra(exemplos([linha(geral, 'livraria'), linha(geral, 'plano'), linha(geral, 'farmacia'), linha(geral, 'notebook'), linha(geral, 'estorno'), linha(geral, 'praca'), linha(janeiro, 'aurorast'), P.linhaAusente(janeiro.ausentes[0])].join('')), 'Inteira, dividida, de outra pessoa, parcelada, estorno, manual, com sugestão e lembrete') + amostra(exemplos(linha(estado({ aberta: 'mercado' }), 'mercado')), 'Aberta, com detalhe'));
 const menuDaCompra = (id, passo) => { const s = estado({ menu: { q: 'resp', id, passo } }); return P.menuResponsavel(s, lancamento(s, id)); };
 const menuDoTipo = id => recortar(P.celulaTipo(estado({ menu: { q: 'tipo', id } }), lancamento(geral, id)), '<div class="quem-menu"');
-secao(T, 'MenuDoTipo', 'Troca entre compra do mês e recorrente, e já salva. A escolha vale para esta cobrança e para as próximas da mesma loja no mesmo cartão. Parcela, estorno e encargo não têm menu.', 'tipo · aoEscolher', grade(3, amostra(menuDoTipo('livraria'), 'Compra do mês'), amostra(menuDoTipo('academia'), 'Recorrente')));
+secao(T, 'MenuDoTipo', 'Troca entre compra do mês e recorrente, e já salva. A escolha vale só para a compra. Parcela, estorno e encargo não têm menu.', 'tipo · aoEscolher', grade(3, amostra(menuDoTipo('livraria'), 'Compra do mês'), amostra(menuDoTipo('academia'), 'Recorrente')));
 secao(T, 'MenuDoResponsavel', 'Escolher uma pessoa ou dividir. Dividir separa em duas metades e já salva.', 'responsaveis · partes · parcela', grade(3, amostra(menuDaCompra('academia'), 'Compra inteira'), amostra(menuDaCompra('plano'), 'Compra dividida'), amostra(menuDaCompra('notebook', { acao: 'dividir', v: 'g' }), 'Parcelada: pergunta o alcance')));
 /* ---------- Janelas e Configurações ---------- */
 const J = 'Janelas e Configurações';
@@ -215,7 +221,7 @@ const css = `
 .ds .toast,.ds .drawer{position:static;transform:none;animation:none;width:fit-content;max-width:100%}
 .ds .drawer{width:100%;border:1px solid #E7E7EC;border-radius:8px;box-shadow:none}
 .ds .dialog{border:1px solid #E7E7EC;box-shadow:none;animation:none}.ds .dialog-cabeca,.ds .gaveta-cabeca{padding-top:18px}
-.ds .lote{position:static}
+.ds .lote,.ds .banco-topo{position:static}
 .ds-entrada{padding:72px 64px;border-radius:8px;background:#F2F2F7;overflow:hidden}
 .ds .topo{padding:0}.ds .topo .wrap{padding:0}
 .ds-foco{${FOCO}}.ds-foco-campo{border-color:#0E0E10;box-shadow:0 0 0 4px rgba(201,165,90,.3)}.ds-foco-caixa{box-shadow:0 0 0 4px rgba(201,165,90,.35)}
