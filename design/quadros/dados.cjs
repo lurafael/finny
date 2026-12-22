@@ -126,31 +126,11 @@ function novembroFechado() {
   });
 }
 
-/* Janeiro já aberto: sugestões e lembrete esperam resposta, edição salva já conta. */
-function janeiroAberto() {
-  const s = previsao('2027-01');
-  s.situacao = 'aberta';
-  s.hora = 'hoje às 09:30';
-  s.cards[0] = { ...s.cards[0], dono: 'v' };
-  delete s.cards[0].novo;
-  alterar(s, 'plano', comGabi(6000, 4000));
-  alterar(s, 'notebook', { ...comGabi(16000, 16000), alcance: 'uma' });
-  s.lancs = s.lancs.filter(l => l.id !== 'academia');
-  s.lancs.splice(1, 0,
-    lancamento('aurorast', 'it2345', 'Aurora Streaming', '14/01', 3990, 'mes', { sug: {
-      t: 'Parece uma compra que se repete. Marcar como Recorrente?',
-      op: [{ r: 'Marcar', ef: { t: 'rec' }, ok: 'Aurora Streaming agora é recorrente' }, { r: 'Agora não' }]
-    } }),
-    lancamento('revista', 'it2345', 'Revista Digital', '08/01', 2490, 'rec'));
-  s.lancs.push(lancamento('padaria', 'in3456', 'Padaria do Bairro', '12/01', 2800, 'mes', { sug: {
-    t: 'Em dezembro ficou com Gabi. Repetir aqui?',
-    op: [{ r: 'Atribuir a Gabi', ef: { r: [['g', 2800]] }, ok: 'Padaria do Bairro: agora com Gabi' }, { r: 'Manter com Você' }]
-  } }));
-  s.ausentes = [{ id: 'academia', c: 'it2345', d: 'Academia', info: 'Veio em dezembro e ainda não apareceu em janeiro', sug: {
-    lembrete: true, t: 'Pode chegar até o fechamento.', op: [{ r: 'Dispensar lembrete', ok: 'Lembrete dispensado' }]
-  } }];
-  return s;
-}
+/* O banco enviou duas compras sem vencimento. Uma ainda espera resposta e a outra já foi marcada como de outra fatura. */
+const semVencimento = () => dezembro({ semVencimento: [
+  { id: 'poltrona', c: 'in3456', d: 'Poltrona', q: '28/01/2026', p: '11/12', v: 13000, t: 'parc' },
+  { id: 'mochila', c: 'it2345', d: 'Mochila', q: '02/12/2025', v: 18990, t: 'mes', outra: true }
+] });
 
 /* Cartões que o banco não entregou. Sem lista, falham todos e sobra o que está em Pix e outros. */
 function semResposta(estado, ids) {
@@ -174,12 +154,12 @@ function contaCompartilhada(nome, permissoes, pessoas) {
 
 const adicionando = campos => dezembro({ modal: {
   q: 'lancar', onde: 'cartao', t: 'mes', desc: '', valor: '', cartao: 'it2345', venc: 'dez', data: '20/12/2026',
-  base: 'parcela', qtd: '3', freq: 'mes', resp: 'v', volta: 'lancar', ...campos
+  base: 'parcela', qtd: '3', freq: 'mes', resp: 'v', volta: 'novo', ...campos
 } });
 
 const login = (campos = {}) => ({ login: campos });
 
 module.exports = { comMaisPessoas, emFoco, listaLonga,
   copiar, lancamento, atribuida, comGabi, LIMITES, dezembro, alterar, comAviso, previsao,
-  novembroFechado, janeiroAberto, semResposta, configuracoes, contaCompartilhada, adicionando, comPendente, login
+  novembroFechado, semVencimento, semResposta, configuracoes, contaCompartilhada, adicionando, comPendente, login
 };

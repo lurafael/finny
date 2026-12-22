@@ -66,7 +66,8 @@ module.exports = [
       ['Finny-3h-Sem-Lancamentos', '3h · Fatura zerada e lista vazia', semLancamentos()]
     ], [
       ['Finny-3i-Estorno-A-Confirmar', '3i · Compra agrupada, estorno a confirmar', compraComEstorno(true)],
-      ['Finny-3j-Ajuste-Manual', '3j · Compra agrupada, ajuste confirmado', compraComEstorno(false)]
+      ['Finny-3j-Ajuste-Manual', '3j · Compra agrupada, ajuste confirmado', compraComEstorno(false)],
+      ['Finny-3k-Sem-Vencimento', '3k · Compras sem vencimento, esperando resposta', D.semVencimento()]
     ]
   ] },
   { id: 'r', titulo: 'Revisão na Geral', fileiras: [
@@ -77,9 +78,10 @@ module.exports = [
       ['Finny-2n-Selecao-Em-Lote', '2n · Filtro com seleção em lote', dezembro({ cat: 'mes', sel: ['livraria', 'mercado'] })],
       ['Finny-2h-Compra-Aberta', '2h · Compra em foco', emFoco('mercado', dezembro({ aberta: 'mercado' }))],
       ['Finny-2t-Lista-Longa', '2t · Cartão com muitos lançamentos', D.listaLonga()],
-      ['Finny-2c-Lembradas', '2c · Sugestão, lembrete e edição salva', emFoco('aurorast', D.janeiroAberto())]
+      ['Finny-2u-Fora-Do-Total', '2u · Lançamento oculto, fora do total', emFoco('mercado', alterar(dezembro(), 'mercado', { oculto: true }))]
     ], [
       ['Finny-2f-Menu-Pessoa', '2f · Menu aberto, dividir com alguém', emFoco('academia', dezembro(menuDe('academia')))],
+      ['Finny-2v-Criar-Responsavel', '2v · Criar responsável ao digitar', emFoco('academia', dezembro(menuDe('academia', { t: 'Joana' })))],
       ['Finny-2g-Menu-Dividida', '2g · Menu aberto, compra dividida', emFoco('plano', dezembro(menuDe('plano')))],
       ['Finny-2s-Menu-Tipo', '2s · Menu aberto, compra do mês ou recorrente', emFoco('livraria', dezembro({ menu: { q: 'tipo', id: 'livraria' } }))],
       ['Finny-2b-Dividir', '2b · Editar divisão', emFoco('plano', dezembro(dividindo('plano', '60,00'))), JANELA],
@@ -109,6 +111,7 @@ module.exports = [
   ] },
   { id: 'm', titulo: 'Lançamentos manuais', fileiras: [
     [
+      ['Finny-4h-Novo', '4h · Novo, lançamento ou responsável', dezembro({ menu: { q: 'novo', id: 'novo' } })],
       ['Finny-4-Lancamento-Cartao', '4 · Cartão, compra do mês', adicionando({ desc: 'Feira do livro', valor: '42,00' }), JANELA],
       ['Finny-4b-Lancamento-Parcelado', '4b · Cartão, parcelado', adicionando({ t: 'parc', desc: 'Cadeira de escritório', valor: '150,00', cartao: 'nu5530' }), JANELA],
       ['Finny-4c-Lancamento-Pix', '4c · Pix e outros, gasto por Pix', adicionando({ onde: 'fora', desc: 'Presente de aniversário', valor: '90,00' }), JANELA],

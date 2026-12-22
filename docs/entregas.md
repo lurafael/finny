@@ -19,6 +19,7 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | 06 · [Editar todas as parcelas](../.specs/features/editar-todas-as-parcelas/plan.md) | Ao atribuir ou dividir uma compra parcelada, escolher **Só esta parcela** ou **Todas as parcelas** em um modal e desfazer a edição de todas. |
 | 07 · [Ver a fatura por pessoa](../.specs/features/fatura-por-responsavel/plan.md) | Vincular e conferir um cartão, filtrar os cartões da aba ativa e depois trocar ou remover vínculos pelo menu ou por arraste. |
 | 07.1 · [Organizar e classificar a fatura](#organizar-a-lista-e-definir-o-tipo) | Conferir os lançamentos por dia, na ordem combinada, e marcar uma compra como **Recorrente** ou **Compra do mês**. Entra após o fechamento da Spec 07 e antes da Spec 08. |
+| 07.1.1 · [Confirmar compras sem vencimento](#confirmar-compras-sem-vencimento) | Dizer se uma compra que o banco enviou sem vencimento é da fatura em aberto, conferir o total e desfazer. Entra após a 07.1 e antes da 07.2. |
 | 07.2 · [Lançamentos manuais e Pix e outros](#lançamentos-manuais-e-pix-e-outros) | Cadastrar um gasto fora do cartão e conferi-lo na coluna **Pix e outros** da faixa da pessoa e no grupo da lista. Entra após a 07.1 e antes da Spec 08. |
 | 08 · Conferir uma fatura fechada | Selecionar um vencimento e comparar o valor oficial com os lançamentos persistidos do mesmo ciclo. |
 | 09 · Compartilhar por responsável para leitura | A conta ADM concede e revoga a leitura por responsável. Com uma segunda conta, confira os cartões vinculados, os valores atribuídos em outras faturas e o bloqueio após a revogação. |
@@ -386,3 +387,28 @@ Na Geral e em **Configurações**, um cartão sem lançamentos e com leitura con
 **Verificação.** Os testes novos falham sem a correção e passam com ela. Passaram 283 testes do servidor e 167 da interface com dados fictícios, além do build da web. Nenhuma expectativa antiga mudou, e o bloqueio do Windows à `Finny.Api.dll` não ocorreu. Falta conferir com a fatura real.
 
 A regra está no método `Integral`, de [CoberturaDaFatura.cs](../api/src/Finny.Application/CoberturaDaFatura.cs), que usa `CobrancasPendentes.Afeta`. Verifique em [FiltrarCartoesTests.cs](../api/tests/Finny.Tests/FiltrarCartoesTests.cs), nos testes `IsolarPendenciaNaContaDeCredito` e `PendenciaSemFinal`.
+
+## Confirmar compras sem vencimento
+
+**Spec 07.1.1.** Em 22/12/2026, a Geral passou a perguntar sobre as compras que o banco envia sem dizer em qual fatura entram. Elas ficam fora do total até a resposta (AD-044).
+
+- **É desta fatura** soma a compra e a leva para a lista, com **Desfazer** na linha. Se o cartão não tinha fatura em aberto no banco, ele passa a aparecer.
+- **É de outra** mantém a compra fora do total e retira o aviso de leitura parcial neste vencimento. Na próxima fatura, a pergunta volta.
+- Quando o banco informa o vencimento, vale o dele, sem duplicar a compra.
+
+**Como usar.** A pergunta aparece entre **Totais** e a lista. Nos dados de 22/12/2026 há três: uma do Inter e duas do Santander.
+
+**Leitura do código.** Comece por [ComprasSemVencimento.tsx](../web/src/features/geral/ComprasSemVencimento.tsx). A regra está em [ComprasSemVencimento.cs](../api/src/Finny.Application/ComprasSemVencimento.cs) e os testes em [ComprasSemVencimentoTests.cs](../api/tests/Finny.Tests/ComprasSemVencimentoTests.cs).
+
+**Verificação.** Passaram 302 testes do servidor e 182 da interface com dados fictícios, além da checagem TypeScript e do build da web. A migração rodou em uma cópia do banco local. Falta o teste do usuário com a fatura real.
+
+### Ajuste · Criar, ocultar e bancos iguais no canvas
+
+Em 22/12/2026, o canvas recebeu as escolhas do usuário no chat (AD-045 a AD-049). O app ainda não mudou nesses pontos.
+
+- **+ Novo** abre **Adicionar lançamento** e **Adicionar responsável**. [Quadro 4h](../design/finny-canvas/project/Finny-4h-Novo.dc.html)
+- No menu do responsável, digitar um nome que não existe mostra **Criar “nome”**, que cadastra e já atribui. [Quadro 2v](../design/finny-canvas/project/Finny-2v-Criar-Responsavel.dc.html)
+- A seleção ganhou **Ocultar do total**. A linha fica riscada e cinza, e só **Mostrar** tem destaque. [Quadro 2u](../design/finny-canvas/project/Finny-2u-Fora-Do-Total.dc.html)
+- A barra da seleção é branca, como a do filtro. [Quadro 2n](../design/finny-canvas/project/Finny-2n-Selecao-Em-Lote.dc.html)
+- Todo banco mostra a quantidade de cartões, e cada cartão tem o próprio bloco, mesmo quando é um só.
+- Saiu o quadro `2c`, com sugestões e lembretes. Entrou o [quadro 3k](../design/finny-canvas/project/Finny-3k-Sem-Vencimento.dc.html), com a pergunta do vencimento.

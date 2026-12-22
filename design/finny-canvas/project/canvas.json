@@ -71,7 +71,7 @@
    "x": 4080,
    "y": 0,
    "w": 1280,
-   "h": 7761,
+   "h": 7905,
    "title": "Lista de lançamentos",
    "expand": "fill",
    "is_interactive": true
@@ -271,7 +271,7 @@
    "x": 0,
    "y": 4808,
    "w": 1280,
-   "h": 1667,
+   "h": 1745,
    "title": "3i · Compra agrupada, estorno a confirmar",
    "expand": "fill",
    "is_interactive": true
@@ -281,8 +281,18 @@
    "x": 2206,
    "y": 4808,
    "w": 434,
-   "h": 2826,
+   "h": 2910,
    "title": "3j · Compra agrupada, ajuste confirmado",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-3k-Sem-Vencimento.dc.html": {
+   "page": "g",
+   "x": 2720,
+   "y": 4808,
+   "w": 1280,
+   "h": 1727,
+   "title": "3k · Compras sem vencimento, esperando resposta",
    "expand": "fill",
    "is_interactive": true
   },
@@ -291,7 +301,7 @@
    "x": 0,
    "y": 0,
    "w": 1280,
-   "h": 2411,
+   "h": 2491,
    "title": "2 · Filtro por Parcelados e recorrentes",
    "expand": "fill",
    "is_interactive": true
@@ -321,7 +331,7 @@
    "x": 4080,
    "y": 0,
    "w": 1280,
-   "h": 2705,
+   "h": 2863,
    "title": "2n · Filtro com seleção em lote",
    "expand": "fill",
    "is_interactive": true
@@ -346,30 +356,40 @@
    "expand": "fill",
    "is_interactive": true
   },
-  "Finny-2c-Lembradas.dc.html": {
+  "Finny-2u-Fora-Do-Total.dc.html": {
    "page": "r",
    "x": 8160,
    "y": 0,
    "w": 1280,
-   "h": 1862,
-   "title": "2c · Sugestão, lembrete e edição salva",
+   "h": 1932,
+   "title": "2u · Lançamento oculto, fora do total",
    "expand": "fill",
    "is_interactive": true
   },
   "Finny-2f-Menu-Pessoa.dc.html": {
    "page": "r",
    "x": 0,
-   "y": 2825,
+   "y": 2983,
    "w": 1280,
    "h": 1873,
    "title": "2f · Menu aberto, dividir com alguém",
    "expand": "fill",
    "is_interactive": true
   },
-  "Finny-2g-Menu-Dividida.dc.html": {
+  "Finny-2v-Criar-Responsavel.dc.html": {
    "page": "r",
    "x": 1360,
-   "y": 2825,
+   "y": 2983,
+   "w": 1280,
+   "h": 1873,
+   "title": "2v · Criar responsável ao digitar",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-2g-Menu-Dividida.dc.html": {
+   "page": "r",
+   "x": 2720,
+   "y": 2983,
    "w": 1280,
    "h": 1873,
    "title": "2g · Menu aberto, compra dividida",
@@ -378,8 +398,8 @@
   },
   "Finny-2s-Menu-Tipo.dc.html": {
    "page": "r",
-   "x": 2720,
-   "y": 2825,
+   "x": 4080,
+   "y": 2983,
    "w": 1280,
    "h": 1873,
    "title": "2s · Menu aberto, compra do mês ou recorrente",
@@ -388,8 +408,8 @@
   },
   "Finny-2b-Dividir.dc.html": {
    "page": "r",
-   "x": 4080,
-   "y": 2825,
+   "x": 5440,
+   "y": 2983,
    "w": 1280,
    "h": 938,
    "title": "2b · Editar divisão",
@@ -398,8 +418,8 @@
   },
   "Finny-2e-Valor-Invalido.dc.html": {
    "page": "r",
-   "x": 5440,
-   "y": 2825,
+   "x": 6800,
+   "y": 2983,
    "w": 1280,
    "h": 938,
    "title": "2e · Valor inválido na divisão",
@@ -408,8 +428,8 @@
   },
   "Finny-2o-Divisao-Aplicada.dc.html": {
    "page": "r",
-   "x": 6800,
-   "y": 2825,
+   "x": 8160,
+   "y": 2983,
    "w": 1280,
    "h": 1873,
    "title": "2o · Divisão salva",
@@ -418,8 +438,8 @@
   },
   "Finny-2p-Falha-Ao-Salvar.dc.html": {
    "page": "r",
-   "x": 8160,
-   "y": 2825,
+   "x": 9520,
+   "y": 2983,
    "w": 1280,
    "h": 1976,
    "title": "2p · Falha ao salvar a edição",
@@ -429,7 +449,7 @@
   "Finny-2q-Escolher-Parcelas.dc.html": {
    "page": "r",
    "x": 0,
-   "y": 4921,
+   "y": 5079,
    "w": 1280,
    "h": 938,
    "title": "2q · Só esta parcela ou todas as parcelas",
@@ -556,9 +576,19 @@
    "expand": "fill",
    "is_interactive": true
   },
-  "Finny-4-Lancamento-Cartao.dc.html": {
+  "Finny-4h-Novo.dc.html": {
    "page": "m",
    "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 1476,
+   "title": "4h · Novo, lançamento ou responsável",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-4-Lancamento-Cartao.dc.html": {
+   "page": "m",
+   "x": 1360,
    "y": 0,
    "w": 1280,
    "h": 938,
@@ -568,7 +598,7 @@
   },
   "Finny-4b-Lancamento-Parcelado.dc.html": {
    "page": "m",
-   "x": 1360,
+   "x": 2720,
    "y": 0,
    "w": 1280,
    "h": 938,
@@ -578,7 +608,7 @@
   },
   "Finny-4c-Lancamento-Pix.dc.html": {
    "page": "m",
-   "x": 2720,
+   "x": 4080,
    "y": 0,
    "w": 1280,
    "h": 938,
@@ -588,7 +618,7 @@
   },
   "Finny-4d-Lancamento-Recorrente.dc.html": {
    "page": "m",
-   "x": 4080,
+   "x": 5440,
    "y": 0,
    "w": 1280,
    "h": 938,
@@ -598,7 +628,7 @@
   },
   "Finny-4e-Lancamento-Invalido.dc.html": {
    "page": "m",
-   "x": 5440,
+   "x": 6800,
    "y": 0,
    "w": 1280,
    "h": 938,
@@ -608,7 +638,7 @@
   },
   "Finny-4f-Salvando.dc.html": {
    "page": "m",
-   "x": 6800,
+   "x": 8160,
    "y": 0,
    "w": 1280,
    "h": 938,
@@ -618,7 +648,7 @@
   },
   "Finny-4g-Adicionado.dc.html": {
    "page": "m",
-   "x": 8160,
+   "x": 9520,
    "y": 0,
    "w": 1280,
    "h": 1927,
@@ -698,7 +728,6 @@
   "Finny-2m-Busca-Vazia.dc.html",
   "Finny-2n-Selecao-Em-Lote.dc.html",
   "Finny-2h-Compra-Aberta.dc.html",
-  "Finny-2c-Lembradas.dc.html",
   "Finny-2f-Menu-Pessoa.dc.html",
   "Finny-2g-Menu-Dividida.dc.html",
   "Finny-2b-Dividir.dc.html",
@@ -752,7 +781,11 @@
   "Finny-3j-Ajuste-Manual.dc.html",
   "Finny-DS-Lista.dc.html",
   "Finny-2s-Menu-Tipo.dc.html",
-  "Finny-2t-Lista-Longa.dc.html"
+  "Finny-2t-Lista-Longa.dc.html",
+  "Finny-3k-Sem-Vencimento.dc.html",
+  "Finny-2u-Fora-Do-Total.dc.html",
+  "Finny-2v-Criar-Responsavel.dc.html",
+  "Finny-4h-Novo.dc.html"
  ],
  "notes": {
   "t-folha": {
