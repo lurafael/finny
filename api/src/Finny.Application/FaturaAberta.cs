@@ -54,7 +54,8 @@ public sealed record LancamentoExibido(Guid Id, string Descricao, string Data, s
     bool AbertoPelaBusca = false, DivisaoExibida? Divisao = null, Parcelamento? Parcelamento = null);
 public sealed record CartaoExibido(
     string Id, string Nome, string? Bandeira, ValorExibido? Subtotal, string Situacao,
-    string? VencimentoExibicao, IReadOnlyList<LancamentoExibido> Lancamentos, bool SemResponsavel = true,
+    string? VencimentoExibicao, IReadOnlyList<LancamentoExibido> Lancamentos,
+    IReadOnlyList<GrupoDeLancamentos> Grupos, bool SemResponsavel = true,
     int QuantidadeTotal = 0, int QuantidadeVisivel = 0, ValorExibido? SubtotalVisivel = null);
 /// <summary>Quantas linhas da fatura integral têm ocorrências da categoria. Um grupo pode contar em mais de uma.</summary>
 public sealed record ContagemDaCategoria(string Chave, string Nome, int Quantidade);
@@ -134,7 +135,8 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
         var chaves = ciclos.Select(ChaveDoCartao.De).ToHashSet();
         var recorte = fatura.Where(item => chaves.Contains(ChaveDoCartao.De(item.Cobranca))).ToArray();
 
-        var cartoes = ciclos.Select(ciclo =>
+        var responsaveis = Ordenar(leitura.Responsaveis.Append(Responsavel.Voce));
+        var cartoes = GruposDaLista.OrdenarCartoes(ciclos, responsaveis, ciclo => DonoDoCartao(leitura, ciclo)).Select(ciclo =>
         {
             var chave = ChaveDoCartao.De(ciclo);
             var estado = cobertura.Cartoes[chave];
@@ -148,7 +150,6 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
         var exibicao = mes is null ? null : DateOnly.ParseExact(mes + "-01", "yyyy-MM-dd")
             .ToString("MMMM 'de' yyyy", Portugues);
         var instante = cobertura.UltimaLeituraUtil;
-        var responsaveis = Ordenar(leitura.Responsaveis.Append(Responsavel.Voce));
         var totais = total is null ? [] : TotalizarPorResponsavel(recorte, distribuicao);
         var (revisao, visiveis) = RevisaoDaFatura.Projetar(cartoes, criterios, Dinheiro);
         return new(situacao, mes,
@@ -180,7 +181,7 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
     private static Guid? DonoDoCartao(LeituraPersistida leitura, CicloBancario ciclo) =>
         leitura.Vinculos.GetValueOrDefault(ChaveDoCartao.De(ciclo))?.ResponsavelId;
 
-    /// <summary>Os cartões do vencimento aberto, na ordem em que aparecem na Geral.</summary>
+    /// <summary>Os cartões do vencimento aberto, na ordem do filtro e de Configurações.</summary>
     public static CicloBancario[] CiclosAbertos(LeituraPersistida leitura)
     {
         var mes = MesAberto(leitura);
@@ -222,13 +223,13 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
         CicloBancario ciclo, IEnumerable<Ocorrencia> cobrancas, IEnumerable<Ocorrencia> emConferencia,
         DistribuicaoPorResponsavel distribuicao, ValorExibido? subtotal, string situacao, bool semResponsavel)
     {
-        var linhas = EstornosParcelados.Organizar(OrdenarLancamentos(cobrancas))
-            .Select(bloco => new LinhaDaRevisao(bloco.Agrupado
-                ? ExibirCompra(bloco, distribuicao) : ExibirLancamento(bloco.Itens[0], distribuicao), bloco.Itens))
-            .Concat(emConferencia.Select(item => new LinhaDaRevisao(ExibirLancamento(item, distribuicao), [item]))).ToArray();
+        var blocos = EstornosParcelados.Organizar(OrdenarLancamentos(cobrancas))
+            .Concat(emConferencia.Select(item => new EstornosParcelados.Bloco([item])));
+        var linhas = GruposDaLista.OrdenarLinhas(blocos.Select(bloco => new LinhaDaRevisao(bloco.Agrupado
+            ? ExibirCompra(bloco, distribuicao) : ExibirLancamento(bloco.Itens[0], distribuicao), bloco.Itens, GruposDaLista.DiaDaLinha(bloco))));
         return new(new(ChaveDoCartao.De(ciclo).Id, NomeDoCartao(ciclo), ciclo.Bandeira,
             subtotal, situacao,
-            ciclo.Vencimento?.ToString("dd/MM/yyyy", Portugues), [.. linhas.Select(linha => linha.Exibida)], semResponsavel), linhas);
+            ciclo.Vencimento?.ToString("dd/MM/yyyy", Portugues), [.. linhas.Select(linha => linha.Exibida)], [], semResponsavel), linhas);
     }
 
     private static LancamentoExibido ExibirCompra(EstornosParcelados.Bloco bloco, DistribuicaoPorResponsavel distribuicao)
@@ -278,7 +279,7 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
     }
 
     /// <summary>Uma parcela sem o total também conta. O banco pode informar compras avulsas como 1/1.</summary>
-    private static bool EParcelada(CobrancaBancaria cobranca) =>
+    internal static bool EParcelada(CobrancaBancaria cobranca) =>
         cobranca.TotalParcelas > 1 || cobranca is { TotalParcelas: null, Parcela: not null };
 
     /// <summary>Centavos de um responsável, com uma posição para cada categoria exibida.</summary>

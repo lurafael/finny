@@ -1,6 +1,6 @@
 # Spec 07.1 · Organizar e classificar a fatura
 
-**Approved**: pendente.
+**Approved**: 2026-12-22 - user: "Aprovo, pode começar" (plano completo, com início pela S1)
 **Settled mid-build:** none.
 **Review:** após a implementação.
 **Fix pass:** após a revisão da implementação.
@@ -167,7 +167,19 @@ A ADM alterna a classificação da compra avulsa selecionada e confere seus efei
 | **Vale também para as próximas cobranças desta loja neste cartão.** e confirmação que menciona as próximas cobranças. | **Vale só para esta compra.** O aviso confirma a edição da cobrança selecionada. | y - AD-026 |
 | Outros controles e estados de jornadas futuras nos quadros da Geral e da aba pessoal. | Aplicam-se os recortes já aprovados e o roteiro de entregas. | y - AD-017, AD-023 |
 
+| **Seu cartão** ou **Cartão de Gabi** abaixo do nome do cartão também na Geral. | O dono aparece nas abas pessoais, como na Spec 07. Na Geral, aparecem a contagem e a etiqueta **Sem responsável**. | n - apresentar no teste da S1 |
+| Valor, tipo e responsável lado a lado na linha a 375 px. | A linha continua empilhada com rótulos, como nas specs anteriores. | n - apresentar no teste da S1 |
+
 Q2 está resolvida pela AD-028: a primeira parcela isolada sem a data original da compra usa a data da transação.
+
+## Resultado da S1
+
+ORG-01 a ORG-08 implementados. Aguarda o teste do usuário. [Entrega e verificação](../../../docs/entregas.md#s1--organizar-a-lista)
+
+- O contrato ganhou `cartoes[].grupos`, e `cartoes[].lancamentos` passou a vir na mesma ordem dos grupos.
+- A ordem por responsável vale para os cartões da lista. O filtro de cartões e Configurações continuam por banco e final.
+- Em **Parcelas**, o maior valor também vem primeiro, como no canvas.
+- O estorno de uma compra parcelada fica em **Parcelas** mesmo quando é o 1º, porque a data da compra não é a do crédito.
 
 ## Sources
 

@@ -38,14 +38,14 @@ O [estado do projeto](../.specs/STATE.md#handoff) indica qual rodada está ativa
 
 ### Organizar a lista e definir o tipo
 
-**Spec 07.1 · Organizar e classificar a fatura.** As rodadas da Spec 07 estão integradas à `main`. A implementação começa após o aceite do plano, antes da Spec 08 sobre faturas fechadas. O canvas publicado em 22/12/2026 é a referência visual e de interação.
+**Spec 07.1 · Organizar e classificar a fatura.** As rodadas da Spec 07 estão integradas à `main`. A 07.1 vem antes da Spec 08 sobre faturas fechadas. O canvas publicado em 22/12/2026 é a referência visual e de interação.
 
 - **Cartões.** Seguem por banco e, no mesmo banco, por responsável do cartão. **Você** vem primeiro e **Sem responsável**, por último.
 - **Dias.** Cada cartão separa os lançamentos por dia, do mais recente ao mais antigo, com a data, o dia da semana e o total do dia. Dentro do dia, o maior valor vem primeiro. Com busca ou categoria, o total soma o que está visível.
 - **Parcelas.** A primeira parcela fica no dia da compra. As seguintes ficam em **Parcelas**, no fim do cartão, com a data da compra na linha.
 - **Tipo.** O menu troca entre **Compra do mês** e **Recorrente** e salva na hora para a compra selecionada. Parcela, estorno e encargo mantêm seus tipos. Filtros, **Totais** e a faixa de gastos acompanham a troca.
 
-O plano separa a organização da lista e a edição do tipo em duas fatias. Se o banco omitir a data original da compra, a primeira parcela fica no dia da transação (AD-028). Falta o aceite do plano. [Plano da Spec 07.1](../.specs/features/organizar-e-classificar-fatura/plan.md)
+O plano separa a organização da lista e a edição do tipo em duas fatias. Se o banco omitir a data original da compra, a primeira parcela fica no dia da transação (AD-028). O plano foi aprovado em 22/12/2026. A S1 aguarda o teste do usuário. [Entrega da S1](#s1--organizar-a-lista) [Plano da Spec 07.1](../.specs/features/organizar-e-classificar-fatura/plan.md)
 
 Referências no canvas: [Geral](../design/finny-canvas/project/Finny-3-Geral.dc.html) · [Menu do tipo](../design/finny-canvas/project/Finny-2s-Menu-Tipo.dc.html) · [Folha da lista](../design/finny-canvas/project/Finny-DS-Lista.dc.html)
 
@@ -264,3 +264,15 @@ Não há migração nem mudança na API.
 **Verificação.** Passaram 259 testes do servidor e 145 da interface com dados fictícios, além da checagem TypeScript e do build da web. A tela foi comparada com as capturas em 1280 × 900 e conferida em 375 × 844, com respostas fictícias da API. O arraste foi exercitado com mouse e toque simulados. Os 259 testes passaram com o código do servidor entregue na S3. Depois, o Controle de Aplicativo do Windows passou a bloquear a `Finny.Api.dll` recompilada (0x800711C7), e a repetição dos testes do servidor falhou por esse bloqueio. O Finny abriu normalmente no teste do usuário, que gravou vínculos. A correção da revisão só mudou a interface. Falta conferir em um celular e com a fatura real. [Revisão independente](../.specs/features/fatura-por-responsavel/review.md)
 
 A leitura da interface começa em [Configuracoes.tsx](../web/src/features/configuracoes/Configuracoes.tsx). O gesto está em [useArraste.ts](../web/src/features/configuracoes/useArraste.ts), e o menu, em [FaixaDoCartao.tsx](../web/src/features/configuracoes/FaixaDoCartao.tsx). Os dois chamam `mover`, de [useCartoes.ts](../web/src/features/configuracoes/useCartoes.ts), que grava e mostra o que o servidor confirmou. A regra principal, que protege a versão do vínculo, está em [VinculosDeCartao.cs](../api/src/Finny.Infrastructure/VinculosDeCartao.cs). Verifique as regras em [VincularCartaoTests.cs](../api/tests/Finny.Tests/VincularCartaoTests.cs) e a interação em [vincular-cartao.spec.ts](../web/tests/vincular-cartao.spec.ts).
+
+### S1 · Organizar a lista
+
+Primeira fatia da [Spec 07.1](../.specs/features/organizar-e-classificar-fatura/plan.md#resultado-da-s1). Na **Geral** e nas abas, os cartões seguem por banco e, no mesmo banco, por responsável do cartão: **Você** primeiro e **Sem responsável** por último. Cada cartão separa os lançamentos por dia, do mais recente ao mais antigo, com o maior valor primeiro.
+
+O cabeçalho traz a data, o dia da semana e o total do dia. A primeira parcela fica no dia da compra. As seguintes e as compras com estorno ficam em **Parcelas**, no fim do cartão, com a data da compra na linha. Com busca ou categoria, os cabeçalhos somam só o que está visível.
+
+Não há migração. A API passou a devolver os grupos de cada cartão.
+
+**Verificação.** Passaram 267 testes do servidor e 150 da interface com dados fictícios, além da checagem TypeScript e do build da web. A tela foi comparada com as capturas em 1280 × 900 e 375 × 844, com respostas fictícias da API. O bloqueio do Windows relatado na S3 não ocorreu. Falta conferir com a fatura real.
+
+A leitura da interface começa em [CartaoDaFatura.tsx](../web/src/features/geral/CartaoDaFatura.tsx), no componente `Grupo`. A regra principal, que escolhe o dia, a ordem e os cabeçalhos, está em [GruposDaLista.cs](../api/src/Finny.Application/GruposDaLista.cs). Verifique as regras em [OrganizarListaTests.cs](../api/tests/Finny.Tests/OrganizarListaTests.cs) e a interação em [organizar-lista.spec.ts](../web/tests/organizar-lista.spec.ts).

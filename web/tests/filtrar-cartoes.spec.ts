@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { agrupar } from './grupos';
 import { resumoPessoal } from './resumo-pessoal';
 
 // Os casos levam o número do critério no plano da Spec 07.
@@ -60,8 +61,8 @@ class Servidor {
       cartoes: visiveis.map(({ id, nome, compra, centavos, responsavel: dono, versao }) => ({
         id, nome, bandeira: 'Mastercard', subtotal: dinheiro(centavos), subtotalVisivel: dinheiro(centavos), quantidadeTotal: 1,
         quantidadeVisivel: 1, situacao: 'completa', vencimentoExibicao: null, semResponsavel: false,
-        lancamentos: [{ id: 'compra-' + id.split('/')[2], descricao: compra, data: '18/12/2026', tipo: 'Compra do mês', valor: dinheiro(centavos),
-          responsavel: pessoas.find(pessoa => pessoa.id === dono)!.nome, atribuicao: { responsavelId: dono, versao }, divisao: null }],
+        ...agrupar([{ id: 'compra-' + id.split('/')[2], descricao: compra, data: '18/12/2026', tipo: 'Compra do mês', valor: dinheiro(centavos),
+          responsavel: pessoas.find(pessoa => pessoa.id === dono)!.nome, atribuicao: { responsavelId: dono, versao }, divisao: null }]),
       })),
     };
   }

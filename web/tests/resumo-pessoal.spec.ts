@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { agrupar } from './grupos';
 
 // Os casos levam o número do critério no plano da Spec 07. Os valores são os do quadro de seis pessoas.
 const dinheiro = (centavos: number) => ({ decimal: (centavos / 100).toFixed(2),
@@ -32,8 +33,8 @@ async function abrir(page: Page, resumo: Resumo = seis, situacao = 'completa', e
         categorias: [{ chave: 'compras-do-mes', nome: 'Compras do mês', quantidade: 1 }] },
       cartoes: visivel ? [{ id: 'nubank', nome: 'Nubank •• 5530', bandeira: 'Mastercard', subtotal: dinheiro(130667), subtotalVisivel: dinheiro(130667),
         quantidadeTotal: 1, quantidadeVisivel: 1, situacao: 'completa', vencimentoExibicao: null, semResponsavel: false,
-        lancamentos: [{ id: 'mercado', descricao: 'Mercado', data: '18/12/2026', tipo: 'Compra do mês', valor: dinheiro(130667),
-          responsavel: 'Você', atribuicao: { responsavelId: voce.id, versao: 0 }, divisao: null }] }] : [],
+        ...agrupar([{ id: 'mercado', descricao: 'Mercado', data: '18/12/2026', tipo: 'Compra do mês', valor: dinheiro(130667),
+          responsavel: 'Você', atribuicao: { responsavelId: voce.id, versao: 0 }, divisao: null }]) }] : [],
     } });
   });
   await page.goto(endereco);

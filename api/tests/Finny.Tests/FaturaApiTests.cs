@@ -173,11 +173,16 @@ public sealed partial class FaturaApiTests : IDisposable
             "Est PCJ Loja Teste -02/04", "Est PCJ Loja Teste -03/04", "Est PCJ Loja Teste -04/04"];
         if (todosEstornosNoCiclo)
             agrupadas = [.. agrupadas[..3], "Est PCJ Loja Teste -01/04", .. agrupadas[3..]];
-        string?[] porData = ["Est PCJ Loja Teste -04/04", "Est PCJ Loja Teste -03/04", "Est PCJ Loja Teste -02/04",
-            "Compra de novembro", "Loja Teste 04/04", "Loja Teste 03/04"];
-        if (ambigua) porData = [.. porData, "Loja Teste 03/04"];
-        Assert.Equal(!ambigua && temDataCompra ? agrupadas : porData,
-            linhas.Select(item => item.GetProperty("descricao").GetString()));
+        var descricoes = linhas.Select(item => item.GetProperty("descricao").GetString()).ToArray();
+        if (!ambigua && temDataCompra) Assert.Equal(agrupadas, descricoes);
+        else
+        {
+            // Sem grupo, as linhas ficam em Parcelas, dos maiores valores aos menores. O ID desempata valores iguais.
+            string?[] parcelas = ambigua ? ["Loja Teste 03/04", "Loja Teste 03/04", "Loja Teste 04/04"] : ["Loja Teste 03/04", "Loja Teste 04/04"];
+            Assert.Equal("Compra de novembro", descricoes[0]);
+            Assert.Equal(parcelas, descricoes[1..(1 + parcelas.Length)].Order());
+            Assert.Equal(["Est PCJ Loja Teste -02/04", "Est PCJ Loja Teste -03/04", "Est PCJ Loja Teste -04/04"], descricoes[(1 + parcelas.Length)..].Order());
+        }
         Assert.All(linhas.Where(item => item.GetProperty("descricao").GetString()!.StartsWith("Est PCJ")),
             item => Assert.StartsWith("Estorno ", item.GetProperty("tipo").GetString()));
         Assert.Equal(ambigua ? "60.00" : todosEstornosNoCiclo ? "40.00" : "50.00",

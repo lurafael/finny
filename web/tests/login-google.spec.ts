@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { agrupar } from './grupos';
 
 const valor = { decimal: '64.50', formatado: 'R$ 64,50' };
 const fatura = {
@@ -8,7 +9,7 @@ const fatura = {
   cartoes: [{
     id: 'cartao-1', nome: 'Banco Exemplo •• 2345', bandeira: 'VISA', subtotal: valor, situacao: 'completa',
     vencimentoExibicao: null,
-    lancamentos: [{ id: 'lancamento-1', descricao: 'Livraria Central', data: '18/12/2026', tipo: 'Compra', valor }],
+    ...agrupar([{ id: 'lancamento-1', descricao: 'Livraria Central', data: '18/12/2026', tipo: 'Compra', valor }]),
   }],
 };
 

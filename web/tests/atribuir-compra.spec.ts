@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { agrupar } from './grupos';
 
 const dinheiro = (centavos: number) => ({
   decimal: (centavos / 100).toFixed(2),
@@ -28,7 +29,7 @@ function fatura(atribuicoes: Atribuicoes = {}, responsaveis = [voce, ana], itens
     cobertura: [{ origem: 'Banco Exemplo', situacao: 'completa', motivo: null }],
     total: dinheiro(soma(linhas)), categorias: coluna(soma(linhas)), responsaveis, totaisPorResponsavel,
     cartoes: [{ id: 'cartao-1', nome: 'Banco Exemplo •• 2345', bandeira: 'VISA', subtotal: dinheiro(soma(linhas)),
-      situacao: 'completa', vencimentoExibicao: null, lancamentos: linhas }],
+      situacao: 'completa', vencimentoExibicao: null, ...agrupar(linhas) }],
   };
 }
 
@@ -325,10 +326,10 @@ test('ATR-15 no grupo parcelado, a ação fica na linha da parcela', async ({ pa
   const base = fatura();
   const [parcela] = fatura({}, [voce, ana], [{ id: 'parcela-3', descricao: 'Loja Teste 03/04', centavos: 1000 }]).cartoes[0].lancamentos;
   const estorno = { ...parcela, id: 'estorno-3', descricao: 'Estorno Loja Teste 03/04', tipo: 'Estorno 3/4', atribuicao: null };
-  const comGrupo = (responsavel: typeof voce, versao: number) => ({ ...base, cartoes: [{ ...base.cartoes[0], lancamentos: [{
+  const comGrupo = (responsavel: typeof voce, versao: number) => ({ ...base, cartoes: [{ ...base.cartoes[0], ...agrupar([{
     ...parcela, descricao: 'Loja Teste', tipo: '1 parcela · 1 estorno', responsavel: responsavel.nome, atribuicao: null,
     itens: [{ ...parcela, responsavel: responsavel.nome, atribuicao: { responsavelId: responsavel.id, versao } }, { ...estorno, responsavel: responsavel.nome }],
-  }] }] });
+  }]) }] });
   await page.route('**/api/faturas/aberta', route => route.fulfill({ json: comGrupo(voce, 0) }));
   await page.route('**/lancamentos/parcela-3/atribuicao', route => route.fulfill({ json: comGrupo(ana, 1) }));
   await page.goto('/');

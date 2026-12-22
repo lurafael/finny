@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { agrupar } from './grupos';
 
 const dinheiro = (centavos: number) => ({
   decimal: (centavos / 100).toFixed(2),
@@ -47,11 +48,11 @@ function fatura({ busca = '', categoria = 'todos', itens = compras, dono = voce,
       return {
         id: nome, nome, bandeira: 'VISA', situacao: 'completa', vencimentoExibicao: null, subtotal: dinheiro(soma(todas)),
         quantidadeTotal: todas.length, quantidadeVisivel: linhas.length, subtotalVisivel: dinheiro(soma(linhas)),
-        lancamentos: linhas.map(({ id, descricao, centavos, categoria: tipo }) => ({
+        ...agrupar(linhas.map(({ id, descricao, centavos, categoria: tipo }) => ({
           id, descricao, data: '18/12/2026', tipo: ['Parcela 4/10', 'Compra do mês', 'Estorno'][tipo], valor: dinheiro(centavos),
           responsavel: id === 'mercado' ? dono.nome : 'Você',
           atribuicao: tipo === 2 ? null : { responsavelId: id === 'mercado' ? dono.id : voce.id, versao: id === 'mercado' ? versao : 0 },
-        })),
+        }))),
       };
     }).filter(cartao => !filtrada || cartao.lancamentos.length),
   };
@@ -61,7 +62,7 @@ const criterios = (route: Route) => Object.fromEntries(new URL(route.request().u
 const busca = (page: Page) => page.getByRole('searchbox', { name: 'Buscar por valor ou lançamento' });
 const categoria = (page: Page, nome: string) => page.getByRole('group', { name: 'Categoria' }).getByRole('button', { name: nome });
 const lancamentos = (page: Page) => page.getByRole('region', { name: 'Lançamentos', exact: true });
-const linhas = (page: Page) => lancamentos(page).locator('tbody').getByRole('rowheader');
+const linhas = (page: Page) => lancamentos(page).locator('tbody tr:not(.cabecalho-do-grupo)').getByRole('rowheader');
 const totalDaFatura = (page: Page) => page.getByRole('region', { name: 'Faturas em aberto' }).getByText('R$ 480,00');
 
 /** Responde a todas as consultas e devolve os critérios pedidos depois da abertura. */
@@ -283,8 +284,8 @@ test('BUS-11 o grupo encontrado pelos detalhes abre, inclusive depois de fechado
   const [parcela, credito] = [fatura().cartoes[1].lancamentos[0], fatura().cartoes[1].lancamentos[1]];
   const comGrupo = (abertoPelaBusca: boolean) => {
     const base = fatura();
-    return { ...base, cartoes: [{ ...base.cartoes[1], lancamentos: [{ ...parcela, descricao: 'Loja Teste', atribuicao: null, abertoPelaBusca,
-      itens: [parcela, credito] }] }] };
+    return { ...base, cartoes: [{ ...base.cartoes[1], ...agrupar([{ ...parcela, descricao: 'Loja Teste', atribuicao: null, abertoPelaBusca,
+      itens: [parcela, credito] }]) }] };
   };
   await page.route('**/api/faturas/aberta?*', route => route.fulfill({ json: comGrupo(!criterios(route).busca.startsWith('loja')) }));
   await page.route('**/api/faturas/aberta', route => route.fulfill({ json: comGrupo(false) }));

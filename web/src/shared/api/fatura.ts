@@ -4,6 +4,7 @@ import type { components } from './esquema';
 export type Fatura = components['schemas']['FaturaAberta'];
 export type CartaoDaVisao = components['schemas']['CartaoDaVisao'];
 export type Cartao = components['schemas']['CartaoExibido'];
+export type GrupoDeLancamentos = components['schemas']['GrupoDeLancamentos'];
 export type Lancamento = components['schemas']['LancamentoExibido'];
 export type ResumoPessoal = components['schemas']['ResumoPessoal'];
 export type Categoria = components['schemas']['CategoriaExibida'];

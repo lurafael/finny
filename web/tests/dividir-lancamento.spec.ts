@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { agrupar } from './grupos';
 import { contarRenderizacoes } from './renderizacoes';
 
 // Os casos levam o número do critério no plano da Spec 05.
@@ -56,7 +57,7 @@ class Servidor {
         categorias: [{ chave: 'compras-do-mes', nome: 'Compras do mês', quantidade: linhas.length }] },
       cartoes: visiveis.length ? [{ id: 'cartao-1', nome: 'Itaú •• 2345', bandeira: 'Mastercard', subtotal: dinheiro(soma(linhas)),
         subtotalVisivel: dinheiro(soma(visiveis)), quantidadeTotal: linhas.length, quantidadeVisivel: visiveis.length,
-        situacao: 'completa', vencimentoExibicao: null, lancamentos: visiveis }] : [],
+        situacao: 'completa', vencimentoExibicao: null, ...agrupar(visiveis) }] : [],
     };
   }
 

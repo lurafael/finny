@@ -1153,6 +1153,7 @@ export interface components {
             situacao: string;
             vencimentoExibicao: null | string;
             lancamentos: components["schemas"]["LancamentoExibido"][];
+            grupos: components["schemas"]["GrupoDeLancamentos"][];
             /** @default true */
             semResponsavel: boolean;
             /**
@@ -1199,6 +1200,14 @@ export interface components {
             totalDaVisao?: null | components["schemas"]["ValorExibido"];
             situacaoDaVisao?: null | string;
             resumoPessoal?: null | components["schemas"]["ResumoPessoal"];
+        };
+        GrupoDeLancamentos: {
+            tipo: string;
+            data: null | string;
+            titulo: string;
+            apoio: null | string;
+            subtotalVisivel: components["schemas"]["ValorExibido"];
+            lancamentoIds: string[];
         };
         LancamentoExibido: {
             /** Format: uuid */

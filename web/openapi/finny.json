@@ -1463,7 +1463,8 @@
           "subtotal",
           "situacao",
           "vencimentoExibicao",
-          "lancamentos"
+          "lancamentos",
+          "grupos"
         ],
         "type": "object",
         "properties": {
@@ -1502,6 +1503,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/LancamentoExibido"
+            }
+          },
+          "grupos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GrupoDeLancamentos"
             }
           },
           "semResponsavel": {
@@ -1737,6 +1744,47 @@
                 "$ref": "#/components/schemas/ResumoPessoal"
               }
             ]
+          }
+        }
+      },
+      "GrupoDeLancamentos": {
+        "required": [
+          "tipo",
+          "data",
+          "titulo",
+          "apoio",
+          "subtotalVisivel",
+          "lancamentoIds"
+        ],
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "type": "string"
+          },
+          "data": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "titulo": {
+            "type": "string"
+          },
+          "apoio": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "subtotalVisivel": {
+            "$ref": "#/components/schemas/ValorExibido"
+          },
+          "lancamentoIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },

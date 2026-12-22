@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { agrupar } from './grupos';
 import { contarRenderizacoes } from './renderizacoes';
 
 // Os casos levam o número do critério no plano da Spec 06.
@@ -62,7 +63,7 @@ class Servidor {
       totaisPorResponsavel: this.pessoas.map(responsavel => ({ responsavel, categorias: [], valor: cabe(responsavel.id) })),
       revisao: { quantidadeTotal: 2, quantidadeVisivel: visiveis.length, subtotalVisivel: total, categorias: [] },
       cartoes: visiveis.length ? [{ id: 'c', nome: 'Itaú •• 2345', bandeira: null, subtotal: total, subtotalVisivel: total,
-        quantidadeTotal: 2, quantidadeVisivel: visiveis.length, situacao: 'completa', vencimentoExibicao: null, lancamentos: visiveis }] : [],
+        quantidadeTotal: 2, quantidadeVisivel: visiveis.length, situacao: 'completa', vencimentoExibicao: null, ...agrupar(visiveis) }] : [],
     };
   }
 

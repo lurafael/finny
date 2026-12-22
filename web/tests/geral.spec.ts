@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { agrupar } from './grupos';
 
 const valor = { decimal: '64.50', formatado: 'R$ 64,50' };
 const fatura = {
@@ -18,7 +19,7 @@ const fatura = {
     subtotal: valor,
     situacao: 'completa',
     vencimentoExibicao: null,
-    lancamentos: [{ id: 'lancamento-1', descricao: 'Livraria Central', data: '18/12/2026', tipo: 'Compra', valor }],
+    ...agrupar([{ id: 'lancamento-1', descricao: 'Livraria Central', data: '18/12/2026', tipo: 'Compra', valor }]),
   }],
 };
 const primeiraLeitura = {
@@ -79,8 +80,8 @@ const parcela = { id: 'parcela-4', descricao: 'Loja Teste 04/04', data: 'Compra 
 const estorno = { id: 'estorno-1', descricao: 'Estorno Loja Teste 01/04', data: 'Compra 08/10/2026',
   tipo: 'Estorno 1/4', responsavel: 'Você', valor: { decimal: '-10.00', formatado: '-R$ 10,00' } };
 const comCompra = (ajuste: object, pendente: boolean) => ({ ...fatura, cartoes: [{ ...fatura.cartoes[0],
-  lancamentos: [...fatura.cartoes[0].lancamentos, { ...parcela, descricao: 'Loja Teste', tipo: '1 parcela · 1 estorno',
-    valor: { decimal: '0.00', formatado: 'R$ 0,00' }, pendente, itens: [parcela, { ...estorno, ...ajuste }] }] }] });
+  ...agrupar([...fatura.cartoes[0].lancamentos, { ...parcela, descricao: 'Loja Teste', tipo: '1 parcela · 1 estorno',
+    valor: { decimal: '0.00', formatado: 'R$ 0,00' }, pendente, itens: [parcela, { ...estorno, ...ajuste }] }]) }] });
 
 test('EST-04 EST-06 EST-12 a compra pendente abre sozinha, confirma e desfaz o ajuste', async ({ page }) => {
   await page.route('**/api/faturas/aberta', route => route.fulfill({ json: comCompra({ sugestao: true }, true) }));
@@ -147,7 +148,7 @@ test('EST-04 pede para recarregar quando a sugestão deixou de existir', async (
 test('EST-08 EST-11 mostra estorno verde e ajuste em conferência sem rolagem lateral', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await page.route('**/api/faturas/aberta', route => route.fulfill({ json: { ...fatura, cartoes: [{ ...fatura.cartoes[0],
-    lancamentos: [{ ...estorno, manual: true, emConferencia: true }, { ...estorno, id: 'sugerido', sugestao: true }] }] } }));
+    ...agrupar([{ ...estorno, manual: true, emConferencia: true }, { ...estorno, id: 'sugerido', sugestao: true }]) }] } }));
   await page.goto('/');
   const linha = page.getByRole('row').filter({ hasText: 'Em conferência.' });
   await expect(linha.getByRole('button', { name: 'Desfazer' })).toBeVisible();
@@ -185,7 +186,7 @@ test('FAT-15 expõe o motivo da cobertura e o subtotal parcial', async ({ page }
 test('FAT-16 apresenta zero confirmado e lista vazia', async ({ page }) => {
   const zero = { decimal: '0.00', formatado: 'R$ 0,00' };
   await page.route('**/api/faturas/aberta', route => route.fulfill({ json: {
-    ...fatura, total: zero, cartoes: [{ ...fatura.cartoes[0], subtotal: zero, lancamentos: [] }],
+    ...fatura, total: zero, cartoes: [{ ...fatura.cartoes[0], subtotal: zero, ...agrupar([]) }],
   } }));
   await page.goto('/');
   await expect(page.getByRole('region', { name: 'Faturas em aberto' }).getByText('R$ 0,00')).toBeVisible();

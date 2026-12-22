@@ -1,0 +1,284 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Finny.Application;
+using Finny.Domain;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Finny.Tests;
+
+/// <summary>Os casos levam o número do critério no plano da Spec 07.1.</summary>
+public sealed class OrganizarListaTests : IDisposable
+{
+    private const string Mes = "2026-12";
+    private const string Geral = "/api/faturas/aberta";
+    private static readonly Guid Você = Guid.Empty;
+    private static readonly Guid ContaLocal = Guid.Parse("8adfc530-38ad-408a-bd09-a936722277d2");
+    private readonly string banco = Path.Combine(Path.GetTempPath(), $"finny-organizar-{Guid.NewGuid():N}.db");
+    private readonly OrigemDeTeste origem = new();
+    private readonly WebApplicationFactory<Program> host;
+    private readonly HttpClient cliente;
+
+    public OrganizarListaTests()
+    {
+        host = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("Finny:Banco", banco);
+            builder.UseSetting("Finny:Conta", ContaLocal.ToString());
+            builder.UseSetting("Finny:Chaves", banco + "-chaves");
+            builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<IOrigemCobrancas>();
+                services.AddSingleton<IOrigemCobrancas>(origem);
+                SessaoDeTeste.EntrarComoAdm(services);
+            });
+        });
+        cliente = host.CreateClient();
+    }
+
+    [Fact(DisplayName = "ORG-01 ordena por banco, responsável do cartão e final, com Sem responsável por último")]
+    public async Task OrdenarCartoes()
+    {
+        origem.Ciclos = [Ciclo("Nubank", "1000"), Ciclo("Itaú", "1111"), Ciclo("Itaú", "2222"), Ciclo("Itaú", "3333"),
+            Ciclo("Itaú", "4444"), Ciclo("Itaú", "0999"), Ciclo("Águia", "9999")];
+        origem.Cobrancas = [Compra("Mercado", 1000) with { Credito = "Itaú", Final = "2222" }];
+        await Importar();
+        var gabi = await Cadastrar("Gabi");
+        var ana = await Cadastrar("Ana");
+        foreach (var (final, dono) in new[] { ("1111", gabi), ("2222", Você), ("3333", ana), ("0999", gabi) })
+            await Vincular("Itaú", final, dono);
+
+        string[] esperados = ["Águia •• 9999", "Itaú •• 2222", "Itaú •• 3333", "Itaú •• 0999", "Itaú •• 1111", "Itaú •• 4444", "Nubank •• 1000"];
+        var geral = await Ler();
+        Assert.Equal(esperados, Nomes(geral));
+        Assert.Equal(["Itaú •• 0999", "Itaú •• 1111"], Nomes(await Ler("?responsavelId=" + gabi)));
+
+        // O filtro e Configurações continuam por banco e final.
+        Assert.Equal(["Itaú •• 0999", "Itaú •• 1111", "Itaú •• 2222", "Itaú •• 3333", "Itaú •• 4444"],
+            geral.GetProperty("cartoesDaVisao").EnumerateArray().Select(cartao => cartao.GetProperty("nome").GetString()!)
+                .Where(nome => nome.StartsWith("Itaú")));
+
+        // Atribuir a compra a outra pessoa não muda o dono do cartão.
+        var compra = Cartao(geral, "Itaú •• 2222").GetProperty("lancamentos")[0].GetProperty("id").GetGuid();
+        using var atribuida = await cliente.PostAsJsonAsync($"{Geral}/lancamentos/{compra}/atribuicao", new { responsavelId = gabi, versao = 0 });
+        Assert.Equal(HttpStatusCode.OK, atribuida.StatusCode);
+        Assert.Equal(esperados, Nomes(await Ler()));
+    }
+
+    [Fact(DisplayName = "ORG-02 separa por dia, do mais recente ao mais antigo, com o maior valor primeiro")]
+    public async Task SepararPorDia()
+    {
+        origem.Cobrancas = [
+            Compra("Estorno", -5000) with { Natureza = Natureza.Estorno }, Compra("Vinte", 2000), Compra("Cem", 10000),
+            Compra("Janeiro seguinte", 100) with { Data = new(2027, 1, 2) }, Compra("Janeiro anterior", 9900) with { Data = new(2026, 1, 31) },
+        ];
+        await Importar();
+        var fatura = await Ler();
+        Assert.Equal([
+            ("2027-01-02", "2 de janeiro", "sábado", "1.00", "Janeiro seguinte"),
+            ("2026-12-15", "15 de dezembro", "terça-feira", "70.00", "Cem, Vinte, Estorno"),
+            ("2026-01-31", "31 de janeiro", "sábado", "99.00", "Janeiro anterior"),
+        ], Grupos(fatura));
+        Conciliar(fatura);
+    }
+
+    [Fact(DisplayName = "ORG-02 desempata valores iguais pelo ID do lançamento")]
+    public async Task DesempatarPeloId()
+    {
+        origem.Cobrancas = [.. Enumerable.Range(1, 8).Select(numero => Compra($"Compra {numero}", 1000))];
+        await Importar();
+        var ids = Assert.Single((await Ler()).GetProperty("cartoes").EnumerateArray()).GetProperty("grupos")[0]
+            .GetProperty("lancamentoIds").EnumerateArray().Select(id => id.GetGuid()).ToArray();
+        Assert.Equal(8, ids.Length);
+        Assert.Equal(ids.Order(), ids);
+    }
+
+    [Fact(DisplayName = "ORG-03 a primeira parcela fica no dia da compra, e as seguintes em Parcelas")]
+    public async Task SepararParcelas()
+    {
+        origem.Cobrancas = [
+            Parcela("Primeira 1/3", 1, 3000) with { DataCompra = new(2026, 12, 8) },
+            Parcela("Segunda 2/3", 2, 1000), Parcela("Terceira 3/3", 3, 4000),
+            Parcela("Sem total", 2, 500) with { TotalParcelas = null },
+            Compra("À vista 1/1", 700) with { Parcela = 1, TotalParcelas = 1 },
+        ];
+        await Importar();
+        var fatura = await Ler();
+        Assert.Equal([
+            ("2026-12-15", "15 de dezembro", "terça-feira", "7.00", "À vista 1/1"),
+            ("2026-12-08", "8 de dezembro", "terça-feira", "30.00", "Primeira 1/3"),
+            (null, "Parcelas", "de compras anteriores", "55.00", "Terceira 3/3, Segunda 2/3, Sem total"),
+        ], Grupos(fatura));
+        Conciliar(fatura);
+    }
+
+    [Fact(DisplayName = "ORG-04 sem a data da compra, a primeira parcela fica no dia da transação")]
+    public async Task UsarDataDaTransacao()
+    {
+        origem.Cobrancas = [Parcela("Primeira 1/3", 1, 3000) with { DataCompra = null }, Parcela("Segunda 2/3", 2, 1000) with { DataCompra = null }];
+        await Importar();
+        Assert.Equal([
+            ("2026-12-15", "15 de dezembro", "terça-feira", "30.00", "Primeira 1/3"),
+            (null, "Parcelas", "de compras anteriores", "10.00", "Segunda 2/3"),
+        ], Grupos(await Ler()));
+    }
+
+    [Fact(DisplayName = "ORG-05 ORG-06 o cabeçalho soma só o que a busca encontra, e limpar restaura a lista")]
+    public async Task SomarVisiveis()
+    {
+        // Duas parcelas de R$ 20,00 e um crédito de R$ 20,00 formam o grupo Loja, que vale R$ 20,00.
+        origem.Cobrancas = [
+            Compra("Padaria", 1500), Compra("Farmácia", 2500), Compra("Mercado", 900) with { Data = new(2026, 12, 3) },
+            Parcela("Loja 02/03", 2, 2000), Parcela("Loja 03/03", 3, 2000), CreditoDaLoja(2),
+        ];
+        await Importar();
+        var integral = await Ler();
+        Assert.Equal((null, "Parcelas", "de compras anteriores", "20.00", "Loja"), Grupos(integral)[^1]);
+        Conciliar(integral);
+
+        var farmacia = await Ler("?busca=farm");
+        Assert.Equal([("2026-12-15", "15 de dezembro", "terça-feira", "25.00", "Farmácia")], Grupos(farmacia));
+        Conciliar(farmacia);
+
+        // Só o crédito corresponde. O grupo aparece inteiro e soma −R$ 20,00 uma vez.
+        foreach (var filtro in new[] { "?busca=-20", "?categoria=estornos-e-encargos", "?busca=est%20pcj" })
+        {
+            var credito = await Ler(filtro);
+            Assert.Equal([(null, "Parcelas", "de compras anteriores", "-20.00", "Loja")], Grupos(credito));
+            Assert.Equal(3, credito.GetProperty("cartoes")[0].GetProperty("lancamentos")[0].GetProperty("itens").GetArrayLength());
+            Conciliar(credito);
+        }
+
+        Assert.Empty((await Ler("?busca=inexistente")).GetProperty("cartoes").EnumerateArray());
+        Assert.Equal(integral.GetRawText(), (await Ler("?busca=&categoria=todos")).GetRawText());
+    }
+
+    [Fact(DisplayName = "ORG-07 confirmar e desfazer o estorno sugerido muda o subtotal do grupo uma vez")]
+    public async Task ConfirmarEstorno()
+    {
+        origem.Cobrancas = [Compra("Padaria", 1500), Parcela("Loja 02/03", 2, 2000), Parcela("Loja 03/03", 3, 2000), CreditoDaLoja(2), CreditoDaLoja(3)];
+        await Importar();
+        var pendente = await Ler();
+        Assert.Equal("0.00", Grupos(pendente)[^1].Subtotal);
+        var sugestao = pendente.GetProperty("cartoes")[0].GetProperty("lancamentos").EnumerateArray().Last().GetProperty("itens").EnumerateArray()
+            .Single(item => item.GetProperty("sugestao").GetBoolean()).GetProperty("id").GetGuid();
+
+        using (var resposta = await cliente.PostAsync($"{Geral}/estornos-sugeridos/{sugestao}", null)) Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+        var confirmada = await Ler();
+        Assert.Equal((null, "Parcelas", "de compras anteriores", "-20.00", "Loja"), Grupos(confirmada)[^1]);
+        Conciliar(confirmada);
+
+        using (var resposta = await cliente.DeleteAsync($"{Geral}/estornos-sugeridos/{sugestao}")) Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+        Assert.Equal(Grupos(pendente), Grupos(await Ler()));
+    }
+
+    [Fact(DisplayName = "ORG-07 o cartão vazio e o indisponível ficam sem grupos e conservam o estado")]
+    public async Task PreservarCartaoSemLinhas()
+    {
+        origem.Ciclos = [Ciclo("Inter", "3456"), Ciclo("Itaú", "2345")];
+        origem.Falhar = "Itaú";
+        await Importar();
+        var fatura = await Ler();
+        Assert.All(fatura.GetProperty("cartoes").EnumerateArray(), cartao => Assert.Empty(cartao.GetProperty("grupos").EnumerateArray()));
+        Assert.Equal("0.00", Decimal(Cartao(fatura, "Inter •• 3456").GetProperty("subtotal")));
+        Assert.Equal(JsonValueKind.Null, Cartao(fatura, "Itaú •• 2345").GetProperty("subtotal").ValueKind);
+    }
+
+    /// <summary>Cada linha está em um só grupo, na ordem da lista, e os subtotais somam o da revisão.</summary>
+    private static void Conciliar(JsonElement fatura)
+    {
+        var cartoes = fatura.GetProperty("cartoes").EnumerateArray().ToArray();
+        foreach (var cartao in cartoes)
+        {
+            Assert.Equal(cartao.GetProperty("lancamentos").EnumerateArray().Select(item => item.GetProperty("id").GetGuid()),
+                cartao.GetProperty("grupos").EnumerateArray().SelectMany(grupo => grupo.GetProperty("lancamentoIds").EnumerateArray()).Select(id => id.GetGuid()));
+            Assert.Equal(Centavos(cartao.GetProperty("subtotalVisivel")),
+                cartao.GetProperty("grupos").EnumerateArray().Sum(grupo => Centavos(grupo.GetProperty("subtotalVisivel"))));
+        }
+        Assert.Equal(Centavos(fatura.GetProperty("revisao").GetProperty("subtotalVisivel")),
+            cartoes.Sum(cartao => Centavos(cartao.GetProperty("subtotalVisivel"))));
+    }
+
+    private static (string? Data, string Titulo, string Apoio, string Subtotal, string Linhas)[] Grupos(JsonElement fatura) =>
+        [.. fatura.GetProperty("cartoes").EnumerateArray().SelectMany(cartao =>
+        {
+            var descricoes = cartao.GetProperty("lancamentos").EnumerateArray()
+                .ToDictionary(item => item.GetProperty("id").GetGuid(), item => item.GetProperty("descricao").GetString());
+            return cartao.GetProperty("grupos").EnumerateArray().Select(grupo =>
+            {
+                var data = grupo.GetProperty("data").GetString();
+                Assert.Equal(data is null ? "parcelas" : "dia", grupo.GetProperty("tipo").GetString());
+                return (data, grupo.GetProperty("titulo").GetString()!, grupo.GetProperty("apoio").GetString()!, Decimal(grupo.GetProperty("subtotalVisivel")),
+                    string.Join(", ", grupo.GetProperty("lancamentoIds").EnumerateArray().Select(id => descricoes[id.GetGuid()])));
+            });
+        })];
+
+    private static string Decimal(JsonElement valor) => valor.GetProperty("decimal").GetString()!;
+    private static decimal Centavos(JsonElement valor) => decimal.Parse(Decimal(valor), System.Globalization.CultureInfo.InvariantCulture);
+    private static string[] Nomes(JsonElement fatura) => [.. fatura.GetProperty("cartoes").EnumerateArray().Select(cartao => cartao.GetProperty("nome").GetString()!)];
+    private static JsonElement Cartao(JsonElement fatura, string nome) =>
+        fatura.GetProperty("cartoes").EnumerateArray().Single(cartao => cartao.GetProperty("nome").GetString() == nome);
+
+    private Task<JsonElement> Ler(string consulta = "") => cliente.GetFromJsonAsync<JsonElement>(Geral + consulta);
+
+    private async Task Importar()
+    {
+        using var resposta = await cliente.PostAsync("/api/pluggy/atualizacoes", null);
+        Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+    }
+
+    private async Task<Guid> Cadastrar(string nome)
+    {
+        var id = Guid.NewGuid();
+        await using var conexao = new SqliteConnection($"Data Source={banco}");
+        await conexao.OpenAsync();
+        await using var comando = conexao.CreateCommand();
+        // O provedor do SQLite grava os identificadores em maiúsculas.
+        comando.CommandText = $"INSERT INTO responsaveis VALUES ('{ContaLocal.ToString().ToUpperInvariant()}', '{id.ToString().ToUpperInvariant()}', '{nome}', '{nome.ToUpperInvariant()}')";
+        await comando.ExecuteNonQueryAsync();
+        return id;
+    }
+
+    private async Task Vincular(string credito, string final, Guid dono)
+    {
+        using var resposta = await cliente.PostAsJsonAsync("/api/configuracoes/cartoes/vinculo",
+            new { cartaoId = $"item/{credito}/{final}", responsavelId = dono, versaoEsperada = 0 });
+        Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+    }
+
+    private static CicloBancario Ciclo(string instituicao, string final) => new("item", instituicao, instituicao, final, null, Mes, null);
+
+    private static CobrancaBancaria Compra(string descricao, long centavos) => new(
+        "item", "Itaú", descricao, null, "2345", null, descricao, new(2026, 12, 15), centavos, Natureza.Compra, Mes, null, null, null, null);
+
+    private static CobrancaBancaria Parcela(string descricao, int numero, long centavos) =>
+        Compra(descricao, centavos) with { Parcela = numero, TotalParcelas = 3, DataCompra = new(2026, 10, 8) };
+
+    private static CobrancaBancaria CreditoDaLoja(int numero) =>
+        Parcela($"Est PCJ Loja -0{numero}/03", numero, -2000) with { Natureza = Natureza.Estorno };
+
+    public void Dispose()
+    {
+        cliente.Dispose();
+        host.Dispose();
+        SqliteConnection.ClearAllPools();
+        foreach (var arquivo in new[] { banco, banco + "-wal", banco + "-shm" }) File.Delete(arquivo);
+        if (Directory.Exists(banco + "-chaves")) Directory.Delete(banco + "-chaves", recursive: true);
+    }
+
+    private sealed class OrigemDeTeste : IOrigemCobrancas
+    {
+        public CicloBancario[] Ciclos { get; set; } = [Ciclo("Itaú", "2345")];
+        public CobrancaBancaria[] Cobrancas { get; set; } = [];
+        /// <summary>O banco que informa o cartão, mas não os lançamentos.</summary>
+        public string? Falhar { get; set; }
+
+        public Task<LeituraBancaria> LerAsync(CancellationToken cancelamento) => Task.FromResult(new LeituraBancaria(Ciclos, Cobrancas,
+            [.. Ciclos.Select(ciclo => ciclo.Credito).Distinct().Select(credito => new CoberturaBancaria("item", credito, credito,
+                credito != Falhar, credito == Falhar ? "Sem resposta." : null))]));
+    }
+}

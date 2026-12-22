@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
+import { agrupar } from './grupos';
 import { resumoPessoal } from './resumo-pessoal';
 
 // Os casos levam o número do critério no plano da Spec 07.
@@ -56,12 +57,12 @@ class Servidor {
       cartoes: visiveis.map(({ id, instituicao, final, compra, centavos, dono, deGabi, versaoDaCompra }) => ({
         id, nome: `${instituicao} •• ${final}`, bandeira: 'Mastercard', subtotal: dinheiro(centavos), subtotalVisivel: dinheiro(centavos),
         quantidadeTotal: 1, quantidadeVisivel: 1, situacao: 'completa', vencimentoExibicao: null, semResponsavel: !dono,
-        lancamentos: [{ id: 'compra-' + id, descricao: compra, data: '18/12/2026', tipo: 'Compra do mês', valor: dinheiro(centavos),
+        ...agrupar([{ id: 'compra-' + id, descricao: compra, data: '18/12/2026', tipo: 'Compra do mês', valor: dinheiro(centavos),
           responsavel: !deGabi ? 'Você' : deGabi === centavos ? 'Gabi' : 'Você e Gabi',
           atribuicao: deGabi && deGabi !== centavos ? null : { responsavelId: deGabi ? gabi.id : voce.id, versao: versaoDaCompra },
           divisao: deGabi && deGabi !== centavos ? { versao: versaoDaCompra, categoria: 'Compras do mês', partes: [
             { responsavelId: voce.id, nome: 'Você', valor: dinheiro(centavos - deGabi) },
-            { responsavelId: gabi.id, nome: 'Gabi', valor: dinheiro(deGabi) }] } : null }],
+            { responsavelId: gabi.id, nome: 'Gabi', valor: dinheiro(deGabi) }] } : null }]),
       })),
     };
   }

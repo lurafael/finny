@@ -1,6 +1,6 @@
 import { memo, useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import type { Cartao, Lancamento, PedidoDeParcelas, Responsavel } from '../../shared/api/fatura';
+import type { Cartao, GrupoDeLancamentos, Lancamento, PedidoDeParcelas, Responsavel } from '../../shared/api/fatura';
 import { Bandeira, classeDoBanco } from '../../shared/ui/Banco';
 import { MenuDoResponsavel } from './MenuDoResponsavel';
 import type { EdicaoComAlcance } from './parcelas';
@@ -48,8 +48,9 @@ function AvisoDaAtribuicao({ acompanhamento: { envio, situacao }, acoes }: {
   );
 }
 
-function LinhaDoLancamento({ item, cartao, acoes, agrupado = false }: {
-  item: Lancamento; cartao: string; acoes: AcoesDaFatura; agrupado?: boolean;
+/** `noDia` indica que o cabeçalho do grupo já mostra a data da linha. */
+function LinhaDoLancamento({ item, cartao, acoes, agrupado = false, noDia = false }: {
+  item: Lancamento; cartao: string; acoes: AcoesDaFatura; agrupado?: boolean; noDia?: boolean;
 }) {
   const classes = [agrupado && 'linha-agrupada', item.sugestao && 'estorno-sugerido', item.emConferencia && 'ajuste-em-conferencia'];
   const semEtiqueta = item.tipo === 'Compra do mês' || item.tipo === 'Compra' || item.tipo === 'Recorrente';
@@ -60,7 +61,7 @@ function LinhaDoLancamento({ item, cartao, acoes, agrupado = false }: {
     <tr className={classes.filter(Boolean).join(' ') || undefined}>
       <th scope="row">
         {item.descricao}{item.manual && <span className="estorno-manual">Manual</span>}
-        <small>{descreverLancamento(item)}</small>
+        {!noDia && <small>{descreverLancamento(item)}</small>}
         {item.manual && <button className="desfazer-ajuste" type="button" disabled={acoes.bloqueado}
           onClick={() => acoes.desfazer(item.id)}>{salvando ? 'Desfazendo…' : 'Desfazer'}</button>}
         {acoes.falha === item.id && <small role="alert">Não deu para salvar. Recarregue a Geral e tente de novo.</small>}
@@ -101,6 +102,24 @@ function CompraAgrupada({ compra, cartao, acoes }: { compra: Lancamento; cartao:
       </tr>
       {aberta && compra.itens?.map(item => <LinhaDoLancamento key={item.id} item={item} cartao={cartao} acoes={acoes} agrupado />)}
     </>
+  );
+}
+
+/** As linhas de um dia ou das parcelas, com o valor visível no cabeçalho. A ordem e a soma vêm prontas do servidor. */
+function Grupo({ grupo, lancamentos, cartao, acoes, filtro }: {
+  grupo: GrupoDeLancamentos; lancamentos: Lancamento[]; cartao: string; acoes: AcoesDaFatura; filtro?: string;
+}) {
+  return (
+    <tbody>
+      <tr className="cabecalho-do-grupo">
+        <th scope="rowgroup" colSpan={4}>
+          <div><strong>{grupo.titulo}</strong> <span>{grupo.apoio}</span> <span className="subtotal-do-grupo">{grupo.subtotalVisivel.formatado}</span></div>
+        </th>
+      </tr>
+      {lancamentos.map(item => item.itens
+        ? <CompraAgrupada key={'compra-' + item.id + (item.abertoPelaBusca ? '-' + filtro : '')} compra={item} cartao={cartao} acoes={acoes} />
+        : <LinhaDoLancamento key={item.id} item={item} cartao={cartao} acoes={acoes} noDia={grupo.tipo === 'dia'} />)}
+    </tbody>
   );
 }
 
@@ -147,11 +166,8 @@ export const CartaoDaFatura = memo(function CartaoDaFatura({ cartao, acoes, filt
       {linhas ? (
         <table className="linhas">
           <thead><tr><th scope="col">Lançamento</th><th scope="col" className="numero">Valor</th><th scope="col">Tipo</th><th scope="col">Responsável</th></tr></thead>
-          <tbody>
-            {cartao.lancamentos?.map(item => item.itens
-              ? <CompraAgrupada key={'compra-' + item.id + (item.abertoPelaBusca ? '-' + filtro : '')} compra={item} cartao={cartao.nome} acoes={acoes} />
-              : <LinhaDoLancamento key={item.id} item={item} cartao={cartao.nome} acoes={acoes} />)}
-          </tbody>
+          {cartao.grupos.map(grupo => <Grupo key={grupo.data ?? grupo.tipo} grupo={grupo} cartao={cartao.nome} acoes={acoes} filtro={filtro}
+            lancamentos={cartao.lancamentos.filter(item => grupo.lancamentoIds.includes(item.id))} />)}
         </table>
       ) : <p className="vazio">{cartao.subtotal
         ? 'Sem lançamentos neste vencimento.'
