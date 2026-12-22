@@ -23,6 +23,17 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | 10 · Delegar a revisão por responsável | A conta ADM concede a edição dos cartões de um responsável e verifica que a pessoa pode atribuir ou dividir lançamentos no recorte concedido. |
 | 11 · Animar a interface conforme o canvas | Conferir as animações e transições de elementos, menus, botões, campos, carregamento, janelas, painel lateral e avisos nas telas entregues. Com a redução de movimento ativa no sistema, as telas funcionam sem animação. [Folha de estilo do canvas](../design/finny-canvas/project/finny.css) |
 
+### Sequência da Spec 07
+
+| Rodada | Resultado verificável |
+| --- | --- |
+| **S1 · Vincular e conferir** | Usar **Mover para** em **Configurações**, encontrar o cartão na aba da pessoa e recarregar para confirmar o vínculo. A distribuição financeira salva continua igual. |
+| **S2a · Filtrar os cartões** | Selecionar cartões da aba ativa e conferir o resumo, a distribuição dos valores e a lista para a seleção. |
+| **S2b · Detalhar o resumo da pessoa** | Exibir a distribuição no cartão da fatura, **Mais N** com o balão e a faixa com **Parcelados e recorrentes** e **Compras do mês**. |
+| **S3 · Trocar e remover vínculos** | Mover entre responsáveis ou deixar **Sem responsável**, pelo menu ou por arraste. Conferir a persistência e a recuperação de falhas e conflitos. |
+
+O [estado do projeto](../.specs/STATE.md#handoff) indica qual rodada está ativa. A validação da S1 encerra o primeiro repasse. S2a vem depois do aceite da S1 e usa os critérios da S2 já registrados. [Plano e fechamento da S1](../.specs/features/fatura-por-responsavel/plan.md#handoff)
+
 ### Últimas parcelas
 
 Retomar no planejamento de vencimentos da Spec 08 e definir ali a entrega do bloco **Últimas parcelas**. O canvas mostra o vencimento em que as próximas compras parceladas terminam, a soma das parcelas que saem da fatura seguinte e uma lista com lançamento, cartão e valor.

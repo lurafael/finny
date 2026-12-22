@@ -26,4 +26,4 @@ Na Geral, **Visão dos cartões** reúne as abas. **Todos os cartões** oferece 
 
 Na Spec 07, a faixa de gastos mostra **Parcelados e recorrentes** e **Compras do mês** para a pessoa da aba. As barras de limite e **Pix e outros** ficam para suas jornadas. A projeção de **Últimas parcelas** volta ao planejamento de vencimentos. [Roteiro de Últimas parcelas](entregas.md#últimas-parcelas)
 
-O plano registra o recorte aprovado, os estados do seletor e as referências de Configurações. [Capturas da Spec 07](../.specs/features/fatura-por-responsavel/plan.md#sources)
+O canvas aprovado mais recente é a referência da interface dentro de cada rodada. Para a S1, conferir o menu **Mover para** no quadro de **Configurações** e a navegação por responsável no quadro da Gabi. O filtro e os demais estados entram nas rodadas indicadas no roteiro. As capturas registram estados de teste do canvas. [Sequência da Spec 07](entregas.md#sequência-da-spec-07) · [Referências e capturas](../.specs/features/fatura-por-responsavel/plan.md#sources)

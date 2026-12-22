@@ -1,6 +1,6 @@
 # Spec 07 · Ver a fatura por pessoa
 
-**Status** · Plano para aprovação. A implementação começa pela S1 após o aceite deste documento.
+**Status** · Plano pronto para repasse. A rodada combinada cobre somente a S1. A implementação começa após o aceite deste documento.
 
 **Break the plan:** round 1 - critical: 0 - Quatro achados de alto impacto. Corrigidos data e cobertura de cartões omitidos, e integração da escrita com as proteções existentes. A quarta observação delimita o vínculo ao agrupamento identificável na fatura, com a limitação explícita em Landing.
 
@@ -118,7 +118,7 @@ Nos recortes por pessoa ou cartões, restringir a cobertura a conexões, contas 
 
 ### S1: Vincular e conferir a fatura (P1)
 
-A ADM começa pela jornada completa, do menu **Mover para** à fatura do cartão na aba da pessoa.
+A ADM começa pela jornada completa, do menu **Mover para** à fatura do cartão na aba da pessoa. A S1 usa todos os cartões da aba selecionada e a apresentação vigente da fatura. Os controles de outras rodadas que aparecem nas capturas entram na sequência do plano.
 
 **Acceptance Criteria**
 
@@ -130,7 +130,7 @@ A ADM começa pela jornada completa, do menu **Mover para** à fatura do cartão
 
 4. WHEN a ADM vincular um cartão com uma compra de R$ 100,00 dividida em R$ 60,00 para Você e R$ 40,00 para Gabi THEN o Finny SHALL conservar a compra de R$ 100,00 e a distribuição de R$ 60,00 e R$ 40,00 em **Totais** na Geral com todos os cartões. Gravar o vínculo não cria atribuições nem altera as versões delas. **RESP-04**
 
-5. WHILE a fatura aberta contiver cartões vinculados, o Finny SHALL mostrar **Geral** e uma aba por responsável com pelo menos um cartão desse vencimento, conforme a [visão por responsável](captures/filtro-gabi.png). Um responsável com compra atribuída em cartão de outra pessoa, sem cartão vinculado no vencimento, aparece em **Totais** na Geral e não gera aba. **RESP-05**
+5. WHILE a fatura aberta contiver cartões vinculados, o Finny SHALL mostrar **Geral** e uma aba por responsável com pelo menos um cartão desse vencimento, conforme a navegação na [visão por responsável](captures/filtro-gabi.png). O seletor aberto nessa captura pertence à S2. Um responsável com compra atribuída em cartão de outra pessoa, sem cartão vinculado no vencimento, aparece em **Totais** na Geral e não gera aba. **RESP-05**
 
 6. IF a conta tiver banco da Spec 06 ou ainda não tiver cartão importado THEN o Finny SHALL abrir **Configurações** com os cartões existentes em **Sem responsável** ou o estado de catálogo vazio, conforme o caso. A abertura do catálogo não solicita nova importação. **RESP-06**
 
@@ -138,7 +138,7 @@ A ADM começa pela jornada completa, do menu **Mover para** à fatura do cartão
 
 ### S2: Escolher os cartões exibidos (P1)
 
-O seletor refina os cartões da aba ativa e aplica o mesmo recorte aos valores e à lista.
+O seletor refina os cartões da aba ativa e aplica o mesmo recorte aos valores e à lista. A S2a entrega a seleção e sua projeção, com os critérios RESP-08 a RESP-14. A S2b entrega a apresentação pessoal de **Totais**, **Mais N** e da faixa de gastos, com os critérios RESP-20 a RESP-23. Cada rodada reutiliza a projeção conferida na anterior.
 
 **Acceptance Criteria**
 
@@ -206,6 +206,7 @@ Os dados de exemplo ficam nas capturas e nas fixtures de teste. O Finny em uso l
 - Q5 · Menu primeiro, arraste entre responsáveis na terceira fatia: "Confirmo menu primeiro e arrastar entre responsáveis depois" - criteria RESP-02, RESP-15, RESP-16 / AD-018.
 - Q6 · Totais no cartão da fatura da pessoa, com a **Geral** mantida: "o geral é mais pra ter uma noção do todo", "Vamos de A" e, sobre o balão, "achei bom mas quero q seja preto" - criteria RESP-09, RESP-10, RESP-20, RESP-21, RESP-22 / AD-021.
 - Q7 · Entregar a faixa de duas colunas e adiar as projeções de parcelas, limites e Pix: "ok siga como vc falou mas registre em algum lugar pra n esquecermos" - criterion RESP-23 / AD-023 / Out of scope.
+- Q8 · Registrar a primeira rodada e dar prioridade ao canvas: "Beleza, mas registra em toda a documentação pertinente e que o fluxo siga certinho sabendo sempre o proximo passo sem perder nada, e o canva tem prioridade pq acabei de ajustar ele la" - AD-024 / Handoff.
 
 ## Differences from the source
 
@@ -230,9 +231,11 @@ Os dados de exemplo ficam nas capturas e nas fixtures de teste. O Finny em uso l
 
 ## Handoff
 
-Branch `docs/spec-07-abas-por-responsavel`, baseada na integração da Spec 06 em `bc18c7f`. Este plano é a referência da implementação. Começar pela S1 após a aprovação do documento. Na S1, a ADM precisa navegar de Configurações à fatura real da fixture e recarregar para confirmar o vínculo persistido. Na S2, usar o filtro do canvas e provar os recortes na API e na interface. Na S3, cobrir menu, arraste e recuperação de conflitos.
+Branch `docs/spec-07-abas-por-responsavel`, baseada na integração da Spec 06 em `bc18c7f`. Antes de codar, ler o [estado do projeto](../../STATE.md#handoff) e abrir o canvas aprovado mais recente de **Configurações** e da **Geral por responsável**. Dentro da fatia ativa, o canvas prevalece como referência da interface e das interações. Se um quadro tiver mudado, alinhar as capturas e a descrição da fatia afetada à versão atual. Quando o ajuste mexer no recorte ou numa regra combinada, registrar a decisão no plano antes de implementá-lo. [Referências do canvas](#sources)
 
-Comece por `web/src/app/main.tsx`, `web/src/features/geral/Geral.tsx`, `api/src/Finny.Application/FaturaAberta.cs` e `api/src/Finny.Infrastructure/LeiturasFatura.cs`. Use testes de integração com SQLite temporário no padrão de `api/tests/Finny.Tests/AtribuirCompraApiTests.cs` e as jornadas Playwright no padrão de `web/tests/encontrar-compra.spec.ts`. Identifique os testes pelos IDs RESP. Verifique as capturas do canvas em 1280 × 900 e a jornada estreita em 375 × 844. Recrie os cartões e valores das capturas em fixtures. Comece o cenário de S1 com Gabi cadastrada e o cartão sem vínculo, e faça o vínculo pela interface. Exercite apenas dados fictícios e o fluxo completo de atribuição/estorno na Geral para provar a compatibilidade.
+**Rodada atual · S1.** Implemente RESP-01 a RESP-07 de ponta a ponta, com a persistência e a proteção das consultas e escritas previstas em [Surface](#surface) e [Landing](#landing). Comece com Gabi cadastrada na fixture e o cartão sem vínculo. Na interface, abra **Configurações**, use **Mover para → Gabi**, abra **Geral → Gabi** e confira o cartão. Recarregue para verificar o vínculo salvo e confronte **Totais** na Geral antes e depois do movimento. O filtro, **Mais N**, a faixa, a troca de responsável e o arraste pertencem às rodadas posteriores. As proteções de conta, token e escrita versionada valem desde o primeiro comando de vínculo.
+
+Comece por `web/src/app/main.tsx`, `web/src/features/geral/Geral.tsx`, `api/src/Finny.Application/FaturaAberta.cs` e `api/src/Finny.Infrastructure/LeiturasFatura.cs`. Use testes de integração com SQLite temporário no padrão de `api/tests/Finny.Tests/AtribuirCompraApiTests.cs` e as jornadas Playwright no padrão de `web/tests/encontrar-compra.spec.ts`. Identifique os testes pelos IDs RESP. Confira a jornada da rodada em 1280 × 900 e 375 × 844 com dados fictícios. Verifique também a compatibilidade da atribuição e dos estornos na Geral.
 
 Comandos do projeto para o fechamento da implementação:
 
@@ -242,4 +245,4 @@ npm.cmd --prefix web run build
 node web/node_modules/@playwright/test/cli.js test --config web/playwright.config.ts --reporter=list
 ```
 
-Fechar cada fatia em um commit local após seus testes e conferência no navegador. Após a última, fazer a revisão independente da TLC Spec Lean e registrar o resultado da entrega. O estado atual é documentação.
+Feche a S1 em um commit local após seus testes e conferência no navegador. Registre em [Entregas](../../../docs/entregas.md) o que foi verificado e no [estado do projeto](../../STATE.md#handoff) o commit, o resultado, os pontos pendentes e a S2a como próximo passo. Pare nesse ponto para a validação do usuário. Retome pela S2a quando ela for liberada e siga a [sequência das rodadas](../../../docs/entregas.md#sequência-da-spec-07). A revisão independente da implementação pela TLC Spec Lean ocorre depois da última rodada da Spec 07.
