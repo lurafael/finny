@@ -18,6 +18,9 @@ export type AlvoDoPix = 'grupo' | (string & {});
 export const lancamentosDe = ({ cartoes, pixEOutros }: Pick<Fatura, 'cartoes' | 'pixEOutros'>) =>
   [...cartoes.flatMap(cartao => cartao.lancamentos).flatMap(item => item.itens ?? [item]), ...pixEOutros?.lancamentos ?? []];
 
+/** A visão tem gastos, mesmo que um filtro os esconda. */
+export const temGastos = ({ pixEOutros }: Pick<Fatura, 'pixEOutros'>) => Number(pixEOutros?.quantidadeTotal ?? 0) > 0;
+
 export const temParte = ({ atribuicao, divisao }: Lancamento, responsavelId: string) =>
   divisao ? divisao.partes.some(parte => parte.responsavelId === responsavelId) : atribuicao?.responsavelId === responsavelId;
 

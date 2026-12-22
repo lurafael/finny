@@ -3,7 +3,7 @@
 [Índice do Finny](../../../README.md) · [Estado do projeto](../../STATE.md#handoff) · [Roteiro](../../../docs/entregas.md#lançamentos-manuais-e-pix-e-outros)
 
 **Approved**: 2026-12-22 - user: "Aprovo o plano em .specs/features/lancamentos-manuais/plan.md, incluindo as linhas de Assumptions como recomendadas."
-**Settled mid-build:** S3 - o **Desfazer** do aviso depois de **Este e os próximos** (criterion 21) precisava do estado anterior do gasto e dos próximos. Entraram a tabela `edicoes_recorrencia` (door 4) e a rota `alcance/desfazer`. S5 - o que é editado com a repetição parada vale para os próximos se ela voltar no mesmo mês. Uma repetição anual que volta continua anual, porque o **Desfazer** usa a mesma troca (criterion 27).
+**Settled mid-build:** S3 - o **Desfazer** do aviso depois de **Este e os próximos** (criterion 21) precisava do estado anterior do gasto e dos próximos. Entraram a tabela `edicoes_recorrencia` (door 4) e a rota `alcance/desfazer`. S5 - o que é editado com a repetição parada vale para os próximos se ela voltar no mesmo mês. Uma repetição anual que volta continua anual, porque o **Desfazer** usa a mesma troca (criterion 27). S4 - `POST /api/responsaveis` também responde `404` antes da primeira leitura. O nome repetido é comparado sem acento nem maiúsculas, e **Você** conta como nome usado (criterion 24).
 **Review:**
 **Fix pass:**
 **Break the plan:** round 1 - critical: 1, high: 3 - resposta perdida ainda duplicava o gasto: o ID passa a ser conferido antes do vencimento, e a janela trava os campos até confirmar (criteria 4 e 13). Fatura zerada ou indisponível escondia o Pix: as condições da tela e do servidor entraram em **Changes underneath** (criterion 7). Gasto cadastrado na aba de outra pessoa sumia: a tela volta para a Geral, como no canvas (criterion 2). Remover prometia detectar mudança em outra aba sem ter como: deixa de depender de versão, porque conserva tudo e pode ser desfeito (criteria 10 e 11). Depois da rodada, as respostas do usuário tiraram o vínculo entre Pix e vencimento e incluíram a repetição (criteria 2, 5, 11 e 17 a 20). Essa parte não passou por outra rodada, porque a skill prevê uma só.
@@ -106,7 +106,7 @@ stateDiagram-v2
 | `POST /api/pix-e-outros/{id}/restaurar` | nada | `FaturaAberta` | `200`, `401`, `403`, `404` | ADM com sessão, como acima. |
 | `POST /api/faturas/aberta/lancamentos/{id}/atribuicao` e `/divisao` | acrescentam `alcance`, obrigatório só no gasto que se repete: `este` ou `este-e-proximos` | como hoje | `200`, `400`, `401`, `403`, `404`, `409` | ADM com sessão, como acima. |
 | `GET /api/faturas/aberta` | acrescenta `origem`: `tudo`, `cartoes` ou `pix-e-outros` | acrescenta `pixEOutros`, com o mês, e a parte de cada pessoa em **Totais** | `200`, `400`, `401`, `404` | ADM com sessão. |
-| `POST /api/responsaveis` | `nome` | `Responsavel` | `200`, `400`, `401`, `403`, `409` | ADM com sessão, como acima. |
+| `POST /api/responsaveis` | `nome` | `Responsavel` | `200`, `400`, `401`, `403`, `404`, `409` | ADM com sessão, como acima. |
 
 ## Landing
 
@@ -255,6 +255,7 @@ O gasto usa o mesmo menu **Tipo** das compras de cartão. Entra depois da S3, de
 | Nenhum quadro para a resposta que não chegou no cadastro. | **Não deu para confirmar se foi salvo.**, com os campos travados e **Tentar de novo**. | y - AD-058 |
 | O subtítulo diz **Para o que ainda não chegou do banco ou foi pago sem cartão.** | **Para o que foi pago sem cartão.**, porque o cadastro em cartão está fora. | decorre da AD-052 |
 | **Editar divisão** diz **A compra continua no cartão em que foi cobrada.** e só tem quadro para compras de cartão | Em um gasto, diz **O gasto continua à parte da fatura.**, e as partes entram em **Pix e outros** | decorre do criterion 15 |
+| Nenhum quadro para o aviso depois de cadastrar um responsável. | **Gabi adicionado**, sem **Desfazer**. | decorre de excluir responsável estar fora do escopo |
 
 ## Sources
 

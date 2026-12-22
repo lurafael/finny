@@ -98,7 +98,10 @@ public sealed record CartaoExibido(
     int QuantidadeTotal = 0, int QuantidadeVisivel = 0, ValorExibido? SubtotalVisivel = null);
 /// <summary>Quantas linhas da fatura integral têm ocorrências da categoria. Um grupo pode contar em mais de uma.</summary>
 public sealed record ContagemDaCategoria(string Chave, string Nome, int Quantidade);
-/// <summary>O que a lista mostra. <c>QuantidadeTotal</c> e <c>Categorias</c> são da fatura integral.</summary>
+/// <summary>
+/// O que a lista mostra. As quantidades somam os cartões e Pix e outros. <c>QuantidadeTotal</c> e <c>Categorias</c> ignoram a
+/// busca, a categoria e a origem. <c>SubtotalVisivel</c> é só da fatura, e o de Pix e outros vem em <c>PixEOutrosExibido</c>.
+/// </summary>
 public sealed record RevisaoExibida(
     int QuantidadeTotal, int QuantidadeVisivel, IReadOnlyList<ContagemDaCategoria> Categorias, ValorExibido SubtotalVisivel);
 /// <summary>Um cartão da visão ativa, oferecido no filtro mesmo quando está fora da seleção.</summary>
@@ -195,9 +198,10 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
         var exibicao = mes is null ? null : DateOnly.ParseExact(mes + "-01", "yyyy-MM-dd")
             .ToString("MMMM 'de' yyyy", Portugues);
         var instante = cobertura.UltimaLeituraUtil;
-        var pixEOutros = PixEOutros.Projetar(leitura, aba, criterios, distribuicao);
+        var gastos = PixEOutros.Linhas(leitura, aba, distribuicao);
+        var pixEOutros = PixEOutros.Projetar(leitura, aba, gastos, criterios, distribuicao);
         var totais = total is null ? [] : TotalizarPorResponsavel(recorte, distribuicao);
-        var (revisao, visiveis, bancos) = RevisaoDaFatura.Projetar(cartoes, criterios, Dinheiro);
+        var (revisao, visiveis, bancos) = RevisaoDaFatura.Projetar(cartoes, gastos, criterios, Dinheiro);
         return new(situacao, mes,
             exibicao is null ? null : Portugues.TextInfo.ToTitleCase(exibicao).Replace(" De ", " de "),
             instante, ExibirInstante(instante), cobertura.Origens, total, visiveis,

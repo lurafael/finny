@@ -19,6 +19,7 @@ public sealed partial class PixEOutrosTests : IDisposable
 {
     private const string Geral = "/api/faturas/aberta";
     private const string Pix = "/api/pix-e-outros";
+    private const string Responsaveis = "/api/responsaveis";
     private static readonly Guid ContaLocal = Guid.Parse("8adfc530-38ad-408a-bd09-a936722277d2");
     private static readonly Guid OutraConta = Guid.Parse("9adfc530-38ad-408a-bd09-a936722277d2");
     private static readonly Guid Você = Guid.Empty;
@@ -256,12 +257,13 @@ public sealed partial class PixEOutrosTests : IDisposable
         using var sem = semToken.CreateClient(new() { BaseAddress = new("https://localhost") });
         var gasto = Gasto("Presente", 9000, "2026-12-22");
         foreach (var (rota, corpo) in new (string, object?)[] { (Pix, gasto), ($"{Pix}/{gasto.id}/remover", null), ($"{Pix}/{gasto.id}/restaurar", null),
-            ($"{Pix}/{gasto.id}/alcance/desfazer", new { versao = 1 }) })
+            ($"{Pix}/{gasto.id}/alcance/desfazer", new { versao = 1 }), (Responsaveis, new { nome = "Rui" }) })
         {
             Assert.Equal(HttpStatusCode.Unauthorized, await Tentar(anonimo, rota, corpo));
             Assert.Equal(HttpStatusCode.BadRequest, await Tentar(sem, rota, corpo));
         }
         Assert.Equal(0, await Contar("lancamentos"));
+        Assert.Equal(0, await Contar("responsaveis"));
     }
 
     [Fact(DisplayName = "12 as rotas de estorno respondem 409 para um gasto, mesmo removido, sem alterá-lo")]
@@ -344,6 +346,124 @@ public sealed partial class PixEOutrosTests : IDisposable
         Assert.Equal(HttpStatusCode.Conflict, await Tentar(cliente, $"{Geral}/lancamentos/{gasto.id}/parcelas",
             new { operacaoId = Guid.NewGuid(), versao = 1, edicao }));
         Assert.Equal(antes.GetRawText(), (await Ler(cliente)).GetRawText());
+    }
+
+    [Theory(DisplayName = "22 23 a lista conta e soma os cartões e Pix e outros, cada um no seu subtotal")]
+    [InlineData("", 4, "1803.97", "110.00", "Mercado,Farmácia", "Feira,Aluguel")]
+    [InlineData("?origem=tudo", 4, "1803.97", "110.00", "Mercado,Farmácia", "Feira,Aluguel")]
+    [InlineData("?origem=cartoes", 2, "1803.97", "0.00", "Mercado,Farmácia", "")]
+    [InlineData("?origem=pix-e-outros", 2, "0.00", "110.00", "", "Feira,Aluguel")]
+    [InlineData("?categoria=compras-do-mes", 3, "1803.97", "20.00", "Mercado,Farmácia", "Feira")]
+    [InlineData("?categoria=parcelados-e-recorrentes", 1, "0.00", "90.00", "", "Aluguel")]
+    [InlineData("?categoria=parcelados-e-recorrentes&origem=cartoes", 0, "0.00", "0.00", "", "")]
+    [InlineData("?busca=fei", 1, "0.00", "20.00", "", "Feira")]
+    [InlineData("?busca=r&categoria=compras-do-mes&origem=pix-e-outros", 1, "0.00", "20.00", "", "Feira")]
+    public async Task FiltrarOrigem(string consulta, int visiveis, string daFatura, string dePix, string cartoes, string gastos)
+    {
+        origem.Cobrancas = [Compra("Mercado", 179397), Compra("Farmácia", 1000)];
+        await using var host = Host();
+        using var cliente = await Abrir(host);
+        await Cadastrar(cliente, Gasto("Feira", 2000, "2026-12-20"));
+        await Cadastrar(cliente, Gasto("Aluguel", 9000, "2026-12-10") with { tipo = "recorrente", frequencia = "mes" });
+
+        var fatura = await Ler(cliente, consulta);
+        var (revisao, pix) = (fatura.GetProperty("revisao"), fatura.GetProperty("pixEOutros"));
+        Assert.Equal((visiveis, daFatura, dePix), (revisao.GetProperty("quantidadeVisivel").GetInt32(),
+            Decimal(revisao.GetProperty("subtotalVisivel")), Decimal(pix.GetProperty("totalVisivel"))));
+        Assert.Equal(cartoes, string.Join(',', fatura.GetProperty("cartoes").EnumerateArray()
+            .SelectMany(cartao => cartao.GetProperty("lancamentos").EnumerateArray()).Select(item => Texto(item, "descricao"))));
+        Assert.Equal(gastos, string.Join(',', Nomes(fatura)));
+        Assert.Equal(cartoes.Length > 0, fatura.GetProperty("bancos").GetArrayLength() > 0);
+
+        // O filtro muda só a lista. As contagens, os totais e o card continuam integrais.
+        Assert.Equal((4, 2), (revisao.GetProperty("quantidadeTotal").GetInt32(), pix.GetProperty("quantidadeTotal").GetInt32()));
+        Assert.Equal([1, 3, 0], revisao.GetProperty("categorias").EnumerateArray().Select(item => item.GetProperty("quantidade").GetInt32()));
+        Assert.Equal(("1803.97", "110.00"), (Decimal(fatura.GetProperty("total")), Decimal(pix.GetProperty("total"))));
+        Assert.Equal([("Você", "1803.97", "110.00")], Totais(fatura));
+    }
+
+    [Fact(DisplayName = "22 na aba, as contagens incluem só os gastos em que a pessoa tem parte")]
+    public async Task ContarNaAba()
+    {
+        await using var host = Host();
+        using var cliente = await Abrir(host);
+        await Vincular(cliente, Você);
+        await Cadastrar(cliente, Gasto("Feira", 2000, "2026-12-20"));
+        await Cadastrar(cliente, Gasto("Presente", 9000, "2026-12-22", Gabi));
+        Assert.Equal(3, Total(await Ler(cliente)));
+        Assert.Equal(2, Total(await Ler(cliente, "?responsavelId=" + Você)));
+
+        static int Total(JsonElement fatura) => fatura.GetProperty("revisao").GetProperty("quantidadeTotal").GetInt32();
+    }
+
+    [Fact(DisplayName = "23 a origem Cartões mantém o cartão sem lançamentos, que só a busca e a categoria escondem")]
+    public async Task ManterCartaoSemLancamentos()
+    {
+        origem.OutroCartao = [new("item", "Itaú", "Itaú", "5530", null, "2027-01", null, Aberto: true)];
+        await using var host = Host();
+        using var cliente = await Abrir(host);
+        Assert.Equal((2, 2, 0, 1), (await Cartoes(""), await Cartoes("?origem=cartoes"), await Cartoes("?origem=pix-e-outros"), await Cartoes("?origem=cartoes&busca=mercado")));
+
+        async Task<int> Cartoes(string consulta) => (await Ler(cliente, consulta)).GetProperty("cartoes").GetArrayLength();
+    }
+
+    [Theory(DisplayName = "23 uma origem desconhecida responde 400 no próprio campo")]
+    [InlineData("origem=fora", "origem")]
+    [InlineData("origem=Cartoes", "origem")]
+    [InlineData("origem=cartoes&categoria=outra", "categoria")]
+    public async Task RecusarOrigem(string consulta, string campo)
+    {
+        await using var host = Host();
+        using var cliente = await Abrir(host);
+        using var resposta = await cliente.GetAsync($"{Geral}?{consulta}");
+        Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
+        Assert.Equal(campo, (await resposta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors").EnumerateObject().Single().Name);
+    }
+
+    [Fact(DisplayName = "24 cadastrar uma pessoa a oferece nos menus sem mudar valores nem abas")]
+    public async Task CadastrarResponsavel()
+    {
+        await using var host = Host();
+        using var cliente = await Abrir(host);
+        var antes = await Ler(cliente);
+        var rui = await Enviar(cliente, Responsaveis, new { nome = "  Rui " });
+        Assert.Equal("Rui", Texto(rui, "nome"));
+        var depois = await Ler(cliente);
+        Assert.Equal(["Você", "Gabi", "Mãe", "Rui"], depois.GetProperty("responsaveis").EnumerateArray().Select(item => Texto(item, "nome")));
+        foreach (var campo in new[] { "total", "totaisPorResponsavel", "abas", "cartoes" })
+            Assert.Equal(antes.GetProperty(campo).GetRawText(), depois.GetProperty(campo).GetRawText());
+        Assert.Equal("Rui", Texto(Gastos(await Cadastrar(cliente, Gasto("Feira", 2000, "2026-12-20", rui.GetProperty("id").GetGuid())))[0], "responsavel"));
+    }
+
+    [Theory(DisplayName = "24 um nome que já existe responde 409, e um nome inválido, 400")]
+    [InlineData(" gabi ", HttpStatusCode.Conflict)]
+    [InlineData("mae", HttpStatusCode.Conflict)]
+    [InlineData("voce", HttpStatusCode.Conflict)]
+    [InlineData("Você", HttpStatusCode.BadRequest)]
+    [InlineData("  ", HttpStatusCode.BadRequest)]
+    public async Task RecusarResponsavel(string nome, HttpStatusCode esperado)
+    {
+        await using var host = Host();
+        using var cliente = await Abrir(host);
+        Assert.Equal(esperado, await Tentar(cliente, Responsaveis, new { nome }));
+        Assert.Equal(2, await Contar("responsaveis"));
+    }
+
+    [Fact(DisplayName = "24 dois pedidos ao mesmo tempo cadastram uma pessoa, e a outra conta não a recebe")]
+    public async Task CadastrarUmaVez()
+    {
+        await using var host = Host();
+        using var cliente = await Abrir(host);
+        var respostas = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Tentar(cliente, Responsaveis, new { nome = "Rui" })));
+        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict, HttpStatusCode.Conflict, HttpStatusCode.Conflict], respostas.Order());
+
+        await using var outro = Host(OutraConta);
+        using var alheio = outro.CreateClient();
+        // Antes da primeira leitura, a conta ainda não existe.
+        Assert.Equal(HttpStatusCode.NotFound, await Tentar(alheio, Responsaveis, new { nome = "Rui" }));
+        await Importar(alheio);
+        Assert.Equal(["Você"], (await Ler(alheio)).GetProperty("responsaveis").EnumerateArray().Select(item => Texto(item, "nome")));
+        Assert.Equal(HttpStatusCode.OK, await Tentar(alheio, Responsaveis, new { nome = "Rui" }));
     }
 
     [Fact(DisplayName = "o banco da Spec 07.1.1 abre com as compras no cartão e aceita um gasto")]

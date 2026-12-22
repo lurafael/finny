@@ -7,6 +7,7 @@ import { AvisoDeGravacao } from '../../shared/ui/AvisoDeGravacao';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
 import { Pessoa } from '../../shared/ui/Pessoa';
 import { AdicionarLancamento } from './AdicionarLancamento';
+import { AdicionarResponsavel } from './AdicionarResponsavel';
 import { FalhaDaDivisao, FalhaDoDesfazimento } from './AvisosDaDivisao';
 import type { AcoesDaFatura } from './CartaoDaFatura';
 import { ComprasSemVencimento, ID_DAS_PERGUNTAS } from './ComprasSemVencimento';
@@ -215,7 +216,8 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
   // A falha desta releitura aparece junto da confirmação do tipo.
   const tipos = useTipos(contexto, () => consultarRecorte(() => {}));
   const gastos = useGastos(contexto, exibirResposta);
-  const [adicionando, definirAdicionando] = useState(false);
+  const [adicionando, definirAdicionando] = useState<'lancamento' | 'responsavel'>();
+  const [responsavelAdicionado, definirResponsavelAdicionado] = useState<string>();
   const ocupado = atualizando || ajustando !== null || atribuicoes.emAndamento || tipos.salvando || gastos.salvando !== undefined;
 
   useEffect(() => {
@@ -316,6 +318,7 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
   /** Uma nova operação retira os avisos da anterior. */
   function limparAvisos() {
     definirFalhaDoAjuste(null);
+    definirResponsavelAdicionado(undefined);
     aoGravarGasto(undefined);
     gastos.limpar();
     tipos.limpar();
@@ -377,7 +380,7 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
 
   function fecharCadastro() {
     // Atrás da janela aberta, o botão não recebe foco.
-    flushSync(() => definirAdicionando(false));
+    flushSync(() => definirAdicionando(undefined));
     focarNovo();
   }
 
@@ -390,6 +393,15 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
       mensagem: `${pedido.descricao} adicionado em ${PIX_E_OUTROS}${doMes ? '' : ' de ' + mesPorExtenso(pedido.data)}` });
     fecharCadastro();
     if (doMes) revelarGasto(leitura, pedido.id);
+  }
+
+  /** Relê a fatura para os menus oferecerem a pessoa. A janela fecha mesmo se a releitura falhar, porque o cadastro já foi salvo. */
+  async function mostrarResponsavel(nome: string) {
+    limparAvisos();
+    await consultarRecorte();
+    if (contexto.current?.signal.aborted) return;
+    fecharCadastro();
+    definirResponsavelAdicionado(nome);
   }
 
   /** Mostra o gasto na lista. Se ele não é da pessoa desta aba, abre a Geral. */
@@ -532,10 +544,14 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
             {fatura.situacao !== 'primeiraLeitura' && integral && <ListaDeLancamentos integral={integral} responsavelId={responsavelId} acoes={acoes} contexto={contexto}
               aoConsultar={definirFiltrada} aoReler={exibirReleitura}
               aoPerderRecorte={() => void consultarRecorte()} mostrarTodos={mostrarTodos}
-              alvo={alvoDoPix} aoMostrar={() => mostrarPix(undefined)} adicionarLancamento={() => definirAdicionando(true)} />}
+              alvo={alvoDoPix} aoMostrar={() => mostrarPix(undefined)} adicionarLancamento={() => definirAdicionando('lancamento')}
+              adicionarResponsavel={() => definirAdicionando('responsavel')} />}
           </>}
-      {adicionando && fatura?.responsaveis && <AdicionarLancamento responsaveis={fatura.responsaveis} adicionar={adicionarGasto}
+      {adicionando === 'lancamento' && fatura?.responsaveis && <AdicionarLancamento responsaveis={fatura.responsaveis} adicionar={adicionarGasto}
         fechar={fecharCadastro} reler={() => void consultarRecorte()} />}
+      {adicionando === 'responsavel' && fatura?.responsaveis && <AdicionarResponsavel responsaveis={fatura.responsaveis} contexto={contexto}
+        aoAdicionar={mostrarResponsavel} fechar={fecharCadastro} reler={() => void consultarRecorte()} />}
+      {responsavelAdicionado && <AvisoDeGravacao mensagem={`${responsavelAdicionado} adicionado`} fechar={() => definirResponsavelAdicionado(undefined)} />}
       {gastoGravado && <AvisoDeGravacao key={gastoGravado.gasto.id + gastoGravado.mensagem} mensagem={gastoGravado.mensagem} fechar={() => aoGravarGasto(undefined)}>
         {gastoGravado.desfazer && <button type="button" disabled={ocupado}
           onClick={() => void mudarGasto(gastoGravado.desfazer!, gastoGravado.gasto)}>Desfazer</button>}

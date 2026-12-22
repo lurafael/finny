@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { PedidoRecusado } from '../../shared/api/cliente';
-import { consultarFatura, type Criterios, type Fatura } from '../../shared/api/fatura';
+import { consultarFatura, type Criterios, type Fatura, type Origem } from '../../shared/api/fatura';
+import { temGastos } from './gastos';
 import { mesmaSelecao, selecaoDe } from './recorte';
 
-const SEM_FILTRO: Criterios = { busca: '', categoria: 'todos' };
+const SEM_FILTRO: Criterios = { busca: '', categoria: 'todos', origem: 'tudo' };
 const PAUSA_DA_DIGITACAO = 300;
 
 interface Resultado {
@@ -13,7 +14,7 @@ interface Resultado {
   integral: Fatura;
 }
 
-const temFiltro = ({ busca, categoria }: Criterios) => busca.trim() !== '' || categoria !== 'todos';
+export const temFiltro = ({ busca, categoria, origem }: Criterios) => busca.trim() !== '' || categoria !== 'todos' || origem !== 'tudo';
 
 /**
  * Consulta a lista com os critérios da ADM. Um critério novo cancela a consulta anterior, e uma leitura integral
@@ -98,21 +99,25 @@ export function useRevisao(integral: Fatura, contexto: RefObject<AbortController
     definirCriterios(novos);
   }
 
-  function escolherCategoria(categoria: Criterios['categoria']) {
-    const novos = { ...criterios, categoria };
+  const escolherCategoria = (categoria: Criterios['categoria']) => escolher({ ...criterios, categoria });
+  const escolherOrigem = (origem: Origem) => escolher({ ...criterios, origem });
+
+  function escolher(novos: Criterios) {
     if (!temFiltro(novos)) return limpar();
     definirCriterios(novos);
     iniciar(novos);
   }
 
   useEffect(() => {
-    if (temFiltro(criterios)) (digitando.current ? agendar : iniciar)(criterios);
+    // Sem gasto na visão, a escolha da origem some da tela e não pode continuar filtrando.
+    if (criterios.origem !== 'tudo' && !temGastos(integral)) escolherOrigem('tudo');
+    else if (temFiltro(criterios)) (digitando.current ? agendar : iniciar)(criterios);
     return cancelar;
     // Os critérios têm o próprio caminho. Aqui só interessa a chegada de uma leitura integral.
   }, [integral]);
 
   return {
-    criterios, situacao, resultado, digitar, escolherCategoria, limpar,
+    criterios, situacao, resultado, digitar, escolherCategoria, escolherOrigem, limpar,
     repetir: () => iniciar(criterios),
     /** A lista na tela é anterior à última atualização ou edição. */
     desatualizada: resultado !== undefined && resultado.integral !== integral,

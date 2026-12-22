@@ -9,7 +9,9 @@ const ID_DO_NOVO = 'novo';
 export const focarNovo = () => document.getElementById(ID_DO_NOVO)?.focus();
 
 /** O menu com o que a ADM pode cadastrar. */
-export function Novo({ bloqueado, adicionarLancamento }: { bloqueado: boolean; adicionarLancamento: () => void }) {
+export function Novo({ bloqueado, adicionarLancamento, adicionarResponsavel }: {
+  bloqueado: boolean; adicionarLancamento: () => void; adicionarResponsavel: () => void;
+}) {
   const [aberto, definirAberto] = useState(false);
   const area = useRef<HTMLDivElement>(null);
   useCliqueFora(area, aberto, () => definirAberto(false));
@@ -19,6 +21,13 @@ export function Novo({ bloqueado, adicionarLancamento }: { bloqueado: boolean; a
     focarNovo();
   }
 
+  const opcao = (nome: string, icone: 'recibo' | 'pessoa', abrir: () => void) => (
+    <button className="menu-opcao" type="button" role="menuitem" tabIndex={-1} aria-disabled={bloqueado}
+      onClick={() => { if (bloqueado) return; definirAberto(false); abrir(); }}>
+      <IconeCanvas nome={icone} /><span>{nome}</span>
+    </button>
+  );
+
   return (
     <div className="novo" ref={area}>
       <button className="novo-botao" type="button" id={ID_DO_NOVO} aria-haspopup="menu" aria-expanded={aberto} aria-disabled={bloqueado}
@@ -26,10 +35,8 @@ export function Novo({ bloqueado, adicionarLancamento }: { bloqueado: boolean; a
         <IconeCanvas nome="mais" />Novo<Seta />
       </button>
       {aberto && <Menu rotulo="Novo" fechar={fechar} sair={() => definirAberto(false)}>
-        <button className="menu-opcao" type="button" role="menuitem" tabIndex={-1} aria-disabled={bloqueado}
-          onClick={() => { if (bloqueado) return; definirAberto(false); adicionarLancamento(); }}>
-          <IconeCanvas nome="recibo" /><span>Adicionar lançamento</span>
-        </button>
+        {opcao('Adicionar lançamento', 'recibo', adicionarLancamento)}
+        {opcao('Adicionar responsável', 'pessoa', adicionarResponsavel)}
       </Menu>}
     </div>
   );

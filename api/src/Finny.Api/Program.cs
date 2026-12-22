@@ -32,6 +32,7 @@ builder.Services.AddScoped<ILeiturasFatura, LeiturasFatura>();
 builder.Services.AddScoped<ConsultarFaturas>();
 builder.Services.AddScoped<ConsultarCartoes>();
 builder.Services.AddScoped<IVinculosDeCartao, VinculosDeCartao>();
+builder.Services.AddScoped<ICadastroDeResponsaveis, CadastroDeResponsaveis>();
 builder.Services.AddScoped<ImportarCobrancas>();
 builder.Services.AddScoped<EditarParcelas>();
 builder.Services.AddSingleton(sp => new AtualizacoesEmAndamento(async conta =>

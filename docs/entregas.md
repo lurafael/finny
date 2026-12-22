@@ -494,3 +494,16 @@ Implementada em 22/12/2026, criterion 27 do [plano](../.specs/features/lancament
 **Verificação.** Passaram 350 testes do servidor e 210 da interface com dados fictícios, além da checagem TypeScript e do build da web. O menu foi conferido em capturas do Chrome em 1280 × 900 e 375 × 844, com respostas simuladas. A troca não foi conferida no navegador com a API real.
 
 **Leitura do código.** Comece por `ClassificarAsync` e `RepetirAsync`, em [LeiturasFatura.cs](../api/src/Finny.Infrastructure/LeiturasFatura.cs). A regra da repetição parada está em `RepeticaoParada`, em [PixEOutros.cs](../api/src/Finny.Application/PixEOutros.cs), e os testes do criterion 27 em [PixEOutrosRecorrentesTests.cs](../api/tests/Finny.Tests/PixEOutrosRecorrentesTests.cs). Na tela, veja [MenuDoTipo.tsx](../web/src/features/geral/MenuDoTipo.tsx).
+
+### S4 · Encontrar o gasto e criar responsável
+
+Implementada em 22/12/2026, criteria 22 a 26 do [plano](../.specs/features/lancamentos-manuais/plan.md#s4-encontrar-o-gasto-e-criar-responsável-p2). Aguarda o teste do usuário com a fatura real.
+
+- **Busca e categorias.** As contagens incluem **Pix e outros**. O resultado mostra separados o **subtotal visível na fatura** e o de **Pix e outros**.
+- **Origem.** Quando há gasto na visão, a lista oferece **Tudo**, **Cartões** e **Pix e outros**. A escolha se combina com a busca e a categoria, e **Limpar filtros** volta para **Tudo**.
+- **Adicionar responsável.** Fica no menu **Novo** e pede só o nome. A pessoa aparece nos menus sem recarregar a página. Um nome repetido é recusado, mesmo com outro acento ou maiúscula.
+- **Primeira leitura.** **Novo** só aparece depois que ela termina.
+
+**Verificação.** Passaram 371 testes do servidor e 218 da interface com dados fictícios, além da checagem TypeScript e do build da web. O menu, o filtro, a busca e o cadastro de responsável foram percorridos no Chrome com a API em execução e um banco fictício, em 1280 × 900 e 375 × 844, sem rolagem lateral.
+
+**Leitura do código.** Comece por `Projetar`, em [RevisaoDaFatura.cs](../api/src/Finny.Application/RevisaoDaFatura.cs), que reúne as contagens e a origem. A regra do nome repetido está em `JaExiste`, em [CadastrarResponsavel.cs](../api/src/Finny.Application/CadastrarResponsavel.cs), e os testes dos criteria 22 a 24 em [PixEOutrosTests.cs](../api/tests/Finny.Tests/PixEOutrosTests.cs). Na tela, veja [ListaDeLancamentos.tsx](../web/src/features/geral/ListaDeLancamentos.tsx) e [AdicionarResponsavel.tsx](../web/src/features/geral/AdicionarResponsavel.tsx).

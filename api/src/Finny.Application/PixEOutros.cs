@@ -96,21 +96,25 @@ public static class PixEOutros
     public static IEnumerable<Ocorrencia> DoMes(LeituraPersistida leitura) => leitura.Cobrancas.Where(item => item.ForaDoCartao &&
         (item.Cobranca.Data.Year, item.Cobranca.Data.Month) == (leitura.Hoje.Year, leitura.Hoje.Month));
 
-    /// <summary>O que a visão mostra ou nulo quando o mês não tem gasto. O filtro de cartões não entra aqui.</summary>
-    internal static PixEOutrosExibido? Projetar(
-        LeituraPersistida leitura, Guid? aba, CriteriosDaRevisao criterios, DistribuicaoPorResponsavel distribuicao)
+    /// <summary>Os gastos do mês que cabem à visão, antes da busca. O filtro de cartões não entra aqui.</summary>
+    internal static LinhaDaRevisao[] Linhas(LeituraPersistida leitura, Guid? aba, DistribuicaoPorResponsavel distribuicao)
     {
-        var doMes = DoMes(leitura).ToArray();
-        if (doMes.Length == 0) return null;
-
-        var linhas = ListaPorBanco.OrdenarLinhas(doMes.Where(item => aba is null || TemParte(item)).Select(item => new LinhaDaRevisao(
+        return ListaPorBanco.OrdenarLinhas(DoMes(leitura).Where(item => aba is null || TemParte(item)).Select(item => new LinhaDaRevisao(
             ConsultarFaturas.ExibirLancamento(item, distribuicao) with
                 { Dia = item.Cobranca.Data, Repeticao = Repeticao(leitura, item.Id)?.Frequencia }, [item], item.Cobranca.Data)));
-        var visiveis = linhas.Where(linha => linha.Correspondentes(criterios).Length > 0).ToArray();
-        return new(leitura.Hoje.ToString("yyyy-MM", Exibicao.Portugues), leitura.Hoje.ToString("MMMM", Exibicao.Portugues),
-            Somar(linhas), Somar(visiveis), linhas.Length, visiveis.Length, [.. visiveis.Select(linha => linha.Exibida)]);
 
         bool TemParte(Ocorrencia item) => distribuicao.Partes(item).Any(parte => parte.Responsavel.Id == aba);
+    }
+
+    /// <summary>O que a visão mostra ou nulo quando o mês não tem gasto de ninguém.</summary>
+    internal static PixEOutrosExibido? Projetar(LeituraPersistida leitura, Guid? aba, IReadOnlyList<LinhaDaRevisao> linhas,
+        CriteriosDaRevisao criterios, DistribuicaoPorResponsavel distribuicao)
+    {
+        if (!DoMes(leitura).Any()) return null;
+        var visiveis = linhas.Where(linha => linha.Correspondentes(criterios).Length > 0).ToArray();
+        return new(leitura.Hoje.ToString("yyyy-MM", Exibicao.Portugues), leitura.Hoje.ToString("MMMM", Exibicao.Portugues),
+            Somar(linhas), Somar(visiveis), linhas.Count, visiveis.Length, [.. visiveis.Select(linha => linha.Exibida)]);
+
         ValorExibido Somar(IEnumerable<LinhaDaRevisao> somadas) => Exibicao.Dinheiro(somadas.SelectMany(linha => linha.Itens)
             .SelectMany(distribuicao.Partes).Where(parte => aba is null || parte.Responsavel.Id == aba).Sum(parte => (decimal)parte.Centavos));
     }

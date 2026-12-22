@@ -201,7 +201,7 @@ test('RESP-12 a busca procura só nos cartões marcados, e trocar o recorte repe
   await filtro(page).click();
   await caixa(page, 'Itaú · Final 1234').check();
   await expect(page.getByRole('searchbox')).toHaveValue('celular');
-  await expect(page.locator('.situacao-revisao')).toContainText('1 de 2 lançamentos · subtotal visível R$ 80,00');
+  await expect(page.locator('.situacao-revisao')).toContainText('1 de 2 lançamentos · subtotal visível na fatura R$ 80,00');
   await expect(valor(page)).toHaveText('R$ 110,00');
   await expect(lista(page).getByRole('heading', { level: 3 })).toHaveText([/^Itaú/]);
 });

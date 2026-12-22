@@ -17,13 +17,10 @@ public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consulta
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<FaturaAberta>> Consultar([FromQuery] string? busca, [FromQuery] string? categoria,
-        [FromQuery] Guid? responsavelId, [FromQuery] string[]? cartaoId, CancellationToken cancelamento)
+        [FromQuery] Guid? responsavelId, [FromQuery] string[]? cartaoId, [FromQuery] string? origem, CancellationToken cancelamento)
     {
-        if (CriteriosDaRevisao.Ler(busca, categoria) is not { } criterios)
-        {
-            ModelState.AddModelError("categoria", "Escolha uma categoria da lista.");
-            return ValidationProblem();
-        }
+        if (CriteriosDaRevisao.Recusar(categoria, origem) is { } recusa) return Recusar(recusa);
+        var criterios = CriteriosDaRevisao.Ler(busca, categoria, origem);
         var recorte = new RecorteDaFatura(responsavelId, cartaoId is { Length: > 0 } ? cartaoId : null);
         var consulta = await consultar.ExecutarAsync(conta.Id, recorte, criterios, cancelamento);
         switch (consulta.Resultado)

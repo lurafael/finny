@@ -23,15 +23,17 @@ class Servidor {
   /** O alcance de cada remoção, atribuição e divisão, na ordem. */
   alcances: (string | undefined)[] = [];
   leituras = 0;
-  situacao: 'completa' | 'zerada' | 'indisponivel' = 'completa';
+  responsaveis = [...pessoas];
+  situacao: 'completa' | 'zerada' | 'indisponivel' | 'primeiraLeitura' = 'completa';
   /** Assume a resposta de uma gravação. `gravar` aplica o pedido como o servidor. */
   intervir?: (route: Route, gravar: () => void) => Promise<void>;
 
-  ler(responsavelId?: string | null, busca = '') {
-    const base = fatura(responsavelId);
+  ler(responsavelId?: string | null, busca = '', origem = 'tudo') {
+    if (this.situacao === 'primeiraLeitura') return { situacao: 'primeiraLeitura', cobertura: [], total: null, cartoes: [] };
+    const base = { ...fatura(responsavelId), responsaveis: this.responsaveis };
     const doMes = this.gastos.filter(item => !item.removido && item.data.startsWith('2026-12'));
     const linhas = doMes.filter(item => parteDe(item, responsavelId));
-    const visiveis = linhas.filter(item => item.descricao.toLowerCase().includes(busca.toLowerCase()));
+    const visiveis = linhas.filter(item => origem !== 'cartoes' && item.descricao.toLowerCase().includes(busca.toLowerCase()));
     const soma = (itens: Gravado[], pessoa = responsavelId) => dinheiro(itens.reduce((total, item) => total + parteDe(item, pessoa), 0));
     const pixEOutros = doMes.length ? { mes: '2026-12', mesExibicao: 'dezembro', total: soma(linhas), totalVisivel: soma(visiveis),
       quantidadeTotal: linhas.length, quantidadeVisivel: visiveis.length, lancamentos: visiveis.map(item => ({
@@ -44,13 +46,15 @@ class Servidor {
     const dela = (id: string) => doMes.filter(item => parteDe(item, id));
     const comPix = { ...base, pixEOutros, totaisPorResponsavel: base.totaisPorResponsavel.map(item => ({ ...item,
       pixEOutros: dela(item.responsavel.id).length ? soma(dela(item.responsavel.id), item.responsavel.id) : null })) };
-    if (busca) Object.assign(comPix, { cartoes: [], bancos: [], revisao: { ...base.revisao, quantidadeVisivel: 0, subtotalVisivel: dinheiro(0) } });
+    const semCartoes = busca !== '' || origem === 'pix-e-outros';
+    comPix.revisao = { ...base.revisao, quantidadeTotal: 14 + linhas.length, quantidadeVisivel: (semCartoes ? 0 : 14) + visiveis.length };
+    if (semCartoes) Object.assign(comPix, { cartoes: [], bancos: [] });
     if (this.situacao === 'completa') return comPix;
     const zerada = this.situacao === 'zerada';
     const comLinha = comPix.totaisPorResponsavel.filter(item => item.pixEOutros || item.responsavel === voce);
     return { ...comPix, situacao: this.situacao, ...(zerada && { situacao: 'completa' }), cartoes: [], bancos: [], total: zerada ? dinheiro(0) : null, categorias: [],
       totaisPorResponsavel: pixEOutros || zerada ? comLinha.map(item => ({ ...item, categorias: [], valor: zerada ? dinheiro(0) : null })) : [],
-      revisao: { quantidadeTotal: 0, quantidadeVisivel: 0, subtotalVisivel: dinheiro(0), categorias: [] } };
+      revisao: { quantidadeTotal: linhas.length, quantidadeVisivel: visiveis.length, subtotalVisivel: dinheiro(0), categorias: [] } };
   }
 
   async instalar(page: Page, caminho = '/') {
@@ -59,7 +63,14 @@ class Servidor {
     await page.route('**/api/faturas/aberta*', route => {
       const consulta = new URL(route.request().url()).searchParams;
       this.leituras++;
-      return route.fulfill({ json: this.ler(consulta.get('responsavelId'), consulta.get('busca') ?? '') });
+      return route.fulfill({ json: this.ler(consulta.get('responsavelId'), consulta.get('busca') ?? '', consulta.get('origem') ?? undefined) });
+    });
+    await page.route('**/api/responsaveis', route => {
+      const { nome } = route.request().postDataJSON();
+      const gravar = () => { this.responsaveis.push({ id: 'pessoa-' + nome, nome }); };
+      if (this.intervir) return this.intervir(route, gravar);
+      gravar();
+      return route.fulfill({ json: this.responsaveis.at(-1) });
     });
     await page.route('**/api/pix-e-outros', route => {
       const pedido: Pedido = route.request().postDataJSON();
@@ -625,4 +636,148 @@ test('27 na aba da pessoa, o gasto que virou recorrente passa a perguntar o alca
   await expect(tipoDo(page, 'Violão')).toHaveText('Recorrente');
   await page.getByRole('button', { name: 'Remover Violão' }).click();
   await expect(opcao(page, 'Só este')).toBeFocused();
+});
+
+const origem = (page: Page, nome: string) => page.getByRole('group', { name: 'Origem' }).getByRole('button', { name: nome, exact: true });
+const situacao = (page: Page) => page.locator('.situacao-revisao p');
+const todos = (page: Page) => page.getByRole('group', { name: 'Categoria' }).getByRole('button', { name: /^Todos/ });
+const banco = (page: Page) => page.locator('.banco:not(.grupo-pix)');
+
+for (const [largura, altura] of [[1280, 900], [375, 844]])
+  test(`22, 23 e 25 em ${largura} px, a origem escolhe o que a lista mostra, com subtotais separados`, async ({ page }) => {
+    await page.setViewportSize({ width: largura, height: altura });
+    const servidor = new Servidor();
+    servidor.gastos = [gasto('Conserto da bicicleta', 6000, gabi), gasto('Streaming', 2500)];
+    await servidor.instalar(page);
+    await expect(todos(page)).toHaveText('Todos 16');
+    await expect(origem(page, 'Tudo')).toHaveAttribute('aria-pressed', 'true');
+    await semRolagemLateral(page);
+
+    await origem(page, 'Pix e outros').click();
+    await expect(situacao(page)).toHaveText('Mostrando 2 de 16 lançamentos · Pix e outros R$ 85,00');
+    await expect(banco(page)).toHaveCount(0);
+    await expect(grupo(page).locator('.lanc')).toHaveCount(2);
+    await semRolagemLateral(page);
+
+    await origem(page, 'Cartões').click();
+    await expect(situacao(page)).toHaveText(/^Mostrando 14 de 16 lançamentos · subtotal visível na fatura R\$ [\d,.]+$/);
+    await expect(grupo(page)).toHaveCount(0);
+    await expect(banco(page).first()).toBeVisible();
+    await expect(card(page)).toContainText('R$ 85,00');
+    // Ver limpa a origem que esconde o grupo.
+    await page.getByRole('button', { name: 'Ver os lançamentos de Pix e outros' }).click();
+    await expect(grupo(page)).toBeFocused();
+    await expect(origem(page, 'Tudo')).toHaveAttribute('aria-pressed', 'true');
+
+    await page.getByRole('searchbox').fill('streaming');
+    await expect(situacao(page)).toHaveText('Mostrando 1 de 16 lançamentos · Pix e outros R$ 25,00');
+    await origem(page, 'Cartões').click();
+    await expect(page.locator('.revisao-vazia')).toContainText('Nada com esses filtros nesta visão.');
+    await page.getByRole('button', { name: 'Limpar filtros' }).click();
+    await expect(origem(page, 'Tudo')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+test('23 sem gasto na visão não há origem, e remover o último volta para Tudo', async ({ page }) => {
+  const servidor = new Servidor();
+  servidor.gastos = [gasto('Streaming', 2500)];
+  await servidor.instalar(page, '/?responsavel=' + gabi.id);
+  await expect(page.getByRole('searchbox')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Origem' })).toHaveCount(0);
+
+  await page.goto('/');
+  await origem(page, 'Pix e outros').click();
+  await page.getByRole('button', { name: 'Remover Streaming' }).click();
+  await expect(page.getByRole('group', { name: 'Origem' })).toHaveCount(0);
+  await expect(banco(page).first()).toBeVisible();
+  await expect(situacao(page)).toHaveCount(0);
+  await aviso(page).getByRole('button', { name: 'Desfazer' }).click();
+  await expect(responsavelDe(page, 'Streaming')).toBeFocused();
+});
+
+test('7 e 22 a fatura com só um Pix continua com o estilo de zerada', async ({ page }) => {
+  const servidor = new Servidor();
+  servidor.gastos = [gasto('Streaming', 2500)];
+  servidor.situacao = 'zerada';
+  await servidor.instalar(page);
+  await expect(todos(page)).toHaveText('Todos 1');
+  await expect(page.locator('.fatura-zerada')).toBeVisible();
+});
+
+const cadastro = (page: Page) => page.getByRole('dialog', { name: 'Novo responsável' });
+const salvarPessoa = (page: Page) => cadastro(page).locator('button[type="submit"]');
+async function abrirCadastro(page: Page) {
+  await novo(page).click();
+  await page.getByRole('menuitem', { name: 'Adicionar responsável' }).click();
+  await expect(cadastro(page).getByLabel('Nome')).toBeFocused();
+}
+
+for (const [largura, altura] of [[1280, 900], [375, 844]])
+  test(`24 e 25 em ${largura} px, a pessoa nova aparece nos menus sem recarregar`, async ({ page }) => {
+    await page.setViewportSize({ width: largura, height: altura });
+    const servidor = new Servidor();
+    servidor.gastos = [gasto('Streaming', 2500)];
+    await servidor.instalar(page);
+    await novo(page).click();
+    await expect(page.getByRole('menu', { name: 'Novo' }).getByRole('menuitem')).toHaveText(['Adicionar lançamento', 'Adicionar responsável']);
+    await expect(page.getByRole('menu', { name: 'Novo' })).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(salvarPessoa(page)).toBeDisabled();
+    await cadastro(page).getByLabel('Nome').fill(' mae ');
+    await expect(cadastro(page).getByRole('alert')).toHaveText('Já existe um responsável com esse nome.');
+    await expect(salvarPessoa(page)).toBeDisabled();
+    await cadastro(page).getByLabel('Nome').fill('Teresa');
+    await expect(cadastro(page).getByRole('alert')).toHaveCount(0);
+    await expect(cadastro(page)).toBeInViewport({ ratio: 1 });
+    await semRolagemLateral(page);
+    await page.keyboard.press('Enter');
+
+    await expect(aviso(page)).toContainText('Teresa adicionado');
+    await expect(cadastro(page)).toHaveCount(0);
+    await expect(novo(page)).toBeFocused();
+    await abrirGrupo(page);
+    await responsavelDe(page, 'Streaming').click();
+    await expect(page.getByRole('menuitemradio', { name: 'Teresa' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await abrir(page);
+    await expect(janela(page).getByLabel('Responsável').locator('option', { hasText: 'Teresa' })).toHaveCount(1);
+  });
+
+test('24 a recusa do servidor volta ao campo, e repetir sem resposta aceita o nome já salvo', async ({ page }) => {
+  const servidor = new Servidor();
+  await servidor.instalar(page);
+  await abrirCadastro(page);
+  await cadastro(page).getByLabel('Nome').fill('Teresa');
+  servidor.intervir = route => route.fulfill({ status: 409 });
+  await salvarPessoa(page).click();
+  await expect(cadastro(page).getByRole('alert')).toHaveText('Já existe um responsável com esse nome.');
+  await expect(cadastro(page).getByLabel('Nome')).toBeFocused();
+
+  await cadastro(page).getByLabel('Nome').fill('Teresa Lima');
+  servidor.intervir = async (route, gravar) => { gravar(); await route.abort(); };
+  await salvarPessoa(page).click();
+  await expect(cadastro(page).getByRole('alert')).toContainText('Não deu para confirmar se foi salvo.');
+  await expect(cadastro(page).getByLabel('Nome')).toBeDisabled();
+  await expect(salvarPessoa(page)).toBeFocused();
+  servidor.intervir = route => route.fulfill({ status: 409 });
+  await salvarPessoa(page).click();
+  await expect(aviso(page)).toContainText('Teresa Lima adicionado');
+  expect(servidor.responsaveis.filter(({ nome }) => nome === 'Teresa Lima')).toHaveLength(1);
+});
+
+test('26 Novo só aparece depois da primeira leitura', async ({ page }) => {
+  const servidor = new Servidor();
+  servidor.situacao = 'primeiraLeitura';
+  let liberar = () => {};
+  const leitura = new Promise<void>(resolve => { liberar = resolve; });
+  await page.route('**/api/pluggy/atualizacoes', async route => {
+    await leitura;
+    servidor.situacao = 'completa';
+    await route.fulfill({ json: servidor.ler() });
+  });
+  await servidor.instalar(page);
+  await expect(page.getByText('Buscando a fatura em aberto no banco…')).toBeVisible();
+  await expect(novo(page)).toHaveCount(0);
+  liberar();
+  await expect(novo(page)).toBeVisible();
 });

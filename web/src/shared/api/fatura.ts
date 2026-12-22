@@ -16,8 +16,9 @@ export type Escolha = { responsavelId: string } | { nome: string };
 export type PixEOutros = components['schemas']['PixEOutrosExibido'];
 export type CadastroDeGasto = components['schemas']['CadastroDeGasto'];
 export type Revisao = components['schemas']['RevisaoExibida'];
+export type Origem = 'tudo' | 'cartoes' | 'pix-e-outros';
 /** O que a ADM procura na lista. `categoria` é `todos` ou a chave de uma categoria da revisão. */
-export interface Criterios { busca: string; categoria: string }
+export interface Criterios { busca: string; categoria: string; origem: Origem }
 export type DivisaoConfirmada = components['schemas']['DivisaoConfirmada'];
 export type OperacaoDeParcelas = components['schemas']['OperacaoDeParcelas'];
 export type PedidoDeParcelas = components['schemas']['PedidoDeParcelas'];
@@ -48,7 +49,8 @@ export interface Recorte { responsavelId?: string; cartoes?: string[] }
 
 /** O recorte define os valores e a lista. Com critérios, só a lista muda. */
 export function consultarFatura(signal: AbortSignal, { responsavelId, cartoes, criterios }: Recorte & { criterios?: Criterios } = {}) {
-  const consulta = new URLSearchParams({ ...criterios, ...(responsavelId && { responsavelId }) });
+  const { origem = 'tudo', ...daLista } = criterios ?? {};
+  const consulta = new URLSearchParams({ ...daLista, ...(origem !== 'tudo' && { origem }), ...(responsavelId && { responsavelId }) });
   cartoes?.forEach(id => consulta.append('cartaoId', id));
   const parametros = consulta.toString();
   return comPrazo(signal, limite => requisitar('/api/faturas/aberta' + (parametros && '?' + parametros), { signal: limite }));
@@ -105,6 +107,11 @@ export function classificarLancamento(id: string, escolha: EscolhaDeTipo, signal
 /** Repetir o mesmo cadastro, com o mesmo ID, confirma o gasto sem gravar de novo. */
 export function cadastrarGasto(gasto: CadastroDeGasto, signal: AbortSignal) {
   return comPrazo(signal, limite => escrever('/api/pix-e-outros', limite, 'POST', gasto));
+}
+
+/** Cadastra uma pessoa sem atribuir nada a ela. */
+export function cadastrarResponsavel(nome: string, signal: AbortSignal) {
+  return comPrazo<Responsavel>(signal, limite => escrever('/api/responsaveis', limite, 'POST', { nome }));
 }
 
 /** Volta um gasto que se repete e os próximos ao que eram antes da edição que gravou esta versão. */

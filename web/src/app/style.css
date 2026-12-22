@@ -50,13 +50,19 @@ nav a:focus-visible, .abas button:focus-visible, .filtro-botao:focus-visible, .s
 .novo-botao[aria-disabled="true"] { cursor: progress; opacity: .7; }
 .novo .menu-responsavel { width: 240px; }
 .novo .menu-opcao { justify-content: flex-start; }
-.campo-busca { position: relative; width: 100%; max-width: 360px; }
+.filtros { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.campo-busca { position: relative; flex: 1 1 260px; max-width: 360px; }
 .campo-busca .icone-canvas { position: absolute; left: 14px; top: 13px; color: #8e8e93; pointer-events: none; }
 .campo-busca input { width: 100%; height: 44px; padding: 0 12px 0 42px; border: 1px solid var(--cor-linha-forte); border-radius: 8px; background: var(--cor-superficie); color: var(--cor-forte); font: 500 15px/1 "Inter Variable", Inter, sans-serif; }
 .campo-busca input::placeholder { color: #73737a; opacity: 1; }
 .campo-busca input:focus { outline: none; border-color: var(--cor-preto); box-shadow: 0 0 0 4px #c9a55a4d; }
+.origens { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--cor-linha); border-radius: 8px; background: var(--cor-neutro); }
+.origens button { height: 36px; padding: 0 12px; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--cor-forte); font: 600 13px/1 "Inter Variable", Inter, sans-serif; white-space: nowrap; cursor: pointer; }
+.origens button[aria-pressed="true"] { border-color: var(--cor-linha-forte); background: var(--cor-superficie); color: #533b0b; }
+.origens button:focus-visible { outline: 2px solid var(--cor-ouro); }
 .situacao-revisao { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 52px; padding: 8px 8px 8px 16px; border: 1px solid var(--cor-linha-forte); border-radius: 8px; background: var(--cor-superficie); font-size: 14px; }
 .situacao-revisao p { display: block; }
+.situacao-revisao strong { white-space: nowrap; }
 .situacao-revisao .giro { margin-right: 8px; vertical-align: -3px; }
 .revisao-vazia { display: grid; justify-items: center; gap: 12px; padding: 48px 18px; border: 1px solid var(--cor-linha); border-radius: 8px; background: var(--cor-superficie); text-align: center; }
 .revisao-vazia strong { font: 600 20px/1.4 "Inter Tight Variable", Inter, sans-serif; }
@@ -355,6 +361,14 @@ button.lancamento-nome[aria-expanded="true"]::before { transform: none; }
 .janela-divisao footer button { height: 44px; padding: 0 18px; border-radius: 8px; font: 600 14px/1 "Inter Variable", Inter, sans-serif; cursor: pointer; }
 .janela-divisao button:focus-visible, .aviso-gravacao button:focus-visible { outline: 2px solid var(--cor-ouro); outline-offset: 2px; }
 .janela-divisao button:disabled { opacity: .6; cursor: progress; }
+/* A gaveta do cadastro de responsável ocupa a lateral direita. */
+.gaveta { width: 520px; max-width: 100vw; height: 100dvh; max-height: none; margin: 0 0 0 auto; border-radius: 0; box-shadow: -24px 0 60px #0e0e102e; }
+.gaveta form { height: 100%; max-height: none; }
+.gaveta header { align-items: center; padding: 18px 24px 14px; border-bottom: 1px solid var(--cor-divisoria); }
+.gaveta .janela-corpo { flex: 1; align-content: start; padding: 20px 24px; }
+.gaveta .partes { grid-template-columns: minmax(0, 1fr); }
+.gaveta footer { padding: 14px 24px; }
+.gaveta .aplicar-divisao { min-width: 132px; }
 /* Tamanhos de .alcance, .lancamento-nome e .lancamento-info na folha do canvas. */
 .janela-alcance .janela-compra div strong { font-size: 14px; line-height: 1.35; }
 .janela-alcance .janela-compra span { line-height: 1.45; }
@@ -461,7 +475,9 @@ button.lancamento-nome[aria-expanded="true"]::before { transform: none; }
   .novo-botao { width: 100%; justify-content: center; }
   .novo { width: 100%; }
   .novo .menu-responsavel { width: 100%; }
-  .campo-busca { max-width: none; }
+  .campo-busca { flex-basis: 100%; max-width: none; }
+  .origens { width: 100%; }
+  .origens button { flex: 1; height: 44px; }
   .campo-busca input { font-size: 16px; }
   .totais, .totais tbody, .totais tfoot, .totais tr { display: block; }
   .totais thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -509,6 +525,7 @@ button.lancamento-nome[aria-expanded="true"]::before { transform: none; }
   .partes > .quando { grid-auto-flow: row; }
   .dica-divisao { flex-wrap: wrap; }
   .dica-divisao .tentar { width: 100%; }
+  .gaveta :is(header, .janela-corpo, footer) { padding-inline: 16px; }
   .janela-divisao footer { gap: 8px; }
   .janela-divisao footer button { flex: 1; }
   .janela-divisao footer .desfazer-divisao { flex: 1 0 100%; }

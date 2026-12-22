@@ -57,6 +57,10 @@ export const ListaPorBanco = memo(function ListaPorBanco({ fatura, acoes, filtro
 
   useEffect(() => {
     if (!procurado || filtro !== undefined) return;
+    if (pix?.lancamentos.some(({ id }) => id === procurado)) {
+      escolher({ paineis: { ...escolhas.paineis, [PIX_E_OUTROS]: true }, completos: { ...escolhas.completos, [PIX_E_OUTROS]: true } });
+      aoEncontrar();
+    }
     for (const cartao of fatura.cartoes) {
       if (!cartao.lancamentos.some(item => (item.itens ?? [item]).some(({ id }) => id === procurado))) continue;
       escolher({ paineis: { ...escolhas.paineis, [cartao.banco]: true }, cartoes: { ...escolhas.cartoes, [cartao.id]: true } });

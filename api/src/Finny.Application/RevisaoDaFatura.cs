@@ -20,32 +20,53 @@ public sealed record CategoriaDaFatura(string Chave, string Nome)
             : item.Cobranca.TotalParcelas > 1 || ClassificarCompra.EhRecorrente(item) ? Parcelados : ComprasDoMes;
 }
 
-/// <summary>O que a ADM procura na lista. Sem busca nem categoria, a lista é integral.</summary>
+/// <summary>De onde vem o que a lista mostra: dos cartões, de <see cref="PixEOutros"/> ou dos dois.</summary>
+public static class OrigemDaLista
+{
+    public const string Tudo = "tudo";
+    public const string Cartoes = "cartoes";
+    public const string PixEOutros = "pix-e-outros";
+}
+
+/// <summary>O que a ADM procura na lista. Sem busca, categoria nem origem, a lista é integral.</summary>
 public sealed class CriteriosDaRevisao
 {
     public static readonly CriteriosDaRevisao Nenhum = new(null, null);
 
+    private readonly string origem;
+
     private readonly string texto;
     private readonly BuscaPorValor? valor;
 
-    public CriteriosDaRevisao(string? busca, CategoriaDaFatura? categoria)
+    public CriteriosDaRevisao(string? busca, CategoriaDaFatura? categoria, string origem = OrigemDaLista.Tudo)
     {
         texto = TextoBancario.Normalizar(busca ?? "");
         valor = BuscaPorValor.Ler(texto);
         Categoria = categoria;
+        this.origem = origem;
     }
 
     public CategoriaDaFatura? Categoria { get; }
     public bool TemBusca => texto.Length > 0;
+    /// <summary>Há busca ou categoria. A origem sozinha não esconde um cartão sem resultado.</summary>
     public bool Ativos => TemBusca || Categoria is not null;
 
-    /// <summary>Lê os parâmetros da consulta ou devolve nulo quando a categoria não existe.</summary>
-    public static CriteriosDaRevisao? Ler(string? busca, string? categoria)
-    {
-        if (string.IsNullOrEmpty(categoria) || categoria == CategoriaDaFatura.ChaveDeTodos) return new(busca, null);
-        var escolhida = CategoriaDaFatura.Todas.FirstOrDefault(item => item.Chave == categoria);
-        return escolhida is null ? null : new(busca, escolhida);
-    }
+    /// <summary>O campo e o motivo da recusa ou nulo quando os parâmetros da consulta existem.</summary>
+    public static (string Campo, string Motivo)? Recusar(string? categoria, string? origem) =>
+        !string.IsNullOrEmpty(categoria) && categoria != CategoriaDaFatura.ChaveDeTodos && Encontrar(categoria) is null
+            ? ("categoria", "Escolha uma categoria da lista.")
+        : !string.IsNullOrEmpty(origem) && origem is not (OrigemDaLista.Tudo or OrigemDaLista.Cartoes or OrigemDaLista.PixEOutros)
+            ? ("origem", "Escolha Tudo, Cartões ou Pix e outros.")
+        : null;
+
+    /// <summary>Lê parâmetros que <see cref="Recusar"/> aceitou.</summary>
+    public static CriteriosDaRevisao Ler(string? busca, string? categoria, string? origem) =>
+        new(busca, Encontrar(categoria), string.IsNullOrEmpty(origem) ? OrigemDaLista.Tudo : origem);
+
+    private static CategoriaDaFatura? Encontrar(string? categoria) => CategoriaDaFatura.Todas.FirstOrDefault(item => item.Chave == categoria);
+
+    /// <summary>A origem escolhida inclui os cartões ou, com <paramref name="foraDoCartao"/>, os gastos de Pix e outros.</summary>
+    public bool Mostra(bool foraDoCartao) => origem == OrigemDaLista.Tudo || (origem == OrigemDaLista.PixEOutros) == foraDoCartao;
 
     public bool CorrespondeADescricao(string descricao) => TextoBancario.Normalizar(descricao).Contains(texto, StringComparison.Ordinal);
 
@@ -81,11 +102,12 @@ internal sealed record LinhaDaRevisao(LancamentoExibido Exibida, IReadOnlyList<O
     public bool TemCategoria(CategoriaDaFatura categoria) => Itens.Any(item => Pertence(item, categoria));
 
     /// <summary>
-    /// As ocorrências que atendem à categoria e à busca ao mesmo tempo. O nome da compra agrupada vale para todas
+    /// As ocorrências que atendem à origem, à categoria e à busca ao mesmo tempo. O nome da compra agrupada vale para todas
     /// as ocorrências dela. O resultado do grupo só vale em Todos, porque reúne categorias diferentes.
     /// </summary>
     public Ocorrencia[] Correspondentes(CriteriosDaRevisao criterios)
     {
+        if (!criterios.Mostra(Itens[0].ForaDoCartao)) return [];
         var elegiveis = Itens.Where(item => criterios.Categoria is not { } categoria || Pertence(item, categoria));
         return [.. criterios.TemBusca && !CorrespondeInteira(criterios)
             ? elegiveis.Where(item => criterios.CorrespondeADescricao(item.Cobranca.Descricao) ||
@@ -120,21 +142,24 @@ internal sealed record CartaoDaRevisao(CartaoExibido Exibido, IReadOnlyList<Linh
     public bool Vazio => Linhas.Count == 0 && Exibido.Subtotal is not null;
 }
 
-/// <summary>Escolhe as linhas visíveis. Os valores integrais dos cartões passam sem alteração.</summary>
+/// <summary>
+/// Escolhe as linhas visíveis dos cartões. Os valores integrais passam sem alteração. As contagens incluem os gastos de
+/// <see cref="PixEOutros"/>, e o subtotal é só da fatura.
+/// </summary>
 internal static class RevisaoDaFatura
 {
     public static (RevisaoExibida Revisao, CartaoExibido[] Cartoes, BancoDaLista[] Bancos) Projetar(
-        IReadOnlyList<CartaoDaRevisao> cartoes, CriteriosDaRevisao criterios, Func<decimal, ValorExibido> dinheiro)
+        IReadOnlyList<CartaoDaRevisao> cartoes, IReadOnlyList<LinhaDaRevisao> gastos, CriteriosDaRevisao criterios, Func<decimal, ValorExibido> dinheiro)
     {
-        var linhas = cartoes.SelectMany(cartao => cartao.Linhas).ToArray();
-        var visiveis = 0;
+        var linhas = cartoes.SelectMany(cartao => cartao.Linhas).Concat(gastos).ToArray();
+        var visiveis = gastos.Count(gasto => gasto.Correspondentes(criterios).Length > 0);
         var subtotal = 0m;
         var projetados = new List<(CartaoExibido Cartao, decimal Visivel)>(cartoes.Count);
         foreach (var cartao in cartoes)
         {
             var encontradas = cartao.Linhas.Select(linha => (Linha: linha, Itens: linha.Correspondentes(criterios)))
                 .Where(item => item.Itens.Length > 0).ToArray();
-            if (criterios.Ativos && encontradas.Length == 0) continue;
+            if (!criterios.Mostra(foraDoCartao: false) || (criterios.Ativos && encontradas.Length == 0)) continue;
 
             var valores = encontradas.Select(item => (item.Linha, Visivel: LinhaDaRevisao.Somar(item.Itens))).ToArray();
             var subtotalDoCartao = valores.Sum(item => item.Visivel);

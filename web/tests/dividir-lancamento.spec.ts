@@ -323,7 +323,7 @@ test('DIV-12 em 375 px, por toque e com a busca ativa, dividir reaplica o filtro
   const page = await contexto.newPage();
   await new Servidor().instalar(page);
   await page.getByRole('searchbox').fill('plano');
-  const situacao = page.getByText('Mostrando 1 de 3 lançamentos · subtotal visível R$ 100,00');
+  const situacao = page.getByText('Mostrando 1 de 3 lançamentos · subtotal visível na fatura R$ 100,00');
   await expect(situacao).toBeVisible();
   await controle(page).tap();
   await page.getByRole('menuitem', { name: 'Dividir com Gabi' }).tap();

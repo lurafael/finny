@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { Lancamento, PedidoDeParcelas, Responsavel } from '../../shared/api/fatura';
 import { Marca, Menu, Seta, useCliqueFora } from '../../shared/ui/Menu';
-import { Pessoa } from '../../shared/ui/Pessoa';
+import { Pessoa, semAcento } from '../../shared/ui/Pessoa';
 import { AlcanceDoGasto } from './AlcanceDoGasto';
 import { centavosDe, metade, podeDividir } from './divisao';
 import type { GrupoDaLista } from './CartaoDaFatura';
@@ -121,8 +121,6 @@ export function MenuDoResponsavel({ item, cartao, responsaveis, bloqueado, salva
     </div>
   );
 }
-
-const semAcento = (texto: string) => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
 
 /** Escolher, criar ou dividir. O texto digitado filtra as pessoas e, quando ninguém tem esse nome, oferece criar. */
 function Opcoes({ rotulo, responsaveis, atual, recusado, bloqueado, selecionar, criar, dividirCom, fechar, sair }: {
