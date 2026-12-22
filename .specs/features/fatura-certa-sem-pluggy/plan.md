@@ -244,10 +244,10 @@ Implementada em 22/12/2026, no commit `feat(finny): põe cada compra na fatura c
 
 ### Resultado da S2
 
-Implementada em 22/12/2026, no commit `feat(finny): completa as parcelas que o banco não enviou (Spec 07.3 S2)`. Falta a conferência do usuário com a fatura real.
+Implementada em 22/12/2026, no commit `feat(finny): completa as parcelas que o banco não enviou (Spec 07.3 S2)`. Conferida pelo usuário com a fatura real no mesmo dia, “ja validei ta certo”. Depois da leitura, o banco tinha as mesmas 108 parcelas calculadas do ensaio.
 
 - **Ensaio.** Uma cópia do banco real recebeu de novo as cobranças que já estavam salvas, sem consultar a Pluggy. O número de parcelas e o total de janeiro foram os que o criterion 8 espera, sem parcela nova nos outros bancos. Gravar a mesma leitura outra vez não mudou nada. A cópia foi apagada.
-- **Horário.** Quando um número se repete, dois horários só provam duas compras se elas tiverem um número em comum. Sem isso, a parcela com um terceiro horário poderia ser de qualquer uma, e o cálculo somaria em dobro. O Finny trata essas compras como não identificadas (AD-064). O horário não estava salvo, então a separação ainda não foi vista com dados reais.
+- **Horário.** Quando um número se repete, dois horários só provam duas compras se elas tiverem um número em comum. Sem isso, a parcela com um terceiro horário poderia ser de qualquer uma, e o cálculo somaria em dobro. O Finny trata essas compras como não identificadas (AD-064). O horário passou a ser salvo na leitura real, mas não chega em todas as cobranças. A separação de duas compras iguais ainda não foi verificada com dados reais.
 - **Nome.** A calculada leva o próprio número no nome, como `10/12`, no formato que o banco usa.
 - **Compra que deixa de permitir o cálculo.** Se chega um estorno parcelado ou uma compra que não dá para separar, as calculadas ficam suspensas com as edições e saem do total.
 - **Mês vazio.** Se a parcela do banco muda de mês e deixa um vencimento sem nenhuma cobrança, esse vencimento sai da lista de abertos. Do contrário, a **Geral** pararia nele.

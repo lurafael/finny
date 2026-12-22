@@ -75,7 +75,7 @@ Referências no canvas: [Pix](../design/finny-canvas/project/Finny-4c-Lancamento
 - **S2** completa as parcelas que continuam e que o banco ainda não enviou;
 - **S3** confere a fatura fechada com o total do banco e confirma ou descarta o que foi calculado.
 
-O [plano](../.specs/features/fatura-certa-sem-pluggy/plan.md) foi aprovado em 22/12/2026. A [S1](#s1--pôr-cada-compra-na-fatura-certa) foi conferida pelo usuário com a fatura real em 22/12/2026. A [S2](#s2--completar-as-parcelas-que-o-banco-ainda-não-enviou) está implementada e espera a conferência com a fatura real. A S3 é a próxima.
+O [plano](../.specs/features/fatura-certa-sem-pluggy/plan.md) foi aprovado em 22/12/2026. A [S1](#s1--pôr-cada-compra-na-fatura-certa) foi conferida pelo usuário com a fatura real em 22/12/2026. A [S2](#s2--completar-as-parcelas-que-o-banco-ainda-não-enviou) foi conferida pelo usuário com a fatura real em 22/12/2026. A S3 é a próxima.
 
 ### Selecionar vários lançamentos
 
@@ -554,7 +554,7 @@ Segunda fatia da Spec 07.3, implementada em 22/12/2026. Muda só o servidor. A t
 - **Leitura incompleta.** Conserva as calculadas, sem criar nem encerrar nenhuma.
 - **Banco de dados.** A migração cria `Calculada`, `CompraChave` e `HoraCompra` em `lancamentos`. A primeira leitura completa cria as parcelas.
 
-**Verificação.** Passaram 441 testes do servidor e 220 da interface com dados fictícios. O contrato gerado pelo servidor é igual a `web/openapi/finny.json`. Em uma cópia do banco real, sem consultar a Pluggy, as parcelas do Santander bateram com o plano, e repetir a leitura não mudou o total. A conferência do usuário com a fatura real ainda falta.
+**Verificação.** Passaram 441 testes do servidor e 220 da interface com dados fictícios. O contrato gerado pelo servidor é igual a `web/openapi/finny.json`. Em uma cópia do banco real, sem consultar a Pluggy, as parcelas do Santander bateram com o plano, e repetir a leitura não mudou o total. Em 22/12/2026, o usuário conferiu com a fatura real.
 
 **Leitura do código.** Comece por `Planejar`, em [ParcelasCalculadas.cs](../api/src/Finny.Application/ParcelasCalculadas.cs), que decide quais parcelas faltam. [ComprasParceladas.cs](../api/src/Finny.Application/ComprasParceladas.cs) reúne as parcelas de cada compra, e [CalculadasPersistidas.cs](../api/src/Finny.Infrastructure/CalculadasPersistidas.cs) grava. As regras estão testadas em [ParcelasCalculadasTests.cs](../api/tests/Finny.Tests/ParcelasCalculadasTests.cs), e a jornada completa, em [CompletarParcelasTests.cs](../api/tests/Finny.Tests/CompletarParcelasTests.cs).
 
