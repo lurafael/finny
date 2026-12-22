@@ -2,20 +2,24 @@ import { useMemo, useRef, type RefObject } from 'react';
 import type { Cartao, Criterios, Fatura, Revisao } from '../../shared/api/fatura';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
 import { CartaoDaFatura, contar, type AcoesDaFatura } from './CartaoDaFatura';
+import { selecaoDe } from './recorte';
 import { useRevisao } from './useRevisao';
 
 /** Os lançamentos por cartão, com a busca e as categorias. Digitar atualiza só os controles. */
-export function ListaDeLancamentos({ integral, responsavelId, acoes, contexto, aoConsultar, aoReler }: {
-  /** A leitura sem busca nem categoria, da Geral ou da aba. */
+export function ListaDeLancamentos({ integral, responsavelId, acoes, contexto, aoConsultar, aoReler, aoPerderRecorte, mostrarTodos }: {
+  /** A leitura do recorte sem busca nem categoria. */
   integral: Fatura;
   responsavelId?: string;
   acoes: AcoesDaFatura;
   contexto: RefObject<AbortController | undefined>;
   aoConsultar: (fatura: Fatura | undefined) => void;
   aoReler: (fatura: Fatura) => void;
+  aoPerderRecorte: () => void;
+  /** Volta a mostrar todos os cartões da visão. */
+  mostrarTodos: () => void;
 }) {
   const { criterios, situacao, resultado, desatualizada, digitar, escolherCategoria, limpar, repetir } =
-    useRevisao(integral, contexto, aoConsultar, aoReler, responsavelId);
+    useRevisao(integral, contexto, aoConsultar, aoReler, aoPerderRecorte, responsavelId);
   const campo = useRef<HTMLInputElement>(null);
   const { cartoes, revisao } = resultado?.fatura ?? integral;
   const filtro = resultado && `${resultado.criterios.categoria}:${resultado.criterios.busca}`;
@@ -23,12 +27,16 @@ export function ListaDeLancamentos({ integral, responsavelId, acoes, contexto, a
 
   // Depois de uma edição, as contagens novas já estão na fatura integral.
   const contagens = (desatualizada && integral.revisao) || revisao;
-  const oculto = situacao === 'falha' || resultado
-    ? alteracaoOculta(integral, situacao === 'falha' ? [] : cartoes, acoes) : undefined;
+  const oculto = alteracaoOculta(integral, situacao === 'falha' ? [] : cartoes, acoes);
 
   function limparEVoltar() {
     limpar();
     campo.current?.focus();
+  }
+
+  function mostrarOculto() {
+    if (oculto!.foraDoRecorte) mostrarTodos();
+    limparEVoltar();
   }
 
   return (
@@ -57,7 +65,7 @@ export function ListaDeLancamentos({ integral, responsavelId, acoes, contexto, a
         )}
         {oculto && <div className="aviso aviso-erro" role="alert">
           <div><strong>Não deu para concluir a alteração em {oculto.descricao}.</strong> O filtro esconde esse lançamento.</div>
-          <button className="tentar" type="button" onClick={limparEVoltar}>Mostrar lançamento</button>
+          <button className="tentar" type="button" onClick={mostrarOculto}>Mostrar lançamento</button>
         </div>}
       </>}
       {situacao !== 'falha' && (
@@ -74,13 +82,21 @@ const lancamentosDe = (cartoes: Cartao[]) => cartoes.flatMap(cartao => cartao.la
 /** O aviso de uma alteração fica na linha dela. Com a linha fora da lista, o problema passaria despercebido. */
 function alteracaoOculta(integral: Fatura, visiveis: Cartao[], { acompanhamentos, falha }: AcoesDaFatura) {
   const problemas = Object.values(acompanhamentos)
-    // A falha de uma divisão já aparece acima de Totais.
-    .filter(item => (item?.situacao === 'falha' && item.envio.edicao.tipo === 'atribuir') || item?.situacao === 'conflito' || item?.situacao === 'indeterminada')
-    .map(item => item!.envio.id);
-  if (falha) problemas.push(falha);
+    .filter(item => item?.situacao === 'falha' || item?.situacao === 'conflito' || item?.situacao === 'indeterminada')
+    .map(item => ({ id: item!.envio.id, descricao: item!.envio.compra.descricao,
+      // A falha de uma divisão já aparece acima de Totais enquanto a compra está no recorte.
+      soForaDoRecorte: item!.situacao === 'falha' && item!.envio.edicao.tipo !== 'atribuir' }));
+  if (falha) problemas.push({ id: falha, descricao: 'um estorno', soForaDoRecorte: false });
   if (!problemas.length) return undefined;
   const naLista = new Set(lancamentosDe(visiveis).map(item => item.id));
-  return lancamentosDe(integral.cartoes).find(item => problemas.includes(item.id) && !naLista.has(item.id));
+  const noRecorte = new Map(lancamentosDe(integral.cartoes).map(item => [item.id, item]));
+  const recortada = selecaoDe(integral) !== undefined;
+  for (const { id, descricao, soForaDoRecorte } of problemas) {
+    const item = noRecorte.get(id);
+    if (item && !soForaDoRecorte && !naLista.has(id)) return { descricao: item.descricao, foraDoRecorte: false };
+    if (!item && recortada) return { descricao, foraDoRecorte: true };
+  }
+  return undefined;
 }
 
 function Situacao({ consultando, revisao, criterios: { busca, categoria }, limpar }: {

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import { PedidoRecusado } from '../../shared/api/cliente';
 import { consultarFatura, type Criterios, type Fatura } from '../../shared/api/fatura';
+import { mesmaSelecao, selecaoDe } from './recorte';
 
 const SEM_FILTRO: Criterios = { busca: '', categoria: 'todos' };
 const PAUSA_DA_DIGITACAO = 300;
@@ -15,13 +17,17 @@ const temFiltro = ({ busca, categoria }: Criterios) => busca.trim() !== '' || ca
 
 /**
  * Consulta a lista com os critérios da ADM. Um critério novo cancela a consulta anterior, e uma leitura integral
- * nova, que chega ao atualizar ou editar, repete a consulta atual. Com `responsavelId`, tudo vale para a aba dele.
+ * nova, que chega ao atualizar, editar ou trocar os cartões, repete a consulta atual. A busca acontece no recorte da
+ * leitura integral. `aoPerderRecorte` avisa que o servidor não o reconhece mais.
  */
 export function useRevisao(integral: Fatura, contexto: RefObject<AbortController | undefined>,
-  aoConsultar: (fatura: Fatura | undefined) => void, aoReler: (fatura: Fatura) => void, responsavelId?: string) {
+  aoConsultar: (fatura: Fatura | undefined) => void, aoReler: (fatura: Fatura) => void, aoPerderRecorte: () => void, responsavelId?: string) {
   const [criterios, definirCriterios] = useState(SEM_FILTRO);
-  const [resultado, definirResultado] = useState<Resultado>();
+  const [ultimo, definirResultado] = useState<Resultado>();
   const [situacao, definirSituacao] = useState<'pronta' | 'consultando' | 'falha'>('pronta');
+  const cartoes = selecaoDe(integral);
+  // O resultado de outra seleção não pode aparecer junto do resumo atual.
+  const resultado = ultimo && mesmaSelecao(selecaoDe(ultimo.fatura), cartoes) ? ultimo : undefined;
   const consulta = useRef<AbortController>(undefined);
   const pausa = useRef<ReturnType<typeof setTimeout>>(undefined);
   const digitando = useRef(false);
@@ -39,13 +45,15 @@ export function useRevisao(integral: Fatura, contexto: RefObject<AbortController
     consulta.current = atual;
     const signal = AbortSignal.any([tela.signal, atual.signal]);
     try {
-      const fatura = await consultarFatura(signal, { responsavelId, criterios: procurados });
+      const fatura = await consultarFatura(signal, { responsavelId, cartoes, criterios: procurados });
       if (signal.aborted) return;
       definirResultado({ fatura, criterios: procurados, integral });
       definirSituacao('pronta');
       aoConsultar(fatura);
-    } catch {
-      if (!signal.aborted) definirSituacao('falha');
+    } catch (erro) {
+      if (signal.aborted) return;
+      definirSituacao('falha');
+      if (erro instanceof PedidoRecusado && (erro.status === 400 || erro.status === 404)) aoPerderRecorte();
     }
   }
 
@@ -69,7 +77,7 @@ export function useRevisao(integral: Fatura, contexto: RefObject<AbortController
     const atual = new AbortController();
     consulta.current = atual;
     const signal = AbortSignal.any([tela.signal, atual.signal]);
-    const fatura = await consultarFatura(signal, { responsavelId }).catch(() => undefined);
+    const fatura = await consultarFatura(signal, { responsavelId, cartoes }).catch(() => undefined);
     if (fatura && !signal.aborted) aoReler(fatura);
   }
 
@@ -80,7 +88,7 @@ export function useRevisao(integral: Fatura, contexto: RefObject<AbortController
     definirResultado(undefined);
     definirSituacao('pronta');
     aoConsultar(undefined);
-    if (resultado) void reler();
+    if (ultimo) void reler();
   }
 
   function digitar(busca: string) {

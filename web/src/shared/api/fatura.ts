@@ -2,8 +2,10 @@ import { escrever, requisitar } from './cliente';
 import type { components } from './esquema';
 
 export type Fatura = components['schemas']['FaturaAberta'];
+export type CartaoDaVisao = components['schemas']['CartaoDaVisao'];
 export type Cartao = components['schemas']['CartaoExibido'];
 export type Lancamento = components['schemas']['LancamentoExibido'];
+export type ResumoPessoal = components['schemas']['ResumoPessoal'];
 export type Categoria = components['schemas']['CategoriaExibida'];
 export type Responsavel = components['schemas']['Responsavel'];
 /** Um responsável já disponível ou o nome de um novo. */
@@ -32,9 +34,14 @@ export async function comPrazo<Resposta = Fatura>(signal: AbortSignal, chamar: (
   }
 }
 
-/** Sem `responsavelId`, traz a fatura da Geral. Com critérios, só a lista muda. */
-export function consultarFatura(signal: AbortSignal, { responsavelId, criterios }: { responsavelId?: string; criterios?: Criterios } = {}) {
-  const parametros = new URLSearchParams({ ...criterios, ...(responsavelId && { responsavelId }) }).toString();
+/** A visão pedida. Sem `responsavelId`, é a Geral. Sem `cartoes`, vale a visão inteira. */
+export interface Recorte { responsavelId?: string; cartoes?: string[] }
+
+/** O recorte define os valores e a lista. Com critérios, só a lista muda. */
+export function consultarFatura(signal: AbortSignal, { responsavelId, cartoes, criterios }: Recorte & { criterios?: Criterios } = {}) {
+  const consulta = new URLSearchParams({ ...criterios, ...(responsavelId && { responsavelId }) });
+  cartoes?.forEach(id => consulta.append('cartaoId', id));
+  const parametros = consulta.toString();
   return comPrazo(signal, limite => requisitar('/api/faturas/aberta' + (parametros && '?' + parametros), { signal: limite }));
 }
 

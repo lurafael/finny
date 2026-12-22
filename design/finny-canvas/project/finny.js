@@ -41,7 +41,10 @@ const completar = s => { const e = Object.assign({}, PADRAO, s); e.lancs = e.lan
 const pessoa = (s, id) => (s.pessoas.find(p => p.id === id) || { n: '?' }).n;
 const nomeCartao = c => c.n + ' •• ' + c.f;
 const cartao = (s, id) => s.cards.find(c => c.id === id);
-const cartoesDaVisao = s => s.cards.filter(c => s.visao === 'geral' || c.dono === s.visao);
+/* Cartões por banco e, no mesmo banco, por responsável: Você primeiro, Sem responsável por último. */
+const ordemDoDono = (s, c) => { const i = s.pessoas.findIndex(p => p.id === c.dono); return i < 0 ? s.pessoas.length : i; };
+const ordenarCartoes = (s, cards) => cards.slice().sort((a, b) => a.n.localeCompare(b.n, 'pt-BR') || ordemDoDono(s, a) - ordemDoDono(s, b) || a.f.localeCompare(b.f));
+const cartoesDaVisao = s => ordenarCartoes(s, s.cards.filter(c => s.visao === 'geral' || c.dono === s.visao));
 const cartoesVisiveis = s => cartoesDaVisao(s).filter(c => !s.recorte.includes(c.id));
 const daFatura = s => { const ids = cartoesVisiveis(s).filter(c => !c.falhou).map(c => c.id); return s.lancs.filter(l => l.c && ids.includes(l.c)); };
 const deFora = s => s.lancs.filter(l => !l.c && (s.visao === 'geral' || l.r.some(p => p[0] === s.visao)));
@@ -277,11 +280,13 @@ function celulaResponsavel(s, l) {
   const aberto = !!(s.menu && s.menu.q === 'resp' && s.menu.id === l.id), outro = l.r.length === 1 && l.r[0][0] !== donoDoCartao;
   return `<div class="quem${outro ? ' outro' : ''}">${botao('selb', 'menu', { q: 'resp', id: l.id, k: 'resp-' + l.id }, `<span class="v">${esc(nomes)}</span>${ic('chev', 'chev')}`, ` aria-haspopup="menu" aria-expanded="${aberto}" aria-label="Responsável por ${esc(l.d)}: ${esc(nomes)}"`)}${aberto ? menuResponsavel(s, l) : ''}</div>`;
 }
+/* O tipo escolhido vale para esta cobrança e para as próximas iguais. */
+const ALCANCE_DO_TIPO = l => l.c ? 'Vale também para as próximas cobranças desta loja neste cartão.' : 'Vale também para os próximos lançamentos iguais.';
 const rotuloTipo = l => l.t === 'parc' ? 'Parcela ' + l.p : l.t === 'est' ? 'Estorno' + (l.p ? ' ' + l.p : '') : TIPOS[l.t];
 function celulaTipo(s, l) {
   if (!podeEditar(s, l) || !['mes', 'rec'].includes(l.t)) return `<span class="chip${l.t === 'est' ? ' c-estorno' : ''}">${rotuloTipo(l)}</span>`;
   const aberto = !!(s.menu && s.menu.q === 'tipo' && s.menu.id === l.id);
-  return `<div class="quem">${botao('selb', 'menu', { q: 'tipo', id: l.id, k: 'tipo-' + l.id }, `<span class="v">${TIPOS[l.t]}</span>${ic('chev', 'chev')}`, ` aria-haspopup="menu" aria-expanded="${aberto}" aria-label="Tipo de ${esc(l.d)}: ${TIPOS[l.t]}"`)}${aberto ? `<div class="quem-menu" role="menu" aria-label="Tipo de ${esc(l.d)}">${['mes', 'rec'].map(t => botao('opt', 'mudar-tipo', { id: l.id, v: t, k: 'mudar-' + t }, TIPOS[t] + (t === l.t ? ic('ok', 'ck') : ''), ` role="menuitemradio" aria-checked="${t === l.t}"`)).join('')}</div>` : ''}</div>`;
+  return `<div class="quem">${botao('selb', 'menu', { q: 'tipo', id: l.id, k: 'tipo-' + l.id }, `<span class="v">${TIPOS[l.t]}</span>${ic('chev', 'chev')}`, ` aria-haspopup="menu" aria-expanded="${aberto}" aria-label="Tipo de ${esc(l.d)}: ${TIPOS[l.t]}"`)}${aberto ? `<div class="quem-menu" role="menu" aria-label="Tipo de ${esc(l.d)}">${['mes', 'rec'].map(t => botao('opt', 'mudar-tipo', { id: l.id, v: t, k: 'mudar-' + t }, TIPOS[t] + (t === l.t ? ic('ok', 'ck') : ''), ` role="menuitemradio" aria-checked="${t === l.t}"`)).join('')}<div class="quem-linha" role="separator"></div><div class="alcance" role="presentation"><span class="mut">${ALCANCE_DO_TIPO(l)}</span></div></div>` : ''}</div>`;
 }
 
 function menuLote(s, marcados) {
@@ -289,7 +294,8 @@ function menuLote(s, marcados) {
   return `<div class="quem-menu" role="menu" aria-label="Atribuir a seleção">${s.pessoas.map(p => botao('opt', 'atribuir-lote', { v: p.id, k: 'lote-' + p.id }, esc(p.n), ' role="menuitem"')).join('')}</div>`;
 }
 
-const meta = l => l.p && l.q ? 'Compra ' + l.q : [l.q, l.info].filter(Boolean).join(' · ');
+/* O dia já está no cabeçalho. A linha só repete a data quando ela diz algo a mais. */
+const meta = l => l.p && l.q ? 'Compra ' + l.q : [/^\d{2}\/\d{2}$/.test(l.q) ? '' : l.q, l.info].filter(Boolean).join(' · ');
 const pergunta = x => !x.sug ? '' : `<div class="pergunta"><span class="chip chip-mini${x.sug.lembrete ? '' : ' c-warn'}">${x.sug.lembrete ? 'Lembrete' : 'Sugestão'}</span><span>${esc(x.sug.t)}</span>${x.sug.op.map((o, i) => botao('btn line sm', 'sugestao', { id: x.id, v: i, k: 'sug-' + x.id + i }, esc(o.r), ` aria-label="${esc(o.r)}: ${esc(x.d)}"`)).join('')}</div>`;
 
 /* Compra com parcelas e estornos no mesmo vencimento. Abre sozinha enquanto há um estorno a confirmar. */
@@ -313,6 +319,27 @@ function linhaLancamento(s, l) {
 }
 const linhaAusente = a => `<tr role="row" class="ausente" data-k="aus-${a.id}"><td role="cell" class="c-nome"><div class="row lancamento-celula"><div class="grow"><span class="lancamento-nome">${esc(a.d)}</span><div class="mut lancamento-info">${esc(a.info)}</div>${pergunta(a)}</div></div></td><td role="cell" class="num c-valor">—</td><td role="cell" class="c-tipo"><span class="chip">Recorrente</span></td><td role="cell" class="c-resp mut">Não entra na soma</td></tr>`;
 
+/* ---------- Dias da lista ---------- */
+const SEMANA = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+/* Dia em que o lançamento aparece. Da segunda parcela em diante a compra é antiga, então ela vai para o grupo Parcelas. */
+function diaDoLancamento(s, l) {
+  const data = /(\d{2})\/(\d{2})/.exec(l.q || '');
+  if (!data || l.itens || (l.p && !l.p.startsWith('1/'))) return null;
+  const mes = Number(data[2]), [ano, mesDaFatura] = s.mes.split('-').map(Number);
+  return new Date(ano - (mes > mesDaFatura ? 1 : 0), mes - 1, Number(data[1]));
+}
+/* Do dia mais recente ao mais antigo, com o maior valor primeiro em cada dia. Parcelas fecham a lista. */
+function agruparPorDia(s, ls) {
+  const dias = new Map();
+  ls.forEach(l => { const dia = diaDoLancamento(s, l), k = dia ? dia.getTime() : 0; if (!dias.has(k)) dias.set(k, { dia, ls: [] }); dias.get(k).ls.push(l); });
+  return [...dias.entries()].sort(([a], [z]) => z - a).map(([, d]) => ({ dia: d.dia, ls: d.ls.sort((a, z) => z.v - a.v) }));
+}
+const cabecalhoDoDia = (titulo, apoio, total) => `<tr role="row" class="dia"><th role="rowheader" scope="rowgroup" colspan="4"><div class="dia-linha"><span class="dsp dia-nome">${titulo}</span>${apoio ? `<span class="mut">${apoio}</span>` : ''}${total === undefined ? '' : `<span class="tn dia-total">${reais(total)}</span>`}</div></th></tr>`;
+function blocoDoDia(s, { dia, ls }) {
+  const topo = dia ? cabecalhoDoDia(`${dia.getDate()} de ${MESES[dia.getMonth()]}`, SEMANA[dia.getDay()], soma(ls, l => l.v)) : cabecalhoDoDia('Parcelas', 'de compras anteriores', soma(ls, l => l.v));
+  return `<tbody role="rowgroup">${topo}${ls.map(l => linhaLancamento(s, l)).join('')}</tbody>`;
+}
+
 function grupo(s, c, todas) {
   const f = filtrando(s), ls = todas.filter(l => passa(s, l)), id = c ? c.id : 'fora', nome = c ? nomeCartao(c) : 'Pix e outros';
   if (f && !ls.length) return '';
@@ -327,7 +354,7 @@ function grupo(s, c, todas) {
   const caixa = ed.length ? `<label class="cb-area"><input class="cb" type="checkbox" data-muda="sel-grupo" data-id="${id}" data-k="selg-${id}"${at('checked', marc === ed.length)}${marc && marc < ed.length ? ' data-meio="1"' : ''} aria-label="Selecionar todos de ${nome}"></label>` : '';
   const topo = `<div class="sechead${c ? ' b-' + c.b : ''}">${caixa}${c ? '<span class="mini-b"></span>' : `<span class="tile" style="width: 40px; height: 32px">${ic('carteira')}</span>`}<div class="grow"><h3 class="sec-cartao">${nome}${c ? marca(c.m) : ''}${selos}</h3><div class="mut sec-info">${dono} · ${f && ls.length !== todas.length ? `${ls.length} de ${lancs(todas.length)}` : c && c.falhou ? 'aguardando o banco' : lancs(todas.length)}</div></div><div class="sec-sub">${sub}</div></div>`;
   const vazio = c && c.falhou ? 'Os lançamentos deste cartão ainda não chegaram. O valor dele está fora do subtotal.' : !ls.length && !aus.length ? (s.situacao === 'prevista' ? 'Nenhum lançamento previsto.' : 'Sem lançamentos neste vencimento.') : '';
-  return `<section class="cardsec${c ? '' : ' fora'}" id="${c ? 'cartao-' + id : 'fora'}" data-k="g-${id}" aria-label="${nome}" tabindex="-1">${topo}${vazio ? `<p class="sec-vazio mut">${vazio}</p>` : `<table class="tb tbsec" role="table" aria-label="Lançamentos de ${nome}"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" style="width: 43%">Lançamento</th><th role="columnheader" scope="col" style="width: 15%; text-align: right">Valor</th><th role="columnheader" scope="col" style="width: 19%">Tipo</th><th role="columnheader" scope="col" style="width: 23%">Responsável</th></tr></thead><tbody role="rowgroup">${ls.map(l => linhaLancamento(s, l)).join('')}${aus.map(linhaAusente).join('')}</tbody></table>`}</section>`;
+  return `<section class="cardsec${c ? '' : ' fora'}" id="${c ? 'cartao-' + id : 'fora'}" data-k="g-${id}" aria-label="${nome}" tabindex="-1">${topo}${vazio ? `<p class="sec-vazio mut">${vazio}</p>` : `<table class="tb tbsec" role="table" aria-label="Lançamentos de ${nome}"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" style="width: 43%">Lançamento</th><th role="columnheader" scope="col" style="width: 15%; text-align: right">Valor</th><th role="columnheader" scope="col" style="width: 19%">Tipo</th><th role="columnheader" scope="col" style="width: 23%">Responsável</th></tr></thead>${agruparPorDia(s, ls).map(d => blocoDoDia(s, d)).join('')}${aus.length ? `<tbody role="rowgroup">${cabecalhoDoDia('Ainda não chegou', 'fora da soma')}${aus.map(linhaAusente).join('')}</tbody>` : ''}</table>`}</section>`;
 }
 
 function ferramentas(s) {
@@ -493,7 +520,7 @@ function tela(s) {
 }
 
 const foto = s => JSON.stringify({ lancs: s.lancs, pessoas: s.pessoas, cards: s.cards, limites: s.limites, ausentes: s.ausentes, usuarios: s.usuarios, acessos: s.acessos });
-const Finny = { completar, tela, foto, totais, daFatura, reais, centavos, conferirDivisao, conferirLancamento, partes: { ICONES: D, ic, marca, alerta, b, botao, giro, dados, cabecalho, calendario, navegacao, blocos, gastos, quadroTotais, ultimasParcelas, ferramentas, grupo, linhaLancamento, linhaAusente, menuResponsavel, celulaResponsavel, celulaTipo, janelaDividir, janelaLancar, janelaExcluir, gavetaDono, faixaCartao, menuMover, faixaNoAr, vaga, acessoDaColuna, colunaResponsavel, semResponsavel, avatar, osso, decisao, escolha, erro, AVISOS_LOGIN, botaoGoogle, blocoEntrada, pilhaDeCartoes, semCartoes } };
+const Finny = { completar, tela, foto, totais, daFatura, reais, centavos, conferirDivisao, conferirLancamento, partes: { ICONES: D, ic, marca, alerta, b, botao, giro, dados, cabecalho, calendario, navegacao, blocos, gastos, quadroTotais, ultimasParcelas, ferramentas, grupo, cabecalhoDoDia, linhaLancamento, linhaAusente, menuResponsavel, celulaResponsavel, celulaTipo, janelaDividir, janelaLancar, janelaExcluir, gavetaDono, faixaCartao, menuMover, faixaNoAr, vaga, acessoDaColuna, colunaResponsavel, semResponsavel, avatar, osso, decisao, escolha, erro, AVISOS_LOGIN, botaoGoogle, blocoEntrada, pilhaDeCartoes, semCartoes } };
 if (typeof module !== 'undefined' && module.exports) { module.exports = Finny; return; }
 
 /* ---------- Ações (só no navegador) ---------- */
@@ -670,7 +697,7 @@ const ACOES = {
     m.salvando = true; m.falhou = false;
     setTimeout(() => editar(raiz, 'Divisão salva', e => { const l = achar(e, m.id); l.antes = l.antes || l.r[0][0]; dar(l, [[m.a, r.a], [m.b, r.b]], m.alcance); e.modal = null; }, 'resp-' + m.id), 700);
   },
-  'mudar-tipo'(s, d, raiz) { editar(raiz, `${achar(s, d.id).d} agora é ${TIPOS[d.v].toLowerCase()}`, e => { achar(e, d.id).t = d.v; }, 'tipo-' + d.id); },
+  'mudar-tipo'(s, d, raiz) { editar(raiz, `${achar(s, d.id).d} agora é ${TIPOS[d.v].toLowerCase()}, aqui e nas próximas cobranças`, e => { achar(e, d.id).t = d.v; }, 'tipo-' + d.id); },
   sugestao(s, d, raiz) {
     const x = achar(s, d.id) || s.ausentes.find(a => a.id === d.id), o = x.sug.op[d.v];
     if (!o.ok) { delete x.sug; return 'resp-' + d.id; }
@@ -703,7 +730,7 @@ const ACOES = {
       e.modal = null;
       if (outroMes) return;
       e.lancs.forEach(l => { delete l.novo; });
-      e.lancs.unshift({ id, c: fora ? null : m.cartao, d: nome, v: r.valor, t: m.t, manual: true, novo: true, q: fora ? (m.t === 'rec' ? `Vence em ${dia} · ${m.freq === 'ano' ? 'todo ano' : 'todo mês'}` : `Pix · gasto em ${dia}`) : parc ? '' : '20/12', p: parc ? '1/' + m.qtd : undefined, info: parc ? 'total ' + reais(r.total) : undefined, r: [[m.resp, r.valor]] });
+      e.lancs.unshift({ id, c: fora ? null : m.cartao, d: nome, v: r.valor, t: m.t, manual: true, novo: true, q: fora ? (m.t === 'rec' ? `Vence em ${dia} · ${m.freq === 'ano' ? 'todo ano' : 'todo mês'}` : `Pix · gasto em ${dia}`) : parc ? m.data : dia, p: parc ? '1/' + m.qtd : undefined, info: parc ? 'total ' + reais(r.total) : undefined, r: [[m.resp, r.valor]] });
       Object.assign(e, filtroVazio);
       if (fora ? !deFora(e).some(l => l.id === id) : !cartoesVisiveis(e).some(c => c.id === m.cartao)) { e.visao = 'geral'; e.recorte = []; }
     }, outroMes ? 'lancar' : 'nome-' + id), 700);

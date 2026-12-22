@@ -2,7 +2,7 @@
 
 O Finny reúne a fatura de cartão, os totais por responsável e a revisão dos lançamentos na tela inicial. A Pluggy abastece os lançamentos. O resumo reflete o que está salvo no Finny.
 
-A fatura em aberto, o login com Google, a atribuição de compras, a busca, a divisão de um lançamento e a edição de todas as parcelas estão integrados à `main`. A divisão e a edição em série foram conferidas com a fatura real. A conferência da busca com a fatura real segue pendente. A **Spec 07 · S1, vincular e conferir a fatura**, está implementada na branch `docs/spec-07-abas-por-responsavel` e foi aprovada pelo usuário. A próxima rodada é o filtro de cartões da aba ativa (S2a). [Andamento e repasse](.specs/STATE.md#handoff) · [Sequência da Spec 07](docs/entregas.md#sequência-da-spec-07)
+A fatura em aberto, o login com Google, a atribuição de compras, a busca, a divisão de um lançamento e a edição de todas as parcelas estão integrados à `main`. A divisão e a edição em série foram conferidas com a fatura real. A conferência da busca com a fatura real segue pendente. A **Spec 07 · S1, vincular e conferir a fatura**, foi aprovada e integrada à `main` pelo [PR #9](https://github.com/lurafael/finny/pull/9). A **S2a, filtrar os cartões**, e a **S2b, detalhar o resumo da pessoa**, foram testadas e aprovadas pelo usuário e aguardam a publicação do PR. [S2a](docs/entregas.md#s2a--filtrar-os-cartões) · [S2b](docs/entregas.md#s2b--detalhar-o-resumo-da-pessoa). Depois vem a S3. A **Spec 07.1 · Organizar e classificar a fatura** está em planejamento e entra após o fechamento da Spec 07, seguida pela **Spec 07.2 · Lançamentos manuais e Pix e outros**, antes da Spec 08 de faturas fechadas. [Andamento e repasse](.specs/STATE.md#handoff) · [Sequência da Spec 07](docs/entregas.md#sequência-da-spec-07)
 
 | Documento | Conteúdo |
 | --- | --- |
@@ -21,3 +21,4 @@ A fatura em aberto, o login com Google, a atribuição de compras, a busca, a di
 | [Dividir um lançamento](.specs/features/dividir-lancamento/plan.md) | Spec 05. Plano, decisões e verificação da divisão entre duas pessoas, com edição, desfazimento e conferência em **Totais**. |
 | [Editar todas as parcelas](.specs/features/editar-todas-as-parcelas/plan.md) | Spec 06. Plano, revisão e critérios do modal que aplica a edição a uma ou a todas as parcelas e do desfazimento. |
 | [Ver a fatura por pessoa](.specs/features/fatura-por-responsavel/plan.md) | Spec 07. Plano do vínculo em Configurações, das abas por responsável e do filtro de cartões na Geral. |
+| [Organizar e classificar a fatura](.specs/features/organizar-e-classificar-fatura/plan.md) | Spec 07.1. Plano em preparação para ordenar a lista por cartão e dia e editar o tipo da compra. |

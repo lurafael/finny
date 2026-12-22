@@ -18,6 +18,8 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | 05 · [Dividir um lançamento](#dividir-um-lançamento) | Dividir o valor de um lançamento entre duas pessoas, conferir **Totais**, editar e desfazer a divisão. |
 | 06 · [Editar todas as parcelas](../.specs/features/editar-todas-as-parcelas/plan.md) | Ao atribuir ou dividir uma compra parcelada, escolher **Só esta parcela** ou **Todas as parcelas** em um modal e desfazer a edição de todas. |
 | 07 · [Ver a fatura por pessoa](../.specs/features/fatura-por-responsavel/plan.md) | Vincular e conferir um cartão, filtrar os cartões da aba ativa e depois trocar ou remover vínculos pelo menu ou por arraste. |
+| 07.1 · [Organizar e classificar a fatura](#organizar-a-lista-e-definir-o-tipo) | Conferir os lançamentos por dia, na ordem combinada, e marcar uma compra como **Recorrente** ou **Compra do mês**. Entra após o fechamento da Spec 07 e antes da Spec 08. |
+| 07.2 · [Lançamentos manuais e Pix e outros](#lançamentos-manuais-e-pix-e-outros) | Cadastrar um gasto fora do cartão e conferi-lo na coluna **Pix e outros** da faixa da pessoa e no grupo da lista. Entra após a 07.1 e antes da Spec 08. |
 | 08 · Conferir uma fatura fechada | Selecionar um vencimento e comparar o valor oficial com os lançamentos persistidos do mesmo ciclo. |
 | 09 · Compartilhar por responsável para leitura | A conta ADM concede e revoga a leitura por responsável. Com uma segunda conta, confira os cartões vinculados, os valores atribuídos em outras faturas e o bloqueio após a revogação. |
 | 10 · Delegar a revisão por responsável | A conta ADM concede a edição dos cartões de um responsável e verifica que a pessoa pode atribuir ou dividir lançamentos no recorte concedido. |
@@ -32,7 +34,32 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | **S2b · Detalhar o resumo da pessoa** | Exibir a distribuição no cartão da fatura, **Mais N** com o balão e a faixa com **Parcelados e recorrentes** e **Compras do mês**. |
 | **S3 · Trocar e remover vínculos** | Mover entre responsáveis ou deixar **Sem responsável**, pelo menu ou por arraste. Conferir a persistência e a recuperação de falhas e conflitos. |
 
-O [estado do projeto](../.specs/STATE.md#handoff) indica qual rodada está ativa. A S1 foi aprovada pelo usuário em 22/12/2026. A S2a é a próxima rodada e usa os critérios RESP-08 a RESP-14 já registrados. [Plano e fechamento da S1](../.specs/features/fatura-por-responsavel/plan.md#handoff)
+O [estado do projeto](../.specs/STATE.md#handoff) indica qual rodada está ativa. A S1 foi aprovada pelo usuário em 22/12/2026 e integrada à `main` em `427dcfb`. A S2a e a S2b foram testadas e aprovadas pelo usuário em 22/12/2026 e aguardam a publicação do PR. Depois vêm a S3 e o fechamento da Spec 07. [PR #9](https://github.com/lurafael/finny/pull/9) · [Entrega da S2a](#s2a--filtrar-os-cartões) · [Entrega da S2b](#s2b--detalhar-o-resumo-da-pessoa)
+
+### Organizar a lista e definir o tipo
+
+**Spec 07.1 · Organizar e classificar a fatura.** A documentação pode avançar em paralelo à 07. A implementação fica para depois do fechamento da S3 e das demais rodadas da Spec 07, antes da Spec 08 sobre faturas fechadas. O canvas publicado em 22/12/2026 é a referência visual e de interação.
+
+- **Cartões.** Seguem por banco e, no mesmo banco, por responsável do cartão. **Você** vem primeiro e **Sem responsável**, por último.
+- **Dias.** Cada cartão separa os lançamentos por dia, do mais recente ao mais antigo, com a data, o dia da semana e o total do dia. Dentro do dia, o maior valor vem primeiro. Com busca ou categoria, o total soma o que está visível.
+- **Parcelas.** A primeira parcela fica no dia da compra. As seguintes ficam em **Parcelas**, no fim do cartão, com a data da compra na linha.
+- **Tipo.** O menu troca entre **Compra do mês** e **Recorrente** e salva na hora para a compra selecionada. Parcela, estorno e encargo mantêm seus tipos. Filtros, **Totais** e a faixa de gastos acompanham a troca.
+
+O plano separa a organização da lista e a edição do tipo em duas fatias. Falta combinar a data usada na primeira parcela quando o banco omite a data original da compra e apresentar o plano para aceite. [Plano da Spec 07.1](../.specs/features/organizar-e-classificar-fatura/plan.md)
+
+Referências no canvas: [Geral](../design/finny-canvas/project/Finny-3-Geral.dc.html) · [Menu do tipo](../design/finny-canvas/project/Finny-2s-Menu-Tipo.dc.html) · [Folha da lista](../design/finny-canvas/project/Finny-DS-Lista.dc.html)
+
+### Lançamentos manuais e Pix e outros
+
+**Spec 07.2.** Entra depois da 07.1 e antes da Spec 08. O Finny importa só os lançamentos dos cartões, então **Pix e outros** depende do lançamento manual. A spec entrega juntos:
+
+- o cadastro de um gasto fora do cartão, como um Pix;
+- a coluna **Pix e outros** na faixa da pessoa, com o botão **Ver** que leva ao grupo;
+- o grupo **Pix e outros** na lista.
+
+O canvas também desenha o lançamento manual em um cartão, o parcelado e o recorrente. O plano, ainda por escrever, define com o usuário quais deles entram nesta spec.
+
+Referências no canvas: [Pix](../design/finny-canvas/project/Finny-4c-Lancamento-Pix.dc.html) · [No cartão](../design/finny-canvas/project/Finny-4-Lancamento-Cartao.dc.html) · [Parcelado](../design/finny-canvas/project/Finny-4b-Lancamento-Parcelado.dc.html) · [Recorrente](../design/finny-canvas/project/Finny-4d-Lancamento-Recorrente.dc.html) · [Faixa da pessoa](../design/finny-canvas/project/Finny-3-Sem-Limite.dc.html)
 
 ### Últimas parcelas
 
@@ -199,3 +226,27 @@ A primeira execução cria a tabela `vinculos_cartao` e acrescenta a data de lei
 **Verificação.** Passaram 233 testes do servidor e 114 da interface com dados fictícios, além da checagem TypeScript e do build da web. Em 22/12/2026, a jornada também foi conferida no navegador com o servidor e o SQLite reais e uma origem bancária fictícia, em 1280 × 900 e 375 × 844. O vínculo persistiu ao recarregar e ao reiniciar o servidor, e **Totais** da Geral ficou igual antes e depois, com uma compra dividida. A conferência com a fatura real está pendente. [Revisão independente](../.specs/features/fatura-por-responsavel/review.md)
 
 A leitura da interface começa em [Configuracoes.tsx](../web/src/features/configuracoes/Configuracoes.tsx) e segue para [Geral.tsx](../web/src/features/geral/Geral.tsx), que abre a aba. A regra principal está em [FaturaAberta.cs](../api/src/Finny.Application/FaturaAberta.cs), que recorta a fatura pelos cartões da pessoa, com [CoberturaDaFatura.cs](../api/src/Finny.Application/CoberturaDaFatura.cs) definindo se o recorte está completo. A gravação fica em [VinculosDeCartao.cs](../api/src/Finny.Infrastructure/VinculosDeCartao.cs). Verifique as regras em [VincularCartaoTests.cs](../api/tests/Finny.Tests/VincularCartaoTests.cs) e a interação em [vincular-cartao.spec.ts](../web/tests/vincular-cartao.spec.ts).
+
+### S2a · Filtrar os cartões
+
+Entrega da segunda rodada da [Spec 07](../.specs/features/fatura-por-responsavel/plan.md#resultado-da-s2a). Em **Visão dos cartões**, abra **Todos os cartões** e desmarque os que não quer ver. O resumo, **Totais** e a lista passam a usar só os marcados, e o resumo mantém o valor de todos os cartões como referência. A busca e as categorias procuram dentro da seleção, sem mudar o resumo.
+
+**Mostrar todos os cartões** desfaz o filtro. Trocar de aba ou recarregar a página também. O último cartão marcado não pode sair. Se a seleção deixar de valer, porque um cartão mudou de pessoa, a aba volta a mostrar todos.
+
+Não há migração. Reinicie o servidor depois de atualizar, porque o filtro depende da API nova.
+
+**Verificação.** Passaram 244 testes do servidor e 129 da interface com dados fictícios, além da checagem TypeScript e do build da web. Em 22/12/2026, a jornada foi conferida no navegador com a API e o SQLite do Finny e uma origem bancária fictícia, em 1280 × 900 e 375 × 844. Na aba Gabi, manter só o Inter passou de R$ 110,00 para R$ 30,00. Na aba Você, desmarcar um cartão passou de R$ 1.306,67 para R$ 972,27. Respostas atrasadas e falhas foram exercitadas nos testes da interface. A conferência com a fatura real está pendente.
+
+A leitura da interface começa em [FiltroDeCartoes.tsx](../web/src/features/geral/FiltroDeCartoes.tsx) e segue para `consultarRecorte` em [Geral.tsx](../web/src/features/geral/Geral.tsx), que confirma a seleção junto dos dados e descarta respostas superadas. A regra principal está em `ConsultarFaturas`, de [FaturaAberta.cs](../api/src/Finny.Application/FaturaAberta.cs), que valida a seleção e calcula os dois totais. Verifique as regras em [FiltrarCartoesTests.cs](../api/tests/Finny.Tests/FiltrarCartoesTests.cs) e a interação em [filtrar-cartoes.spec.ts](../web/tests/filtrar-cartoes.spec.ts).
+
+### S2b · Detalhar o resumo da pessoa
+
+Entrega da terceira rodada da [Spec 07](../.specs/features/fatura-por-responsavel/plan.md#resultado-da-s2b). Na aba de uma pessoa, o cartão preto da fatura mostra quanto é de cada um. A pessoa da aba vem primeiro, e as demais seguem do maior valor para o menor. Com cinco pessoas ou mais, a quarta coluna vira **Mais N**, que soma o restante e abre um balão com os nomes e valores. Se só uma pessoa tem saldo, a divisão não aparece.
+
+Abaixo do cartão, uma faixa mostra **Parcelados e recorrentes** e **Compras do mês** da pessoa nos cartões marcados. A busca e as categorias da lista não mudam esses valores. A tabela **Totais** fica só na **Geral**.
+
+Não há migração. Reinicie o servidor depois de atualizar, porque o resumo depende da API nova.
+
+**Verificação.** Passaram 252 testes do servidor e 137 da interface com dados fictícios, além da checagem TypeScript e do build da web. Em 22/12/2026, a jornada foi conferida no navegador com a API e o SQLite do Finny e uma origem bancária fictícia, em 1280 × 900 e 375 × 844. Com seis pessoas, a aba Você mostrou R$ 1.306,67 e **Mais 3** com R$ 133,70. O contrato publicado pela API coincide com `web/openapi/finny.json`. A conferência com a fatura real está pendente.
+
+A leitura da interface começa em [ResumoPessoal.tsx](../web/src/features/geral/ResumoPessoal.tsx), usado por [ResumoFatura.tsx](../web/src/features/geral/ResumoFatura.tsx) e [Geral.tsx](../web/src/features/geral/Geral.tsx). A regra principal está em [ResumoPessoal.cs](../api/src/Finny.Application/ResumoPessoal.cs), que ordena as pessoas, reúne o restante e soma as categorias. Verifique as regras em [ResumoPessoalTests.cs](../api/tests/Finny.Tests/ResumoPessoalTests.cs) e a interação em [resumo-pessoal.spec.ts](../web/tests/resumo-pessoal.spec.ts).

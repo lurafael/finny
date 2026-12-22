@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { resumoPessoal } from './resumo-pessoal';
 
 // Os casos levam o número do critério no plano da Spec 07.
 const dinheiro = (centavos: number) => ({
@@ -49,6 +50,7 @@ class Servidor {
       total: dinheiro(soma(doRecorte)), categorias: coluna(soma(doRecorte)), responsaveis: pessoas,
       totaisPorResponsavel: partes.filter(parte => parte.centavos)
         .map(({ responsavel, centavos }) => ({ responsavel, categorias: coluna(centavos), valor: dinheiro(centavos) })),
+      resumoPessoal: resumoPessoal(responsavelId, partes, dinheiro),
       revisao: { quantidadeTotal: doRecorte.length, quantidadeVisivel: visiveis.length, subtotalVisivel: dinheiro(soma(visiveis)),
         categorias: [{ chave: 'compras-do-mes', nome: 'Compras do mês', quantidade: doRecorte.length }] },
       cartoes: visiveis.map(({ id, instituicao, final, compra, centavos, dono, deGabi, versaoDaCompra }) => ({
@@ -168,7 +170,7 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
     await expect(page.getByText('Farmácia')).toBeVisible();
     await expect(page.getByText('Mercado')).toHaveCount(0);
     // A compra continua inteira na fatura do cartão, com a divisão registrada.
-    await expect(totais(page)).toContainText(/Você.*R\$ 60,00.*Gabi.*R\$ 40,00/);
+    await expect(page.getByRole('group', { name: 'Totais' })).toContainText(/Gabi.*R\$ 40,00.*Você.*R\$ 60,00/);
     await page.reload();
     await expect(aba(page, 'Gabi')).toHaveAttribute('aria-current', 'true');
     await expect(page.getByText('Farmácia')).toBeVisible();
@@ -242,7 +244,7 @@ test('RESP-04 editar e buscar na aba mostram só os cartões da pessoa', async (
   await servidor.instalar(page, '/?responsavel=' + gabi.id);
   await page.getByRole('button', { name: 'Responsável por Farmácia' }).click();
   await page.getByRole('menuitemradio', { name: 'Gabi' }).click();
-  await expect(totais(page).getByRole('row', { name: 'Gabi R$ 100,00' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Gastos de Gabi' })).toContainText('R$ 100,00');
   await expect(page.getByText('Mercado')).toHaveCount(0);
   await expect(aba(page, 'Gabi')).toHaveAttribute('aria-current', 'true');
   await page.getByRole('searchbox').fill('mercado');

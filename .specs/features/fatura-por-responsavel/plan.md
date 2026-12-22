@@ -1,8 +1,14 @@
 # Spec 07 · Ver a fatura por pessoa
 
-**Status** · S1 implementada e verificada com dados fictícios em 2026-12-22. Aprovada pelo usuário em 2026-12-22. A S2a segue para planejamento. [Resultado da S1](#resultado-da-s1)
+**Status** · S1 implementada e verificada com dados fictícios em 2026-12-22. Aprovada pelo usuário em 2026-12-22. A S2a e a S2b estão implementadas, verificadas com dados fictícios, testadas e aprovadas pelo usuário em 2026-12-22. Falta a S3. [PR #9 da S1](https://github.com/lurafael/finny/pull/9), integrado à `main` · [Resultado da S1](#resultado-da-s1) · [Resultado da S2a](#resultado-da-s2a) · [Resultado da S2b](#resultado-da-s2b)
 
 **Approved**: 2026-12-22 - user: "Eu aprovo a S1." (somente S1)
+
+**Approved**: 2026-12-22 - user: "Implemente a S2a da Spec 07 do Finny, seguindo a skill tlc-spec-lean." (somente S2a)
+
+**Approved**: 2026-12-22 - user: "Continua a sequencia do finny, na doc aprovada por engileza" (libera a S2b, próxima rodada da sequência)
+
+**Approved**: 2026-12-22 - user: "ok aprovo ja testei td" (aceite da S2a e da S2b entregues)
 
 **Review:** sent at d6d0340 - revisão independente da S1 concluída. [Revisão da S1](review.md)
 
@@ -102,7 +108,7 @@ Na Geral, uma troca de aba recupera todos os cartões da nova visão. Um filtro 
 | --- | --- | --- | --- | --- |
 | `GET /api/configuracoes/cartoes` | Sem parâmetros. | Cartões conhecidos a partir dos ciclos persistidos da conta, catálogo de responsáveis, vínculo e versão por cartão. A resposta inclui nome com final mascarado e, quando conhecido, subtotal e contagem do vencimento aberto. | `200` com catálogo vazio ou preenchido. `401` sem sessão. `500` com Problem Details em falha inesperada. | ADM. |
 | `POST /api/configuracoes/cartoes/vinculo` | `cartaoId`, `responsavelId` obrigatório no corpo, anulável para **Sem responsável**, e `versaoEsperada`. O cliente usa `escrever` com o token antifalsificação atual. | Vínculo confirmado e versão. A ADM pode recuperar o catálogo após uma falha de transporte para descobrir se a gravação foi confirmada. | `200` confirmação ou mesma escolha já confirmada. `400` corpo inválido ou token antifalsificação ausente ou inválido. `401` sem sessão. `403` origem externa recusada. `404` cartão ou destino desconhecido ou de outra conta. `409` visão desatualizada. `500` com Problem Details em falha inesperada. | ADM. O cliente não fornece o ID da conta. |
-| `GET /api/faturas/aberta` | `busca` e `categoria` existentes. `responsavelId` opcional. Ausente indica **Geral**. `cartaoId` repetido opcional. Ausente usa todos os cartões da visão. | Resposta existente com o recorte projetado. Campos aditivos identificam a aba ativa, abas elegíveis e cartões selecionáveis e selecionados. `total` e `situacao` descrevem a seleção. `totalDaVisao` e `situacaoDaVisao` descrevem todos os cartões elegíveis da aba antes do filtro. **Totais** e lista usam a seleção. Na aba pessoal, incluir a projeção de **Totais** no cartão da fatura e as duas categorias da pessoa. | `200` em recorte válido. `400` para formato, categoria ou seleção inválida. `401` sem sessão. `404` se a aba não estiver disponível. `500` com Problem Details em falha inesperada. | ADM. |
+| `GET /api/faturas/aberta` | `busca` e `categoria` existentes. `responsavelId` opcional. Ausente indica **Geral**. `cartaoId` repetido opcional. Ausente usa todos os cartões da visão. | Resposta existente com o recorte projetado. Campos aditivos identificam a aba ativa, abas elegíveis e cartões selecionáveis e selecionados. `total` e `situacao` descrevem a seleção. `totalDaVisao` e `situacaoDaVisao` descrevem todos os cartões elegíveis da aba antes do filtro. **Totais** e lista usam a seleção. A S2b acrescenta à aba pessoal a projeção de **Totais** no cartão da fatura e as duas categorias da pessoa. | `200` em recorte válido. `400` para formato, categoria ou seleção inválida. `401` sem sessão. `404` se a aba não estiver disponível. `500` com Problem Details em falha inesperada. | ADM. |
 
 Responsável **Você** usa o `Guid.Empty` já definido no domínio. `cartaoId` é o identificador opaco já exposto em `CartaoExibido.Id`. A API resolve o valor contra cartões da conta, sem confiar no nome, no final ou no ID enviados isoladamente. A busca, a categoria e os IDs passam pelo cliente tipado. Ao alterar o contrato, atualizar `web/openapi/finny.json` e regenerar os tipos com o comando já usado no build.
 
@@ -146,6 +152,8 @@ A ADM começa pela jornada completa, do menu **Mover para** à fatura do cartão
 
 O seletor refina os cartões da aba ativa e aplica o mesmo recorte aos valores e à lista. A S2a entrega a seleção e sua projeção, com os critérios RESP-08 a RESP-14. A S2b entrega a apresentação pessoal de **Totais**, **Mais N** e da faixa de gastos, com os critérios RESP-20 a RESP-23. Cada rodada reutiliza a projeção conferida na anterior.
 
+#### S2a · Filtrar os cartões da aba ativa
+
 **Acceptance Criteria**
 
 8. WHEN a ADM clicar em **Todos os cartões** THEN o Finny SHALL mostrar apenas os cartões da aba ativa, todos marcados inicialmente, conforme [Você](captures/filtro-voce.png) e [Gabi](captures/filtro-gabi.png). O controle fica indisponível com zero ou um cartão. **RESP-08**
@@ -161,6 +169,10 @@ O seletor refina os cartões da aba ativa e aplica o mesmo recorte aos valores e
 13. WHEN a ADM clicar em **Mostrar todos os cartões** ou mudar de aba THEN o Finny SHALL selecionar todos os cartões da visão ativa. Alterações de filtro mantêm o menu acessível por teclado, e **Escape** fecha o menu com foco no controle de abertura. **RESP-13**
 
 14. IF a aba, a seleção ou a consulta mudar com outra resposta em trânsito THEN o Finny SHALL mostrar só os dados da seleção mais recente. Ao mudar de aba, o recorte anterior não pode aparecer durante o carregamento. Ao editar uma cobrança, consultar de novo a seleção ativa. **RESP-14**
+
+#### S2b · Apresentar o resumo pessoal
+
+**Acceptance Criteria**
 
 20. WHEN a ADM abrir uma aba pessoal com duas ou mais pessoas com saldo diferente de zero no recorte THEN o Finny SHALL mostrar a distribuição dentro do cartão preto da fatura, abaixo do valor. A pessoa da aba vem primeiro se tiver saldo, e as demais seguem por valor decrescente. Em empate, manter a ordem usada em **Totais**. Até quatro pessoas aparecem direto. A tabela **Totais** fica na **Geral**. **RESP-20**
 
@@ -254,6 +266,18 @@ node web/node_modules/@playwright/test/cli.js test --config web/playwright.confi
 
 Feche a S1 em um commit local após seus testes e conferência no navegador. Registre em [Entregas](../../../docs/entregas.md) o que foi verificado e no [estado do projeto](../../STATE.md#handoff) o commit, o resultado, os pontos pendentes e a S2a como próximo passo. Com o aceite da S1 registrado, publique a entrega para revisão na `main`. Prepare a documentação da S2a conforme a [sequência das rodadas](../../../docs/entregas.md#sequência-da-spec-07). A revisão independente do conjunto da Spec 07 ocorre depois da última rodada.
 
+### Repasse da S2a
+
+A branch local `docs/spec-07-s2a-filtro-de-cartoes` parte do topo do PR da S1. Ao retomar, consulte o estado da S1 e incorpore eventuais ajustes do PR que afetem a próxima rodada.
+
+**Jornada.** Na **Geral**, em **Você** ou em **Gabi**, abra **Todos os cartões** em **Visão dos cartões**. Na aba de Gabi, desmarque Itaú e mantenha Inter. Veja **1 de 2 cartões**, o resumo de R$ 30,00 com R$ 110,00 como referência de todos os cartões, e somente Inter na lista. O aviso abaixo do resumo identifica o cartão excluído e oferece **Mostrar todos os cartões**, assim como o menu. A última caixa marcada fica desabilitada. Trocar de aba começa com todos os cartões da nova aba. Na cópia local do canvas, a mesma conferência na aba Você passa de quatro para três cartões e de R$ 1.306,67 para R$ 972,27 ao desmarcar Itaú. [Você](captures/filtro-voce.png) · [Gabi](captures/filtro-gabi.png) · [Gabi com Inter](captures/filtro-gabi-inter.png)
+
+**Consulta.** Reuse `FaturaController.Consultar`, `ConsultarFaturas` e `CoberturaDaFatura`. Envie os IDs opacos marcados com `cartaoId` repetido e omita o parâmetro para mostrar todos da aba. Valide a seleção contra os cartões elegíveis do vencimento, dentro da conta da sessão. Separe o catálogo da aba e a lista da seleção, de modo que um cartão desmarcado continue disponível no menu. Calcule `totalDaVisao` e `situacaoDaVisao` para o conjunto elegível no mesmo retrato que produz `total`, `situacao`, **Totais** e a lista. Uma seleção explícita inválida recebe `400`. Se a informação confirmada invalidar a seleção, recarregue todos os cartões da aba. Se a aba deixar de existir, recupere a **Geral**. O caminho da **Geral** sem filtro preserva os campos e valores das entregas anteriores. [Surface](#surface) · [Landing](#landing)
+
+**Interface.** Comece em `NavegacaoDaFatura`, `Geral` e `ResumoFatura`. Reuse a tabela **Totais** já exibida na S1 para conferir a projeção da S2a. O resumo pessoal dentro do cartão, **Mais N** e a faixa de gastos são entregues na S2b. A API é responsável por valores, cobertura, contagens e busca. Confirme a seleção e os dados juntos, descartando respostas anteriores, inclusive após uma atualização ou edição. A busca e as categorias de revisão refinam a lista e o subtotal visível dentro da seleção. As rotas de gravação continuam devolvendo os formatos já usados pelos seus clientes. [RESP-08 a RESP-14](#s2a--filtrar-os-cartões-da-aba-ativa)
+
+**Conferência.** Em integração, exercite fatura dividida, estorno e cartão de outra aba, além de um cartão omitido em atualização com outro recém-confirmado. Confira que uma seleção indisponível fica sem valor e que o zero confirmado é distinguível. Em Playwright, percorra a jornada acima em 1280 × 900 e 375 × 844, incluindo reset, teclado e resposta antiga que chega depois da seleção atual. Compare com o canvas aprovado mais recente antes de começar. Na implementação, use fixtures fictícias e os mesmos comandos de fechamento da S1. Registre o resultado no [estado](../../STATE.md#handoff) e em [Entregas](../../../docs/entregas.md#sequência-da-spec-07) antes de passar para a S2b.
+
 ## Resultado da S1
 
 RESP-01 a RESP-07 implementados. Os quadros online de **Configurações** e da **Geral por responsável**, conferidos antes de codar, são iguais à cópia local, e as capturas continuam válidas. [Entrega e verificação](../../../docs/entregas.md#s1--vincular-e-conferir) · [Revisão independente](review.md)
@@ -269,3 +293,33 @@ A tela da S1 difere do quadro de **Configurações** nestes pontos:
 | **Edições salvas no Finny** no topo. | Botão **Sair**. | Controle entregue no login. |
 
 O endereço guarda a aba aberta em `?responsavel=`. Se a pessoa não tiver mais cartão no vencimento, o Finny volta à **Geral**.
+
+## Resultado da S2a
+
+RESP-08 a RESP-14 implementados. O canvas online, conferido antes de codar, era igual à cópia local usada nas capturas do filtro. A mudança posterior do canvas, da Spec 07.1, não altera o filtro. A ordem dos cartões continua a do Finny, conforme a AD-025. [Entrega e verificação](../../../docs/entregas.md#s2a--filtrar-os-cartões)
+
+A S2a acrescenta à resposta de `GET /api/faturas/aberta` os campos `cartoesDaVisao` (`id`, `nome`, `selecionado`), `totalDaVisao` e `situacaoDaVisao`. Marcar todos os cartões equivale a não enviar `cartaoId`.
+
+| Quadro | S2a | Motivo |
+| --- | --- | --- |
+| Resumo pessoal com **Totais** dentro do cartão e a etiqueta **Recorte de cartões** à direita. | Tabela **Totais** abaixo do resumo e etiqueta ao lado do título. | A apresentação pessoal entra na S2b. |
+| Itaú antes de Inter no menu. | Ordem alfabética por banco, a mesma da lista. | AD-025 mantém a ordem atual até a Spec 07.1. |
+| A referência mostra só o valor de todos os cartões. | Quando esse valor está incompleto, o texto diz **Subtotal parcial** ou **com dados anteriores**. | RESP-11. O quadro só mostra leituras completas. |
+
+O filtro não fica no endereço: recarregar a página volta a mostrar todos os cartões da aba. Enquanto uma gravação ou atualização está em andamento, a seleção espera, como a troca de aba. A revisão independente do conjunto continua prevista para depois da S3.
+
+## Resultado da S2b
+
+RESP-20 a RESP-23 implementados. Os quadros da pessoa, o `finny.js` e o `finny.css` do canvas online, conferidos antes de codar, eram iguais à cópia local. [Entrega e verificação](../../../docs/entregas.md#s2b--detalhar-o-resumo-da-pessoa)
+
+A S2b acrescenta à resposta de `GET /api/faturas/aberta` o campo `resumoPessoal`, nulo na **Geral**. Ele traz `distribuicao` (as pessoas à vista, já em ordem), `restante` (quantidade, soma e pessoas do balão, ou nulo) e `gastos` (as duas categorias, com `valor` nulo quando a leitura não basta). Os campos existentes continuam iguais.
+
+Uma categoria sem nenhuma parte da pessoa só mostra R$ 0,00 quando a leitura do recorte está completa. Com leitura parcial ou só com dados anteriores, ela mostra **Indisponível**. **Estornos e encargos** não entram na faixa, então as duas colunas podem somar um valor diferente da parte da pessoa no cartão.
+
+| Quadro | S2b | Motivo |
+| --- | --- | --- |
+| "hoje às 14:02". | Data completa, como "22/12/2026 às 14:02". | Formato que o Finny já usa na **Geral**. |
+| O quadro só mostra a faixa com valores completos. | **Subtotal parcial** abaixo do valor ou **Indisponível** no lugar dele. | RESP-23. |
+| **Copiar resumo**, limites, **Pix e outros** e **Últimas parcelas**. | Ausentes. | AD-017 e AD-023. |
+
+A revisão independente do conjunto continua prevista para depois da S3.

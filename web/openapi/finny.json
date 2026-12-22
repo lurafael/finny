@@ -37,6 +37,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "cartaoId",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
           }
         ],
         "responses": {
@@ -1692,6 +1702,41 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "cartoesDaVisao": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CartaoDaVisao"
+            }
+          },
+          "totalDaVisao": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ValorExibido"
+              }
+            ]
+          },
+          "situacaoDaVisao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "resumoPessoal": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ResumoPessoal"
+              }
+            ]
           }
         }
       },
@@ -2541,6 +2586,106 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "CartaoDaVisao": {
+        "required": [
+          "id",
+          "nome",
+          "selecionado"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "selecionado": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ResumoPessoal": {
+        "required": [
+          "distribuicao",
+          "restante",
+          "gastos"
+        ],
+        "type": "object",
+        "properties": {
+          "distribuicao": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParteExibida"
+            }
+          },
+          "restante": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RestanteDaDistribuicao"
+              }
+            ]
+          },
+          "gastos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GastoDaPessoa"
+            }
+          }
+        }
+      },
+      "RestanteDaDistribuicao": {
+        "required": [
+          "quantidade",
+          "valor",
+          "pessoas"
+        ],
+        "type": "object",
+        "properties": {
+          "quantidade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "valor": {
+            "$ref": "#/components/schemas/ValorExibido"
+          },
+          "pessoas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParteExibida"
+            }
+          }
+        }
+      },
+      "GastoDaPessoa": {
+        "required": [
+          "nome",
+          "valor"
+        ],
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "valor": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ValorExibido"
+              }
+            ]
           }
         }
       }
