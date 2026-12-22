@@ -1,45 +1,61 @@
 import { expect, test, type Page } from '@playwright/test';
-import { agrupar } from './grupos';
+import { agrupar, dinheiro, emBancos } from './grupos';
 
 // Os casos levam o número do critério no plano da Spec 07.1. A ordem e a soma são do servidor e têm testes próprios lá.
-const dinheiro = (centavos: number) => ({
-  decimal: (centavos / 100).toFixed(2),
-  formatado: `${centavos < 0 ? '-' : ''}R$ ${(Math.abs(centavos) / 100).toFixed(2).replace('.', ',')}`,
-});
 const voce = { id: '00000000-0000-0000-0000-000000000000', nome: 'Você' };
 const gabi = { id: 'a0000000-0000-0000-0000-000000000001', nome: 'Gabi' };
 
-/** Dois dias, uma parcela isolada e a compra agrupada da captura do canvas, com o estorno 1/4 a confirmar. */
+const linha = (id: string, descricao: string, data: string, tipo: string, centavos: number, extra = {}) => ({
+  id, descricao, data, tipo, centavos, valor: dinheiro(centavos), responsavel: 'Você', atribuicao: null, divisao: null, ...extra });
+type Linha = ReturnType<typeof linha> & { sugestao?: boolean; itens?: Linha[] };
+
+/** Itaú com quatro cartões (dois dias e compra agrupada, lista longa, vazio e indisponível) e Nubank com um. */
 class Servidor {
   confirmado = false;
   dono = voce;
+  falhar = false;
 
-  fatura(busca = '') {
-    const linha = (id: string, descricao: string, data: string, tipo: string, centavos: number, extra = {}) => ({
-      id, descricao, data, tipo, centavos, valor: dinheiro(centavos), responsavel: 'Você', atribuicao: null, divisao: null, ...extra });
+  linhas(): Record<string, Linha[]> {
     const compra = 'Compra 08/10/2026';
     const loja = [
       linha('loja-3', 'Loja Exemplo 03/04', compra, 'Parcela 3/4', 1500), linha('loja-4', 'Loja Exemplo 04/04', compra, 'Parcela 4/4', 1500),
       linha('estorno-1', 'Estorno Loja Exemplo 01/04', compra, 'Estorno 1/4', -1500, this.confirmado ? { manual: true } : { sugestao: true }),
       ...[2, 3, 4].map(numero => linha(`estorno-${numero}`, `Est PCJ Loja Exemplo -0${numero}/04`, compra, `Estorno ${numero}/4`, -1500)),
     ];
-    const todas = [
-      linha('restaurante', 'Restaurante da Praça', '19/12/2026', 'Compra do mês', 8000,
-        { responsavel: this.dono.nome, atribuicao: { responsavelId: this.dono.id, versao: 0 } }),
-      linha('celular', 'Plano de celular', '10/12/2026', 'Compra do mês', 10000), linha('academia', 'Academia', '10/12/2026', 'Compra do mês', 8990),
-      linha('notebook', 'Notebook', 'Compra 05/09/2026', 'Parcela 4/10', 32000),
-      linha('loja-3', 'Loja Exemplo', compra, '2 parcelas · 3 estornos', this.confirmado ? -3000 : -1500, { itens: loja, pendente: !this.confirmado }),
-    ];
-    const visiveis = todas.filter(item => item.descricao.toLowerCase().includes(busca.toLowerCase()));
-    const soma = (linhas: typeof todas) => dinheiro(linhas.reduce((total, item) => total + item.centavos, 0));
+    return {
+      'Itaú •• 2345': [
+        linha('restaurante', 'Restaurante da Praça', '19/12/2026', 'Compra do mês', 8000,
+          { responsavel: this.dono.nome, atribuicao: { responsavelId: this.dono.id, versao: 0 } }),
+        linha('celular', 'Plano de celular', '10/12/2026', 'Compra do mês', 10000), linha('academia', 'Academia', '10/12/2026', 'Compra do mês', 8990),
+        linha('notebook', 'Notebook', 'Compra 05/09/2025', 'Parcela 4/10', 32000),
+      ],
+      'Itaú •• 1111': Array.from({ length: 19 }, (_, posicao) =>
+        linha(`longa-${posicao + 1}`, `Compra ${posicao + 1}`, `${20 - Math.floor(posicao / 2)}/12/2026`, 'Compra do mês', 1000)),
+      'Itaú •• 9999': [], 'Itaú •• 0000': [],
+      'Nubank •• 5530': [linha('livraria', 'Livraria', '18/12/2026', 'Compra do mês', 5000),
+        ...Array.from({ length: 8 }, (_, posicao) => linha(`parcela-${posicao}`, `Parcela ${posicao}`, 'Compra 01/11/2026', 'Parcela 2/3', 3000)),
+        linha('loja-3', 'Loja Exemplo', compra, '2 parcelas · 3 estornos', this.confirmado ? -3000 : -1500, { itens: loja, pendente: !this.confirmado })],
+    };
+  }
+
+  fatura(busca = '') {
+    const integral = Object.entries(this.linhas());
+    const daVisao = integral.map(([nome, linhas]) => {
+      const visiveis = linhas.filter(item => item.descricao.toLowerCase().includes(busca.toLowerCase()));
+      const chegou = !nome.endsWith('0000');
+      return { id: nome, nome, dono: nome.startsWith('Nubank') ? 'Gabi' : 'Você', bandeira: 'Mastercard', subtotal: chegou ? soma(linhas) : null, subtotalVisivel: soma(visiveis),
+        quantidadeTotal: linhas.length, quantidadeVisivel: visiveis.length, situacao: chegou ? 'completa' : 'indisponivel', vencimentoExibicao: '28/12',
+        semResponsavel: false, ...agrupar(visiveis) };
+    });
+    const cartoes = daVisao.filter(cartao => !busca || cartao.lancamentos.length);
+    const todas = integral.flatMap(([, linhas]) => linhas);
+    const visiveis = cartoes.flatMap(cartao => cartao.lancamentos);
     return {
       situacao: 'completa', vencimento: '2026-12', vencimentoExibicao: 'Dezembro de 2026', cobertura: [],
       ultimaLeituraUtil: '2026-12-21T17:02:00Z', ultimaLeituraExibicao: '21/12/2026 às 14:02',
       total: soma(todas), categorias: [], responsaveis: [voce, gabi], totaisPorResponsavel: [{ responsavel: voce, categorias: [], valor: soma(todas) }],
       revisao: { quantidadeTotal: todas.length, quantidadeVisivel: visiveis.length, subtotalVisivel: soma(visiveis), categorias: [] },
-      cartoes: visiveis.length ? [{ id: 'c', nome: 'Itaú •• 2345', bandeira: 'Mastercard', subtotal: soma(todas), subtotalVisivel: soma(visiveis),
-        quantidadeTotal: todas.length, quantidadeVisivel: visiveis.length, situacao: 'completa', vencimentoExibicao: null, semResponsavel: false,
-        ...agrupar(visiveis) }] : [],
+      ...emBancos(cartoes, daVisao),
     };
   }
 
@@ -53,63 +69,209 @@ class Servidor {
       return route.fulfill({ json: this.fatura() });
     });
     await page.route('**/lancamentos/restaurante/atribuicao', route => {
+      if (this.falhar) return route.fulfill({ status: 400 });
       this.dono = gabi;
       return route.fulfill({ json: this.fatura() });
     });
     await page.goto('/');
   }
 }
+const soma = (linhas: { centavos: number }[]) => dinheiro(linhas.reduce((total, item) => total + item.centavos, 0));
 
-const cabecalhos = (page: Page) => page.locator('.cabecalho-do-grupo');
-const parcelas = (page: Page) => cabecalhos(page).filter({ hasText: 'Parcelas' });
+const banco = (page: Page, nome: string) => page.locator('.painel.banco').filter({ has: page.locator('.banco-nome', { hasText: nome }) });
+const abre = (page: Page, nome: string) => banco(page, nome).locator('.banco-abre');
+const cartao = (page: Page, final: string) => page.getByRole('button', { name: `•• ${final}` });
+const parte = (page: Page, nome: string) => page.getByRole('button', { name: new RegExp(`^${nome}( Estorno a confirmar)? \\d`) });
+const nomes = (page: Page) => page.locator('.lancs > .lanc > .lanc-nome > .lancamento-nome');
 const busca = (page: Page) => page.getByRole('searchbox');
-const integrais = ['19 de dezembro sábado R$ 80,00', '10 de dezembro quinta-feira R$ 189,90', 'Parcelas de compras anteriores R$ 305,00'];
+const semRolagemLateral = async (page: Page) =>
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 
 for (const [largura, altura] of [[1280, 900], [375, 844]])
-  test(`ORG-02 ORG-03 em ${largura} px, separa os dias e deixa as parcelas no fim`, async ({ page }) => {
+  test(`ORG-09 ORG-10 ORG-11 em ${largura} px, abre o primeiro banco e mostra um cartão por vez`, async ({ page }) => {
     await page.setViewportSize({ width: largura, height: altura });
     await new Servidor().instalar(page);
-    await expect(cabecalhos(page)).toHaveText(integrais);
-    await expect(page.getByRole('rowheader', { name: integrais[0] })).toBeVisible();
+    await expect(page.locator('.banco-total')).toHaveText(['R$ 779,90', 'R$ 275,00']);
+    await expect(abre(page, 'Itaú')).toHaveAttribute('aria-expanded', 'true');
+    await expect(abre(page, 'Nubank')).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('.cartao-botao')).toHaveText(['•• 2345R$ 589,90', '•• 1111R$ 190,00', '•• 9999Sem lançamentos', '•• 0000Não chegou']);
+    await expect(cartao(page, '2345')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.cartao-dono')).toContainText('Seu cartão · vence em 28/12');
 
-    // A data fica no cabeçalho do dia. Em Parcelas, cada linha mostra a data da compra.
-    await expect(page.locator('tbody').filter({ hasText: '10 de dezembro' }).getByRole('rowheader')).toHaveText([integrais[1], 'Plano de celular', 'Academia']);
-    await expect(page.getByRole('rowheader', { name: /^Notebook/ })).toHaveText('NotebookCompra 05/09/2026');
+    // A data aparece uma vez por dia. O leitor de tela recebe a data em todas as linhas.
+    await expect(parte(page, 'Compras')).toHaveText('Compras 3 · R$ 269,90');
+    await expect(nomes(page)).toHaveText(['Restaurante da Praça', 'Plano de celular', 'Academia']);
+    await expect(page.locator('.data b')).toHaveText(['19', '10']);
+    await expect(page.locator('.data').last()).toHaveText('10 de dezembro de 2026');
+    await semRolagemLateral(page);
 
-    // Fechar o grupo conserva a posição e o total dele.
-    const loja = page.getByRole('button', { name: 'Loja Exemplo', exact: true });
-    await expect(loja).toHaveAttribute('aria-expanded', 'true');
-    await loja.click();
-    await expect(page.locator('tbody').last().getByRole('row')).toHaveCount(3);
-    await expect(cabecalhos(page)).toHaveText(integrais);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    // A parcela mostra a data da compra, com o ano quando ela tem um ano ou mais.
+    await parte(page, 'Parcelas').click();
+    await expect(nomes(page)).toHaveText(['Notebook']);
+    await expect(page.locator('.data')).toContainText('5set 25');
+
+    await cartao(page, '9999').click();
+    await expect(page.getByText('Sem lançamentos neste vencimento.')).toBeVisible();
+    await cartao(page, '0000').click();
+    await expect(page.getByText('Os lançamentos deste cartão ainda não chegaram.')).toBeVisible();
+    await expect(parte(page, 'Compras')).toHaveCount(0);
+
+    // O teclado abre e fecha o banco.
+    await abre(page, 'Nubank').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('region', { name: 'Nubank •• 5530' })).toContainText('Cartão de Gabi');
+    await abre(page, 'Itaú').press('Space');
+    await expect(cartao(page, '2345')).toHaveCount(0);
+    await semRolagemLateral(page);
   });
 
-test('ORG-05 ORG-06 a busca deixa só os grupos com linhas visíveis, e limpar restaura todos', async ({ page }) => {
+test('ORG-12 mostra 8 lançamentos, abre o restante e volta aos 8 ao trocar de cartão', async ({ page }) => {
+  await new Servidor().instalar(page);
+  await cartao(page, '1111').click();
+  await expect(nomes(page)).toHaveCount(8);
+  await page.getByRole('button', { name: 'Mostrar mais 11' }).click();
+  await expect(nomes(page)).toHaveCount(19);
+  const menos = page.getByRole('button', { name: 'Mostrar menos' });
+  await menos.click();
+  await expect(nomes(page)).toHaveCount(8);
+  const mais = page.getByRole('button', { name: 'Mostrar mais 11' });
+  await expect(mais).toBeInViewport();
+  await expect(mais).toBeFocused();
+  await mais.click();
+  await cartao(page, '2345').click();
+  await expect(page.getByRole('button', { name: /^Mostrar/ })).toHaveCount(0);
+  await cartao(page, '1111').click();
+  await expect(nomes(page)).toHaveCount(8);
+
+  // Mexer em outro banco conserva a lista aberta.
+  await mais.click();
+  await abre(page, 'Nubank').click();
+  await expect(banco(page, 'Itaú').locator('.lancs > .lanc')).toHaveCount(19);
+});
+
+test('ORG-13 repetir uma busca reabre o banco que tinha sido fechado nela', async ({ page }) => {
   await new Servidor().instalar(page);
   await busca(page).fill('academia');
-  await expect(cabecalhos(page)).toHaveText(['10 de dezembro quinta-feira R$ 89,90']);
+  await expect(nomes(page)).toHaveText(['Academia']);
+  await abre(page, 'Itaú').click();
+  await busca(page).fill('');
+  await expect(nomes(page)).toHaveCount(3);
+  await busca(page).fill('academia');
+  await expect(nomes(page)).toHaveText(['Academia']);
+});
+
+test('ORG-13 a busca abre os bancos com resultado sem corte, e limpar restaura o que estava aberto', async ({ page }) => {
+  await new Servidor().instalar(page);
+  await cartao(page, '1111').click();
+  await abre(page, 'Nubank').click();
+  await abre(page, 'Itaú').click();
+  await busca(page).fill('compra');
+  await expect(abre(page, 'Itaú')).toHaveAttribute('aria-expanded', 'true');
+  await expect(nomes(page)).toHaveCount(19);
+  await expect(page.locator('.banco-total')).toHaveText(['R$ 190,00de R$ 779,90']);
+  await expect(page.locator('.cartao-botao')).toHaveText(['•• 1111R$ 190,00']);
+
+  // Uma busca nova escolhe o cartão e a parte que têm resultado.
+  await busca(page).fill('notebook');
+  await expect(nomes(page)).toHaveText(['Notebook']);
+  await expect(cartao(page, '2345')).toHaveAttribute('aria-pressed', 'true');
   await busca(page).fill('inexistente');
   await expect(page.getByText('Nenhum lançamento encontrado')).toBeVisible();
-  await expect(cabecalhos(page)).toHaveCount(0);
+  await expect(page.locator('.banco')).toHaveCount(0);
+
   await page.getByRole('button', { name: 'Limpar filtros' }).click();
-  await expect(cabecalhos(page)).toHaveText(integrais);
+  await expect(abre(page, 'Itaú')).toHaveAttribute('aria-expanded', 'false');
+  await expect(abre(page, 'Nubank')).toHaveAttribute('aria-expanded', 'true');
+  await abre(page, 'Itaú').click();
+  await expect(cartao(page, '1111')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('ORG-07 confirmar e desfazer o estorno recalcula o cabeçalho de Parcelas', async ({ page }) => {
+test('ORG-13 uma busca que falha não esquece o que estava aberto', async ({ page }) => {
   await new Servidor().instalar(page);
-  await page.getByRole('button', { name: 'Confirmar' }).click();
-  await expect(parcelas(page)).toHaveText('Parcelas de compras anteriores R$ 290,00');
-  await page.getByRole('button', { name: 'Desfazer' }).click();
-  await expect(parcelas(page)).toHaveText(integrais[2]);
+  await abre(page, 'Nubank').click();
+  await page.route('**/api/faturas/aberta?*', route => route.fulfill({ status: 500 }));
+  await busca(page).fill('livraria');
+  await expect(page.getByText('Não deu para buscar os lançamentos.')).toBeVisible();
+  await expect(page.locator('.banco-abre').first()).toBeHidden();
+  await page.getByRole('button', { name: 'Limpar filtros' }).click();
+  await expect(abre(page, 'Nubank')).toHaveAttribute('aria-expanded', 'true');
 });
 
-test('ORG-08 atribuir com a busca ativa mantém a compra no dia e o filtro', async ({ page }) => {
+for (const [largura, altura] of [[1280, 600], [375, 700]])
+  test(`ORG-14 em ${largura} px, o banco e os cartões ficam presos no alto durante a rolagem`, async ({ page }) => {
+    await page.setViewportSize({ width: largura, height: altura });
+    await new Servidor().instalar(page);
+    await cartao(page, '1111').click();
+    await page.getByRole('button', { name: 'Mostrar mais 11' }).click();
+    await nomes(page).nth(15).evaluate(item => item.scrollIntoView({ block: 'center' }));
+    await expect.poll(async () => Math.round((await abre(page, 'Itaú').boundingBox())!.y)).toBe(0);
+    await expect(cartao(page, '2345')).toBeInViewport({ ratio: 1 });
+    await cartao(page, '2345').click();
+    await expect(nomes(page).first()).toHaveText('Restaurante da Praça');
+  });
+
+test('ORG-07 ORG-15 o estorno a confirmar é sinalizado no banco fechado e aparece antes do corte', async ({ page }) => {
+  await new Servidor().instalar(page);
+  await expect(abre(page, 'Nubank')).toContainText('1 a confirmar');
+  await expect(abre(page, 'Itaú')).not.toContainText('a confirmar');
+  await abre(page, 'Itaú').click();
+  await abre(page, 'Nubank').click();
+  await expect(cartao(page, '5530').getByRole('img', { name: 'Estorno a confirmar' })).toBeVisible();
+
+  await expect(page.locator('.parte-botao', { hasText: 'Parcelas' }).getByRole('img', { name: 'Estorno a confirmar' })).toBeVisible();
+
+  // A compra pendente é a nona linha da parte Parcelas, que já abre escolhida.
+  await expect(parte(page, 'Parcelas')).toHaveAttribute('aria-pressed', 'true');
+  await expect(nomes(page)).toHaveCount(9);
+  const loja = page.getByRole('button', { name: 'Loja Exemplo', exact: true });
+  await expect(loja).toHaveAttribute('aria-expanded', 'true');
+  await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
+  await expect(parte(page, 'Parcelas')).toHaveText('Parcelas 9 · R$ 210,00');
+  await expect(abre(page, 'Nubank')).not.toContainText('a confirmar');
+  await page.getByRole('button', { name: 'Desfazer' }).click();
+  await expect(parte(page, 'Parcelas')).toHaveText('Parcelas 9 · R$ 225,00');
+  await loja.click();
+  await expect(nomes(page)).toHaveCount(9);
+});
+
+test('ORG-15 uma gravação com falha é sinalizada depois de fechar o banco', async ({ page }) => {
+  const servidor = new Servidor();
+  servidor.falhar = true;
+  await servidor.instalar(page);
+  await page.getByRole('button', { name: /^Responsável por Restaurante/ }).click();
+  await page.getByRole('menuitemradio', { name: 'Gabi', exact: true }).click();
+  await expect(page.getByText('Não deu para salvar.')).toBeVisible();
+  await cartao(page, '1111').click();
+  await expect(cartao(page, '2345').getByRole('img', { name: 'Conferir alteração' })).toBeVisible();
+  await abre(page, 'Itaú').click();
+  await expect(abre(page, 'Itaú')).toContainText('Conferir alteração');
+  await abre(page, 'Itaú').click();
+  await cartao(page, '2345').click();
+  await expect(page.getByText('Não deu para salvar.')).toBeVisible();
+});
+
+test('ORG-08 atribuir com a busca ativa mantém a compra e o filtro', async ({ page }) => {
   await new Servidor().instalar(page);
   await busca(page).fill('restaurante');
-  await expect(cabecalhos(page)).toHaveText([integrais[0]]);
+  await expect(nomes(page)).toHaveText(['Restaurante da Praça']);
   await page.getByRole('button', { name: /^Responsável por Restaurante/ }).click();
   await page.getByRole('menuitemradio', { name: 'Gabi', exact: true }).click();
   await expect(page.getByRole('button', { name: /^Responsável por Restaurante.*Gabi/ })).toBeVisible();
-  await expect(cabecalhos(page)).toHaveText([integrais[0]]);
+  await expect(nomes(page)).toHaveText(['Restaurante da Praça']);
+});
+
+test('ORG-15 Mostrar lançamento abre o banco e o cartão da compra que o filtro escondeu', async ({ page }) => {
+  const servidor = new Servidor();
+  servidor.falhar = true;
+  await servidor.instalar(page);
+  await cartao(page, '1111').click();
+  await abre(page, 'Itaú').click();
+  await busca(page).fill('restaurante');
+  await page.getByRole('button', { name: /^Responsável por Restaurante/ }).click();
+  await page.getByRole('menuitemradio', { name: 'Gabi', exact: true }).click();
+  await expect(page.getByText('Não deu para salvar.')).toBeVisible();
+  await busca(page).fill('livraria');
+  await page.getByRole('button', { name: 'Mostrar lançamento' }).click();
+  await expect(cartao(page, '2345')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('Não deu para salvar.')).toBeVisible();
 });

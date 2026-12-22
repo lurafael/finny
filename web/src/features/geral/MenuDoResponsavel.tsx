@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
 import type { Lancamento, PedidoDeParcelas, Responsavel } from '../../shared/api/fatura';
-import { Menu, useAbertura, useCliqueFora } from '../../shared/ui/Menu';
+import { Marca, Menu, Seta, useAbertura, useCliqueFora } from '../../shared/ui/Menu';
 import { centavosDe, metade, podeDividir } from './divisao';
 import { JanelaDaDivisao } from './JanelaDaDivisao';
 import { JanelaDoAlcance } from './JanelaDoAlcance';
@@ -213,6 +213,3 @@ function Cadastro({ inicial, recusa, salvando, bloqueado, cadastrar, cancelar }:
     </div>
   );
 }
-
-const Seta = () => <svg className="icone-menu" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>;
-const Marca = () => <svg className="icone-menu marca" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>;

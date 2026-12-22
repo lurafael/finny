@@ -9,12 +9,16 @@ import { FalhaDaDivisao, FalhaDoDesfazimento } from './AvisosDaDivisao';
 import type { AcoesDaFatura } from './CartaoDaFatura';
 import { versaoDe } from './divisao';
 import { FiltroDeCartoes } from './FiltroDeCartoes';
-import { ListaDeLancamentos } from './ListaDeLancamentos';
+import { ID_DA_LISTA, ListaDeLancamentos } from './ListaDeLancamentos';
 import { NavegacaoDaFatura, type Navegacao } from './NavegacaoDaFatura';
 import { mesmaSelecao, selecaoDe } from './recorte';
 import { faturaSemLancamentos, ResumoFatura } from './ResumoFatura';
 import { GastosDaPessoa } from './ResumoPessoal';
+import { AvisoDoTipo } from './AvisoDoTipo';
 import { idDoControle } from './MenuDoResponsavel';
+import { focarTipo } from './MenuDoTipo';
+import { NOMES_DOS_TIPOS, type Tipo } from './tipos';
+import { useTipos, type Troca } from './useTipos';
 import { encontrar, useAtribuicoes, type Envio, type GravacaoConfirmada, type Lote } from './useAtribuicoes';
 
 function PrimeiraLeitura() {
@@ -143,6 +147,9 @@ export function Geral() {
   );
 }
 
+/** O banco da compra pode estar fechado. Nesse caso, o foco vai para a lista. */
+const focarCompra = (id: string) => (document.getElementById(idDoControle(id)) ?? document.getElementById(ID_DA_LISTA))?.focus();
+
 /** O recorte pedido não existe mais: um cartão saiu da visão ou o endereço está errado. */
 const recorteIndisponivel = (erro: unknown) => erro instanceof PedidoRecusado && (erro.status === 404 || erro.status === 400);
 
@@ -174,7 +181,9 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
   const consulta = useRef<AbortController>(undefined);
   const botaoDoFiltro = useRef<HTMLButtonElement>(null);
   const atribuicoes = useAtribuicoes(contexto, exibirResposta);
-  const ocupado = atualizando || ajustando !== null || atribuicoes.emAndamento;
+  // A falha desta releitura aparece junto da confirmação do tipo.
+  const tipos = useTipos(contexto, () => consultarRecorte(() => {}));
+  const ocupado = atualizando || ajustando !== null || atribuicoes.emAndamento || tipos.salvando;
 
   useEffect(() => {
     aoOcupar(ocupado);
@@ -196,14 +205,14 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
   /** Quem atualiza ou edita recebe a fatura da Geral. Em uma aba ou seleção de cartões, a tela consulta o recorte de novo. */
   function exibirResposta(leitura: Fatura): void | Promise<void> {
     consulta.current?.abort();
-    if (responsavelId || selecao.current.marcada) return consultarRecorte();
+    if (responsavelId || selecao.current.marcada) return consultarRecorte().then(() => {});
     exibirIntegral(leitura);
     definirSelecaoComFalha(undefined);
     definirErro(false);
   }
 
-  /** Consulta os cartões marcados. Uma consulta nova descarta a anterior, e uma falha volta à seleção confirmada. */
-  async function consultarRecorte(aoFalhar = () => definirErro(true)): Promise<void> {
+  /** Consulta os cartões marcados. Uma consulta nova descarta a anterior, e uma falha volta à seleção confirmada. Devolve se a leitura deu certo. */
+  async function consultarRecorte(aoFalhar = () => definirErro(true)): Promise<boolean> {
     consulta.current?.abort();
     const atual = new AbortController();
     consulta.current = atual;
@@ -211,20 +220,25 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
     const cartoes = selecao.current.marcada;
     try {
       const leitura = await consultarFatura(signal, { responsavelId, cartoes });
-      if (signal.aborted) return;
+      if (signal.aborted) return true;
       exibirIntegral(leitura);
       marcar(selecaoDe(leitura));
       definirSelecaoComFalha(undefined);
       definirErro(false);
+      return true;
     } catch (erro) {
-      if (signal.aborted) return;
+      if (signal.aborted) return true;
       if (recorteIndisponivel(erro) && cartoes) {
         marcar(undefined);
         return consultarRecorte(aoFalhar);
       }
-      if (recorteIndisponivel(erro) && responsavelId) return aoPerderAba();
+      if (recorteIndisponivel(erro) && responsavelId) {
+        aoPerderAba();
+        return true;
+      }
       marcar(selecao.current.confirmada);
       aoFalhar();
+      return false;
     }
   }
 
@@ -252,7 +266,7 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
     contexto.current = requisicao;
 
     async function abrir() {
-      if (responsavelId) return consultarRecorte();
+      if (responsavelId) return void await consultarRecorte();
       const anterior = await consultarFatura(requisicao.signal);
       const leitura = anterior.situacao === 'primeiraLeitura'
         ? await atualizarFatura(requisicao.signal)
@@ -266,12 +280,18 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
     return () => requisicao.abort();
   }, []);
 
+  /** Uma nova operação retira os avisos da anterior. */
+  function limparAvisos() {
+    definirFalhaDoAjuste(null);
+    tipos.limpar();
+    atribuicoes.limparAvisos();
+  }
+
   async function atualizar() {
     const signal = contexto.current?.signal;
     if (ocupado || !signal) return;
     definirAtualizando(true);
-    definirFalhaDoAjuste(null);
-    atribuicoes.limparAvisos();
+    limparAvisos();
     try {
       const leitura = await atualizarFatura(signal);
       if (signal.aborted) return;
@@ -290,8 +310,7 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
     const signal = contexto.current?.signal;
     if (ocupado || !signal) return;
     definirAjustando(id);
-    definirFalhaDoAjuste(null);
-    atribuicoes.limparAvisos();
+    limparAvisos();
     try {
       const leitura = await salvar(id, signal);
       if (signal.aborted) return;
@@ -309,14 +328,14 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
   // Uma operação por vez nesta aba, para que as respostas sejam exibidas na ordem em que foram pedidas.
   async function editar(envio: Envio) {
     if (ocupado) return;
-    definirFalhaDoAjuste(null);
+    limparAvisos();
     return atribuicoes.editar(envio);
   }
 
   function desfazerLote(lote: Lote) {
     if (ocupado) return;
-    definirFalhaDoAjuste(null);
-    document.getElementById(idDoControle(lote.ancora))?.focus();
+    limparAvisos();
+    focarCompra(lote.ancora);
     void atribuicoes.desfazerLote(lote);
   }
 
@@ -324,8 +343,19 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
     if (lote) return desfazerLote(lote);
     if (!reversao) return;
     // O aviso some com o botão, então o foco vai para a compra.
-    document.getElementById(idDoControle(reversao.id))?.focus();
+    focarCompra(reversao.id);
     void editar(reversao);
+  }
+
+  function trocarTipo(troca: Troca, repetida?: boolean) {
+    if (ocupado) return;
+    limparAvisos();
+    void tipos.trocar(troca, repetida);
+  }
+
+  function desfazerTipo({ id, descricao, versao }: Troca, tipo: Tipo) {
+    focarTipo(id);
+    trocarTipo({ id, descricao, tipo, versao: versao + 1 });
   }
 
   // Com filtro ativo, a leitura mais nova é a filtrada, mas a compra pode estar fora dela.
@@ -333,6 +363,8 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
   const podeReverter = ({ reversao, lote }: GravacaoConfirmada) =>
     reversao ? versaoDe(compraAtual(reversao.id)) === reversao.versao
       : lote !== undefined && versaoDe(compraAtual(lote.ancora)) === lote.versao;
+  const trocaSalva = tipos.resultado?.situacao === 'salva' ? tipos.resultado.troca : undefined;
+  const podeDesfazerTipo = trocaSalva && Number(compraAtual(trocaSalva.id)?.versaoTipo) === trocaSalva.versao + 1;
   const divisoesComFalha = Object.values(atribuicoes.acompanhamentos).flatMap(item => {
     const atual = item?.situacao === 'falha' && item.envio.edicao.tipo !== 'atribuir' && compraAtual(item.envio.id);
     return atual ? [{ envio: item!.envio, atual }] : [];
@@ -348,9 +380,11 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
     acompanhamentos: atribuicoes.acompanhamentos,
     editar: (compra, edicao) => editar({ id: compra.id, versao: versaoDe(compra)!, compra, edicao }),
     editarParcelas: async (id, pedido, resultado) => {
-      definirFalhaDoAjuste(null);
+      limparAvisos();
       await atribuicoes.editarParcelas(id, pedido, resultado);
     },
+    trocarTipo: (compra, tipo) => trocarTipo({ id: compra.id, descricao: compra.descricao, tipo, versao: Number(compra.versaoTipo) }),
+    tipoAConferir: tipos.resultado && ['conflito', 'falha', 'incerta'].includes(tipos.resultado.situacao) ? tipos.resultado.troca.id : undefined,
     reler: () => void atribuicoes.reler(),
     repetir: envio => void editar(envio),
     conferir: envio => { if (!ocupado) void atribuicoes.conferir(envio); },
@@ -392,6 +426,8 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
               bloqueado={ocupado} repetir={acoes.repetir} />)}
             {atribuicoes.desfazimento && <FalhaDoDesfazimento desfazimento={atribuicoes.desfazimento} bloqueado={ocupado}
               repetir={desfazerLote} />}
+            {tipos.resultado && <AvisoDoTipo resultado={tipos.resultado} bloqueado={ocupado} repetir={troca => trocarTipo(troca, true)}
+              conferir={tipos.conferir} recarregar={tipos.recarregar} />}
             {fatura.resumoPessoal ? <GastosDaPessoa fatura={fatura} gastos={fatura.resumoPessoal.gastos} /> : <Totais fatura={fatura} />}
             {fatura.total && integral && <ListaDeLancamentos integral={integral} responsavelId={responsavelId} acoes={acoes} contexto={contexto}
               aoConsultar={definirFiltrada} aoReler={exibirReleitura}
@@ -400,6 +436,11 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
       {atribuicoes.confirmada && <AvisoDeGravacao mensagem={atribuicoes.confirmada.mensagem} fechar={atribuicoes.fecharConfirmada}>
         {podeReverter(atribuicoes.confirmada) && <button type="button" disabled={ocupado}
           onClick={() => reverter(atribuicoes.confirmada!)}>Desfazer</button>}
+      </AvisoDeGravacao>}
+      {trocaSalva && <AvisoDeGravacao key={trocaSalva.id + trocaSalva.versao} fechar={tipos.limpar}
+        mensagem={`${trocaSalva.descricao} agora é ${NOMES_DOS_TIPOS[trocaSalva.tipo].toLowerCase()}`}>
+        {podeDesfazerTipo && <button type="button" disabled={ocupado}
+          onClick={() => desfazerTipo(trocaSalva, trocaSalva.tipo === 'recorrente' ? 'compra-do-mes' : 'recorrente')}>Desfazer</button>}
       </AvisoDeGravacao>}
     </>
   );

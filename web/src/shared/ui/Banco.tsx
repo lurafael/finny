@@ -13,8 +13,9 @@ export function Bandeira({ nome }: { nome: string }) {
 
 const bancosComCor = ['itau', 'nubank', 'santander', 'inter', 'c6'];
 
-/** A cor vem do primeiro nome da instituição, como em "Itaú •• 2345". */
+/** A cor vem do nome da instituição, que pode chegar como "Itaú •• 2345", "BANCO INTER" ou "Nu Pagamentos S.A.". */
 export function classeDoBanco(nome?: string) {
-  const banco = nome?.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(' ')[0] ?? '';
+  const banco = nome?.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/^banco /, '').split(' ')[0] ?? '';
+  if (banco === 'nu') return 'banco-nubank';
   return 'banco-' + (bancosComCor.includes(banco) ? banco : 'outro');
 }

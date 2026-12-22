@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { agrupar } from './grupos';
+import { abrirBancos, agrupar, emBancos } from './grupos';
 
 const dinheiro = (centavos: number) => ({
   decimal: (centavos / 100).toFixed(2),
@@ -42,7 +42,7 @@ function fatura({ busca = '', categoria = 'todos', itens = compras, dono = voce,
       quantidadeTotal: itens.length, quantidadeVisivel: visiveis.length, subtotalVisivel: dinheiro(soma(visiveis)),
       categorias: categorias.map((item, indice) => ({ ...item, quantidade: itens.filter(linha => linha.categoria === indice).length })),
     },
-    cartoes: cartoes.map((nome, indice) => {
+    ...emBancos(cartoes.map((nome, indice) => {
       const todas = itens.filter(item => item.cartao === indice);
       const linhas = visiveis.filter(item => item.cartao === indice);
       return {
@@ -54,7 +54,7 @@ function fatura({ busca = '', categoria = 'todos', itens = compras, dono = voce,
           atribuicao: tipo === 2 ? null : { responsavelId: id === 'mercado' ? dono.id : voce.id, versao: id === 'mercado' ? versao : 0 },
         }))),
       };
-    }).filter(cartao => !filtrada || cartao.lancamentos.length),
+    }).filter(cartao => !filtrada || cartao.lancamentos.length)),
   };
 }
 
@@ -62,7 +62,7 @@ const criterios = (route: Route) => Object.fromEntries(new URL(route.request().u
 const busca = (page: Page) => page.getByRole('searchbox', { name: 'Buscar por valor ou lançamento' });
 const categoria = (page: Page, nome: string) => page.getByRole('group', { name: 'Categoria' }).getByRole('button', { name: nome });
 const lancamentos = (page: Page) => page.getByRole('region', { name: 'Lançamentos', exact: true });
-const linhas = (page: Page) => lancamentos(page).locator('tbody tr:not(.cabecalho-do-grupo)').getByRole('rowheader');
+const linhas = (page: Page) => lancamentos(page).locator('.lancamento-nome:visible');
 const totalDaFatura = (page: Page) => page.getByRole('region', { name: 'Faturas em aberto' }).getByText('R$ 480,00');
 
 /** Responde a todas as consultas e devolve os critérios pedidos depois da abertura. */
@@ -71,6 +71,7 @@ async function abrir(page: Page, responder = (route: Route) => route.fulfill({ j
   await page.route('**/api/faturas/aberta?*', route => { pedidos.push(criterios(route)); return responder(route); });
   await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura() }));
   await page.goto('/');
+  await abrirBancos(page);
   await expect(linhas(page)).toHaveCount(5);
   return pedidos;
 }
@@ -93,6 +94,7 @@ test('BUS-01 BUS-11 a Geral abre sem filtro, com as contagens, abaixo de Totais'
   await busca(page).fill('mercado');
   await expect(linhas(page)).toHaveCount(1);
   await page.reload();
+  await abrirBancos(page);
   await expect(linhas(page)).toHaveCount(5);
   await expect(busca(page)).toHaveValue('');
 });
@@ -104,11 +106,8 @@ test('BUS-02 BUS-04 BUS-07 a busca reduz a lista e mantém os valores integrais'
   await expect(lancamentos(page).getByRole('status')).toHaveText('Mostrando 2 de 5 lançamentos · subtotal visível R$ 160,00');
   await expect(totalDaFatura(page)).toBeVisible();
   await expect(page.getByRole('region', { name: 'Totais' }).getByRole('row', { name: /^Total .*R\$ 480,00$/ })).toBeVisible();
-  const itau = page.getByRole('region', { name: cartoes[0] });
-  await expect(itau).toContainText('1 de 2 lançamentos');
-  await expect(itau.locator('.subtotal')).toHaveText('Subtotal visívelR$ 80,00de R$ 144,50');
-  // Quando tudo do cartão está visível, a referência seria o mesmo valor.
-  await expect(page.getByRole('region', { name: cartoes[2] }).locator('.subtotal')).toHaveText('Subtotal visívelR$ 80,00');
+  await expect(page.locator('.banco-total')).toHaveText(['R$ 80,00de R$ 144,50', 'R$ 80,00']);
+  // Quando tudo do banco está visível, a referência seria o mesmo valor.
   await expect(page.getByRole('region', { name: cartoes[1] })).toHaveCount(0);
 });
 
@@ -284,8 +283,8 @@ test('BUS-11 o grupo encontrado pelos detalhes abre, inclusive depois de fechado
   const [parcela, credito] = [fatura().cartoes[1].lancamentos[0], fatura().cartoes[1].lancamentos[1]];
   const comGrupo = (abertoPelaBusca: boolean) => {
     const base = fatura();
-    return { ...base, cartoes: [{ ...base.cartoes[1], ...agrupar([{ ...parcela, descricao: 'Loja Teste', atribuicao: null, abertoPelaBusca,
-      itens: [parcela, credito] }]) }] };
+    return { ...base, ...emBancos([{ ...base.cartoes[1], ...agrupar([{ ...parcela, descricao: 'Loja Teste', atribuicao: null, abertoPelaBusca,
+      itens: [parcela, credito] }]) }]) };
   };
   await page.route('**/api/faturas/aberta?*', route => route.fulfill({ json: comGrupo(!criterios(route).busca.startsWith('loja')) }));
   await page.route('**/api/faturas/aberta', route => route.fulfill({ json: comGrupo(false) }));
@@ -294,7 +293,7 @@ test('BUS-11 o grupo encontrado pelos detalhes abre, inclusive depois de fechado
   await expect(grupo).toHaveAttribute('aria-expanded', 'false');
   await busca(page).fill('64');
   await expect(grupo).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.getByRole('row', { name: /^Estorno da loja/ })).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: /^Estorno da loja/ })).toBeVisible();
   await grupo.click();
   await expect(grupo).toHaveAttribute('aria-expanded', 'false');
   await busca(page).fill('64,5');
@@ -370,7 +369,7 @@ test('BUS-09 a falha de uma alteração escondida pelo filtro aparece acima da l
   liberar();
   await expect(page.getByRole('alert')).toContainText('Não deu para concluir a alteração em Mercado do Bairro.');
   await page.getByRole('button', { name: 'Mostrar lançamento' }).click();
-  await expect(page.getByRole('row', { name: /^Mercado do Bairro/ }).getByRole('alert')).toContainText('Não deu para salvar.');
+  await expect(page.locator('.lanc', { hasText: 'Mercado do Bairro' }).getByRole('alert')).toContainText('Não deu para salvar.');
   await expect(page.getByRole('alert')).toHaveCount(1);
 });
 
@@ -413,7 +412,7 @@ test('BUS-09 confirmar um estorno sugerido com filtro ativo reaplica os critéri
   const pedidos = await abrir(page, route => route.fulfill({ json: comSugestao(criterios(route)) }));
   await page.route('**/estornos-sugeridos/estorno', route => { confirmado = true; return route.fulfill({ json: comSugestao() }); });
   await categoria(page, 'Estornos e encargos').click();
-  await page.getByRole('button', { name: 'Confirmar' }).click();
+  await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Desfazer' })).toBeEnabled();
   await expect(linhas(page)).toHaveCount(1);
   expect(pedidos).toHaveLength(2);

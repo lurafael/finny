@@ -17,7 +17,7 @@ public sealed record CategoriaDaFatura(string Chave, string Nome)
 
     public static CategoriaDaFatura De(Ocorrencia item) =>
         item.Cobranca.Natureza is Natureza.Estorno or Natureza.Encargo ? EstornosEEncargos
-            : item.Cobranca.TotalParcelas > 1 ? Parcelados : ComprasDoMes;
+            : item.Cobranca.TotalParcelas > 1 || ClassificarCompra.EhRecorrente(item) ? Parcelados : ComprasDoMes;
 }
 
 /// <summary>O que a ADM procura na lista. Sem busca nem categoria, a lista é integral.</summary>
@@ -123,13 +123,13 @@ internal sealed record CartaoDaRevisao(CartaoExibido Exibido, IReadOnlyList<Linh
 /// <summary>Escolhe as linhas visíveis. Os valores integrais dos cartões passam sem alteração.</summary>
 internal static class RevisaoDaFatura
 {
-    public static (RevisaoExibida Revisao, CartaoExibido[] Cartoes) Projetar(
+    public static (RevisaoExibida Revisao, CartaoExibido[] Cartoes, BancoDaLista[] Bancos) Projetar(
         IReadOnlyList<CartaoDaRevisao> cartoes, CriteriosDaRevisao criterios, Func<decimal, ValorExibido> dinheiro)
     {
         var linhas = cartoes.SelectMany(cartao => cartao.Linhas).ToArray();
         var visiveis = 0;
         var subtotal = 0m;
-        var projetados = new List<CartaoExibido>(cartoes.Count);
+        var projetados = new List<(CartaoExibido Cartao, decimal Visivel)>(cartoes.Count);
         foreach (var cartao in cartoes)
         {
             var encontradas = cartao.Linhas.Select(linha => (Linha: linha, Itens: linha.Correspondentes(criterios)))
@@ -140,19 +140,20 @@ internal static class RevisaoDaFatura
             var subtotalDoCartao = valores.Sum(item => item.Visivel);
             visiveis += encontradas.Length;
             subtotal += subtotalDoCartao;
-            projetados.Add(cartao.Exibido with
+            projetados.Add((cartao.Exibido with
             {
                 Lancamentos = [.. encontradas.Select(item => item.Linha.Exibida with
                     { AbertoPelaBusca = item.Linha.EncontradaNosDetalhes(criterios) })],
-                Grupos = GruposDaLista.Agrupar(valores, dinheiro),
+                Partes = ListaPorBanco.Separar(valores, dinheiro),
                 QuantidadeTotal = cartao.Linhas.Count,
                 QuantidadeVisivel = encontradas.Length,
                 SubtotalVisivel = cartao.Exibido.Subtotal is null ? null : dinheiro(subtotalDoCartao),
-            });
+            }, subtotalDoCartao));
         }
 
         var categorias = CategoriaDaFatura.Todas.Select(categoria =>
             new ContagemDaCategoria(categoria.Chave, categoria.Nome, linhas.Count(linha => linha.TemCategoria(categoria))));
-        return (new(linhas.Length, visiveis, [.. categorias], dinheiro(subtotal)), [.. projetados]);
+        return (new(linhas.Length, visiveis, [.. categorias], dinheiro(subtotal)),
+            [.. projetados.Select(item => item.Cartao)], ListaPorBanco.Agrupar(cartoes, projetados, dinheiro));
     }
 }

@@ -1,0 +1,74 @@
+using System.Globalization;
+using Finny.Domain;
+
+namespace Finny.Application;
+
+/// <summary>
+/// As compras ou as parcelas de um cartão, com o que está visível. O tipo é <c>compras</c> ou <c>parcelas</c>.
+/// <c>LancamentoIds</c> traz as linhas na ordem de exibição, e a compra agrupada conta como uma.
+/// </summary>
+public sealed record ParteDoCartao(string Tipo, int Quantidade, ValorExibido TotalVisivel, IReadOnlyList<Guid> LancamentoIds);
+
+/// <summary>
+/// Um painel da lista, com os cartões na ordem de exibição. O total é o da fatura integral e fica nulo quando nenhum cartão
+/// do banco entregou o valor.
+/// </summary>
+public sealed record BancoDaLista(string Nome, ValorExibido? Total, ValorExibido TotalVisivel, IReadOnlyList<string> CartaoIds);
+
+/// <summary>Escolhe a ordem dos bancos, dos cartões e das linhas, e separa as compras das parcelas.</summary>
+internal static class ListaPorBanco
+{
+    private static readonly StringComparer Alfabetica = StringComparer.Create(Exibicao.Portugues, ignoreCase: true);
+
+    /// <summary>O dia em que a linha aparece. Sem dia, ela fica em Parcelas.</summary>
+    public static DateOnly? DiaDaLinha(EstornosParcelados.Bloco bloco)
+    {
+        if (bloco.Agrupado) return null;
+        var cobranca = bloco.Itens[0].Cobranca;
+        if (!ConsultarFaturas.EParcelada(cobranca)) return cobranca.Data;
+        // O banco pode omitir a data da compra. O dia da transação evita um grupo sem data.
+        return cobranca is { Natureza: Natureza.Compra, Parcela: 1 } ? cobranca.DataCompra ?? cobranca.Data : null;
+    }
+
+    /// <summary>Os dias mais recentes primeiro e Parcelas no fim. Em cada grupo, o maior valor vem primeiro.</summary>
+    public static LinhaDaRevisao[] OrdenarLinhas(IEnumerable<LinhaDaRevisao> linhas) =>
+        [.. linhas.OrderByDescending(linha => linha.Dia ?? DateOnly.MinValue)
+            .ThenByDescending(linha => linha.Centavos).ThenBy(linha => linha.Exibida.Id)];
+
+    /// <summary>
+    /// O banco com o maior total vem primeiro. Em cada banco, o maior subtotal vem primeiro e os cartões sem lançamentos ficam no fim.
+    /// O responsável desempata, com Você primeiro e Sem responsável por último. O cartão que o banco não entregou não conta como vazio.
+    /// A ordem usa a fatura integral, para a busca não trocar os cartões de lugar.
+    /// </summary>
+    public static CartaoDaRevisao[] OrdenarCartoes(
+        IEnumerable<(CicloBancario Ciclo, CartaoDaRevisao Cartao)> cartoes, IReadOnlyList<Responsavel> responsaveis, Func<CicloBancario, Guid?> dono)
+    {
+        var posicoes = responsaveis.Select((responsavel, posicao) => (responsavel.Id, posicao)).ToDictionary(item => item.Id, item => item.posicao);
+        return [.. cartoes.GroupBy(item => item.Ciclo.Instituicao, Alfabetica)
+            .OrderByDescending(banco => banco.Sum(item => item.Cartao.Centavos ?? 0)).ThenBy(banco => banco.Key, Alfabetica)
+            .SelectMany(banco => banco.OrderBy(item => item.Cartao.Vazio)
+                .ThenByDescending(item => item.Cartao.Centavos ?? decimal.MinValue)
+                .ThenBy(item => dono(item.Ciclo) is { } id ? posicoes.GetValueOrDefault(id, int.MaxValue) : int.MaxValue)
+                .ThenBy(item => item.Cartao.Exibido.Id, StringComparer.Ordinal))
+            .Select(item => item.Cartao)];
+    }
+
+    /// <summary>Reúne em painéis os cartões visíveis, já ordenados. Os totais contam também os cartões que a busca escondeu.</summary>
+    public static BancoDaLista[] Agrupar(
+        IEnumerable<CartaoDaRevisao> cartoes, IReadOnlyList<(CartaoExibido Cartao, decimal Visivel)> visiveis, Func<decimal, ValorExibido> dinheiro)
+    {
+        var integrais = cartoes.ToLookup(cartao => cartao.Exibido.Banco, cartao => cartao.Centavos, Alfabetica);
+        return [.. visiveis.GroupBy(item => item.Cartao.Banco, Alfabetica).Select(banco =>
+        {
+            var conhecidos = integrais[banco.Key].OfType<decimal>().ToArray();
+            return new BancoDaLista(banco.Key, conhecidos.Length == 0 ? null : dinheiro(conhecidos.Sum()),
+                dinheiro(banco.Sum(item => item.Visivel)), [.. banco.Select(item => item.Cartao.Id)]);
+        })];
+    }
+
+    /// <summary>As partes das linhas visíveis, já ordenadas, com o valor que cada linha soma na revisão. A parte sem linhas não aparece.</summary>
+    public static ParteDoCartao[] Separar(
+        IEnumerable<(LinhaDaRevisao Linha, decimal Visivel)> linhas, Func<decimal, ValorExibido> dinheiro) =>
+        [.. linhas.GroupBy(item => item.Linha.Dia is null ? "parcelas" : "compras").Select(parte =>
+            new ParteDoCartao(parte.Key, parte.Count(), dinheiro(parte.Sum(item => item.Visivel)), [.. parte.Select(item => item.Linha.Exibida.Id)]))];
+}

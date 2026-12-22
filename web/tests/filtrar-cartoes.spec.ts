@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { agrupar } from './grupos';
+import { abrirBancos, agrupar, emBancos } from './grupos';
 import { resumoPessoal } from './resumo-pessoal';
 
 // Os casos levam o número do critério no plano da Spec 07.
@@ -58,12 +58,12 @@ class Servidor {
       revisao: { quantidadeTotal: recorte.length, quantidadeVisivel: visiveis.length,
         subtotalVisivel: dinheiro(visiveis.reduce((soma, item) => soma + item.centavos, 0)),
         categorias: [{ chave: 'compras-do-mes', nome: 'Compras do mês', quantidade: recorte.length }] },
-      cartoes: visiveis.map(({ id, nome, compra, centavos, responsavel: dono, versao }) => ({
+      ...emBancos(visiveis.map(({ id, nome, compra, centavos, responsavel: dono, versao }) => ({
         id, nome, bandeira: 'Mastercard', subtotal: dinheiro(centavos), subtotalVisivel: dinheiro(centavos), quantidadeTotal: 1,
         quantidadeVisivel: 1, situacao: 'completa', vencimentoExibicao: null, semResponsavel: false,
         ...agrupar([{ id: 'compra-' + id.split('/')[2], descricao: compra, data: '18/12/2026', tipo: 'Compra do mês', valor: dinheiro(centavos),
           responsavel: pessoas.find(pessoa => pessoa.id === dono)!.nome, atribuicao: { responsavelId: dono, versao }, divisao: null }]),
-      })),
+      }))),
     };
   }
 
@@ -133,7 +133,7 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
     await expect(resumo(page)).toContainText('R$ 110,00 em todos os cartões');
     await expect(aviso(page)).toContainText('Você está vendo 1 de 2 cartões. Itaú •• 1234 ficou fora do recorte.');
     await expect(gastos(page)).toContainText('R$ 30,00');
-    await expect(lista(page).getByRole('heading')).toHaveText([/Inter •• 3456/]);
+    await expect(lista(page).getByRole('heading')).toHaveText([/^Inter/]);
     expect(servidor.cartoesPedidos()).toEqual(['item/inter/3456']);
     // O menu continua aberto, e o último cartão marcado não pode sair.
     await expect(caixa(page, 'Inter •• 3456')).toBeDisabled();
@@ -201,7 +201,7 @@ test('RESP-12 a busca procura só nos cartões marcados, e trocar o recorte repe
   await expect(page.getByRole('searchbox')).toHaveValue('celular');
   await expect(page.locator('.situacao-revisao')).toContainText('1 de 2 lançamentos · subtotal visível R$ 80,00');
   await expect(valor(page)).toHaveText('R$ 110,00');
-  await expect(lista(page).getByRole('heading')).toHaveText([/Itaú •• 1234/]);
+  await expect(lista(page).getByRole('heading')).toHaveText([/^Itaú/]);
 });
 
 test('RESP-12 limpar a busca relê o recorte, sem trazer os outros cartões', async ({ page }) => {
@@ -276,7 +276,7 @@ test('RESP-14 a resposta antiga que chega depois não substitui a seleção atua
   await expect.poll(() => retidas.length).toBe(1);
   // A última visão confirmada continua na tela enquanto a seleção carrega.
   await expect(filtro(page)).toHaveText('Todos os cartões');
-  await expect(lista(page).getByRole('heading')).toHaveCount(5);
+  await expect(lista(page).getByRole('heading')).toHaveText([/^Inter/, /^Itaú/, /^Nubank/]);
   await caixa(page, 'Itaú •• 1234').uncheck();
   await expect(filtro(page)).toHaveText('3 de 5 cartões');
   await retidas[0]().catch(() => {});
@@ -380,6 +380,7 @@ test('RESP-14 a alteração que falhou continua avisada quando o cartão sai do 
   const servidor = new Servidor();
   servidor.intervirNaAtribuicao = route => route.fulfill({ status: 404 });
   await servidor.instalar(page);
+  await abrirBancos(page);
   await page.getByRole('button', { name: 'Responsável por Plano de celular' }).click();
   await page.getByRole('menuitemradio', { name: 'Mãe' }).click();
   await expect(page.getByRole('alert')).toContainText('Não deu para salvar');

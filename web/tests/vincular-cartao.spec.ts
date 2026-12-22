@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
-import { agrupar } from './grupos';
+import { agrupar, emBancos } from './grupos';
 import { resumoPessoal } from './resumo-pessoal';
 
 // Os casos levam o número do critério no plano da Spec 07.
@@ -54,16 +54,17 @@ class Servidor {
       resumoPessoal: resumoPessoal(responsavelId, partes, dinheiro),
       revisao: { quantidadeTotal: doRecorte.length, quantidadeVisivel: visiveis.length, subtotalVisivel: dinheiro(soma(visiveis)),
         categorias: [{ chave: 'compras-do-mes', nome: 'Compras do mês', quantidade: doRecorte.length }] },
-      cartoes: visiveis.map(({ id, instituicao, final, compra, centavos, dono, deGabi, versaoDaCompra }) => ({
+      ...emBancos(visiveis.map(({ id, instituicao, final, compra, centavos, dono, deGabi, versaoDaCompra }) => ({
         id, nome: `${instituicao} •• ${final}`, bandeira: 'Mastercard', subtotal: dinheiro(centavos), subtotalVisivel: dinheiro(centavos),
         quantidadeTotal: 1, quantidadeVisivel: 1, situacao: 'completa', vencimentoExibicao: null, semResponsavel: !dono,
+        dono: pessoas.find(pessoa => pessoa.id === dono)?.nome ?? null,
         ...agrupar([{ id: 'compra-' + id, descricao: compra, data: '18/12/2026', tipo: 'Compra do mês', valor: dinheiro(centavos),
           responsavel: !deGabi ? 'Você' : deGabi === centavos ? 'Gabi' : 'Você e Gabi',
           atribuicao: deGabi && deGabi !== centavos ? null : { responsavelId: deGabi ? gabi.id : voce.id, versao: versaoDaCompra },
           divisao: deGabi && deGabi !== centavos ? { versao: versaoDaCompra, categoria: 'Compras do mês', partes: [
             { responsavelId: voce.id, nome: 'Você', valor: dinheiro(centavos - deGabi) },
             { responsavelId: gabi.id, nome: 'Gabi', valor: dinheiro(deGabi) }] } : null }]),
-      })),
+      }))),
     };
   }
 
@@ -169,7 +170,7 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
     await expect(aba(page, 'Gabi')).toHaveAttribute('aria-current', 'true');
     await expect(aba(page, 'Gabi')).toBeFocused();
     await expect(page.getByText('Farmácia')).toBeVisible();
-    await expect(page.getByRole('region', { name: 'Nubank •• 6120' })).toContainText('Cartão de Gabi · 1 lançamento');
+    await expect(page.getByRole('region', { name: 'Nubank •• 6120' })).toContainText('Cartão de Gabi');
     await expect(page.getByText('Mercado')).toHaveCount(0);
     // A compra continua inteira na fatura do cartão, com a divisão registrada.
     await expect(page.getByRole('group', { name: 'Totais' })).toContainText(/Gabi.*R\$ 40,00.*Você.*R\$ 60,00/);
@@ -270,7 +271,7 @@ test('RESP-04 atualizar os dados na aba consulta de novo os cartões da pessoa',
 test('RESP-05 a aba que deixou de existir volta à Geral', async ({ page }) => {
   const servidor = new Servidor();
   await servidor.instalar(page, '/?responsavel=' + gabi.id);
-  await expect(page.getByText('Mercado')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Nubank •• 6120' })).toBeVisible();
   await expect(page).toHaveURL(/\/$/);
   await expect(abas(page)).toHaveCount(0);
 });

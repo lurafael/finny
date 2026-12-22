@@ -14,6 +14,7 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
     internal DbSet<ResponsavelPersistido> Responsaveis => Set<ResponsavelPersistido>();
     internal DbSet<AtribuicaoPersistida> Atribuicoes => Set<AtribuicaoPersistida>();
     internal DbSet<DivisaoPersistida> Divisoes => Set<DivisaoPersistida>();
+    internal DbSet<TipoPersistido> Tipos => Set<TipoPersistido>();
     internal DbSet<OperacaoDeParcelasPersistida> OperacoesDeParcelas => Set<OperacaoDeParcelasPersistida>();
     internal DbSet<AlvoDeParcelasPersistido> AlvosDeParcelas => Set<AlvoDeParcelasPersistido>();
     internal DbSet<VinculoPersistido> Vinculos => Set<VinculoPersistido>();
@@ -50,6 +51,11 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
             .HasForeignKey(item => new { item.ContaId, item.PrimeiroResponsavelId }).OnDelete(DeleteBehavior.Restrict);
         modelo.Entity<DivisaoPersistida>().HasOne<ResponsavelPersistido>().WithMany()
             .HasForeignKey(item => new { item.ContaId, item.SegundoResponsavelId }).OnDelete(DeleteBehavior.Restrict);
+        // O tipo tem versão própria: trocá-lo não invalida uma edição de responsável, nem o contrário.
+        modelo.Entity<TipoPersistido>().ToTable("tipos_lancamento").HasKey("ContaId", "LancamentoId");
+        modelo.Entity<TipoPersistido>().HasOne<CobrancaPersistida>().WithMany()
+            .HasForeignKey(item => new { item.ContaId, item.LancamentoId })
+            .HasPrincipalKey(item => new { item.ContaId, item.Id }).OnDelete(DeleteBehavior.Restrict);
         modelo.Entity<OperacaoDeParcelasPersistida>().ToTable("operacoes_parcelas").HasKey("ContaId", "OperacaoId");
         modelo.Entity<OperacaoDeParcelasPersistida>().HasOne<CobrancaPersistida>().WithMany()
             .HasForeignKey(item => new { item.ContaId, item.AncoraId })
@@ -208,6 +214,16 @@ internal sealed class DivisaoPersistida
 
     public Divisao ParaDominio() => new(PrimeiroResponsavelId ?? Responsavel.Voce.Id,
         SegundoResponsavelId ?? Responsavel.Voce.Id, PrimeiraParteCentavos, SegundaParteCentavos);
+}
+
+internal sealed class TipoPersistido
+{
+    public Guid ContaId { get; set; }
+    public Guid LancamentoId { get; set; }
+    public string Tipo { get; set; } = "";
+    public int Versao { get; set; }
+
+    public ClassificacaoDaCompra ParaDominio() => new(Tipo, Versao);
 }
 
 internal static class EstadoDaOperacao

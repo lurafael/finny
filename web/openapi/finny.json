@@ -934,6 +934,166 @@
         }
       }
     },
+    "/api/faturas/aberta/lancamentos/{id}/tipo": {
+      "post": {
+        "tags": [
+          "Fatura"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EscolhaDeTipo"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EscolhaDeTipo"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/EscolhaDeTipo"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/TipoConfirmado"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TipoConfirmado"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TipoConfirmado"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/faturas/aberta/lancamentos/{id}/parcelas": {
       "post": {
         "tags": [
@@ -1455,16 +1615,52 @@
   },
   "components": {
     "schemas": {
+      "BancoDaLista": {
+        "required": [
+          "nome",
+          "total",
+          "totalVisivel",
+          "cartaoIds"
+        ],
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "total": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ValorExibido"
+              }
+            ]
+          },
+          "totalVisivel": {
+            "$ref": "#/components/schemas/ValorExibido"
+          },
+          "cartaoIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "CartaoExibido": {
         "required": [
           "id",
           "nome",
+          "banco",
+          "final",
+          "dono",
           "bandeira",
           "subtotal",
           "situacao",
           "vencimentoExibicao",
           "lancamentos",
-          "grupos"
+          "partes"
         ],
         "type": "object",
         "properties": {
@@ -1473,6 +1669,21 @@
           },
           "nome": {
             "type": "string"
+          },
+          "banco": {
+            "type": "string"
+          },
+          "final": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dono": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "bandeira": {
             "type": [
@@ -1505,10 +1716,10 @@
               "$ref": "#/components/schemas/LancamentoExibido"
             }
           },
-          "grupos": {
+          "partes": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/GrupoDeLancamentos"
+              "$ref": "#/components/schemas/ParteDoCartao"
             }
           },
           "semResponsavel": {
@@ -1744,46 +1955,14 @@
                 "$ref": "#/components/schemas/ResumoPessoal"
               }
             ]
-          }
-        }
-      },
-      "GrupoDeLancamentos": {
-        "required": [
-          "tipo",
-          "data",
-          "titulo",
-          "apoio",
-          "subtotalVisivel",
-          "lancamentoIds"
-        ],
-        "type": "object",
-        "properties": {
-          "tipo": {
-            "type": "string"
           },
-          "data": {
+          "bancos": {
             "type": [
               "null",
-              "string"
-            ]
-          },
-          "titulo": {
-            "type": "string"
-          },
-          "apoio": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "subtotalVisivel": {
-            "$ref": "#/components/schemas/ValorExibido"
-          },
-          "lancamentoIds": {
-            "type": "array",
+              "array"
+            ],
             "items": {
-              "type": "string",
-              "format": "uuid"
+              "$ref": "#/components/schemas/BancoDaLista"
             }
           }
         }
@@ -1878,6 +2057,54 @@
                 "$ref": "#/components/schemas/Parcelamento"
               }
             ]
+          },
+          "dia": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "versaoTipo": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ParteDoCartao": {
+        "required": [
+          "tipo",
+          "quantidade",
+          "totalVisivel",
+          "lancamentoIds"
+        ],
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "type": "string"
+          },
+          "quantidade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "totalVisivel": {
+            "$ref": "#/components/schemas/ValorExibido"
+          },
+          "lancamentoIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -2734,6 +2961,46 @@
                 "$ref": "#/components/schemas/ValorExibido"
               }
             ]
+          }
+        }
+      },
+      "EscolhaDeTipo": {
+        "required": [
+          "tipo",
+          "versaoEsperada"
+        ],
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "type": "string"
+          },
+          "versaoEsperada": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "TipoConfirmado": {
+        "required": [
+          "tipo",
+          "versao"
+        ],
+        "type": "object",
+        "properties": {
+          "tipo": {
+            "type": "string"
+          },
+          "versao": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       }

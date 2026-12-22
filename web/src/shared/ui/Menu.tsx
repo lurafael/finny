@@ -32,6 +32,9 @@ export function Menu({ rotulo, fechar, sair, children }: {
   );
 }
 
+export const Seta = () => <svg className="icone-menu" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>;
+export const Marca = () => <svg className="icone-menu marca" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>;
+
 /** Abre para cima quando não cabe abaixo da linha. */
 export function useAbertura() {
   const elemento = useRef<HTMLDivElement>(null);

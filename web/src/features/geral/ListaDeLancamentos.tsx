@@ -1,11 +1,15 @@
-import { useMemo, useRef, type RefObject } from 'react';
+import { useMemo, useRef, useState, type RefObject } from 'react';
 import type { Cartao, Criterios, Fatura, Revisao } from '../../shared/api/fatura';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
-import { CartaoDaFatura, contar, type AcoesDaFatura } from './CartaoDaFatura';
+import { contar, type AcoesDaFatura } from './CartaoDaFatura';
+import { ListaPorBanco } from './ListaPorBanco';
 import { selecaoDe } from './recorte';
 import { useRevisao } from './useRevisao';
 
-/** Os lançamentos por cartão, com a busca e as categorias. Digitar atualiza só os controles. */
+/** Permite levar o foco à lista quando a compra não está à vista. */
+export const ID_DA_LISTA = 'lancamentos';
+
+/** Os lançamentos por banco e cartão, com a busca e as categorias. Digitar atualiza só os controles. */
 export function ListaDeLancamentos({ integral, responsavelId, acoes, contexto, aoConsultar, aoReler, aoPerderRecorte, mostrarTodos }: {
   /** A leitura do recorte sem busca nem categoria. */
   integral: Fatura;
@@ -21,8 +25,9 @@ export function ListaDeLancamentos({ integral, responsavelId, acoes, contexto, a
   const { criterios, situacao, resultado, desatualizada, digitar, escolherCategoria, limpar, repetir } =
     useRevisao(integral, contexto, aoConsultar, aoReler, aoPerderRecorte, responsavelId);
   const campo = useRef<HTMLInputElement>(null);
-  const dono = integral.abas?.find(aba => aba.id === integral.abaAtiva)?.nome;
-  const { cartoes, revisao } = resultado?.fatura ?? integral;
+  const [procurado, definirProcurado] = useState<string>();
+  const exibida = resultado?.fatura ?? integral;
+  const { cartoes, revisao } = exibida;
   const filtro = resultado && `${resultado.criterios.categoria}:${resultado.criterios.busca}`;
   const acoesDaLista = useMemo(() => desatualizada ? { ...acoes, bloqueado: true } : acoes, [acoes, desatualizada]);
 
@@ -36,12 +41,13 @@ export function ListaDeLancamentos({ integral, responsavelId, acoes, contexto, a
   }
 
   function mostrarOculto() {
+    definirProcurado(oculto!.id);
     if (oculto!.foraDoRecorte) mostrarTodos();
     limparEVoltar();
   }
 
   return (
-    <section className="revisao" aria-label="Lançamentos">
+    <section className="revisao" id={ID_DA_LISTA} aria-label="Lançamentos" tabIndex={-1}>
       <h2 className="visualmente-oculto">Lançamentos</h2>
       {revisao && <>
         <div className="categorias" role="group" aria-label="Categoria">
@@ -69,11 +75,10 @@ export function ListaDeLancamentos({ integral, responsavelId, acoes, contexto, a
           <button className="tentar" type="button" onClick={mostrarOculto}>Mostrar lançamento</button>
         </div>}
       </>}
-      {situacao !== 'falha' && (
-        <div className="lista-cartoes" aria-busy={situacao === 'consultando'}>
-          {cartoes.map(cartao => <CartaoDaFatura key={cartao.id} cartao={cartao} acoes={acoesDaLista} filtro={filtro} dono={dono} />)}
-        </div>
-      )}
+      {/* A lista só se esconde na falha, para lembrar o que estava aberto quando a busca for limpa. */}
+      <div className="lista-cartoes" aria-busy={situacao === 'consultando'} hidden={situacao === 'falha'}>
+        <ListaPorBanco fatura={exibida} acoes={acoesDaLista} filtro={filtro} procurado={procurado} aoEncontrar={() => definirProcurado(undefined)} />
+      </div>
     </section>
   );
 }
@@ -94,8 +99,8 @@ function alteracaoOculta(integral: Fatura, visiveis: Cartao[], { acompanhamentos
   const recortada = selecaoDe(integral) !== undefined;
   for (const { id, descricao, soForaDoRecorte } of problemas) {
     const item = noRecorte.get(id);
-    if (item && !soForaDoRecorte && !naLista.has(id)) return { descricao: item.descricao, foraDoRecorte: false };
-    if (!item && recortada) return { descricao, foraDoRecorte: true };
+    if (item && !soForaDoRecorte && !naLista.has(id)) return { id, descricao: item.descricao, foraDoRecorte: false };
+    if (!item && recortada) return { id, descricao, foraDoRecorte: true };
   }
   return undefined;
 }

@@ -4,7 +4,7 @@ import type { components } from './esquema';
 export type Fatura = components['schemas']['FaturaAberta'];
 export type CartaoDaVisao = components['schemas']['CartaoDaVisao'];
 export type Cartao = components['schemas']['CartaoExibido'];
-export type GrupoDeLancamentos = components['schemas']['GrupoDeLancamentos'];
+export type Banco = components['schemas']['BancoDaLista'];
 export type Lancamento = components['schemas']['LancamentoExibido'];
 export type ResumoPessoal = components['schemas']['ResumoPessoal'];
 export type Categoria = components['schemas']['CategoriaExibida'];
@@ -18,6 +18,8 @@ export type DivisaoConfirmada = components['schemas']['DivisaoConfirmada'];
 export type OperacaoDeParcelas = components['schemas']['OperacaoDeParcelas'];
 export type PedidoDeParcelas = components['schemas']['PedidoDeParcelas'];
 export type EdicaoDeParcelas = components['schemas']['EdicaoDeParcelas'];
+type EscolhaDeTipo = components['schemas']['EscolhaDeTipo'];
+type TipoConfirmado = components['schemas']['TipoConfirmado'];
 type EscolhaDeDivisao = components['schemas']['EscolhaDeDivisao'];
 type DesfazimentoDaDivisao = components['schemas']['DesfazimentoDaDivisao'];
 type EscolhaDeResponsavel = components['schemas']['EscolhaDeResponsavel'];
@@ -80,6 +82,12 @@ export function dividirLancamento(id: string, escolha: EscolhaDeDivisao, signal:
 export function desfazerDivisao(id: string, pedido: DesfazimentoDaDivisao, signal: AbortSignal) {
   return comPrazo<DivisaoConfirmada>(signal, limite => escrever(
     '/api/faturas/aberta/lancamentos/' + encodeURIComponent(id) + '/divisao/desfazer', limite, 'POST', pedido));
+}
+
+/** A resposta só confirma a gravação. Quem chama consulta de novo a visão ativa. */
+export function classificarLancamento(id: string, escolha: EscolhaDeTipo, signal: AbortSignal) {
+  return comPrazo<TipoConfirmado>(signal, limite => escrever(
+    '/api/faturas/aberta/lancamentos/' + encodeURIComponent(id) + '/tipo', limite, 'POST', escolha));
 }
 
 export async function desfazerEstorno(id: string, signal: AbortSignal) {

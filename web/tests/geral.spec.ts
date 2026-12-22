@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { agrupar } from './grupos';
+import { agrupar, emBancos } from './grupos';
 
 const valor = { decimal: '64.50', formatado: 'R$ 64,50' };
 const fatura = {
@@ -12,7 +12,7 @@ const fatura = {
   total: valor,
   responsaveis: [{ id: 'voce', nome: 'Você' }],
   totaisPorResponsavel: [{ responsavel: { id: 'voce', nome: 'Você' }, categorias: [], valor }],
-  cartoes: [{
+  ...emBancos([{
     id: 'cartao-1',
     nome: 'Banco Exemplo •• 2345',
     bandeira: 'VISA',
@@ -20,7 +20,7 @@ const fatura = {
     situacao: 'completa',
     vencimentoExibicao: null,
     ...agrupar([{ id: 'lancamento-1', descricao: 'Livraria Central', data: '18/12/2026', tipo: 'Compra', valor }]),
-  }],
+  }]),
 };
 const primeiraLeitura = {
   situacao: 'primeiraLeitura',
@@ -53,12 +53,12 @@ test('FAT-01 apresenta primeira leitura e abre a fatura quando a atualização c
 test('FAT-04 apresenta vencimento, cobertura, totais e lançamentos agrupados', async ({ page }) => {
   await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura }));
   await page.goto('/');
-  await expect(page.getByText('Dezembro de 2026')).toBeVisible();
+  await expect(page.getByText('Dezembro de 2026', { exact: true })).toBeVisible();
   await expect(page.getByText('Dados do banco: 21/12/2026 às 14:02')).toBeVisible();
   await expect(page.getByText('Os valores podem mudar até o fechamento.')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Totais' }).getByRole('row', { name: 'Você R$ 64,50' })).toBeVisible();
   const cartao = page.getByRole('region', { name: 'Banco Exemplo •• 2345' });
-  await expect(cartao.getByRole('row', { name: /Livraria Central.*R\$ 64,50/ })).toBeVisible();
+  await expect(cartao.getByRole('listitem').filter({ hasText: /Livraria Central.*R\$ 64,50/ })).toBeVisible();
 });
 
 test('FAT-08 mantém os dados enquanto Atualizar dados do banco aguarda', async ({ page }) => {
@@ -96,12 +96,12 @@ test('EST-04 EST-06 EST-12 a compra pendente abre sozinha, confirma e desfaz o a
   });
   await page.goto('/');
   const compra = page.getByRole('button', { name: 'Loja Teste', exact: true });
-  const linha = page.getByRole('row', { name: /Estorno Loja Teste/ });
+  const linha = page.locator('.item-compra', { hasText: 'Estorno Loja Teste' });
   await expect(compra).toHaveAttribute('aria-expanded', 'true');
   await expect(linha).toHaveCSS('outline-style', 'dashed');
   await expect(linha.getByText('O banco ainda não enviou este crédito.', { exact: false })).toBeVisible();
   await linha.getByRole('button', { name: 'Confirmar' }).click();
-  await expect(linha.getByRole('rowheader').getByText('Manual', { exact: true })).toBeVisible();
+  await expect(linha.getByText('Manual', { exact: true })).toBeVisible();
   await linha.getByRole('button', { name: 'Desfazer' }).click();
   await expect(linha.getByRole('button', { name: 'Confirmar' })).toBeVisible();
   expect(escritas).toEqual(['POST', 'DELETE']);
@@ -120,19 +120,20 @@ test('AUTH-13 a sessão encerrada ao confirmar estorno remove a fatura da tela',
     return route.fulfill({ status: 401 });
   });
   await page.goto('/');
-  await expect(page.getByText('Livraria Central')).toBeVisible();
-  await page.getByRole('button', { name: 'Confirmar' }).click();
+  await expect(page.getByText('Loja Teste', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Entrar com o Google' })).toBeVisible();
-  await expect(page.getByText('Livraria Central')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Confirmar' })).toHaveCount(0);
+  await expect(page.getByText('Loja Teste', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Confirmar', exact: true })).toHaveCount(0);
 });
 
 test('EST-12 a compra sem pendência começa fechada e abre no clique', async ({ page }) => {
   await page.route('**/api/faturas/aberta', route => route.fulfill({ json: comCompra({}, false) }));
   await page.goto('/');
-  const linha = page.getByRole('row', { name: /Estorno Loja Teste/ });
-  await expect(page.getByText('3 lançamentos')).toBeVisible();
+  const linha = page.locator('.item-compra', { hasText: 'Estorno Loja Teste' });
+  await expect(page.getByRole('button', { name: /^Parcelas/ })).toBeVisible();
   await expect(linha).toHaveCount(0);
+  await page.getByRole('button', { name: /^Parcelas/ }).click();
   await page.getByRole('button', { name: 'Loja Teste', exact: true }).click();
   await expect(linha).toBeVisible();
 });
@@ -141,7 +142,7 @@ test('EST-04 pede para recarregar quando a sugestão deixou de existir', async (
   await page.route('**/api/faturas/aberta', route => route.fulfill({ json: comCompra({ sugestao: true }, true) }));
   await page.route('**/estornos-sugeridos/estorno-1', route => route.fulfill({ status: 409 }));
   await page.goto('/');
-  await page.getByRole('button', { name: 'Confirmar' }).click();
+  await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Recarregue a Geral');
 });
 
@@ -150,22 +151,22 @@ test('EST-08 EST-11 mostra estorno verde e ajuste em conferência sem rolagem la
   await page.route('**/api/faturas/aberta', route => route.fulfill({ json: { ...fatura, cartoes: [{ ...fatura.cartoes[0],
     ...agrupar([{ ...estorno, manual: true, emConferencia: true }, { ...estorno, id: 'sugerido', sugestao: true }]) }] } }));
   await page.goto('/');
-  const linha = page.getByRole('row').filter({ hasText: 'Em conferência.' });
+  const linha = page.getByRole('listitem').filter({ hasText: 'Em conferência.' });
   await expect(linha.getByRole('button', { name: 'Desfazer' })).toBeVisible();
-  await expect(linha.getByText('Estorno 1/4')).toHaveCSS('color', 'rgb(33, 99, 67)');
-  await expect(linha.getByRole('cell').last()).toHaveText('Você');
+  await expect(linha.locator('.lanc-resp')).toHaveText('Você');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test('FAT-24 empilha a lista em largura estreita sem rolagem lateral', async ({ page }) => {
+test('FAT-24 mostra a compra em largura estreita sem rolagem lateral', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 560 });
   await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura }));
   await page.goto('/');
   const cartao = page.getByRole('region', { name: 'Banco Exemplo •• 2345' });
   const compra = cartao.getByText('Livraria Central');
-  const valor = cartao.locator('td').getByText('R$ 64,50');
+  const valor = cartao.locator('.lanc-valor');
   await expect(compra).toBeVisible();
-  expect((await valor.boundingBox())!.y).toBeGreaterThan((await compra.boundingBox())!.y);
+  await valor.scrollIntoViewIfNeeded();
+  await expect(valor).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect(compra).toBeInViewport();

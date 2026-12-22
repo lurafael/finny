@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { agrupar } from './grupos';
+import { agrupar, emBancos } from './grupos';
 import { contarRenderizacoes } from './renderizacoes';
 
 // Os casos levam o número do critério no plano da Spec 06.
@@ -62,8 +62,8 @@ class Servidor {
       cobertura: [], total, categorias: [], responsaveis: this.pessoas,
       totaisPorResponsavel: this.pessoas.map(responsavel => ({ responsavel, categorias: [], valor: cabe(responsavel.id) })),
       revisao: { quantidadeTotal: 2, quantidadeVisivel: visiveis.length, subtotalVisivel: total, categorias: [] },
-      cartoes: visiveis.length ? [{ id: 'c', nome: 'Itaú •• 2345', bandeira: null, subtotal: total, subtotalVisivel: total,
-        quantidadeTotal: 2, quantidadeVisivel: visiveis.length, situacao: 'completa', vencimentoExibicao: null, ...agrupar(visiveis) }] : [],
+      ...emBancos(visiveis.length ? [{ id: 'c', nome: 'Itaú •• 2345', bandeira: null, subtotal: total, subtotalVisivel: total,
+        quantidadeTotal: 2, quantidadeVisivel: visiveis.length, situacao: 'completa', vencimentoExibicao: null, ...agrupar(visiveis) }] : []),
     };
   }
 
@@ -131,6 +131,7 @@ class Servidor {
       return this.responder(route, id);
     });
     await page.goto('/');
+    await page.getByRole('button', { name: /^Parcelas \d/ }).click();
   }
 
   responder(route: Route, operacaoId: string) {
@@ -191,6 +192,7 @@ test('PAR-02 Só esta parcela usa a edição individual, e a compra avulsa não 
   await expect(controle(page)).toHaveText('Gabi');
   expect(servidor.individuais).toEqual([{ versao: 0, responsavelId: gabi.id }]);
   expect(servidor.parcelas[1].dono).toBe(voce.id);
+  await page.getByRole('button', { name: /^Compras \d/ }).click();
   await controle(page, 'Mercado').click();
   await page.getByRole('menuitemradio', { name: 'Gabi' }).click();
   await expect.poll(() => servidor.individuais.length).toBe(2);

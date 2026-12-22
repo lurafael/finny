@@ -1,16 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
-import { agrupar } from './grupos';
+import { agrupar, emBancos } from './grupos';
 
 const valor = { decimal: '64.50', formatado: 'R$ 64,50' };
 const fatura = {
   situacao: 'completa', vencimento: '2026-12', vencimentoExibicao: 'Dezembro de 2026',
   ultimaLeituraUtil: '2026-12-21T17:02:00Z', ultimaLeituraExibicao: '21/12/2026 às 14:02',
   cobertura: [], total: valor,
-  cartoes: [{
+  ...emBancos([{
     id: 'cartao-1', nome: 'Banco Exemplo •• 2345', bandeira: 'VISA', subtotal: valor, situacao: 'completa',
     vencimentoExibicao: null,
     ...agrupar([{ id: 'lancamento-1', descricao: 'Livraria Central', data: '18/12/2026', tipo: 'Compra', valor }]),
-  }],
+  }]),
 };
 
 /** API controlada pelo teste. `tentativa` é o estado que o servidor devolve à aba. */
