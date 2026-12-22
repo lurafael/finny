@@ -229,7 +229,7 @@ Em 22/12/2026, depois dos ajustes no app, o canvas recebeu novas cores, cabeçal
 
 ## Resultado da S1
 
-ORG-01 a ORG-08 implementados. Aguarda o teste do usuário. [Entrega e verificação](../../../docs/entregas.md#s1--organizar-a-lista)
+ORG-01 a ORG-08 implementados. Aprovados pelo usuário em 2026-12-22, “ja validei esta certo”. [Entrega e verificação](../../../docs/entregas.md#s1--organizar-a-lista)
 
 - O contrato ganhou `cartoes[].grupos`, e `cartoes[].lancamentos` passou a vir na mesma ordem dos grupos.
 - A ordem por total do banco e subtotal vale para os cartões da lista. O filtro de cartões e Configurações continuam por banco e final.
@@ -269,7 +269,7 @@ Os critérios 26 a 33 estão no app. O servidor não mudou.
 
 **Diferenças em relação ao canvas.**
 
-- A janela das parcelas não tem o botão de fechar do quadro `2q`. Seria um controle novo, e a AD-016 define três opções. Aguarda a decisão do usuário.
+- A janela das parcelas não tem o botão de fechar do quadro `2q`. Seria um controle novo, e a AD-016 define três opções. O usuário aprovou a entrega sem ele.
 - **Editar divisão** abre com o foco no valor, como antes. No quadro `2b`, o foco está no botão de fechar.
 
 **Verificação.** Passaram 179 testes da interface com dados fictícios e o build da web, que inclui a checagem TypeScript. Os 291 testes do servidor passaram antes da S3 e o servidor não mudou depois. A tela foi conferida em 1280 × 900 e 375 × 844. Falta conferir com a fatura real e em um celular.
