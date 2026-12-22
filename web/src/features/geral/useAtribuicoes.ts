@@ -1,8 +1,10 @@
 import { useState, type RefObject } from 'react';
 import { PedidoRecusado } from '../../shared/api/cliente';
-import { atribuirResponsavel, consultarFatura, desfazerDivisao, dividirLancamento,
-  type Escolha, type Fatura, type Lancamento } from '../../shared/api/fatura';
+import { atribuirResponsavel, consultarFatura, desfazerDivisao, desfazerParcelas, dividirLancamento,
+  editarParcelas as gravarParcelas,
+  type Escolha, type Fatura, type Lancamento, type PedidoDeParcelas } from '../../shared/api/fatura';
 import { centavosDe, mesmasPartes, partesDe, versaoDe, type Partes } from './divisao';
+import { contarParcelas, type EdicaoComAlcance } from './parcelas';
 
 export type Edicao =
   | { tipo: 'atribuir'; escolha: Escolha }
@@ -24,11 +26,23 @@ export interface Acompanhamento {
   situacao: 'salvando' | 'conferindo' | 'indeterminada' | 'conflito' | 'falha';
 }
 
-/** Uma divisão gravada. `reversao` volta ao estado anterior e só vale sobre a versão que esta gravação produziu. */
+/** Uma edição gravada. `reversao` volta ao estado anterior e só vale sobre a versão que esta gravação produziu. */
 export interface GravacaoConfirmada {
   mensagem: string;
-  reversao: Envio;
+  reversao?: Envio;
+  /** O lote de parcelas que o aviso pode desfazer. */
+  lote?: Lote;
 }
+
+export interface Lote {
+  operacao: string;
+  /** A parcela em que a ADM abriu o menu, com a versão que ela tinha depois da gravação. */
+  ancora: string;
+  versao?: Envio['versao'];
+}
+
+/** Um desfazimento que não terminou. Sem `motivo`, a resposta se perdeu, e repetir recupera o resultado. */
+export interface DesfazimentoPendente { lote: Lote; motivo?: string }
 
 type Acompanhamentos = Record<string, Acompanhamento | undefined>;
 
@@ -37,6 +51,8 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
   const [acompanhamentos, definirAcompanhamentos] = useState<Acompanhamentos>({});
   const [saiuDaFatura, definirSaiuDaFatura] = useState(false);
   const [confirmada, definirConfirmada] = useState<GravacaoConfirmada>();
+  const [desfazimento, definirDesfazimento] = useState<DesfazimentoPendente>();
+  const [salvandoParcelas, definirSalvandoParcelas] = useState(false);
 
   const acompanhar = (envio: Envio, situacao?: Acompanhamento['situacao']) =>
     definirAcompanhamentos(atuais => ({ ...atuais, [envio.id]: situacao && { envio, situacao } }));
@@ -45,6 +61,7 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
   function limparAvisos() {
     definirSaiuDaFatura(false);
     definirConfirmada(undefined);
+    definirDesfazimento(undefined);
     definirAcompanhamentos(atuais => Object.fromEntries(
       Object.entries(atuais).filter(([, item]) => item?.situacao === 'indeterminada')));
   }
@@ -90,14 +107,14 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
     limparAvisos();
     acompanhar(envio, 'salvando');
     try {
-      const { fatura, versaoConfirmada } = await gravar(envio, signal);
+      const { fatura, versaoConfirmada, quantidade } = await gravar(envio, signal);
       if (signal.aborted) return;
       receber(fatura);
       acompanhar(envio);
       const compra = encontrar(fatura, envio.id);
       // Se outra aba já gravou por cima, o aviso falaria de um estado que a tela não mostra.
       if (compra && versaoConfirmada !== undefined && versaoDe(compra) === versaoConfirmada)
-        definirConfirmada(confirmar(envio, compra, versaoConfirmada));
+        definirConfirmada(confirmar(envio, compra, versaoConfirmada, Number(quantidade)));
     } catch (erro) {
       if (signal.aborted) return;
       const recusado = erro instanceof PedidoRecusado ? erro : undefined;
@@ -112,6 +129,54 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
     }
   }
 
+  /** Uma falha segue para a janela, que guarda o pedido e pode repeti-lo sem gravar duas vezes. */
+  async function editarParcelas(id: string, pedido: PedidoDeParcelas, [singular, plural]: EdicaoComAlcance['resultado']) {
+    const signal = contexto.current?.signal;
+    if (!signal) return;
+    limparAvisos();
+    definirSalvandoParcelas(true);
+    try {
+      const { fatura, quantidadeAlterada, estado, operacaoId } = await gravarParcelas(id, pedido, signal);
+      if (signal.aborted) return;
+      receber(fatura);
+      const quantidade = Number(quantidadeAlterada);
+      // Uma repetição pode encontrar o lote já desfeito em outra aba.
+      definirConfirmada(estado === 'desfeita' ? { mensagem: 'Esta edição já foi desfeita' }
+        : { mensagem: `${quantidade} ${quantidade === 1 ? singular : plural}`,
+          lote: { operacao: operacaoId, ancora: id, versao: versaoDe(encontrar(fatura, id)) } });
+    } finally {
+      if (!signal.aborted) definirSalvandoParcelas(false);
+    }
+  }
+
+  async function desfazerLote(lote: Lote) {
+    const signal = contexto.current?.signal;
+    if (!signal) return;
+    limparAvisos();
+    definirSalvandoParcelas(true);
+    try {
+      const { fatura, quantidadeAlterada } = await desfazerParcelas(lote.operacao, signal);
+      if (signal.aborted) return;
+      receber(fatura);
+      definirConfirmada({ mensagem: `Edição desfeita em ${contarParcelas(Number(quantidadeAlterada))}` });
+    } catch (erro) {
+      if (signal.aborted) return;
+      const recusado = erro instanceof PedidoRecusado && erro.status < 500 ? erro : undefined;
+      definirDesfazimento({ lote, motivo: recusado && (recusado.detalhe ?? 'Esta edição não está mais disponível.') });
+      await reler();
+    } finally {
+      if (!signal.aborted) definirSalvandoParcelas(false);
+    }
+  }
+
+  /** Mostra o estado salvo quando a ADM desiste de um pedido em conflito ou sem resposta. */
+  async function reler() {
+    const signal = contexto.current?.signal;
+    if (!signal) return;
+    const fatura = await consultarFatura(signal).catch(() => undefined);
+    if (fatura && !signal.aborted) receber(fatura);
+  }
+
   async function conferir(envio: Envio) {
     const signal = contexto.current?.signal;
     if (!signal) return;
@@ -119,21 +184,23 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
     await consultarEstado(envio, signal);
   }
 
-  const emAndamento = Object.values(acompanhamentos)
+  const emAndamento = salvandoParcelas || Object.values(acompanhamentos)
     .some(item => item?.situacao === 'salvando' || item?.situacao === 'conferindo');
-  return { acompanhamentos, saiuDaFatura, confirmada, emAndamento, editar, conferir, reavaliar, limparAvisos,
+  return { acompanhamentos, saiuDaFatura, confirmada, desfazimento, emAndamento, editar, editarParcelas, desfazerLote, reler, conferir, reavaliar, limparAvisos,
     fecharConfirmada: () => definirConfirmada(undefined) };
 }
 
 async function gravar({ id, versao, compra, edicao }: Envio, signal: AbortSignal):
-  Promise<{ fatura: Fatura; versaoConfirmada?: Envio['versao'] }> {
+  Promise<{ fatura: Fatura; versaoConfirmada?: Envio['versao']; quantidade?: number | string }> {
   if (edicao.tipo === 'atribuir') return { fatura: await atribuirResponsavel(id, { versao, ...edicao.escolha }, signal) };
   const exibida = { versao, valorDoLancamentoCentavos: centavosDe(compra.valor) };
   return edicao.tipo === 'dividir'
     ? dividirLancamento(id, { ...exibida, ...edicao.partes }, signal) : desfazerDivisao(id, exibida, signal);
 }
 
-function confirmar({ id, compra: anterior, edicao }: Envio, compra: Lancamento, versao: Envio['versao']): GravacaoConfirmada {
+function confirmar({ id, compra: anterior, edicao }: Envio, compra: Lancamento, versao: Envio['versao'], quantidade: number): GravacaoConfirmada {
+  // As parcelas divididas juntas voltam juntas. Dividir só esta de novo não seria o caminho de volta.
+  if (quantidade > 1) return { mensagem: `Divisão desfeita em ${contarParcelas(quantidade)}` };
   const partes = partesDe(anterior);
   const mensagem = edicao.tipo === 'desfazer' ? `Divisão desfeita. ${compra.descricao} voltou para ${compra.responsavel}`
     : partes ? 'Divisão salva' : `${compra.descricao}: dividida com ${compra.divisao?.partes[1].nome}`;

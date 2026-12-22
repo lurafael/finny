@@ -62,6 +62,8 @@ Na importação da Pluggy, um pagamento de fatura exige valor negativo e um ind�
 
 A série é vinculada quando cartão, loja normalizada, data da compra, total de parcelas e número da ocorrência identificam a compra de forma inequívoca. Se houver candidatas concorrentes ou o número já estiver ocupado, a parcela pode continuar no seu ciclo com a série indefinida. O vínculo deve ser inequívoco antes de oferecer uma edição de **Todas as parcelas**.
 
+Na Spec 06, a série é resolvida a cada leitura, sem tabela própria. `operacoes_parcelas` registra cada edição em série confirmada, e `operacoes_parcelas_alvos` guarda o estado anterior e a versão gravada de cada parcela alterada. [SerieDeParcelas.cs](../api/src/Finny.Application/SerieDeParcelas.cs)
+
 ## Vínculos e edições das próximas entregas
 
 | Entrega | Modelo lógico de referência |
@@ -75,7 +77,7 @@ A validação de uma divisão exige duas partes positivas que somem o valor do l
 ## Decisões que cabem às specs
 
 - **Importação.** Fechar as evidências que permitem reconciliar referências alteradas e o comportamento quando o vínculo com o ciclo ou com a cobrança anterior continua ambíguo.
-- **Revisão.** Definir como aplicar **Todas as parcelas** quando existe parcela ausente, já fechada ou com valor diferente. Definir o alcance do desfazer em lote. O tratamento de valor bancário alterado após divisão aguarda um caso concreto, conforme a [Spec 05](../.specs/features/dividir-lancamento/plan.md#answers).
+- **Revisão.** O [plano da Spec 06](../.specs/features/editar-todas-as-parcelas/plan.md#criteria) define o alcance de **Todas as parcelas**, a divisão ao meio e o desfazimento de todas. O tratamento de valor bancário alterado após divisão aguarda um caso concreto, conforme a [Spec 05](../.specs/features/dividir-lancamento/plan.md#answers).
 - **Configurações.** Definir o efeito da troca de vínculo de cartão sobre o recorte de períodos anteriores.
 - **Compartilhamento.** Definir convite, revogação, ações delegadas e a exposição do histórico para cada concessão.
 

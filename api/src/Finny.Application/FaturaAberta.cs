@@ -22,6 +22,10 @@ public interface ILeiturasFatura
         ContaId conta, Guid lancamento, EscolhaDeDivisao escolha, CancellationToken cancelamento);
     Task<GravacaoDaDivisao> DesfazerDivisaoAsync(
         ContaId conta, Guid lancamento, DesfazimentoDaDivisao pedido, CancellationToken cancelamento);
+    Task<RespostaDeParcelas<GravacaoDeParcelas>> EditarParcelasAsync(ContaId conta, Guid ancora,
+        PedidoDeParcelas pedido, bool atualizacaoEmAndamento, CancellationToken cancelamento);
+    Task<RespostaDeParcelas<GravacaoDeParcelas>> DesfazerParcelasAsync(
+        ContaId conta, Guid operacao, bool atualizacaoEmAndamento, CancellationToken cancelamento);
 }
 
 public sealed record Ocorrencia(Guid Id, CobrancaBancaria Cobranca, string? MotivoPendente = null,
@@ -41,11 +45,13 @@ public sealed record TotalDoResponsavel(
 public sealed record ParteExibida(Guid ResponsavelId, string Nome, ValorExibido Valor);
 /// <summary>As duas partes ordenadas e a categoria de Totais em que elas entram.</summary>
 public sealed record DivisaoExibida(IReadOnlyList<ParteExibida> Partes, int Versao, string Categoria);
+/// <summary>Só em compras parceladas. O banco pode não informar o número ou o total.</summary>
+public sealed record Parcelamento(int? Numero, int? Total);
 /// <summary>Uma compra editável traz <c>Atribuicao</c> quando está inteira ou <c>Divisao</c> quando está dividida.</summary>
 public sealed record LancamentoExibido(Guid Id, string Descricao, string Data, string Tipo, ValorExibido Valor,
     bool Manual = false, bool Sugestao = false, bool EmConferencia = false, bool Pendente = false,
     IReadOnlyList<LancamentoExibido>? Itens = null, string? Responsavel = null, Atribuicao? Atribuicao = null,
-    bool AbertoPelaBusca = false, DivisaoExibida? Divisao = null);
+    bool AbertoPelaBusca = false, DivisaoExibida? Divisao = null, Parcelamento? Parcelamento = null);
 public sealed record CartaoExibido(
     string Id, string Nome, string? Bandeira, ValorExibido? Subtotal, string Situacao,
     string? VencimentoExibicao, IReadOnlyList<LancamentoExibido> Lancamentos, bool SemResponsavel = true,
@@ -197,6 +203,7 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
             Responsavel = responsaveis.Length == 1 ? responsaveis[0] : "Vários responsáveis",
             Atribuicao = null,
             Divisao = null,
+            Parcelamento = null,
         };
     }
 
@@ -219,8 +226,13 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
             Atribuicao: editavel && !dividida ? distribuicao.Atribuicao(item) : null,
             Divisao: dividida ? new([.. distribuicao.Partes(item).Select(parte =>
                     new ParteExibida(parte.Responsavel.Id, parte.Responsavel.Nome, Dinheiro(parte.Centavos)))],
-                distribuicao.Atribuicao(item).Versao, CategoriaDaFatura.De(item).Nome) : null);
+                distribuicao.Atribuicao(item).Versao, CategoriaDaFatura.De(item).Nome) : null,
+            Parcelamento: editavel && EParcelada(cobranca) ? new(cobranca.Parcela, cobranca.TotalParcelas) : null);
     }
+
+    /// <summary>Uma parcela sem o total também conta. O banco pode informar compras avulsas como 1/1.</summary>
+    private static bool EParcelada(CobrancaBancaria cobranca) =>
+        cobranca.TotalParcelas > 1 || cobranca is { TotalParcelas: null, Parcela: not null };
 
     /// <summary>Centavos de um responsável, com uma posição para cada categoria exibida.</summary>
     private sealed record Parte(Responsavel Responsavel, IReadOnlyList<(string Categoria, decimal Centavos)> Categorias);

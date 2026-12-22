@@ -53,7 +53,7 @@ sequenceDiagram
 | Menu fechado | Nome do responsável com o mesmo tratamento visual da coluna existente e indicação de que a ação abre um menu nas compras elegíveis. |
 | Menu aberto | **Você** primeiro, responsáveis cadastrados em seguida e **Adicionar responsável** depois da lista. Escape fecha o menu. |
 | Cadastro | **Nome**, **Adicionar** e **Cancelar** na interação aberta pela linha. A validação aparece junto ao campo. |
-| Gravação em andamento | **Salvando…** no controle da compra. A distribuição anterior continua visível. |
+| Gravação em andamento | A linha não mostra carregamento. **Salvando…** é anunciado só ao leitor de tela. A distribuição anterior continua visível. |
 | Versão vencida | Mostrar o estado confirmado pelo servidor e **A atribuição mudou. Revise a compra e tente de novo.** |
 | Resultado indeterminado | Mostrar **Não deu para confirmar a alteração.** e a ação **Conferir alteração** se a consulta automática falhar. |
 

@@ -2,14 +2,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Lancamento } from '../../shared/api/fatura';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
 import { centavosDe, reais } from './divisao';
-import type { Envio, GravacaoConfirmada } from './useAtribuicoes';
+import type { DesfazimentoPendente, Envio, GravacaoConfirmada, Lote } from './useAtribuicoes';
 
 const DURACAO_DO_AVISO = 9_000;
 
 /** A gravação confirmada, com a volta ao estado anterior. O tempo para enquanto a pessoa está no aviso. */
 export function AvisoDeGravacao({ confirmada, podeDesfazer, bloqueado, desfazer, fechar }: {
   confirmada: GravacaoConfirmada; podeDesfazer: boolean; bloqueado: boolean;
-  desfazer: (envio: Envio) => void; fechar: () => void;
+  desfazer: (confirmada: GravacaoConfirmada) => void; fechar: () => void;
 }) {
   const [pausado, definirPausado] = useState(false);
   useEffect(() => {
@@ -25,8 +25,24 @@ export function AvisoDeGravacao({ confirmada, podeDesfazer, bloqueado, desfazer,
       <span className="gravado" aria-hidden="true">
         <svg className="icone-canvas" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" /></svg></span>
       <span>{confirmada.mensagem}</span>
-      {podeDesfazer && <button type="button" disabled={bloqueado} onClick={() => desfazer(confirmada.reversao)}>Desfazer</button>}
+      {podeDesfazer && <button type="button" disabled={bloqueado} onClick={() => desfazer(confirmada)}>Desfazer</button>}
     </div>
+  );
+}
+
+/** O lote continua como estava ou o resultado não chegou. */
+export function FalhaDoDesfazimento({ desfazimento: { lote, motivo }, bloqueado, repetir }: {
+  desfazimento: DesfazimentoPendente; bloqueado: boolean; repetir: (lote: Lote) => void;
+}) {
+  const caixa = useRef<HTMLElement>(null);
+  useLayoutEffect(() => { void caixa.current?.scrollIntoView({ block: 'nearest' }); }, []);
+  return (
+    <section className="aviso aviso-erro" role="alert" ref={caixa}>
+      <IconeCanvas nome="aviso" />
+      <div>{motivo ? <><strong>As parcelas não foram desfeitas.</strong> {motivo} Nenhuma parcela foi alterada.</>
+        : <><strong>Não deu para confirmar o desfazimento das parcelas.</strong> Tente de novo para concluir ou conferir.</>}</div>
+      {!motivo && <button className="tentar" type="button" disabled={bloqueado} onClick={() => repetir(lote)}>Tentar de novo</button>}
+    </section>
   );
 }
 

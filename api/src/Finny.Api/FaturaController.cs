@@ -8,7 +8,7 @@ public sealed record ContaLocal(ContaId Id);
 
 [ApiController]
 public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consultar, AtualizacoesEmAndamento atualizacoes,
-    ILeiturasFatura leituras) : ControllerBase
+    ILeiturasFatura leituras, EditarParcelas editarParcelas) : ControllerBase
 {
     [HttpGet("/api/faturas/aberta")]
     [ProducesResponseType<FaturaAberta>(StatusCodes.Status200OK)]
@@ -86,6 +86,7 @@ public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consulta
         return await Responder(await leituras.DividirAsync(conta.Id, id, escolha, cancelamento), cancelamento);
     }
 
+    /// <summary>Desfaz a divisão como ela foi feita: só neste lançamento ou nas parcelas divididas junto com ele.</summary>
     [HttpPost("/api/faturas/aberta/lancamentos/{id:guid}/divisao/desfazer")]
     [ProducesResponseType<DivisaoConfirmada>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -102,8 +103,44 @@ public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consulta
         {
             ResultadoDaAtribuicao.NaoEncontrada => NotFound(),
             ResultadoDaAtribuicao.Conflito => Conflict(),
-            _ => new DivisaoConfirmada(gravacao.Versao, await consultar.ExecutarAsync(conta.Id, cancelamento)),
+            _ => new DivisaoConfirmada(gravacao.Versao, gravacao.Quantidade, await consultar.ExecutarAsync(conta.Id, cancelamento)),
         };
+
+    /// <summary>Edita todas as parcelas abertas da compra ou nenhuma.</summary>
+    [HttpPost("/api/faturas/aberta/lancamentos/{id:guid}/parcelas")]
+    [ProducesResponseType<OperacaoDeParcelas>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<OperacaoDeParcelas>> EditarTodasAsParcelas(
+        Guid id, PedidoDeParcelas pedido, CancellationToken cancelamento) => pedido.Recusar() is { } recusa
+            ? Recusar(recusa) : Responder(await editarParcelas.ExecutarAsync(conta.Id, id, pedido, cancelamento));
+
+    /// <summary>Restaura todas as parcelas da operação ou nenhuma.</summary>
+    [HttpPost("/api/faturas/aberta/operacoes-de-parcelas/{id:guid}/desfazer")]
+    [ProducesResponseType<OperacaoDeParcelas>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<OperacaoDeParcelas>> DesfazerParcelas(Guid id, CancellationToken cancelamento) =>
+        Responder(await editarParcelas.DesfazerAsync(conta.Id, id, cancelamento));
+
+    private ActionResult Recusar((string Campo, string Motivo) recusa)
+    {
+        ModelState.AddModelError(recusa.Campo, recusa.Motivo);
+        return ValidationProblem();
+    }
+
+    private ActionResult<T> Responder<T>(RespostaDeParcelas<T> resposta) where T : class => resposta.Resultado switch
+    {
+        ResultadoDaAtribuicao.NaoEncontrada => NotFound(),
+        ResultadoDaAtribuicao.Conflito => Problem(resposta.Motivo, statusCode: StatusCodes.Status409Conflict,
+            title: "Não deu para editar todas as parcelas."),
+        _ => resposta.Valor!,
+    };
 
     [HttpPost("/api/pluggy/atualizacoes")]
     [ProducesResponseType<FaturaAberta>(StatusCodes.Status200OK)]

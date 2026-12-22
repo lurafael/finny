@@ -12,6 +12,9 @@ export type Revisao = components['schemas']['RevisaoExibida'];
 /** O que a ADM procura na lista. `categoria` é `todos` ou a chave de uma categoria da revisão. */
 export interface Criterios { busca: string; categoria: string }
 export type DivisaoConfirmada = components['schemas']['DivisaoConfirmada'];
+export type OperacaoDeParcelas = components['schemas']['OperacaoDeParcelas'];
+export type PedidoDeParcelas = components['schemas']['PedidoDeParcelas'];
+export type EdicaoDeParcelas = components['schemas']['EdicaoDeParcelas'];
 type EscolhaDeDivisao = components['schemas']['EscolhaDeDivisao'];
 type DesfazimentoDaDivisao = components['schemas']['DesfazimentoDaDivisao'];
 type EscolhaDeResponsavel = components['schemas']['EscolhaDeResponsavel'];
@@ -46,6 +49,19 @@ export async function confirmarEstornoSugerido(id: string, signal: AbortSignal) 
 export function atribuirResponsavel(id: string, escolha: EscolhaDeResponsavel, signal: AbortSignal) {
   return comPrazo(signal, limite => escrever(
     '/api/faturas/aberta/lancamentos/' + encodeURIComponent(id) + '/atribuicao', limite, 'POST', escolha));
+}
+
+const rotaDasParcelas = (id: string) => '/api/faturas/aberta/lancamentos/' + encodeURIComponent(id) + '/parcelas';
+
+/** Repetir o mesmo pedido devolve a confirmação já gravada. */
+export function editarParcelas(id: string, pedido: PedidoDeParcelas, signal: AbortSignal) {
+  return comPrazo<OperacaoDeParcelas>(signal, limite => escrever(rotaDasParcelas(id), limite, 'POST', pedido));
+}
+
+/** Restaura todas as parcelas da operação ou nenhuma. Repetir devolve o desfazimento já gravado. */
+export function desfazerParcelas(operacao: string, signal: AbortSignal) {
+  return comPrazo<OperacaoDeParcelas>(signal, limite => escrever(
+    '/api/faturas/aberta/operacoes-de-parcelas/' + encodeURIComponent(operacao) + '/desfazer', limite));
 }
 
 export function dividirLancamento(id: string, escolha: EscolhaDeDivisao, signal: AbortSignal) {

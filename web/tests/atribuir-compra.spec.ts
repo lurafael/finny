@@ -262,7 +262,7 @@ test('ATR-07 a recusa do servidor aparece na linha e mantém a atribuição', as
   await expect(controle(page)).toHaveText('Você');
 });
 
-test('ATR-18 enquanto salva, mostra o andamento com o último estado e não reenvia', async ({ page }) => {
+test('ATR-18 enquanto salva, anuncia o andamento só ao leitor de tela com o último estado e não reenvia', async ({ page }) => {
   let pedidos = 0;
   let responder = () => {};
   const espera = new Promise<void>(resolve => { responder = resolve; });
@@ -274,7 +274,8 @@ test('ATR-18 enquanto salva, mostra o andamento com o último estado e não reen
   });
   await page.goto('/');
   await escolherAna(page);
-  await expect(controle(page).getByText('Salvando…')).toBeVisible();
+  await expect(controle(page).getByRole('status')).toHaveText('Salvando…');
+  await expect(controle(page).getByRole('status')).toHaveClass('visualmente-oculto');
   await expect(controle(page)).toContainText('Você');
   await expect(totais(page).getByRole('row', { name: 'Você R$ 150,00 R$ 150,00' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Atualizar dados do banco' })).toBeDisabled();
