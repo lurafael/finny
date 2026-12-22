@@ -5,6 +5,8 @@ export type Fatura = components['schemas']['FaturaAberta'];
 export type CartaoDaVisao = components['schemas']['CartaoDaVisao'];
 export type Cartao = components['schemas']['CartaoExibido'];
 export type Banco = components['schemas']['BancoDaLista'];
+export type CompraSemVencimento = components['schemas']['CompraSemVencimento'];
+type EscolhaDoVencimento = components['schemas']['EscolhaDoVencimento'];
 export type Lancamento = components['schemas']['LancamentoExibido'];
 export type ResumoPessoal = components['schemas']['ResumoPessoal'];
 export type Categoria = components['schemas']['CategoriaExibida'];
@@ -54,6 +56,12 @@ export async function atualizarFatura(signal: AbortSignal) {
 
 export async function confirmarEstornoSugerido(id: string, signal: AbortSignal) {
   return (await escrever('/api/faturas/aberta/estornos-sugeridos/' + encodeURIComponent(id), signal)).json() as Promise<Fatura>;
+}
+
+/** Diz se a compra é do vencimento mostrado. `daFatura` nulo desfaz a resposta. */
+export function responderVencimento(id: string, escolha: EscolhaDoVencimento, signal: AbortSignal) {
+  return comPrazo(signal, limite => escrever(
+    '/api/faturas/aberta/sem-vencimento/' + encodeURIComponent(id), limite, 'POST', escolha));
 }
 
 export function atribuirResponsavel(id: string, escolha: EscolhaDeResponsavel, signal: AbortSignal) {

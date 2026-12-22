@@ -238,13 +238,12 @@ test('PAR-05 o nome novo passa pelo modal, e a recusa volta ao campo', async ({ 
   const servidor = await instalar(page);
   servidor.intervir = route => route.fulfill({ status: 400, json: { errors: { nome: ['Digite um nome.'] } } });
   await controle(page).click();
-  await page.getByRole('menuitem', { name: 'Adicionar responsável' }).click();
-  await page.getByLabel('Nome').fill('Bia');
+  await page.getByLabel('Buscar ou criar responsável').fill('Bia');
   await page.keyboard.press('Enter');
   await botao(page, 'Todas as parcelas').click();
   await expect(page.getByRole('alert')).toHaveText('Digite um nome.');
-  await expect(page.getByLabel('Nome')).toHaveValue('Bia');
-  await expect(page.getByLabel('Nome')).toBeFocused();
+  await expect(page.getByLabel('Buscar ou criar responsável')).toHaveValue('Bia');
+  await expect(page.getByLabel('Buscar ou criar responsável')).toBeFocused();
   await page.keyboard.press('Enter');
   await botao(page, 'Todas as parcelas').click();
   await expect(aviso(page)).toContainText('2 parcelas atribuídas a Bia');

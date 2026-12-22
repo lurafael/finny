@@ -73,17 +73,11 @@ function PainelDoBanco({ banco, cartoes, aberto, filtrado, acoes, vencimento, es
   // Uma edição pode mudar a ordem dos cartões, e o que estava aberto não pode fechar por isso.
   const [primeiro] = useState(cartoes[0].id);
   const inicial = cartoes.some(({ id }) => id === primeiro) ? primeiro : cartoes[0].id;
-  const unico = cartoes.length === 1 ? cartoes[0] : undefined;
-  const lista = (cartao: Cartao) => (
-    <CartaoDaFatura key={cartao.id} cartao={cartao} acoes={acoes} filtrado={filtrado} vencimento={vencimento}
-      completa={escolhas.completos[cartao.id] ?? false}
-      completar={completa => escolher({ completos: { ...escolhas.completos, [cartao.id]: completa } })} />
-  );
 
   return (
-    <section className={`painel banco ${unico ? '' : 'varios '}${classeDoBanco(banco.nome)}`} aria-label={banco.nome}>
+    <section className={`painel banco ${classeDoBanco(banco.nome)}`} aria-label={banco.nome}>
       <header className="banco-topo">
-        {/* O botão do nome cobre o cabeçalho inteiro, e o link de Sem responsável fica por cima dele. */}
+        {/* O botão do nome cobre o cabeçalho inteiro. */}
         <div className="banco-cabeca">
           <span className="icone-cartao" aria-hidden="true" />
           <div className="banco-quem">
@@ -91,33 +85,34 @@ function PainelDoBanco({ banco, cartoes, aberto, filtrado, acoes, vencimento, es
               <button className="banco-abre" type="button" aria-expanded={aberto}
                 onClick={() => escolher({ paineis: { ...escolhas.paineis, [banco.nome]: !aberto } })}>
                 <span className="banco-nome">{banco.nome}</span>
-                {unico && <> <span className="banco-final">{finalDoCartao(unico.final)}</span></>}
               </button>
             </h3>
-            <p className="banco-dono">{unico ? donoEVencimento(unico) : `${cartoes.length} cartões`}</p>
+            <p className="banco-dono">{cartoes.length === 1 ? '1 cartão' : `${cartoes.length} cartões`}</p>
           </div>
-          <Selos cartoes={cartoes} semResponsavel={unico?.semResponsavel} acoes={acoes} />
+          <Selos cartoes={cartoes} acoes={acoes} />
           <span className="banco-total"><Total total={banco.total} visivel={banco.totalVisivel} filtrado={filtrado} /></span>
           <Seta />
         </div>
       </header>
-      {aberto && (unico ? lista(unico) : <div className="cartoes-do-banco">
+      {aberto && <div className="cartoes-do-banco">
         {cartoes.map(cartao => {
           const cartaoAberto = escolhas.cartoes[cartao.id] ?? (filtrado || cartao.id === inicial);
           return (
             <BlocoDoCartao key={cartao.id} cartao={cartao} aberto={cartaoAberto} filtrado={filtrado} acoes={acoes}
               alternar={() => escolher({ cartoes: { ...escolhas.cartoes, [cartao.id]: !cartaoAberto },
                 completos: { ...escolhas.completos, [cartao.id]: false } })}>
-              {lista(cartao)}
+              <CartaoDaFatura cartao={cartao} acoes={acoes} filtrado={filtrado} vencimento={vencimento}
+                completa={escolhas.completos[cartao.id] ?? false}
+                completar={completa => escolher({ completos: { ...escolhas.completos, [cartao.id]: completa } })} />
             </BlocoDoCartao>
           );
         })}
-      </div>)}
+      </div>}
     </section>
   );
 }
 
-/** Um cartão do banco que tem dois ou mais. Ele abre e fecha sem mexer nos outros. */
+/** Um cartão do banco, com final, responsável e vencimento. Ele abre e fecha sem mexer nos outros. */
 function BlocoDoCartao({ cartao, aberto, filtrado, acoes, alternar, children }: {
   cartao: Cartao; aberto: boolean; filtrado: boolean; acoes: AcoesDaFatura; alternar: () => void; children: ReactNode;
 }) {

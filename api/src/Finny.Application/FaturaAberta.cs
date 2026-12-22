@@ -15,6 +15,8 @@ public interface ILeiturasFatura
     Task<LeituraPersistida?> ConsultarAsync(ContaId conta, CancellationToken cancelamento);
     Task GravarAsync(ContaId conta, LeituraBancaria leitura, DateTimeOffset instante, CancellationToken cancelamento);
     Task<bool> ConfirmarEstornoAsync(ContaId conta, Guid sugestao, CancellationToken cancelamento);
+    Task<ResultadoDaAtribuicao> ResponderVencimentoAsync(
+        ContaId conta, Guid compra, EscolhaDoVencimento escolha, CancellationToken cancelamento);
     Task<bool> DesfazerEstornoAsync(ContaId conta, Guid ajuste, CancellationToken cancelamento);
     Task<ResultadoDaAtribuicao> AtribuirAsync(
         ContaId conta, Guid lancamento, EscolhaDeResponsavel escolha, CancellationToken cancelamento);
@@ -34,6 +36,8 @@ public sealed record Ocorrencia(Guid Id, CobrancaBancaria Cobranca, string? Moti
 {
     /// <summary>O tipo guardado para a ocorrência. <see cref="ClassificarCompra"/> decide quando ele vale.</summary>
     public ClassificacaoDaCompra Classificacao { get; init; } = ClassificacaoDaCompra.Inicial;
+    /// <summary>O que a pessoa respondeu quando o banco não informou o vencimento.</summary>
+    public RespostaDoVencimento? Resposta { get; init; }
 }
 public sealed record LeituraPersistida(
     DateTimeOffset? UltimaLeituraUtil, IReadOnlyList<CicloBancario> Ciclos,
@@ -43,7 +47,8 @@ public sealed record LeituraPersistida(
     IReadOnlyDictionary<Guid, Divisao> Divisoes, IReadOnlyDictionary<ChaveDoCartao, VinculoDoCartao> Vinculos);
 
 public sealed record ValorExibido([property: JsonPropertyName("decimal")] string Decimal, string Formatado);
-public sealed record CoberturaExibida(string Origem, string Situacao, string? Motivo);
+/// <summary><c>DependeDeResposta</c> indica que só faltam as respostas de <see cref="FaturaAberta.SemVencimento"/>.</summary>
+public sealed record CoberturaExibida(string Origem, string Situacao, string? Motivo, bool DependeDeResposta = false);
 public sealed record CategoriaExibida(string Nome, ValorExibido Valor);
 public sealed record TotalDoResponsavel(
     Responsavel Responsavel, IReadOnlyList<CategoriaExibida> Categorias, ValorExibido Valor);
@@ -61,7 +66,7 @@ public sealed record LancamentoExibido(Guid Id, string Descricao, string Data, s
     bool Manual = false, bool Sugestao = false, bool EmConferencia = false, bool Pendente = false,
     IReadOnlyList<LancamentoExibido>? Itens = null, string? Responsavel = null, Atribuicao? Atribuicao = null,
     bool AbertoPelaBusca = false, DivisaoExibida? Divisao = null, Parcelamento? Parcelamento = null,
-    DateOnly? Dia = null, int? VersaoTipo = null);
+    DateOnly? Dia = null, int? VersaoTipo = null, bool VencimentoConfirmado = false);
 /// <summary><c>Dono</c> é o responsável vinculado e fica nulo quando não há vínculo.</summary>
 public sealed record CartaoExibido(
     string Id, string Nome, string Banco, string? Final, string? Dono, string? Bandeira, ValorExibido? Subtotal, string Situacao,
@@ -89,7 +94,8 @@ public sealed record FaturaAberta(
     IReadOnlyList<Responsavel>? Responsaveis = null, IReadOnlyList<TotalDoResponsavel>? TotaisPorResponsavel = null,
     RevisaoExibida? Revisao = null, IReadOnlyList<Responsavel>? Abas = null, Guid? AbaAtiva = null,
     IReadOnlyList<CartaoDaVisao>? CartoesDaVisao = null, ValorExibido? TotalDaVisao = null, string? SituacaoDaVisao = null,
-    ResumoPessoal? ResumoPessoal = null, IReadOnlyList<BancoDaLista>? Bancos = null);
+    ResumoPessoal? ResumoPessoal = null, IReadOnlyList<BancoDaLista>? Bancos = null,
+    IReadOnlyList<CompraSemVencimento>? SemVencimento = null);
 
 /// <summary>A visão pedida. Sem responsável, é a Geral. Sem cartões, vale a visão inteira.</summary>
 public sealed record RecorteDaFatura(Guid? Responsavel = null, IReadOnlyCollection<string>? Cartoes = null)
@@ -170,7 +176,9 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
             TotalizarCategorias(totais), responsaveis, [.. totais.Select(ExibirTotal)], revisao, Abas(leitura), aba,
             [.. daVisao.Select(ciclo => new CartaoDaVisao(ChaveDoCartao.De(ciclo).Id, NomeDoCartao(ciclo), chaves.Contains(ChaveDoCartao.De(ciclo))))],
             visao.Total, visao.Situacao,
-            aba is { } pessoa ? ResumoPessoal.Projetar(pessoa, recorte, distribuicao, situacao == "completa") : null, bancos);
+            aba is { } pessoa ? ResumoPessoal.Projetar(pessoa, recorte, distribuicao, situacao == "completa") : null, bancos,
+            ComprasSemVencimento.Exibir(leitura, mes, cartao => recortada ? chaves.Contains(cartao)
+                : aba is null || leitura.Vinculos.GetValueOrDefault(cartao)?.ResponsavelId == aba));
     }
 
     /// <summary>O valor de um conjunto de cartões e o que a cobertura permite afirmar sobre ele.</summary>
@@ -293,7 +301,8 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
                     new ParteExibida(parte.Responsavel.Id, parte.Responsavel.Nome, Dinheiro(parte.Centavos)))],
                 distribuicao.Atribuicao(item).Versao, CategoriaDaFatura.De(item).Nome) : null,
             Parcelamento: editavel && EParcelada(cobranca) ? new(cobranca.Parcela, cobranca.TotalParcelas) : null,
-            VersaoTipo: ClassificarCompra.Aceita(item) ? item.Classificacao.Versao : null);
+            VersaoTipo: ClassificarCompra.Aceita(item) ? item.Classificacao.Versao : null,
+            VencimentoConfirmado: item.Resposta is { DaFatura: true });
     }
 
     /// <summary>Uma parcela sem o total também conta. O banco pode informar compras avulsas como 1/1.</summary>

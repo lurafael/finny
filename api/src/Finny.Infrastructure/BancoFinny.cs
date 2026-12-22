@@ -169,10 +169,20 @@ internal sealed class CobrancaPersistida
     public bool Manual { get; set; }
     public string? Desfecho { get; set; }
     public Guid? CreditoSubstitutoId { get; set; }
+    /// <summary>O vencimento sobre o qual a pessoa respondeu. A resposta só vale enquanto o banco não informa o dele.</summary>
+    public string? RespostaMes { get; set; }
+    public bool RespostaDaFatura { get; set; }
 
-    public Ocorrencia ParaDominio() => new(Id, new(
-        Conexao, Credito, Referencia, IdentificadorInstituicao, Final, Bandeira, Descricao, Data,
-        Centavos, Natureza, Mes, FaturaOficial, Parcela, TotalParcelas, DescricaoOrigem, DataCompra), MotivoPendente, Manual);
+    public Ocorrencia ParaDominio()
+    {
+        var resposta = MotivoPendente == ComprasSemVencimento.Motivo && RespostaMes is { } mes
+            ? new RespostaDoVencimento(mes, RespostaDaFatura) : null;
+        var confirmada = resposta is { DaFatura: true };
+        return new(Id, new(
+            Conexao, Credito, Referencia, IdentificadorInstituicao, Final, Bandeira, Descricao, Data,
+            Centavos, Natureza, confirmada ? resposta!.Mes : Mes, FaturaOficial, Parcela, TotalParcelas, DescricaoOrigem, DataCompra),
+            confirmada ? null : MotivoPendente, Manual) { Resposta = resposta };
+    }
 }
 
 internal sealed class ReferenciaAlternativa

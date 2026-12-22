@@ -223,8 +223,6 @@ a.btn{text-decoration:none}
 .quem-partes>div{display:flex;justify-content:space-between;gap:12px;padding:9px 10px;font-size:14px}
 .quem-partes strong{font-weight:600}
 /* Compra lembrada */
-.pergunta{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-top:6px;font-size:13px;font-weight:500;color:#7E4505}
-.pergunta .btn{height:28px;padding:0 10px}
 /* Excluir responsável */
 .perigo{background:#B4342A;color:var(--cor-superficie)}.perigo:hover{background:#962A20}
 .perde{display:grid;grid-template-columns:auto 1fr;gap:10px 20px;margin:0;padding:14px;border-radius:var(--radius);background:var(--cor-suave);font-size:14px}
@@ -312,10 +310,21 @@ main#conteudo:has(.quem-menu,.cal-pop){position:relative;z-index:21}
 .filtros .busca .inp{padding-left:42px}
 .filtros .revisao-escopo-opcoes .btn{height:36px}
 .marcar{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-left:auto;font-size:14px;font-weight:500;cursor:pointer}
+/* Compras sem vencimento */
+.perguntas{padding:16px 0 0}.perguntas h2,.perguntas>p{padding:0 18px}.perguntas>p{margin:4px 0 14px;font-size:14px}.perguntas ul{margin:0;padding:0;list-style:none}
+.pergunta{display:flex;align-items:center;gap:10px 18px;padding:12px 18px;border-top:1px solid var(--cor-linha)}
+.pergunta>.grow>span{display:block;margin-top:2px;font-size:13px}.respostas{display:flex;align-items:center;gap:8px;font-size:13px}.respondida strong{color:var(--cor-cinza)}
+/* + Novo e busca no menu */
+.novo.quem{flex:none}.novo .quem-menu{width:240px}.novo .chev{margin-left:0}
+.menu-busca{width:100%;box-sizing:border-box;height:38px;margin-bottom:6px;font-size:14px}.criar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Lançamento oculto: tudo apagado, menos Mostrar */
+.lanc.oculto{background:var(--cor-suave)}.lanc.oculto :is(.lancamento-nome,.lanc-valor){color:var(--cor-cinza);text-decoration:line-through}
+.lanc.oculto :is(.data,.lanc-campos){opacity:.5;filter:grayscale(1)}
+.fora-do-total{display:flex;align-items:center;gap:6px;color:var(--cor-cinza)}.fora-do-total .ic{width:15px;height:15px}.fora-do-total .btn{height:28px;margin-left:4px;padding:0 10px}
+.bl-ocultos{margin:10px 0 0;font-size:14px;color:#C9C9D1}.bl-ocultos .ver{color:inherit;text-decoration:underline}
 .filtro-estado,.lote{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:8px 8px 8px 16px;border-radius:var(--radius);font-size:14px}
 .filtro-estado{background:var(--cor-superficie);border:1px solid var(--cor-linha-forte)}
-.lote{background:var(--cor-ouro-fundo);border:1px solid #EBDDB9;position:sticky;top:8px;z-index:15}
-.lote .dark .chev{stroke:currentColor}
+.lote{background:var(--cor-superficie);border:1px solid var(--cor-linha-forte);position:sticky;top:8px;z-index:15}
 /* Painel do banco: o topo fica preso enquanto a lista aberta rola */
 .cardsec{scroll-margin-top:16px}
 .cardsec.banco{overflow:visible}
@@ -332,7 +341,6 @@ main#conteudo:has(.quem-menu,.cal-pop){position:relative;z-index:21}
 .banco-abre:focus-visible{outline:none}
 .banco-abre:focus-visible::after,.mostrar-mais:focus-visible{outline:2px solid var(--cor-ouro);outline-offset:-2px}
 .banco-nome{font-size:18px;font-weight:600;line-height:1.2;color:var(--bx)}
-.banco-final{display:inline-block;margin-left:4px;white-space:nowrap;color:var(--bx);font-size:14px;font-weight:500}
 .banco-dono{display:block;margin-top:2px;font-size:13px;line-height:1.4}
 .banco-selos{display:flex;flex-wrap:wrap;gap:6px}
 .banco-selos a.chip{position:relative;z-index:1;text-decoration:underline;text-underline-offset:2px}
@@ -411,13 +419,8 @@ button.lancamento-nome:focus-visible{outline:2px solid var(--cor-ouro);outline-o
 .opcao-alcance>span{display:grid;gap:2px}.opcao-alcance strong{font-size:14px;font-weight:600;line-height:1.35}.opcao-alcance .mut{font-size:13px;line-height:1.4}
 .alcance{display:grid;gap:3px;padding:8px 10px 6px;font-size:14px;overflow-wrap:anywhere}
 .alcance .mut{font-size:12px;line-height:1.4}
-.lanc.recem,.lanc.aberta{background:var(--cor-ouro-fundo)}
-.lanc.aberta{box-shadow:inset 3px 0 0 var(--cor-ouro)}
-.lanc.ausente .lancamento-nome{color:var(--cor-cinza)}
-.detalhe,.itens-compra{grid-area:det}
-.detalhe{padding:10px 0 6px}
-.detalhe .perde{margin-bottom:12px;background:var(--cor-superficie);border:1px solid #EBDDB9}
-.detalhe .perde dd{font-weight:500}
+.lanc.recem{background:var(--cor-ouro-fundo)}
+.itens-compra{grid-area:det}
 .itens-compra{margin:8px -18px -9px;border-radius:0 0 7px 7px;overflow:hidden}
 .item-compra{background:#FAFAFC;border-top:1px solid var(--cor-divisoria)}
 /* Totais e lista em telas estreitas: cada linha vira um bloco, sem rolagem lateral */
@@ -442,7 +445,7 @@ button.lancamento-nome:focus-visible{outline:2px solid var(--cor-ouro);outline-o
 .lanc .quem>.selb{height:44px;gap:4px;padding:0 6px 0 4px}.lanc .quem.tipo>.selb{gap:2px;padding:0 6px}.lanc .quem>.selb .chev{width:14px;height:14px}.lanc .pessoa+.pessoa{margin-left:-9px}
 .lanc .so-largo{display:none}.lanc .so-celular{display:inline}
 .itens-compra{margin:8px -14px -12px}
-.lote .quem>.selb,.revisao .sm,.alert .btn,.resumo-navegacao .btn,.filtros .revisao-escopo-opcoes .btn,.cal-meses .btn,.cal-topo .btn,.pergunta .btn,.bl-sinc .btn,.toast .btn,.acesso .selb{height:44px}
+.lote .quem>.selb,.revisao .sm,.alert .btn,.resumo-navegacao .btn,.filtros .revisao-escopo-opcoes .btn,.cal-meses .btn,.cal-topo .btn,.pergunta .btn,.fora-do-total .btn,.bl-sinc .btn,.toast .btn,.acesso .selb{height:44px}
 .cal-abre,.bl-sinc .btn,.cal-topo .btn,.ib{width:44px;height:44px}
 button.lancamento-nome{position:relative}button.lancamento-nome::after{content:"";position:absolute;inset:-12px 0 -10px}
 .quem-menu .opt{min-height:44px}
@@ -452,6 +455,8 @@ button.lancamento-nome{position:relative}button.lancamento-nome::after{content:"
 .filtros .busca{flex:1 1 100%;max-width:none}
 .revisao-escopo-opcoes{width:100%}.revisao-escopo-opcoes .btn{flex:1}
 .marcar{margin-left:2px}
+.fora-do-total{flex-wrap:wrap}.fora-do-total .btn{margin-left:0}
+.pergunta{flex-wrap:wrap}.respostas{flex-basis:100%}.respostas .btn{flex:1}
 .filtro-estado{padding:12px}.filtro-estado .btn{width:100%}
 .revisao:has(.lote) :is(.banco-topo,.cartao-topo){position:static}.lote{padding:12px}.lote .grow{flex-basis:100%}
 .alert{flex-wrap:wrap}.alert>.grow{flex:1 1 0;min-width:75%}.alert .btn{width:100%}

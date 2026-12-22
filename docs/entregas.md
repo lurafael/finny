@@ -19,6 +19,7 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | 06 · [Editar todas as parcelas](../.specs/features/editar-todas-as-parcelas/plan.md) | Ao atribuir ou dividir uma compra parcelada, escolher **Só esta parcela** ou **Todas as parcelas** em um modal e desfazer a edição de todas. |
 | 07 · [Ver a fatura por pessoa](../.specs/features/fatura-por-responsavel/plan.md) | Vincular e conferir um cartão, filtrar os cartões da aba ativa e depois trocar ou remover vínculos pelo menu ou por arraste. |
 | 07.1 · [Organizar e classificar a fatura](#organizar-a-lista-e-definir-o-tipo) | Conferir os lançamentos por dia, na ordem combinada, e marcar uma compra como **Recorrente** ou **Compra do mês**. Entra após o fechamento da Spec 07 e antes da Spec 08. |
+| 07.1.1 · [Confirmar compras sem vencimento](#confirmar-compras-sem-vencimento) | Dizer se uma compra que o banco enviou sem vencimento é da fatura em aberto, conferir o total e desfazer. Entra após a 07.1 e antes da 07.2. |
 | 07.2 · [Lançamentos manuais e Pix e outros](#lançamentos-manuais-e-pix-e-outros) | Cadastrar um gasto fora do cartão e conferi-lo na coluna **Pix e outros** da faixa da pessoa e no grupo da lista. Entra após a 07.1 e antes da Spec 08. |
 | 08 · Conferir uma fatura fechada | Selecionar um vencimento e comparar o valor oficial com os lançamentos persistidos do mesmo ciclo. |
 | 09 · Compartilhar por responsável para leitura | A conta ADM concede e revoga a leitura por responsável. Com uma segunda conta, confira os cartões vinculados, os valores atribuídos em outras faturas e o bloqueio após a revogação. |
@@ -48,7 +49,7 @@ O [estado do projeto](../.specs/STATE.md#handoff) indica qual rodada está ativa
 - **Lista por banco.** Aprovada no chat em 22/12/2026 (AD-031). Cada banco abre e fecha. Com mais de um cartão, cada um é um bloco que também abre e fecha, com o primeiro aberto (AD-038). As compras vêm primeiro e as parcelas no fim, a data aparece em destaque e a lista começa com 10 lançamentos. O resultado está no canvas e [no código](#ajuste--blocos-por-cartão). O total do dia sai da tela. [Critérios](../.specs/features/organizar-e-classificar-fatura/plan.md#s1b-lista-por-banco-p1)
 - **Tipo.** Um botão em coluna própria, antes do responsável, troca entre **Compra do mês** e **Recorrente** e salva na hora para a compra selecionada. Parcela, estorno e encargo mantêm seus tipos. Filtros, **Totais** e a faixa de gastos acompanham a troca.
 
-O plano separa a organização da lista e a edição do tipo em duas fatias. Se o banco omitir a data original da compra, a primeira parcela fica no dia da transação (AD-028). O plano foi aprovado em 22/12/2026. As fatias estão implementadas e foram aprovadas pelo usuário em 22/12/2026. [S1](#s1--organizar-a-lista) · [S1b](#s1b--lista-por-banco) · [S2](#s2--editar-o-tipo-da-compra) · [S3](#s3--visual-novo-do-canvas) · [Plano da Spec 07.1](../.specs/features/organizar-e-classificar-fatura/plan.md)
+O plano separa a organização da lista e a edição do tipo em duas fatias. Se o banco omitir a data original da compra, a primeira parcela fica no dia da transação (AD-028). O plano foi aprovado em 22/12/2026. As fatias foram aprovadas pelo usuário em 22/12/2026 e integradas à `main` pelo [PR #12](https://github.com/lurafael/finny/pull/12). [S1](#s1--organizar-a-lista) · [S1b](#s1b--lista-por-banco) · [S2](#s2--editar-o-tipo-da-compra) · [S3](#s3--visual-novo-do-canvas) · [Plano da Spec 07.1](../.specs/features/organizar-e-classificar-fatura/plan.md)
 
 Referências no canvas: [Geral](../design/finny-canvas/project/Finny-3-Geral.dc.html) · [Menu do tipo](../design/finny-canvas/project/Finny-2s-Menu-Tipo.dc.html) · [Folha da lista](../design/finny-canvas/project/Finny-DS-Lista.dc.html)
 
@@ -102,7 +103,7 @@ O fluxo começa em [Geral.tsx](../web/src/features/geral/Geral.tsx). A [classifi
 
 ## Atribuir uma compra
 
-Entrega da [Spec 03](../.specs/features/atribuir-compra/spec.md). Na Geral, abra o menu na coluna **Responsável** de uma compra, escolha a pessoa ou use **Adicionar responsável**. A escolha é salva na hora e **Totais** mostra uma linha por pessoa. Em um grupo parcelado, abra o grupo e escolha na linha da parcela. Para desfazer, escolha **Você**.
+Entrega da [Spec 03](../.specs/features/atribuir-compra/spec.md). Na Geral, abra o menu na coluna **Responsável** de uma compra, escolha a pessoa ou digite um nome novo e use **Criar**. A escolha é salva na hora e **Totais** mostra uma linha por pessoa. Em um grupo parcelado, abra o grupo e escolha na linha da parcela. Para desfazer, escolha **Você**.
 
 A primeira execução cria as tabelas `responsaveis` e `atribuicoes_lancamento`, sem mudar os lançamentos. Antes de atualizar uma instalação com dados reais, copie `dados/finny.db`.
 
@@ -358,6 +359,12 @@ Mudança só no canvas (AD-040 e AD-041). A [S3 da Spec 07.1](#s3--visual-novo-d
 
 Comece pela [folha de estilo](../design/finny-canvas/project/Finny-DS-Base.dc.html). As cores estão em [finny.css](../design/finny-canvas/project/finny.css), e a lista de quadros em [quadros.cjs](../design/quadros/quadros.cjs).
 
+### Ajuste · Parcelas por data no canvas
+
+No canvas, as parcelas do fim do cartão seguem a data da compra, da mais recente para a mais antiga, como no app (AD-043). Só o [finny.js](../design/finny-canvas/project/finny.js) mudou, na função `ordenarLancamentos`. Os quadros parados ficam iguais. A ordem aparece no [quadro 2t](../design/finny-canvas/project/Finny-2t-Lista-Longa.dc.html), em **Mostrar mais**.
+
+**Verificação.** Os 65 quadros foram gerados. No quadro `2t`, as seis parcelas ficaram na ordem da data em 1280 e 375 px. A mudança foi enviada ao canvas online.
+
 ### S3 · Visual novo do canvas
 
 O app usa as cores, os cabeçalhos e as bolinhas do canvas (AD-040 e AD-042). Textos, valores, ordem e ações continuam iguais. [Resultado](../.specs/features/organizar-e-classificar-fatura/plan.md#resultado-da-s3)
@@ -380,3 +387,42 @@ Na Geral e em **Configurações**, um cartão sem lançamentos e com leitura con
 **Verificação.** Os testes novos falham sem a correção e passam com ela. Passaram 283 testes do servidor e 167 da interface com dados fictícios, além do build da web. Nenhuma expectativa antiga mudou, e o bloqueio do Windows à `Finny.Api.dll` não ocorreu. Falta conferir com a fatura real.
 
 A regra está no método `Integral`, de [CoberturaDaFatura.cs](../api/src/Finny.Application/CoberturaDaFatura.cs), que usa `CobrancasPendentes.Afeta`. Verifique em [FiltrarCartoesTests.cs](../api/tests/Finny.Tests/FiltrarCartoesTests.cs), nos testes `IsolarPendenciaNaContaDeCredito` e `PendenciaSemFinal`.
+
+## Confirmar compras sem vencimento
+
+**Spec 07.1.1.** Em 22/12/2026, a Geral passou a perguntar sobre as compras que o banco envia sem dizer em qual fatura entram. Elas ficam fora do total até a resposta (AD-044).
+
+- **É desta fatura** soma a compra e a leva para a lista, com **Desfazer** na linha. Se o cartão não tinha fatura em aberto no banco, ele passa a aparecer.
+- **É de outra** mantém a compra fora do total e retira o aviso de leitura parcial neste vencimento. Na próxima fatura, a pergunta volta.
+- Quando o banco informa o vencimento, vale o dele, sem duplicar a compra.
+
+**Como usar.** A pergunta aparece entre **Totais** e a lista. Nos dados de 22/12/2026 há três: uma do Inter e duas do Santander.
+
+**Leitura do código.** Comece por [ComprasSemVencimento.tsx](../web/src/features/geral/ComprasSemVencimento.tsx). A regra está em [ComprasSemVencimento.cs](../api/src/Finny.Application/ComprasSemVencimento.cs) e os testes em [ComprasSemVencimentoTests.cs](../api/tests/Finny.Tests/ComprasSemVencimentoTests.cs).
+
+**Verificação.** Passaram 302 testes do servidor e 182 da interface com dados fictícios, além da checagem TypeScript e do build da web. A migração rodou em uma cópia do banco local. Em 22/12/2026, o usuário pediu para fechar a spec. O teste da pergunta com a fatura real não foi informado.
+
+### Ajuste · Criar, ocultar e bancos iguais no canvas
+
+Em 22/12/2026, o canvas recebeu as escolhas do usuário no chat (AD-045 a AD-051). Os bancos iguais e o **Criar** já [estão no app](#ajuste--bancos-iguais-e-criar-ao-digitar-no-app).
+
+- **+ Novo** abre **Adicionar lançamento** e **Adicionar responsável**. [Quadro 4h](../design/finny-canvas/project/Finny-4h-Novo.dc.html)
+- No menu do responsável, digitar um nome que não existe mostra **Criar “nome”**, que cadastra e já atribui. [Quadro 2v](../design/finny-canvas/project/Finny-2v-Criar-Responsavel.dc.html)
+- A seleção ganhou **Ocultar do total**. A linha fica riscada e cinza, e só **Mostrar** tem destaque. [Quadro 2u](../design/finny-canvas/project/Finny-2u-Fora-Do-Total.dc.html)
+- A barra da seleção é branca, como a do filtro. [Quadro 2n](../design/finny-canvas/project/Finny-2n-Selecao-Em-Lote.dc.html)
+- Todo banco mostra a quantidade de cartões, e cada cartão tem o próprio bloco, mesmo quando é um só.
+- Saiu o quadro `2c`, com sugestões e lembretes. Entrou o [quadro 3k](../design/finny-canvas/project/Finny-3k-Sem-Vencimento.dc.html), com a pergunta do vencimento.
+- A Geral das faturas previstas perdeu o aviso de últimas parcelas (AD-050).
+- Clicar no nome da compra não abre mais um detalhe, e o quadro `2h` saiu (AD-051). A compra agrupada continua abrindo as parcelas e os estornos dela.
+
+### Ajuste · Bancos iguais e Criar ao digitar no app
+
+Em 22/12/2026, dois pontos do canvas chegaram ao app, junto com o fechamento da Spec 07.1.1.
+
+- Todo banco mostra o nome e **1 cartão** ou **6 cartões**. Final, responsável e vencimento ficam no bloco do cartão, também quando o banco tem um só (AD-049). O selo **Sem responsável** fica nesse bloco.
+- O menu do responsável começa em **Buscar ou criar**. Digitar filtra as pessoas, sem diferenciar acentos. **Enter** escolhe quem já existe. Um nome novo mostra **Criar “nome”**, que cadastra e já atribui (AD-046). O formulário **Adicionar responsável** saiu desse menu.
+- Se o servidor recusar o nome, o menu volta com o texto e o motivo. Na compra parcelada, a escolha do alcance continua antes de gravar.
+
+**Leitura do código.** Comece por [ListaPorBanco.tsx](../web/src/features/geral/ListaPorBanco.tsx) para os bancos e por `Opcoes`, em [MenuDoResponsavel.tsx](../web/src/features/geral/MenuDoResponsavel.tsx), para a criação. Os testes são ORG-09 a ORG-14, em [organizar-lista.spec.ts](../web/tests/organizar-lista.spec.ts), e ATR-09 a ATR-18, em [atribuir-compra.spec.ts](../web/tests/atribuir-compra.spec.ts).
+
+**Verificação.** Passaram 183 testes da interface com dados fictícios, a checagem TypeScript e o build da web. O servidor não mudou neste ajuste. As telas foram conferidas em 1280 e 375 px.

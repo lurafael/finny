@@ -369,7 +369,7 @@ public sealed partial class FaturaApiTests : IDisposable
         await using var host = Host(ContaLocal, origem: origem);
         using var cliente = host.CreateClient();
         using var pendente = await AtualizarEConsultar(cliente);
-        Assert.DoesNotContain(compra.Descricao, pendente.RootElement.GetRawText());
+        Assert.DoesNotContain(compra.Descricao, pendente.RootElement.GetProperty("cartoes").GetRawText());
         Assert.Equal(1, await ContarPendencias("vencimento"));
         origem.Leitura = dados with { Cobrancas = [compra] };
         using var resolvida = await AtualizarEConsultar(cliente);
