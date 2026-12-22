@@ -96,9 +96,11 @@ Na Geral, uma troca de aba recupera todos os cartões da nova visão. Um filtro 
 | --- | --- | --- | --- | --- |
 | `GET /api/configuracoes/cartoes` | Sem parâmetros. | Cartões conhecidos a partir dos ciclos persistidos da conta, catálogo de responsáveis, vínculo e versão por cartão. A resposta inclui nome com final mascarado e, quando conhecido, subtotal e contagem do vencimento aberto. | `200` com catálogo vazio ou preenchido. `401` sem sessão. `500` com Problem Details em falha inesperada. | ADM. |
 | `POST /api/configuracoes/cartoes/vinculo` | `cartaoId`, `responsavelId` obrigatório no corpo, anulável para **Sem responsável**, e `versaoEsperada`. O cliente usa `escrever` com o token antifalsificação atual. | Vínculo confirmado e versão. A ADM pode recuperar o catálogo após uma falha de transporte para descobrir se a gravação foi confirmada. | `200` confirmação ou mesma escolha já confirmada. `400` corpo inválido ou token antifalsificação ausente ou inválido. `401` sem sessão. `403` origem externa recusada. `404` cartão ou destino desconhecido ou de outra conta. `409` visão desatualizada. `500` com Problem Details em falha inesperada. | ADM. O cliente não fornece o ID da conta. |
-| `GET /api/faturas/aberta` | `busca` e `categoria` existentes. `responsavelId` opcional. Ausente indica **Geral**. `cartaoId` repetido opcional. Ausente usa todos os cartões da visão. | Resposta existente com o recorte projetado. Campos aditivos identificam a aba ativa, abas elegíveis, cartões selecionáveis e selecionados, total do recorte e cobertura. **Totais** e lista usam a seleção. | `200` em recorte válido. `400` para formato, categoria ou seleção inválida. `401` sem sessão. `404` se a aba não estiver disponível. `500` com Problem Details em falha inesperada. | ADM. |
+| `GET /api/faturas/aberta` | `busca` e `categoria` existentes. `responsavelId` opcional. Ausente indica **Geral**. `cartaoId` repetido opcional. Ausente usa todos os cartões da visão. | Resposta existente com o recorte projetado. Campos aditivos identificam a aba ativa, abas elegíveis e cartões selecionáveis e selecionados. `total` e `situacao` descrevem a seleção. `totalDaVisao` e `situacaoDaVisao` descrevem todos os cartões elegíveis da aba antes do filtro. **Totais** e lista usam a seleção. Na aba pessoal, incluir a projeção de **Totais** no cartão da fatura e as duas categorias da pessoa. | `200` em recorte válido. `400` para formato, categoria ou seleção inválida. `401` sem sessão. `404` se a aba não estiver disponível. `500` com Problem Details em falha inesperada. | ADM. |
 
 Responsável **Você** usa o `Guid.Empty` já definido no domínio. `cartaoId` é o identificador opaco já exposto em `CartaoExibido.Id`. A API resolve o valor contra cartões da conta, sem confiar no nome, no final ou no ID enviados isoladamente. A busca, a categoria e os IDs passam pelo cliente tipado. Ao alterar o contrato, atualizar `web/openapi/finny.json` e regenerar os tipos com o comando já usado no build.
+
+Os dois totais usam o mesmo retrato persistido, com a situação de cobertura de cada conjunto. A referência integral usa o formato monetário existente e pode ser nula. O resumo pessoal devolve os valores já ordenados para exibição. Quando houver **Mais N**, devolve a contagem, a soma e a lista das pessoas do balão. As duas categorias da faixa usam a distribuição salva da pessoa selecionada e a classificação de `CategoriaDaFatura`, com a cobertura do recorte.
 
 ## Landing
 
@@ -138,8 +140,6 @@ A ADM começa pela jornada completa, do menu **Mover para** à fatura do cartão
 
 O seletor refina os cartões da aba ativa e aplica o mesmo recorte aos valores e à lista.
 
-**Totais na aba de uma pessoa.** O cartão da fatura mostra o título, a data da leitura, o valor e quanto é de cada um. A pessoa da aba vem primeiro e as demais seguem do maior valor para o menor. Até quatro pessoas aparecem direto. Com cinco ou mais, ficam as três primeiras e **Mais N**, com a soma das outras. Um balão mostra cada uma ao passar o ponteiro, clicar, tocar ou usar o teclado, e **Escape** fecha. A divisão some quando tudo é de uma pessoa só. Em largura estreita, quatro colunas viram duas por linha. A tabela **Totais** fica só na **Geral**. [Seis pessoas, balão aberto](captures/resumo-mais-pessoas.png)
-
 **Acceptance Criteria**
 
 8. WHEN a ADM clicar em **Todos os cartões** THEN o Finny SHALL mostrar apenas os cartões da aba ativa, todos marcados inicialmente, conforme [Você](captures/filtro-voce.png) e [Gabi](captures/filtro-gabi.png). O controle fica indisponível com zero ou um cartão. **RESP-08**
@@ -155,6 +155,14 @@ O seletor refina os cartões da aba ativa e aplica o mesmo recorte aos valores e
 13. WHEN a ADM clicar em **Mostrar todos os cartões** ou mudar de aba THEN o Finny SHALL selecionar todos os cartões da visão ativa. Alterações de filtro mantêm o menu acessível por teclado, e **Escape** fecha o menu com foco no controle de abertura. **RESP-13**
 
 14. IF a aba, a seleção ou a consulta mudar com outra resposta em trânsito THEN o Finny SHALL mostrar só os dados da seleção mais recente. Ao mudar de aba, o recorte anterior não pode aparecer durante o carregamento. Ao editar uma cobrança, consultar de novo a seleção ativa. **RESP-14**
+
+20. WHEN a ADM abrir uma aba pessoal com duas ou mais pessoas com saldo diferente de zero no recorte THEN o Finny SHALL mostrar a distribuição dentro do cartão preto da fatura, abaixo do valor. A pessoa da aba vem primeiro se tiver saldo, e as demais seguem por valor decrescente. Em empate, manter a ordem usada em **Totais**. Até quatro pessoas aparecem direto. A tabela **Totais** fica na **Geral**. **RESP-20**
+
+21. IF o recorte da aba pessoal tiver menos de duas pessoas com saldo diferente de zero THEN o Finny SHALL omitir a distribuição no cartão da fatura, mantendo o valor principal e seu estado de cobertura. Um saldo líquido de zero não cria uma coluna. **RESP-21**
+
+22. WHEN a ADM abrir o controle **Mais N** com ponteiro, clique, toque ou teclado THEN o Finny SHALL mostrar o balão escuro com os nomes e valores das pessoas restantes, conforme [seis pessoas, balão aberto](captures/resumo-mais-pessoas.png) ([estrutura ARIA](captures/resumo-mais-pessoas.aria.yml)). Com cinco ou mais pessoas, o cartão mostra as três primeiras e uma quarta coluna com o controle e a soma do restante. **Escape** fecha o balão e devolve o foco ao controle quando ele estiver ativo. Em 375 × 844, as quatro colunas ficam em duas por linha. Na fixture de seis pessoas, **Mais 3** soma R$ 133,70. **RESP-22**
+
+23. WHEN a ADM abrir uma aba pessoal ou trocar os cartões marcados nela THEN o Finny SHALL mostrar a faixa com **Parcelados e recorrentes** e **Compras do mês**, usando o valor atribuído à pessoa da aba em cada categoria. Uma compra parcelada de R$ 100,00 com R$ 40,00 atribuídos a Gabi soma R$ 40,00 na primeira coluna de Gabi enquanto o cartão estiver marcado. Busca e categoria da lista preservam os valores da faixa. Com cobertura completa, categoria vazia apresenta R$ 0,00. Com cobertura parcial, os valores disponíveis são parciais e uma categoria sem evidência suficiente fica indisponível. O rótulo **Parcelados e recorrentes** usa a classificação atual de parcelas. **RESP-23**
 
 ### S3: Trocar e remover vínculos (P1)
 
@@ -178,7 +186,8 @@ A ADM move cartões entre responsáveis com o menu ou por arraste e consegue se 
 | --- | --- |
 | Subabas **A pagar** e **Meus cartões** | A navegação aprovada usa **Visão dos cartões** e **Todos os cartões**. |
 | Calendário, vencimentos futuros e faturas fechadas | O recorte da Spec 07 é a fatura em aberto. A Spec 08 define o histórico. |
-| Limites, a faixa de gastos com **Pix e outros**, **Copiar resumo**, lançamento manual e edição em lote | Controles de outras jornadas do canvas. A busca, as categorias e as edições individuais e em série já entregues continuam disponíveis. |
+| Barras, alertas e saldo de limite, **Pix e outros** e seu botão **Ver**, **Copiar resumo**, lançamento manual e edição em lote | Controles de outras jornadas do canvas. A Spec 07 entrega as duas categorias de cartões na faixa. A busca, as categorias da lista e as edições individuais e em série já entregues continuam disponíveis. |
+| **Últimas parcelas** | Retomar no [planejamento de vencimentos](../../../docs/entregas.md#últimas-parcelas). A projeção precisa distinguir os valores confirmados dos estimados. |
 | Convites, concessões e permissões, cadastro e exclusão de responsável em Configurações | A Spec 07 vincula cartões aos responsáveis existentes. O cadastro atual pelo menu do lançamento continua disponível. Specs 09 e 10 definem o acesso compartilhado. |
 | Reordenação manual dentro da coluna ou histórico de vínculo | O gesto aprovado troca o vínculo entre responsáveis. O plano preserva a ordenação do Finny e a Spec 08 decide as regras de histórico. |
 
@@ -186,7 +195,7 @@ A ADM move cartões entre responsáveis com o menu ou por arraste e consegue se 
 
 Os dados de exemplo ficam nas capturas e nas fixtures de teste. O Finny em uso lê os dados persistidos da conta. Aplicar a mesma composição em 1280 × 900 e conferir a jornada também em 375 × 844, usando o empilhamento e a rolagem já adotados na Geral. Os novos menus devem ficar acessíveis sem rolagem horizontal da página em largura estreita.
 
-**Open questions:** definir em qual spec entra **Últimas parcelas**, que o canvas mostra nas abas de pessoa. O bloco traz o próximo vencimento em que alguma parcela dos cartões marcados termina, com a soma e uma tabela de lançamento, cartão e valor. O cálculo usa o número da parcela e o valor já importados. Até a decisão, fica fora desta entrega.
+**Open questions:** none - decisões de escopo registradas abaixo.
 
 ## Answers
 
@@ -195,16 +204,18 @@ Os dados de exemplo ficam nas capturas e nas fixtures de teste. O Finny em uso l
 - Q3 · Manter a spec em três fatias e preparar a entrega para outro modelo: "ta, pode ser. ja ajeita isso ai, deixa a branch criada ja no padrao q vinhamos fazendo e faz toda documentação pra deixar pronta pra um modelo mais barato fazer a parte operacional. Siga a tlc q vc quiser mas siga meticulosamente, até o fim da documentação só." - criteria S1, S2, S3 / Handoff.
 - Q4 · Limitar os controles do canvas à jornada de vínculo e consulta: "Confirmo o recorte" - AD-017 / Out of scope.
 - Q5 · Menu primeiro, arraste entre responsáveis na terceira fatia: "Confirmo menu primeiro e arrastar entre responsáveis depois" - criteria RESP-02, RESP-15, RESP-16 / AD-018.
-- Q6 · Totais e Últimas parcelas nas abas de pessoa, com a **Geral** mantida: "o geral é mais pra ter uma noção do todo", "Vamos de A" e, sobre o balão, "achei bom mas quero q seja preto" - criteria RESP-09, RESP-10 / AD-021.
+- Q6 · Totais no cartão da fatura da pessoa, com a **Geral** mantida: "o geral é mais pra ter uma noção do todo", "Vamos de A" e, sobre o balão, "achei bom mas quero q seja preto" - criteria RESP-09, RESP-10, RESP-20, RESP-21, RESP-22 / AD-021.
+- Q7 · Entregar a faixa de duas colunas e adiar as projeções de parcelas, limites e Pix: "ok siga como vc falou mas registre em algum lugar pra n esquecermos" - criterion RESP-23 / AD-023 / Out of scope.
 
 ## Differences from the source
 
 | Source shows | Product shows | Confirmed |
 | --- | --- | --- |
-| Calendário, Dezembro/Janeiro/Fevereiro, **Copiar resumo**, limites, a faixa de gastos com **Pix e outros**, lançamento manual, seleção em lote. | Fatura em aberto e o controle de cartões da Spec 07. Os controles de outras jornadas ficam fora da entrega. | y - AD-017 |
+| Calendário, Dezembro/Janeiro/Fevereiro, **Copiar resumo**, lançamento manual, seleção em lote. | Fatura em aberto e o controle de cartões da Spec 07. Os controles de outras jornadas ficam fora da entrega. | y - AD-017 |
 | Em Configurações, **Novo responsável**, nome, limites, e-mail, convite e permissões. | Colunas dos responsáveis já cadastrados, cartões e comandos de vínculo. | y - AD-017 |
 | Arrastar cartões entre colunas e posicionar a faixa dentro da coluna. | **Mover para** desde S1 e arraste entre responsáveis na S3. O Finny mantém a ordenação dos cartões dentro de cada coluna. | y - AD-018 |
-| **Últimas parcelas** nas abas de pessoa. | Fora desta entrega até a decisão registrada em Assumptions. | pendente |
+| Faixa de gastos com limites, **Pix e outros** e ação **Ver**. | Duas colunas, **Parcelados e recorrentes** e **Compras do mês**, com os valores atribuídos à pessoa nos cartões marcados. | y - AD-023 |
+| **Últimas parcelas** nas abas de pessoa. | Projeção registrada para o planejamento de vencimentos. | y - AD-023 |
 
 ## Sources
 

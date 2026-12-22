@@ -22,6 +22,8 @@ As animações e transições das telas entregues estão previstas na Spec 11. A
 
 ## Visão por pessoa na Spec 07
 
-Na Geral, **Visão dos cartões** reúne as abas. **Todos os cartões** oferece os cartões da aba ativa. Marcar ou desmarcar cartões ajusta o resumo, **Totais** e a lista. Na aba de uma pessoa, **Totais** fica dentro do cartão da fatura: até quatro pessoas aparecem direto e, com cinco ou mais, **Mais N** soma o resto e abre um balão. A tabela **Totais** fica só na **Geral**. **Últimas parcelas** está no canvas e aguarda a definição da spec que vai entregá-la. Os valores atribuídos em cartões de outras pessoas podem ser conferidos em **Totais** na aba **Geral** com todos os cartões.
+Na Geral, **Visão dos cartões** reúne as abas. **Todos os cartões** oferece os cartões da aba ativa. Marcar ou desmarcar cartões ajusta o resumo, **Totais**, a faixa de gastos e a lista. Na aba de uma pessoa, **Totais** fica dentro do cartão da fatura. Até quatro pessoas aparecem direto. Com cinco ou mais, **Mais N** soma o resto e abre um balão. A tabela **Totais** fica na **Geral**, onde aparecem também valores atribuídos em cartões de outras pessoas quando todos os cartões estão marcados.
+
+Na Spec 07, a faixa de gastos mostra **Parcelados e recorrentes** e **Compras do mês** para a pessoa da aba. As barras de limite e **Pix e outros** ficam para suas jornadas. A projeção de **Últimas parcelas** volta ao planejamento de vencimentos. [Roteiro de Últimas parcelas](entregas.md#últimas-parcelas)
 
 O plano registra o recorte aprovado, os estados do seletor e as referências de Configurações. [Capturas da Spec 07](../.specs/features/fatura-por-responsavel/plan.md#sources)

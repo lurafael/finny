@@ -23,6 +23,12 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | 10 · Delegar a revisão por responsável | A conta ADM concede a edição dos cartões de um responsável e verifica que a pessoa pode atribuir ou dividir lançamentos no recorte concedido. |
 | 11 · Animar a interface conforme o canvas | Conferir as animações e transições de elementos, menus, botões, campos, carregamento, janelas, painel lateral e avisos nas telas entregues. Com a redução de movimento ativa no sistema, as telas funcionam sem animação. [Folha de estilo do canvas](../design/finny-canvas/project/finny.css) |
 
+### Últimas parcelas
+
+Retomar no planejamento de vencimentos da Spec 08 e definir ali a entrega do bloco **Últimas parcelas**. O canvas mostra o vencimento em que as próximas compras parceladas terminam, a soma das parcelas que saem da fatura seguinte e uma lista com lançamento, cartão e valor.
+
+Quando o Finny tiver a última parcela importada, usar o vencimento e o valor dela. Quando houver somente o número, o total de parcelas e o valor da cobrança atual, tratar o vencimento e o valor futuro como estimativas. O valor da última parcela pode ser diferente. O bloco está fora da Spec 07. [Referência no canvas](../design/finny-canvas/project/Finny-3-Dois-Limites.dc.html)
+
 ## Primeira spec
 
 Validar o caminho da Pluggy até a Geral. A pessoa importa a fatura em aberto, vê o vencimento e a cobertura dos dados, confere o total e consulta os lançamentos por cartão a partir da leitura persistida. Use uma origem fictícia compatível com o piloto nos testes e valide uma leitura real em ambiente local. O login é a segunda entrega e precisa estar ativo antes de disponibilizar o Finny com dados reais fora do ambiente local.
