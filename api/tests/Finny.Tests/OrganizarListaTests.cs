@@ -40,24 +40,24 @@ public sealed class OrganizarListaTests : IDisposable
         cliente = host.CreateClient();
     }
 
-    [Fact(DisplayName = "ORG-01 ordena por banco, responsável e maior subtotal, com os cartões vazios no fim")]
+    [Fact(DisplayName = "ORG-01 ordena pelo maior total do banco e maior subtotal, com o responsável no empate e os vazios no fim do banco")]
     public async Task OrdenarCartoes()
     {
         origem.Ciclos = [Ciclo("Águia", "9999"), Ciclo("Itaú", "0001"), Ciclo("Itaú", "0002"), Ciclo("Itaú", "0003"), Ciclo("Itaú", "0004"),
             Ciclo("Itaú", "0005"), Ciclo("Itaú", "0006"), Ciclo("Nubank", "1000")];
-        origem.Cobrancas = [No("Itaú", "0002", 1000), No("Itaú", "0003", 199663), No("Itaú", "0004", 500), No("Itaú", "0005", 900000),
+        origem.Cobrancas = [No("Itaú", "0002", 1000), No("Itaú", "0003", 199663), No("Itaú", "0004", 1000), No("Itaú", "0005", 900000),
             No("Itaú", "0006", 800000), No("Nubank", "1000", 700)];
         await Importar();
         var gabi = await Cadastrar("Gabi");
         var ana = await Cadastrar("Ana");
-        // O 0006 fica sem responsável. O 0001 é de Você e está vazio.
-        foreach (var (final, dono) in new[] { ("0001", Você), ("0002", Você), ("0003", Você), ("0004", ana), ("0005", gabi) })
+        // O 0006 fica sem responsável. O 0001 é de Você e está vazio. O 0002 e o 0004 têm o mesmo subtotal.
+        foreach (var (final, dono) in new[] { ("0001", Você), ("0002", ana), ("0003", Você), ("0004", Você), ("0005", gabi) })
             await Vincular("Itaú", final, dono);
 
-        string[] esperados = ["Itaú •• 0003", "Itaú •• 0002", "Itaú •• 0004", "Itaú •• 0005", "Itaú •• 0006", "Nubank •• 1000", "Águia •• 9999", "Itaú •• 0001"];
+        string[] esperados = ["Itaú •• 0005", "Itaú •• 0006", "Itaú •• 0003", "Itaú •• 0004", "Itaú •• 0002", "Itaú •• 0001", "Nubank •• 1000", "Águia •• 9999"];
         var geral = await Ler();
         Assert.Equal(esperados, Nomes(geral));
-        Assert.Equal(["Itaú •• 0003", "Itaú •• 0002", "Itaú •• 0001"], Nomes(await Ler("?responsavelId=" + Você)));
+        Assert.Equal(["Itaú •• 0003", "Itaú •• 0004", "Itaú •• 0001"], Nomes(await Ler("?responsavelId=" + Você)));
 
         // O filtro e Configurações continuam por banco e final.
         Assert.Equal(["Itaú •• 0001", "Itaú •• 0002", "Itaú •• 0003", "Itaú •• 0004", "Itaú •• 0005", "Itaú •• 0006"],
@@ -71,6 +71,15 @@ public sealed class OrganizarListaTests : IDisposable
         Assert.Equal(esperados, Nomes(await Ler()));
     }
 
+    [Fact(DisplayName = "ORG-01 compara os bancos pela soma dos cartões, e não pelo maior cartão")]
+    public async Task OrdenarBancosPelaSoma()
+    {
+        origem.Ciclos = [Ciclo("Inter", "0001"), Ciclo("Itaú", "0002"), Ciclo("Itaú", "0003")];
+        origem.Cobrancas = [No("Inter", "0001", 5000), No("Itaú", "0002", 3000), No("Itaú", "0003", 4000)];
+        await Importar();
+        Assert.Equal(["Itaú •• 0003", "Itaú •• 0002", "Inter •• 0001"], Nomes(await Ler()));
+    }
+
     [Fact(DisplayName = "ORG-01 a busca mantém a ordem dos cartões, mesmo com outro subtotal visível")]
     public async Task ManterOrdemNaBusca()
     {
@@ -81,14 +90,14 @@ public sealed class OrganizarListaTests : IDisposable
         Assert.Equal(["Itaú •• 0002", "Itaú •• 0001"], Nomes(await Ler("?busca=mercado")));
     }
 
-    [Fact(DisplayName = "ORG-01 o cartão que o banco não entregou fica no banco dele, e não com os vazios")]
+    [Fact(DisplayName = "ORG-01 o cartão que o banco não entregou fica no banco dele, antes dos vazios")]
     public async Task ManterIndisponivelNoBanco()
     {
-        origem.Ciclos = [Ciclo("Inter", "0001"), Ciclo("Itaú", "0002"), Ciclo("Nubank", "0003")];
+        origem.Ciclos = [Ciclo("Inter", "0001"), Ciclo("Itaú", "0002") with { Instituicao = "Inter" }, Ciclo("Nubank", "0003")];
         origem.Cobrancas = [No("Nubank", "0003", 1000)];
         origem.Falhar = "Itaú";
         await Importar();
-        Assert.Equal(["Itaú •• 0002", "Nubank •• 0003", "Inter •• 0001"], Nomes(await Ler()));
+        Assert.Equal(["Nubank •• 0003", "Inter •• 0002", "Inter •• 0001"], Nomes(await Ler()));
     }
 
     [Fact(DisplayName = "ORG-02 separa por dia, do mais recente ao mais antigo, com o maior valor primeiro")]

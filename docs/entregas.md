@@ -40,7 +40,7 @@ O [estado do projeto](../.specs/STATE.md#handoff) indica qual rodada está ativa
 
 **Spec 07.1 · Organizar e classificar a fatura.** As rodadas da Spec 07 estão integradas à `main`. A 07.1 vem antes da Spec 08 sobre faturas fechadas. O canvas publicado em 22/12/2026 é a referência visual e de interação.
 
-- **Cartões.** Seguem por banco e, no mesmo banco, por responsável do cartão. **Você** vem primeiro e **Sem responsável**, por último. No empate, o maior subtotal vem primeiro. Cartões sem lançamentos ficam no fim da lista.
+- **Cartões.** Ficam agrupados por banco, com o maior total primeiro. Em cada banco, o maior subtotal vem primeiro. No empate, **Você** vem primeiro e **Sem responsável**, por último. Cartões sem lançamentos ficam no fim do banco.
 - **Dias.** Cada cartão separa os lançamentos por dia, do mais recente ao mais antigo, com a data, o dia da semana e o total do dia. Dentro do dia, o maior valor vem primeiro. Com busca ou categoria, o total soma o que está visível.
 - **Parcelas.** A primeira parcela fica no dia da compra. As seguintes ficam em **Parcelas**, no fim do cartão, com a data da compra na linha.
 - **Tipo.** O menu troca entre **Compra do mês** e **Recorrente** e salva na hora para a compra selecionada. Parcela, estorno e encargo mantêm seus tipos. Filtros, **Totais** e a faixa de gastos acompanham a troca.
@@ -267,12 +267,12 @@ A leitura da interface começa em [Configuracoes.tsx](../web/src/features/config
 
 ### S1 · Organizar a lista
 
-Primeira fatia da [Spec 07.1](../.specs/features/organizar-e-classificar-fatura/plan.md#resultado-da-s1). Na **Geral** e nas abas, os cartões seguem por banco e, no mesmo banco, por responsável do cartão: **Você** primeiro e **Sem responsável** por último. Depois, o maior subtotal vem primeiro. Os cartões sem lançamentos fecham a lista. Cada cartão separa os lançamentos por dia, do mais recente ao mais antigo, com o maior valor primeiro.
+Primeira fatia da [Spec 07.1](../.specs/features/organizar-e-classificar-fatura/plan.md#resultado-da-s1). Na **Geral** e nas abas, os cartões ficam agrupados por banco, com o maior total primeiro. Em cada banco, o maior subtotal vem primeiro e o responsável desempata. Os cartões sem lançamentos ficam no fim do banco. Cada cartão separa os lançamentos por dia, do mais recente ao mais antigo, com o maior valor primeiro.
 
 O cabeçalho traz a data, o dia da semana e o total do dia. A primeira parcela fica no dia da compra. As seguintes e as compras com estorno ficam em **Parcelas**, no fim do cartão, com a data da compra na linha. Com busca ou categoria, os cabeçalhos somam só o que está visível.
 
 Não há migração. A API passou a devolver os grupos de cada cartão.
 
-**Verificação.** Passaram 269 testes do servidor e 150 da interface com dados fictícios, além da checagem TypeScript e do build da web. A tela foi comparada com as capturas em 1280 × 900 e 375 × 844, com respostas fictícias da API. O bloqueio do Windows relatado na S3 não ocorreu. No teste com a fatura real, o usuário pediu a ordem por subtotal, já aplicada, e uma lista menos carregada, a combinar.
+**Verificação.** Passaram 270 testes do servidor e 150 da interface com dados fictícios, além da checagem TypeScript e do build da web. A tela foi comparada com as capturas em 1280 × 900 e 375 × 844, com respostas fictícias da API. O bloqueio do Windows relatado na S3 não ocorreu. No teste com a fatura real, o usuário pediu a ordem por subtotal, já aplicada, e uma lista menos carregada, a combinar.
 
 A leitura da interface começa em [CartaoDaFatura.tsx](../web/src/features/geral/CartaoDaFatura.tsx), no componente `Grupo`. A regra principal, que escolhe o dia, a ordem e os cabeçalhos, está em [GruposDaLista.cs](../api/src/Finny.Application/GruposDaLista.cs). Verifique as regras em [OrganizarListaTests.cs](../api/tests/Finny.Tests/OrganizarListaTests.cs) e a interação em [organizar-lista.spec.ts](../web/tests/organizar-lista.spec.ts).

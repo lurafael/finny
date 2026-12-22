@@ -74,7 +74,7 @@ public sealed class FiltrarCartoesTests : IDisposable
         var naGeral = await Ler(Rota(null, Inter, Nubank));
         Assert.Equal(("completa", "102.00"), Resumo(naGeral));
         Assert.Equal(("completa", "182.00"), ResumoDaVisao(naGeral));
-        Assert.Equal([Inter, Nubank], Ids(naGeral));
+        Assert.Equal([Nubank, Inter], Ids(naGeral));
     }
 
     [Fact(DisplayName = "RESP-09 marcar todos os cartões equivale à visão sem filtro")]

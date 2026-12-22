@@ -29,19 +29,22 @@ internal static class GruposDaLista
             .ThenByDescending(linha => linha.Centavos).ThenBy(linha => linha.Exibida.Id)];
 
     /// <summary>
-    /// Por banco, depois por responsável do cartão, com Você primeiro e Sem responsável no fim, e depois pelo maior subtotal.
-    /// Os cartões sem lançamentos fecham a lista. O cartão que o banco não entregou não conta como vazio.
+    /// O banco com o maior total vem primeiro. Em cada banco, o maior subtotal vem primeiro e os cartões sem lançamentos ficam no fim.
+    /// O responsável desempata, com Você primeiro e Sem responsável por último. O cartão que o banco não entregou não conta como vazio.
     /// A ordem usa a fatura integral, para a busca não trocar os cartões de lugar.
     /// </summary>
     public static CartaoDaRevisao[] OrdenarCartoes(
         IEnumerable<(CicloBancario Ciclo, CartaoDaRevisao Cartao)> cartoes, IReadOnlyList<Responsavel> responsaveis, Func<CicloBancario, Guid?> dono)
     {
         var posicoes = responsaveis.Select((responsavel, posicao) => (responsavel.Id, posicao)).ToDictionary(item => item.Id, item => item.posicao);
-        return [.. cartoes.OrderBy(item => item.Cartao.Vazio)
-            .ThenBy(item => item.Ciclo.Instituicao, StringComparer.Create(Exibicao.Portugues, ignoreCase: true))
-            .ThenBy(item => dono(item.Ciclo) is { } id ? posicoes.GetValueOrDefault(id, int.MaxValue) : int.MaxValue)
-            .ThenByDescending(item => item.Cartao.Centavos ?? decimal.MinValue)
-            .ThenBy(item => item.Cartao.Exibido.Id, StringComparer.Ordinal).Select(item => item.Cartao)];
+        var alfabetica = StringComparer.Create(Exibicao.Portugues, ignoreCase: true);
+        return [.. cartoes.GroupBy(item => item.Ciclo.Instituicao, alfabetica)
+            .OrderByDescending(banco => banco.Sum(item => item.Cartao.Centavos ?? 0)).ThenBy(banco => banco.Key, alfabetica)
+            .SelectMany(banco => banco.OrderBy(item => item.Cartao.Vazio)
+                .ThenByDescending(item => item.Cartao.Centavos ?? decimal.MinValue)
+                .ThenBy(item => dono(item.Ciclo) is { } id ? posicoes.GetValueOrDefault(id, int.MaxValue) : int.MaxValue)
+                .ThenBy(item => item.Cartao.Exibido.Id, StringComparer.Ordinal))
+            .Select(item => item.Cartao)];
     }
 
     /// <summary>Os cabeçalhos das linhas visíveis, já ordenadas, com o valor que cada uma soma na revisão.</summary>
