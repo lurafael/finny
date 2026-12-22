@@ -1,7 +1,7 @@
 # Spec 07.1 · Organizar e classificar a fatura
 
 **Approved**: 2026-12-22 - user: "Aprovo, pode começar" (plano completo, com início pela S1)
-**Settled mid-build:** ordem dos bancos por total e dos cartões por subtotal, com os vazios no fim do banco (AD-030).
+**Settled mid-build:** ordem dos bancos por total e dos cartões por subtotal, com os vazios no fim do banco (AD-030). Lista por banco, com um cartão por vez e a data em destaque (AD-031).
 **Review:** após a implementação.
 **Fix pass:** após a revisão da implementação.
 **Break the plan:** round 1 - critical: 0 - high: 3. A revisão independente corrigiu o contrato de proteção da escrita e delimitou a elegibilidade de compras 1/1 e de cobranças bancárias pendentes já contabilizadas no ciclo aberto.
@@ -118,6 +118,20 @@ Na Geral e nas abas pessoais, conferir os cartões do recorte e encontrar as cob
 7. WHILE houver cartão vazio, cobertura parcial ou estorno sugerido pendente, o Finny SHALL preservar os estados existentes, sem transformar indisponibilidade em zero. Os detalhes de uma compra agrupada não são somados novamente. Ao usar **Confirmar** ou **Desfazer** no ajuste de estorno existente, o Finny inclui ou remove o crédito uma vez e recalcula o subtotal do grupo, do cartão e da fatura. Conferir [estorno a confirmar](captures/compra-agrupada.png) e [ajuste confirmado](captures/estorno-confirmado.png). **ORG-07**
 8. WHEN a ADM usar as ações existentes de atribuição, divisão, edição em série ou confirmação/desfazimento de estorno THEN o Finny SHALL manter o fluxo e reaplicar na lista o recorte, a busca e a categoria ativos. Os totais financeiros e a faixa de gastos conservam as regras da Spec 07, inclusive com respostas antigas em trânsito. **ORG-08**
 
+### S1b: Lista por banco (P1)
+
+Nova apresentação da lista da S1, aprovada no chat em 2026-12-22 (AD-031). Substitui a tabela e os cabeçalhos por dia descritos em ORG-02, ORG-03 e ORG-05. A ordem, a separação entre dias e parcelas, a busca e os valores da S1 continuam valendo. Os critérios têm números próprios para preservar as referências anteriores.
+
+**Acceptance Criteria**
+
+18. WHEN a ADM abrir a lista THEN o Finny SHALL mostrar um painel por banco, com nome e total, que abre e fecha por clique, toque ou teclado. O primeiro banco começa aberto, no cartão de maior subtotal, e os demais começam fechados. **ORG-09**
+19. WHEN um banco estiver aberto THEN o Finny SHALL mostrar todos os cartões dele como botões, com o final e o subtotal, e a lista de um só cartão por vez. O cartão sem lançamentos e o que o banco não entregou também são clicáveis e mostram o aviso correspondente no lugar da lista. **ORG-10**
+20. WHEN um cartão estiver selecionado THEN o Finny SHALL separar **Compras** e **Parcelas**, cada uma com quantidade e total visíveis, e omitir a parte sem lançamentos. As compras mostram o dia e o mês em destaque à esquerda, uma vez por dia. As parcelas mostram ali a data da compra, quando houver. O total do dia sai da tela. **ORG-11**
+21. WHEN a parte selecionada tiver mais de 8 lançamentos THEN o Finny SHALL mostrar os 8 primeiros e um botão com a quantidade restante, como **Mostrar mais 11**. **Mostrar menos** recolhe a lista. Trocar de cartão ou de parte volta aos 8 primeiros. Uma compra agrupada conta como um lançamento, aberta ou fechada. **ORG-12**
+22. WHEN a ADM buscar ou escolher uma categoria THEN o Finny SHALL abrir os bancos com resultado, selecionar um cartão e uma parte que tenham resultado e mostrar todos eles, sem o corte de 8. Limpar a busca restaura o que estava aberto antes. **ORG-13**
+23. WHILE a lista aberta passar da altura da tela, o Finny SHALL manter o banco e seus cartões presos no alto, para trocar de cartão ou fechar sem voltar ao começo. **ORG-14**
+24. IF houver um estorno a confirmar, um aviso de gravação ou uma falha em um cartão fechado ou depois dos 8 primeiros THEN o Finny SHALL sinalizar no banco e no cartão e mostrar o lançamento ao abri-lo. **ORG-15**
+
 ### S2: Editar o tipo da compra (P1)
 
 A ADM alterna a classificação da compra avulsa selecionada e confere seus efeitos na mesma visão.
@@ -169,6 +183,7 @@ A ADM alterna a classificação da compra avulsa selecionada e confere seus efei
 
 | **Seu cartão** ou **Cartão de Gabi** abaixo do nome do cartão também na Geral. | O dono aparece nas abas pessoais, como na Spec 07. Na Geral, aparecem a contagem e a etiqueta **Sem responsável**. | n - apresentar no teste da S1 |
 | Bancos em ordem alfabética e cartões por responsável e final. | Banco com maior total primeiro, maior subtotal em cada banco, responsável no empate e vazios no fim do banco. | y - AD-030 |
+| Lista com todos os cartões empilhados em tabela e um cabeçalho por dia com o total. | Painel por banco, um cartão por vez, **Compras** e **Parcelas** separadas e data em destaque. O canvas ainda precisa receber essa mudança. | y - AD-031 |
 | Valor, tipo e responsável lado a lado na linha a 375 px. | A linha continua empilhada com rótulos, como nas specs anteriores. | n - apresentar no teste da S1 |
 
 Q2 está resolvida pela AD-028: a primeira parcela isolada sem a data original da compra usa a data da transação.
