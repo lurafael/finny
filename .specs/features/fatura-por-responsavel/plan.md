@@ -14,7 +14,7 @@
 
 **Review:** sent at 0716fb9 - revisão independente do conjunto da Spec 07. A S1 teve uma revisão própria em d6d0340, sem mudanças na aplicação. [Revisão da S1](review-s1.md)
 
-**Fix pass:** pending
+**Fix pass:** done - sem defeito de comportamento. Aparência da Geral e do cabeçalho alinhada às capturas: valor principal, rótulo **Vencimento**, posição do cartão preto, **Mostrar todos os cartões**, subtotal do Inter, altura do aviso do recorte e "Cartão de Gabi" no cabeçalho do cartão. [Revisão da Spec 07](review.md)
 
 **Break the plan:** round 1 - critical: 0 - Quatro achados de alto impacto. Corrigidos data e cobertura de cartões omitidos, e integração da escrita com as proteções existentes. A quarta observação delimita o vínculo ao agrupamento identificável na fatura, com a limitação explícita em Landing.
 
@@ -340,4 +340,6 @@ O comando de vínculo da S1 já aceitava a troca e a remoção com versão. A S3
 | "Arraste cada cartão para quem costuma pagar e diga quem pode acessar." | "Arraste cada cartão para quem costuma pagar." | O acesso está fora do recorte, AD-017. |
 | A página rola só enquanto o ponteiro se move perto da borda. | A página também rola com o ponteiro parado na borda. | Em 375 px as colunas ficam empilhadas. |
 
-A área **Sem responsável** segue o canvas e só aparece quando tem algum cartão. Sem ela, a remoção é pelo menu.
+A área **Sem responsável** segue o canvas e só aparece quando tem algum cartão. Sem ela, a remoção é pelo menu. Soltar o cartão fora das colunas vale para a última coluna por onde ele passou, a que mostra a vaga, também como no canvas.
+
+A revisão do conjunto não confirmou defeito de comportamento. Duas linhas da comparação ficaram como estão: o fundo de **Mais N** com o ponteiro em cima, que o `finny.css` do canvas também desenha, e a faixa 2 px mais baixa, que é o efeito do canvas ao passar o ponteiro. O dono do cartão ("Cartão de Gabi", "Seu cartão") aparece nas abas de pessoa, como nas capturas. Na **Geral**, a API ainda não informa o dono de cada cartão.

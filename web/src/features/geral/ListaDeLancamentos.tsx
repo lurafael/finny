@@ -21,6 +21,7 @@ export function ListaDeLancamentos({ integral, responsavelId, acoes, contexto, a
   const { criterios, situacao, resultado, desatualizada, digitar, escolherCategoria, limpar, repetir } =
     useRevisao(integral, contexto, aoConsultar, aoReler, aoPerderRecorte, responsavelId);
   const campo = useRef<HTMLInputElement>(null);
+  const dono = integral.abas?.find(aba => aba.id === integral.abaAtiva)?.nome;
   const { cartoes, revisao } = resultado?.fatura ?? integral;
   const filtro = resultado && `${resultado.criterios.categoria}:${resultado.criterios.busca}`;
   const acoesDaLista = useMemo(() => desatualizada ? { ...acoes, bloqueado: true } : acoes, [acoes, desatualizada]);
@@ -70,7 +71,7 @@ export function ListaDeLancamentos({ integral, responsavelId, acoes, contexto, a
       </>}
       {situacao !== 'falha' && (
         <div className="lista-cartoes" aria-busy={situacao === 'consultando'}>
-          {cartoes.map(cartao => <CartaoDaFatura key={cartao.id} cartao={cartao} acoes={acoesDaLista} filtro={filtro} />)}
+          {cartoes.map(cartao => <CartaoDaFatura key={cartao.id} cartao={cartao} acoes={acoesDaLista} filtro={filtro} dono={dono} />)}
         </div>
       )}
     </section>

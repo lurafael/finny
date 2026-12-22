@@ -1,5 +1,5 @@
 /* Medidas de .config, .sem-dono, .dono e .faixa na folha do canvas. */
-.configuracoes { display: grid; gap: 32px; padding-block: 19px 48px; }
+.configuracoes { display: grid; gap: 32px; padding-block: 20px 48px; }
 .configuracoes > * { min-width: 0; }
 .configuracoes h1 { margin: 0; font: 600 32px/1.15 "Inter Tight Variable", Inter, sans-serif; letter-spacing: -.028em; }
 .configuracoes h1 + p { margin-top: 6px; color: #6e6e73; }
