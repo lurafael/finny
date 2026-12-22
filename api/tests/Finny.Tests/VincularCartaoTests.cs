@@ -13,7 +13,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Finny.Tests;
 
-/// <summary>Dois cartões da mesma conexão e Gabi cadastrada: Itaú •• 1234 com R$ 100,00 e Nubank •• 6120 com R$ 72,00.</summary>
+/// <summary>Dois cartões da mesma conexão e Gabi cadastrada: Itaú · Final 1234 com R$ 100,00 e Nubank · Final 6120 com R$ 72,00.</summary>
 public sealed class VincularCartaoTests : IDisposable
 {
     private const string Dezembro = "2026-12";
@@ -68,7 +68,7 @@ public sealed class VincularCartaoTests : IDisposable
         await using var host = Host();
         using var cliente = host.CreateClient();
         var catalogo = await Ler(cliente, Catalogo);
-        Assert.Equal([(Itau, "Itaú •• 1234", 1, "100.00", 0), (Nubank, "Nubank •• 6120", 1, "72.00", 0)],
+        Assert.Equal([(Itau, "Itaú · Final 1234", 1, "100.00", 0), (Nubank, "Nubank · Final 6120", 1, "72.00", 0)],
             catalogo.GetProperty("semResponsavel").EnumerateArray().Select(cartao => (cartao.GetProperty("id").GetString()!,
                 cartao.GetProperty("nome").GetString()!, cartao.GetProperty("quantidade").GetInt32(),
                 Decimal(cartao.GetProperty("subtotal"))!, cartao.GetProperty("versao").GetInt32())));

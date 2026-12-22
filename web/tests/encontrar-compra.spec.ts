@@ -1,5 +1,7 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { abrirBancos, agrupar, emBancos } from './grupos';
+import { abrirPrimeiroBanco, abrirBancos, agrupar, emBancos } from './grupos';
+
+test.beforeEach(({ page }) => abrirPrimeiroBanco(page));
 
 const dinheiro = (centavos: number) => ({
   decimal: (centavos / 100).toFixed(2),
@@ -21,7 +23,7 @@ const compras = [
   { id: 'estorno', cartao: 1, descricao: 'Estorno da loja', centavos: -6450, categoria: 2 },
   { id: 'fone', cartao: 2, descricao: 'Fone de ouvido', centavos: 8000, categoria: 0 },
 ];
-const cartoes = ['Itaú •• 2345', 'Nubank •• 5530', 'Santander •• 4021'];
+const cartoes = ['Itaú · Final 2345', 'Nubank · Final 5530', 'Santander · Final 4021'];
 type Compra = typeof compras[number];
 const soma = (itens: Compra[]) => itens.reduce((total, item) => total + item.centavos, 0);
 

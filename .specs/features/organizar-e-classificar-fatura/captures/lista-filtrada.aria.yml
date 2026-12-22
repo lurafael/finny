@@ -5,7 +5,7 @@
       - /url: Finny-3-Geral.dc.html
     - link "Configurações":
       - /url: Finny-1-Cartoes.dc.html
-  - status: Edições salvas no Finny
+  - button "Sair"
 - main:
   - heading "Geral" [level=1]
   - text: Vencimento Dezembro
@@ -34,7 +34,7 @@
     - text: R$ 85,00
     - paragraph: 2 lançamentos, à parte da fatura
   - status:
-    - text: "Cartão novo: Nubank •• 6120. As compras dele já entram como Você. Falta dizer quem é o responsável pelo cartão."
+    - text: "Cartão novo: Nubank · Final 6120. As compras dele já entram como Você. Falta dizer quem é o responsável pelo cartão."
     - link "Definir em Configurações":
       - /url: Finny-1-Cartoes.dc.html
   - region "Totais":
@@ -106,13 +106,15 @@
     - region "Itaú":
       - heading "Itaú" [level=3]:
         - button "Itaú" [expanded]
-      - text: Seu cartão · vence em 28/12
+      - text: 2 cartões
       - strong: R$ 160,00
       - text: de R$ 414,40
-      - group "Cartões do Itaú":
-        - button "•• 2345 · R$ 80,00" [pressed]
-        - button "•• 1234 · R$ 80,00"
-      - list "Lançamentos de Itaú •• 2345":
+      - heading "Final 2345" [level=4]:
+        - button "Final 2345" [expanded]
+      - text: Seu cartão · vence em 28/12
+      - strong: R$ 80,00
+      - text: de R$ 334,40
+      - list "Lançamentos de Itaú · Final 2345":
         - listitem:
           - text: 19 dez
           - checkbox "Selecionar Restaurante da Praça"
@@ -120,4 +122,15 @@
           - text: Manual R$ 80,00
           - 'button "Tipo de Restaurante da Praça: Compra do mês"': Compra do mês
           - 'button "Responsável por Restaurante da Praça: Você"': Você
+      - heading "Final 1234" [level=4]:
+        - button "Final 1234" [expanded]
+      - text: Cartão de Gabi · vence em 28/12
+      - strong: R$ 80,00
+      - list "Lançamentos de Itaú · Final 1234":
+        - listitem:
+          - text: 20 nov
+          - checkbox "Selecionar Fone de ouvido"
+          - button "Fone de ouvido"
+          - text: total R$ 240,00 R$ 80,00 Parcela 2/3
+          - 'button "Responsável por Fone de ouvido: Você e Gabi"': Você e Gabi
 - status

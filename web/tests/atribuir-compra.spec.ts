@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { agrupar, emBancos } from './grupos';
+import { abrirPrimeiroBanco, agrupar, emBancos } from './grupos';
+
+test.beforeEach(({ page }) => abrirPrimeiroBanco(page));
 
 const dinheiro = (centavos: number) => ({
   decimal: (centavos / 100).toFixed(2),
@@ -28,7 +30,7 @@ function fatura(atribuicoes: Atribuicoes = {}, responsaveis = [voce, ana], itens
     ultimaLeituraUtil: '2026-12-21T17:02:00Z', ultimaLeituraExibicao: '21/12/2026 às 14:02',
     cobertura: [{ origem: 'Banco Exemplo', situacao: 'completa', motivo: null }],
     total: dinheiro(soma(linhas)), categorias: coluna(soma(linhas)), responsaveis, totaisPorResponsavel,
-    ...emBancos([{ id: 'cartao-1', nome: 'Banco Exemplo •• 2345', bandeira: 'VISA', subtotal: dinheiro(soma(linhas)),
+    ...emBancos([{ id: 'cartao-1', nome: 'Banco Exemplo · Final 2345', bandeira: 'VISA', subtotal: dinheiro(soma(linhas)),
       situacao: 'completa', vencimentoExibicao: null, ...agrupar(linhas) }]),
   };
 }

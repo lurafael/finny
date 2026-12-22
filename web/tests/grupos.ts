@@ -21,12 +21,12 @@ export function agrupar<Item extends Linha>(linhas: Item[]) {
 }
 
 /**
- * Monta `cartoes` e `bancos` a partir de nomes como "Itaú •• 2345". Os bancos seguem a ordem dos cartões recebidos e
+ * Monta `cartoes` e `bancos` a partir de nomes como "Itaú · Final 2345". Os bancos seguem a ordem dos cartões recebidos e
  * deixam fora os cartões sem lançamentos, como no servidor.
  * Com busca, `daVisao` traz também os cartões sem resultado, que contam no total do banco.
  */
 export function emBancos<Item extends Cartao>(recebidos: Item[], daVisao: Cartao[] = recebidos) {
-  const cartoes = recebidos.map(cartao => ({ dono: null, ...cartao, banco: cartao.nome.split(' •• ')[0], final: cartao.nome.split(' •• ')[1] }));
+  const cartoes = recebidos.map(cartao => ({ dono: null, ...cartao, banco: cartao.nome.split(' · Final ')[0], final: cartao.nome.split(' · Final ')[1] }));
   const naLista = cartoes.filter(({ subtotal, lancamentos }) => !subtotal || lancamentos?.length !== 0);
   const bancos = [...new Set(naLista.map(cartao => cartao.banco))].map(nome => {
     const doBanco = naLista.filter(cartao => cartao.banco === nome);
@@ -37,7 +37,17 @@ export function emBancos<Item extends Cartao>(recebidos: Item[], daVisao: Cartao
   return { cartoes, bancos };
 }
 
-/** Só o primeiro banco começa aberto. */
+/** Os bancos começam fechados. Abre o primeiro sempre que a lista aparece, para os testes que tratam só das linhas. */
+export const abrirPrimeiroBanco = (page: Page) => page.context().addInitScript(() => {
+  let naTela = false;
+  new MutationObserver(() => {
+    const primeiro = document.querySelector<HTMLElement>('.banco-abre');
+    if (primeiro && !naTela && primeiro.getAttribute('aria-expanded') === 'false') primeiro.click();
+    naTela = primeiro !== null;
+  }).observe(document, { childList: true, subtree: true });
+});
+
+/** Abre todos os bancos da lista. */
 export async function abrirBancos(page: Page) {
   const fechados = page.locator('.banco-abre[aria-expanded="false"]');
   await page.locator('.banco-abre').first().waitFor();

@@ -7,7 +7,11 @@ public enum Natureza { Compra, Encargo, Estorno, Pagamento }
 public sealed record CicloBancario(
     string Conexao, string Credito, string Instituicao, string? Final, string? Bandeira, string Mes,
     DateOnly? Vencimento, bool Aberto = true, bool DadosConfirmados = false,
-    DateTimeOffset? UltimaLeituraUtil = null, DateTimeOffset? UltimaLeituraConfirmada = null);
+    DateTimeOffset? UltimaLeituraUtil = null, DateTimeOffset? UltimaLeituraConfirmada = null)
+{
+    /// <summary>O nome do banco para exibir, agrupar e ordenar.</summary>
+    public string Banco => NomeDoBanco.De(Instituicao);
+}
 
 public sealed record CobrancaBancaria(
     string Conexao, string Credito, string Referencia, string? IdentificadorInstituicao,

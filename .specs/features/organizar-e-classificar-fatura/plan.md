@@ -1,6 +1,6 @@
 # Spec 07.1 · Organizar e classificar a fatura
 
-**Approved**: 2026-12-22 - user: "Aprovo, pode começar" (plano completo, com início pela S1)
+**Approved**: 2026-12-22 - user: "Aprovo, pode começar" (plano completo, com início pela S1). S3 em 2026-12-22 - user: "pode fazer oq vc achar bom"
 **Settled mid-build:** ordem dos bancos por total e dos cartões por subtotal, com os vazios no fim do banco (AD-030). Lista por banco, com um cartão por vez e a data em destaque (AD-031).
 **Review:** 2026-12-22, sem defeito grave. [Revisão](review.md)
 **Fix pass:** 2026-12-22, cinco achados corrigidos.
@@ -109,7 +109,7 @@ Na Geral e nas abas pessoais, conferir os cartões do recorte e encontrar as cob
 
 **Acceptance Criteria**
 
-1. WHEN a ADM abrir a **Geral**, uma aba pessoal ou selecionar cartões THEN o Finny SHALL mostrar apenas os cartões da visão selecionada, agrupados por banco, com o maior total integral da visão primeiro e a ordem `pt-BR` no empate. Em cada banco, o maior subtotal integral vem primeiro. O responsável vinculado desempata (**Você**, demais, **Sem responsável**), seguido da identidade canônica. Os cartões sem lançamentos ficam no fim do próprio banco. O cartão que o banco não entregou vem antes deles. A busca e a categoria preservam essa ordem (AD-030). Atribuir ou dividir uma compra em outro nome preserva a posição do cartão. Ver [Geral](captures/geral.png) e [visão pessoal](captures/visao-pessoal.png). **ORG-01**
+1. WHEN a ADM abrir a **Geral**, uma aba pessoal ou selecionar cartões THEN o Finny SHALL mostrar apenas os cartões da visão selecionada, agrupados por banco, com o maior total integral da visão primeiro e a ordem `pt-BR` no empate. Em cada banco, os cartões ficam juntos por responsável, a partir de quem tem o cartão de maior subtotal integral, e do maior para o menor em cada pessoa (AD-039). No empate, **Você** vem primeiro e **Sem responsável**, por último, seguido da identidade canônica. Os cartões sem lançamentos ficam no fim do próprio banco. O cartão que o banco não entregou vem antes deles. A busca e a categoria preservam essa ordem (AD-030). Atribuir ou dividir uma compra em outro nome preserva a posição do cartão. Ver [Geral](captures/geral.png) e [visão pessoal](captures/visao-pessoal.png). **ORG-01**
 2. WHEN houver lançamentos datados no mesmo cartão THEN o Finny SHALL mostrar a data civil e o dia da semana em `pt-BR`, datas mais recentes primeiro e valor exibido com sinal do maior para o menor em cada dia, com empate pelo ID persistido. Exemplo no mesmo dia, R$ 100, R$ 20 e −R$ 50 nessa ordem. Uma data de dezembro aparece antes de uma de janeiro do mesmo ano e depois de uma de janeiro do ano seguinte. Ver [folha da lista](captures/folha-lista.png) e [Geral a 375 px](captures/geral-375.png). **ORG-02**
 3. WHEN a primeira parcela isolada tiver data de compra utilizável THEN o Finny SHALL mostrá-la no dia da compra. Da segunda em diante, e para os grupos expansíveis de parcelas e estornos, mostrar **Parcelas** / **de compras anteriores** no fim do cartão, com a data da compra nas linhas que a tenham. Abrir ou fechar o grupo preserva a posição e seu total. Ver [compra agrupada](captures/compra-agrupada.png). **ORG-03**
 4. IF faltar `purchaseDate` na primeira parcela isolada THEN o Finny SHALL agrupá-la pela data civil da transação, que já sustenta a exibição atual (Q2). Usar a data civil da transação também para as compras comuns. Uma transação de cartão recebida sem `date` válido continua fora da importação e dos subtotais. Uma parcela posterior ou grupo expansível permanece em **Parcelas** mesmo quando não há `purchaseDate`. **ORG-04**
@@ -124,13 +124,14 @@ Nova apresentação da lista da S1, aprovada no chat em 2026-12-22 (AD-031). Sub
 
 **Acceptance Criteria**
 
-18. WHEN a ADM abrir a lista THEN o Finny SHALL mostrar um painel por banco, com nome e total, que abre e fecha por clique, toque ou teclado. O primeiro banco começa aberto, no cartão de maior subtotal, e os demais começam fechados. **ORG-09**
-19. WHEN um banco estiver aberto THEN o Finny SHALL mostrar a lista de um só cartão por vez. Com um cartão visível, o final fica ao lado do nome do banco e não há seletor. Com dois ou mais, cada cartão é uma aba clara com o final e o subtotal, e a escolhida tem um traço dourado. O cartão sem lançamentos fica fora da lista, e o banco só com cartões assim também. O cartão que o banco não entregou continua visível como **Não chegou**, clicável e com o aviso no lugar da lista (AD-033). **ORG-10**
-20. WHEN um cartão estiver selecionado THEN o Finny SHALL mostrar uma lista única, com as compras primeiro e as parcelas no fim, sem o menu **Compras** / **Parcelas**. O dia e o mês ficam em destaque à esquerda, uma vez por dia nas compras. As parcelas mostram ali a data da compra, quando houver. O total do dia sai da tela (AD-033). **ORG-11**
-21. WHEN o cartão selecionado tiver mais de 8 lançamentos THEN o Finny SHALL mostrar os 8 primeiros e um botão com a quantidade restante, como **Mostrar mais 11**. **Mostrar menos** recolhe a lista. Trocar de cartão volta aos 8 primeiros. Uma compra agrupada conta como um lançamento, aberta ou fechada. **ORG-12**
-22. WHEN a ADM buscar ou escolher uma categoria THEN o Finny SHALL abrir os bancos com resultado, selecionar um cartão que tenha resultado e mostrar todos eles, sem o corte de 8. Limpar a busca restaura o que estava aberto antes. **ORG-13**
-23. WHILE a lista aberta passar da altura da tela, o Finny SHALL manter o banco e seus cartões presos no alto, para trocar de cartão ou fechar sem voltar ao começo. **ORG-14**
-24. IF houver um estorno a confirmar, um aviso de gravação ou uma falha em um cartão fechado ou depois dos 8 primeiros THEN o Finny SHALL sinalizar no banco e no cartão e mostrar o lançamento ao abri-lo. **ORG-15**
+18. WHEN a ADM abrir a lista THEN o Finny SHALL mostrar um painel por banco, com nome e total, que abre e fecha por clique, toque ou teclado. Todos os bancos começam fechados (AD-036). Ao abrir, o primeiro cartão do banco já vem aberto (AD-038). **ORG-09**
+19. WHEN um banco estiver aberto THEN o Finny SHALL mostrar todos os cartões dele com lançamentos. Com dois ou mais, cada cartão é um bloco com o final, o dono, o vencimento e o subtotal, que abre e fecha sem mexer nos outros, e o painel mostra quantos são, como **6 cartões** (AD-038). Com um só, a lista aparece direto e o final fica ao lado do nome do banco. O cartão sem lançamentos fica fora da lista, e o banco só com cartões assim também. O cartão que o banco não entregou continua visível como **Não chegou**, com o aviso no lugar da lista (AD-033). **ORG-10**
+20. WHEN um cartão estiver aberto THEN o Finny SHALL mostrar uma lista única, com as compras primeiro e as parcelas no fim, sem o menu **Compras** / **Parcelas**. Acima dela ficam os títulos **Data**, **Compra**, **Valor**, **Tipo** e **Responsável**, que somem até 700 px (AD-038). O dia e o mês ficam em destaque à esquerda, uma vez por dia nas compras. As parcelas mostram ali a data da compra, quando houver. O total do dia sai da tela (AD-033). A divisória aparece só na troca de dia (AD-037). **ORG-11**
+21. WHEN um cartão tiver mais de 10 lançamentos THEN o Finny SHALL mostrar os 10 primeiros e um botão com a quantidade restante, como **Mostrar mais 9** (AD-038). **Mostrar menos** recolhe a lista. Fechar o cartão volta aos 10 primeiros. Uma compra agrupada conta como um lançamento, aberta ou fechada. **ORG-12**
+22. WHEN a ADM buscar ou escolher uma categoria THEN o Finny SHALL abrir os bancos e os cartões com resultado e mostrar todos eles, sem o corte de 10. Limpar a busca restaura o que estava aberto antes. **ORG-13**
+23. WHILE a lista de um cartão passar da altura da tela, o Finny SHALL manter o topo do cartão preso no alto, para fechar sem voltar ao começo. No banco com um só cartão, quem fica preso é o topo do banco. **ORG-14**
+24. IF houver um estorno a confirmar, um aviso de gravação ou uma falha em um cartão fechado ou depois dos 10 primeiros THEN o Finny SHALL sinalizar no banco e no cartão e mostrar o lançamento ao abri-lo. **ORG-15**
+25. WHEN o Finny mostrar um banco ou um cartão THEN ele SHALL usar o nome curto do banco conhecido, como **Itaú**, **Inter** ou **Nubank**, e o final por extenso, como **Final 0088**, na Geral, nos filtros, nos avisos e em Configurações. Um banco desconhecido mantém o nome da origem. **ORG-16**
 
 ### S2: Editar o tipo da compra (P1)
 
@@ -148,12 +149,42 @@ A ADM alterna a classificação da compra avulsa selecionada e confere seus efei
 16. IF duas edições concorrentes ou um **Desfazer** usarem versão superada THEN o Finny SHALL rejeitar com `409`, consultar o estado vigente e mostrar aviso. Uma falha sem gravação conserva o tipo anterior. Se a resposta se perder depois da gravação e a categoria ativa esconder a linha, consultar em segundo plano a fatura aberta sem os filtros de revisão para confirmar o tipo e a versão pelo ID da ocorrência. Essa leitura serve à confirmação, e somente a consulta da seleção ativa alimenta a tela. Se a ocorrência já estiver fora da fatura aberta ou a consulta também falhar, avisar que a edição não pôde ser confirmada. Repetir a mesma versão e o mesmo tipo já confirmado pode resultar em conflito e leitura de confirmação, sem duplicar linhas ou avançar a versão novamente. **TIPO-08**
 17. WHEN a gravação coincidir com troca de aba, cartão, busca ou categoria THEN o Finny SHALL atualizar a seleção ativa e descartar respostas obsoletas da consulta. Se a gravação for confirmada e a consulta falhar, informar que o recorte precisa ser recarregado e oferecer nova consulta da seleção ativa. Conferir as jornadas em 1280 × 900 e 375 × 844, inclusive as falhas. **TIPO-09**
 
+### S3: Visual novo do canvas (P1)
+
+**Aprovada em 2026-12-22, ainda não implementada.** Leva ao app as cores, os cabeçalhos e as bolinhas da AD-040. Só a aparência muda. O contrato da API, a ordem, os valores e as ações continuam como estão.
+
+A leitura parte de `web/src/app/style.css`, que recebe as cores do canvas como variáveis. `configuracoes.css` e `login.css` usam as mesmas variáveis. `Banco.tsx` dá a cor do banco, e um componente novo em `web/src/shared/ui`, `Pessoa`, dá a inicial e a cor de cada responsável. Eles atendem `ListaPorBanco`, `CartaoDaFatura`, `MenuDoTipo`, `MenuDoResponsavel`, `JanelaDaDivisao`, `FiltroDeCartoes`, `Totais`, em `Geral.tsx`, `Configuracoes` e `FaixaDoCartao`. A regra da inicial e da cor só existe na tela, por isso o teste fica na interface.
+
+**Acceptance Criteria**
+
+26. The Finny SHALL usar na Geral, nas abas pessoais, em Configurações, nas janelas e na entrada as cores de texto, linha, fundo e situação de [finny.css](../../../design/finny-canvas/project/finny.css), como `#2B2B31` em valores e títulos, `#4A4A53` no nome da compra e `#F2F2F7` no fundo da página. Ver [Geral](captures/geral.png) e [Geral a 375 px](captures/geral-375.png). **VIS-01**
+27. WHEN a lista mostrar um banco THEN o Finny SHALL usar no topo o fundo claro, o nome em tom médio e a amostra em degradê desse banco, e no bloco do cartão o final na mesma cor. O C6 e os bancos desconhecidos usam o cinza de **Outro banco**. A cor cheia fica só nas faixas de Configurações e na entrada. Ver [lista longa](captures/lista-longa.png). **VIS-02**
+28. WHEN a lista mostrar o tipo de um lançamento THEN o Finny SHALL usar a mesma cor no botão e na etiqueta: azul em **Compra do mês**, roxo em **Recorrente**, vinho em parcela, verde em estorno e cinza em encargo. O texto continua visível em todos. Ver [menu de tipo](captures/menu-tipo.png) e [compra agrupada](captures/compra-agrupada.png). **VIS-03**
+29. WHEN o Finny mostrar um responsável na lista, no dono do bloco do cartão, nos menus de responsável e **Mover para**, em **Totais** ou em Configurações THEN ele SHALL mostrar ao lado do nome uma bolinha com a inicial e a cor da pessoa. A compra dividida mostra as duas. **Vários responsáveis** e **Sem responsável** ficam sem bolinha. A bolinha fica fora do nome lido pelo leitor de tela. **VIS-04**
+30. The Finny SHALL dar as seis cores na ordem dos responsáveis, com **Você** primeiro, e repetir a partir da sétima pessoa. A mesma pessoa tem a mesma cor na Geral, nas abas e em Configurações. IF duas pessoas tiverem a mesma inicial, sem contar acento e maiúscula, THEN cada uma SHALL mostrar duas letras, como **Ad** e **An**. **VIS-05**
+31. The Finny SHALL usar o mesmo estilo de título de coluna em **Totais** e na lista: 40 px de altura, 12 px, peso 600 e fundo `#F4F4F8`. Banco, cartão e seção seguem as medidas de [Cabeçalhos](../../../design/finny-canvas/project/Main.dc.html). **VIS-06**
+32. The Finny SHALL manter os textos, as colunas, as linhas e os valores de **Totais**, inclusive `R$ 0,00` onde o canvas mostra um traço. Os demais textos do app também ficam iguais. **VIS-07**
+33. WHILE a tela tiver 375 px, o Finny SHALL mostrar tipo e responsável lado a lado, com 44 px de altura e sem rolagem lateral da página. Foco, menus, janelas, arraste e topo preso continuam funcionando nas duas larguras. **VIS-08**
+
+**Verificação.** Testes novos para VIS-02 a VIS-05 e VIS-07, a suíte completa da interface e o build. Conferência no navegador em 1280 × 900 e 375 × 844, ao lado das capturas e dos quadros [1](../../../design/finny-canvas/project/Finny-1-Cartoes.dc.html), [2b](../../../design/finny-canvas/project/Finny-2b-Dividir.dc.html), [2f](../../../design/finny-canvas/project/Finny-2f-Menu-Pessoa.dc.html), [2o](../../../design/finny-canvas/project/Finny-2o-Divisao-Aplicada.dc.html), [2q](../../../design/finny-canvas/project/Finny-2q-Escolher-Parcelas.dc.html) e [6](../../../design/finny-canvas/project/Finny-6-Entrar.dc.html). Depois, uma revisão independente e uma rodada de correções. O servidor não muda.
+
+**Break the plan da S3:** dispensado. A fatia não grava dados, não chama terceiros e não muda o contrato.
+
+**Decisões da S3** (AD-042)
+
+- O destaque dourado do responsável que não é o dono do cartão sai. A bolinha mostra de quem é a compra. O teste do destaque passa a conferir a bolinha.
+- A 375 px, a compra dividida continua com **Você e Gabi**, mesmo que o nome apareça cortado ao lado das duas bolinhas.
+- A cor segue a ordem alfabética dos responsáveis. Cadastrar uma pessoa pode mudar a cor de outra.
+- Os ajustes da AD-035 à AD-041 e este plano entram em um commit próprio, antes do commit da S3.
+
 ## Out of scope
 
 | Excluded | Why |
 | --- | --- |
 | Faturas fechadas ou previstas, calendário, **Últimas parcelas**, **Copiar resumo**, limites, **Pix e outros**, lançamentos manuais, importação de dados fictícios na conta e edição em lote. | Jornadas próprias no roteiro. A 07.1 atua nos controles do canvas que correspondem à fatura em aberto do Finny. AD-017 e AD-023 delimitam as jornadas anteriores. |
 | Compartilhamento e edição delegada. | Specs 09 e 10 definem o acesso delegado. A 07.1 aplica a sessão ADM vigente. |
+| Na S3: meses e calendário, **Copiar resumo**, **Pix e outros**, **Adicionar lançamento**, seleção em lote, detalhe da compra, **Última parcela**, sugestões e lembretes, limites, **Quem acessa**, **Novo responsável** e o botão de configurar pessoa. | Estão no canvas e ainda não existem no app. A S3 muda só a aparência. |
+| Figurinhas para cada pessoa escolher no lugar da bolinha. | Ideia do usuário para o futuro, ainda sem spec (AD-042). |
 | Classificação automática de outras cobranças da mesma loja. | A troca de tipo vale para a compra selecionada, conforme AD-026. |
 
 ## Assumptions
@@ -173,6 +204,7 @@ A ADM alterna a classificação da compra avulsa selecionada e confere seus efei
 - Q2 · Evidência de compras sem data na integração: "Mas pq teria uma compra sem data? Tem isso no retorno do pluggy?" - criterion 4 / External behavior.
 - Q2 · Registro da data da transação como proteção, sem grupo **Sem data**, após a conferência do banco local: "Pode registrar" - criterion 4 / AD-028.
 - Q3 · Proteções da edição e dados fictícios: "3 - Ok." - criteria 7, 12, 14, 15, 16 e 17 / Must never.
+- S3 · Destaque dourado, compra dividida a 375 px, cor das pessoas e separação dos commits, com as recomendações apresentadas: "pode fazer oq vc achar bom, essas bolinhas no futuro iremos disponibilizar figurinhas pras pessoas esoclherem" - criteria 29, 30, 32 / AD-042 / Out of scope.
 
 ## Differences from the source
 
@@ -181,12 +213,19 @@ A ADM alterna a classificação da compra avulsa selecionada e confere seus efei
 | **Vale também para as próximas cobranças desta loja neste cartão.** e confirmação que menciona as próximas cobranças. | **Vale só para esta compra.** O aviso confirma a edição da cobrança selecionada. | y - AD-026 |
 | Outros controles e estados de jornadas futuras nos quadros da Geral e da aba pessoal. | Aplicam-se os recortes já aprovados e o roteiro de entregas. | y - AD-017, AD-023 |
 
-| **Seu cartão** ou **Cartão de Gabi** abaixo do nome do cartão também na Geral. | Igual ao canvas, embaixo do nome do banco e com o vencimento. | y - AD-031, AD-033 |
-| Bancos em ordem alfabética e cartões por responsável e final. | Banco com maior total primeiro, maior subtotal em cada banco, responsável no empate e vazios fora da lista. | y - AD-030, AD-033 |
-| Lista com todos os cartões empilhados em tabela e um cabeçalho por dia com o total. | Painel por banco, um cartão por vez, lista única com as parcelas no fim e data em destaque. O canvas recebeu essa mudança em 2026-12-22. | y - AD-031, AD-033 |
+| **Seu cartão** ou **Cartão de Gabi** abaixo do nome do cartão também na Geral. | Igual ao canvas, no bloco do cartão e com o vencimento. Com um só cartão, embaixo do nome do banco. | y - AD-031, AD-038 |
+| Bancos em ordem alfabética e cartões por responsável e final. | Banco com maior total primeiro. Em cada banco, cartões juntos por responsável, a partir do cartão de maior valor, e vazios fora da lista. O canvas recebeu essa mudança em 2026-12-22. | y - AD-030, AD-033, AD-039 |
+| Lista com todos os cartões empilhados em tabela e um cabeçalho por dia com o total. | Painel por banco, um bloco por cartão, lista única com as parcelas no fim e data em destaque. O canvas recebeu essa mudança em 2026-12-22. | y - AD-031, AD-033, AD-038 |
+| Divisória entre todas as linhas. | Divisória só na troca de dia. O canvas recebeu essa mudança em 2026-12-22. | y - AD-037 |
+| Primeiro banco aberto ao entrar. | Todos os bancos fechados. O canvas recebeu essa mudança em 2026-12-22. | y - AD-036 |
+| **•• 2345** e nome do banco sublinhado ao passar o mouse. | **Final 2345** e nome sem sublinhado. O canvas recebeu essa mudança em 2026-12-22. | y - AD-035 |
 | Valor e responsável à direita da linha a 375 px, com o tipo abaixo do nome. | Nome e valor em cima, tipo e responsável lado a lado embaixo. O canvas recebeu essa mudança em 2026-12-22. | y - AD-033 |
+| **Dividida** na compra dividida a 375 px. | **Você e Gabi**, com as duas bolinhas. | y - AD-042 |
+| Traço no valor zerado de **Totais**, que some a 375 px. | `R$ 0,00`, como hoje, nas duas larguras. | y - AD-042 |
 
 Q2 está resolvida pela AD-028: a primeira parcela isolada sem a data original da compra usa a data da transação.
+
+Em 22/12/2026, depois dos ajustes no app, o canvas recebeu novas cores, cabeçalhos padronizados e uma limpeza (AD-040 e AD-041). O app ainda não acompanha essas cores. As capturas deste plano mostram o canvas atual. [Detalhes](../../../docs/entregas.md#ajuste--cores-e-limpeza-do-canvas)
 
 ## Resultado da S1
 
@@ -201,7 +240,7 @@ ORG-01 a ORG-08 implementados. Aguarda o teste do usuário. [Entrega e verifica�
 
 ORG-09 a ORG-15 implementados, com o canvas atualizado antes. [Entrega e verificação](../../../docs/entregas.md#s1b--lista-por-banco)
 
-- Um lançamento sinalizado aparece mesmo depois do 8º. Ele continua à vista depois de resolvido, para a ADM ver o resultado.
+- Um lançamento sinalizado aparece mesmo depois do 10º. Ele continua à vista depois de resolvido, para a ADM ver o resultado.
 - **Mostrar lançamento** abre o banco e o cartão da compra que o filtro escondia.
 - A data mostra o ano quando a compra tem um ano ou mais.
 
@@ -219,14 +258,16 @@ TIPO-01 a TIPO-09 implementados. [Entrega e verificação](../../../docs/entrega
 - **Layout ajustado da lista (AD-033), aprovado em 2026-12-22 e levado ao canvas. Implementado.** Os critérios 9 e 19 a 22 descrevem o resultado, e as capturas mostram o canvas. [Entrega e verificação](../../../docs/entregas.md#ajuste--layout-da-lista-por-banco)
   - Linha em 1280 px: data, nome, valor, **Tipo** e **Responsável**. A compra editável tem botão no tipo. Parcela, estorno e encargo têm só etiqueta.
   - Linha em 375 px: nome e valor em cima, tipo e responsável lado a lado embaixo.
-  - O dono e o vencimento do cartão ficam embaixo do nome do banco e acompanham a aba escolhida.
+  - O dono e o vencimento do cartão ficavam embaixo do nome do banco e acompanhavam a aba escolhida. A AD-038 os levou ao bloco do cartão.
   - O cartão vazio continua no filtro de cartões e em **Configurações**. Se nenhum cartão tiver lançamentos, vale o estado vazio do quadro 3h.
-  - O responsável fica em destaque quando a compra inteira é de alguém que não é o dono do cartão.
+  - O responsável fica em destaque quando a compra inteira é de alguém que não é o dono do cartão. A S3 troca esse destaque pela bolinha (AD-042).
+
+- **Blocos por cartão e ordem por responsável (AD-035 a AD-039), aprovados em 2026-12-22 e levados ao canvas. Implementados.** Os critérios 1, 18 a 25 e as capturas descrevem o resultado. [Entrega e verificação](../../../docs/entregas.md#ajuste--blocos-por-cartão)
 
 ## Sources
 
 - Pedido da Spec 07.1 - binding - duas fatias, preservação do design e documentação antes da implementação.
-- [Canvas publicado do Finny](https://claude.ai/artifact/SNnRVh4a6497UygEkK8oM5) - binding - versão de 2026-12-22, observada no Claude. Capturas abaixo renderizadas da cópia `design/finny-canvas/project` do commit `5cefcbf`, com dados fictícios.
+- [Canvas publicado do Finny](https://claude.ai/artifact/SNnRVh4a6497UygEkK8oM5) - binding - versão de 2026-12-22, observada no Claude. Capturas abaixo renderizadas da cópia `design/finny-canvas/project` após a AD-041, com dados fictícios.
 - ![Geral por cartão e dia](captures/geral.png) - binding - ordem e grupos da lista. [ARIA](captures/geral.aria.yml)
 - ![Geral a 375 px](captures/geral-375.png) - binding - composição em largura estreita. [ARIA](captures/geral-375.aria.yml)
 - ![Visão pessoal](captures/visao-pessoal.png) - binding - faixa e lista por cartão. [ARIA](captures/visao-pessoal.aria.yml)
@@ -234,7 +275,7 @@ TIPO-01 a TIPO-09 implementados. [Entrega e verificação](../../../docs/entrega
 - ![Compra agrupada aberta, estorno a confirmar](captures/compra-agrupada.png) - binding - parcelas, estornos e crédito em conferência. [ARIA](captures/compra-agrupada.aria.yml)
 - ![Ajuste de estorno confirmado](captures/estorno-confirmado.png) - binding - crédito contabilizado e **Desfazer**. [ARIA](captures/estorno-confirmado.aria.yml)
 - ![Menu de tipo aberto](captures/menu-tipo.png) - binding - opções e alcance publicado. [ARIA](captures/menu-tipo.aria.yml)
-- ![Cartão com muitos lançamentos](captures/lista-longa.png) - binding - corte em 8 e **Mostrar mais**. [ARIA](captures/lista-longa.aria.yml)
+- ![Cartão com muitos lançamentos](captures/lista-longa.png) - binding - corte em 10 e **Mostrar mais**. [ARIA](captures/lista-longa.aria.yml)
 - ![Folha de estilo da lista](captures/folha-lista.png) - binding - variações de cabeçalho, cartão e tipo. [ARIA](captures/folha-lista.aria.yml)
 - [Plano da Spec 07](../fatura-por-responsavel/plan.md) e [roteiro de entregas](../../../docs/entregas.md#sequência-da-spec-07) - binding - dependência da S3 e projeção da S2b.
 

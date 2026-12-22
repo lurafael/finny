@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { agrupar, emBancos } from './grupos';
+import { abrirPrimeiroBanco, agrupar, emBancos } from './grupos';
+
+test.beforeEach(({ page }) => abrirPrimeiroBanco(page));
 
 const valor = { decimal: '64.50', formatado: 'R$ 64,50' };
 const fatura = {
@@ -14,7 +16,7 @@ const fatura = {
   totaisPorResponsavel: [{ responsavel: { id: 'voce', nome: 'Você' }, categorias: [], valor }],
   ...emBancos([{
     id: 'cartao-1',
-    nome: 'Banco Exemplo •• 2345',
+    nome: 'Banco Exemplo · Final 2345',
     bandeira: 'VISA',
     subtotal: valor,
     situacao: 'completa',
@@ -57,7 +59,7 @@ test('FAT-04 apresenta vencimento, cobertura, totais e lançamentos agrupados', 
   await expect(page.getByText('Dados do banco: 21/12/2026 às 14:02')).toBeVisible();
   await expect(page.getByText('Os valores podem mudar até o fechamento.')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Totais' }).getByRole('row', { name: 'Você R$ 64,50' })).toBeVisible();
-  const cartao = page.getByRole('region', { name: 'Banco Exemplo •• 2345' });
+  const cartao = page.getByRole('region', { name: 'Banco Exemplo · Final 2345' });
   await expect(cartao.getByRole('listitem').filter({ hasText: /Livraria Central.*R\$ 64,50/ })).toBeVisible();
 });
 
@@ -160,7 +162,7 @@ test('FAT-24 mostra a compra em largura estreita sem rolagem lateral', async ({ 
   await page.setViewportSize({ width: 390, height: 560 });
   await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura }));
   await page.goto('/');
-  const cartao = page.getByRole('region', { name: 'Banco Exemplo •• 2345' });
+  const cartao = page.getByRole('region', { name: 'Banco Exemplo · Final 2345' });
   const compra = cartao.getByText('Livraria Central');
   const valor = cartao.locator('.lanc-valor');
   await expect(compra).toBeVisible();

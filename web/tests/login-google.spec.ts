@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { agrupar, emBancos } from './grupos';
+import { abrirPrimeiroBanco, agrupar, emBancos } from './grupos';
+
+test.beforeEach(({ page }) => abrirPrimeiroBanco(page));
 
 const valor = { decimal: '64.50', formatado: 'R$ 64,50' };
 const fatura = {
@@ -7,7 +9,7 @@ const fatura = {
   ultimaLeituraUtil: '2026-12-21T17:02:00Z', ultimaLeituraExibicao: '21/12/2026 às 14:02',
   cobertura: [], total: valor,
   ...emBancos([{
-    id: 'cartao-1', nome: 'Banco Exemplo •• 2345', bandeira: 'VISA', subtotal: valor, situacao: 'completa',
+    id: 'cartao-1', nome: 'Banco Exemplo · Final 2345', bandeira: 'VISA', subtotal: valor, situacao: 'completa',
     vencimentoExibicao: null,
     ...agrupar([{ id: 'lancamento-1', descricao: 'Livraria Central', data: '18/12/2026', tipo: 'Compra', valor }]),
   }]),

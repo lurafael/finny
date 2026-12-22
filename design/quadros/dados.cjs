@@ -65,10 +65,10 @@ function alterar(estado, id, mudanca) {
 }
 /* Deixa aberto na lista o banco e o cartão de um lançamento. */
 const emFoco = (id, estado) => {
-  const lista = Finny.partes.mostrar({ paineis: {}, escolhido: {}, inteira: {}, mes: estado.mes || '2026-12', cards: estado.cards, lancs: estado.lancs }, id);
-  return { ...estado, paineis: lista.paineis, escolhido: lista.escolhido, inteira: lista.inteira };
+  const lista = Finny.partes.mostrar({ paineis: {}, inteira: {}, mes: estado.mes || '2026-12', cards: estado.cards, lancs: estado.lancs }, id);
+  return { ...estado, paineis: lista.paineis, inteira: lista.inteira };
 };
-/* Cartão com muitas compras, para o corte de 8, com as parcelas no fim. */
+/* Cartão com muitas compras, para o corte de 10, com as parcelas no fim. */
 function listaLonga(extra = {}) {
   const lojas = ['Mercado da Vila', 'Farmácia Popular', 'Posto Avenida', 'Padaria do Bairro', 'Restaurante da Praça', 'Livraria Central', 'Papelaria Aurora', 'Café Jardim', 'Feira de sábado', 'Cinema'];
   const itens = ['Geladeira', 'Bicicleta', 'Sofá', 'Óculos', 'Colchão'], estado = dezembro(extra);
@@ -85,7 +85,7 @@ function comMaisPessoas(extra = {}) {
 }
 /* Edição recém-salva: o aviso com Desfazer guarda o estado anterior. */
 const comAviso = (estado, anterior, texto) =>
-  ({ ...estado, salvo: 'às 14:20', toast: { t: texto, volta: Finny.foto(Finny.completar(anterior)) } });
+  ({ ...estado, toast: { t: texto, volta: Finny.foto(Finny.completar(anterior)) } });
 
 const PARCELAS_FUTURAS = {
   '2027-01': { fone: '3/3', curso: '12/12', notebook: '5/10', fogao: '4/6' },

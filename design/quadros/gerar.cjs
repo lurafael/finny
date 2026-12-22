@@ -75,11 +75,8 @@ const ENTRE_FILEIRAS = 120;
 /* Decisões de produto em aberto, ao fim da fileira indicada. */
 const NOTAS = [
   { id: 'nL', grupo: 'g', fileira: 1, texto: 'Decidir: os limites contam só os cartões da visão ou tudo o que foi atribuído à pessoa?' },
-  { id: 'nC', grupo: 'r', fileira: 1, texto: 'Decidir: o que acontece quando o banco muda o valor de uma compra já dividida.' },
-  { id: 'nP', grupo: 'r', fileira: 2, texto: 'Decidir em Todas as parcelas: parcela que ainda não chegou, fatura já fechada, valor diferente e alcance do Desfazer.' },
   { id: 'nE', grupo: 'c', fileira: 1, texto: 'Decidir na exclusão: o que fazer com as compras da fatura em aberto.' },
-  { id: 'nV', grupo: 'c', fileira: 1, texto: 'Decidir no compartilhamento: quais edições delegar, se Gabi vê o nome de quem divide a compra e quanto do histórico aparece.' },
-  { id: 'nG', grupo: 'l', fileira: 0, texto: 'Decidir: onde fica o Sair nas outras telas.' }
+  { id: 'nV', grupo: 'c', fileira: 1, texto: 'Decidir no compartilhamento: quais edições delegar, se Gabi vê o nome de quem divide a compra e quanto do histórico aparece.' }
 ];
 
 /* Quadros redimensionados à mão no canvas. A altura é a do conteúdo nessa largura. */

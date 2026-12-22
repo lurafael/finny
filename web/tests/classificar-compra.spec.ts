@@ -1,5 +1,7 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { agrupar, dinheiro, emBancos } from './grupos';
+import { abrirPrimeiroBanco, agrupar, dinheiro, emBancos } from './grupos';
+
+test.beforeEach(({ page }) => abrirPrimeiroBanco(page));
 
 // Os casos levam o número do critério no plano da Spec 07.1. A regra da classificação tem testes próprios no servidor.
 const voce = { id: '00000000-0000-0000-0000-000000000000', nome: 'Você' };
@@ -30,7 +32,7 @@ class Servidor {
       total: soma(linhas), categorias: [], responsaveis: [voce], totaisPorResponsavel: [{ responsavel: voce, categorias: [], valor: soma(linhas) }],
       revisao: { quantidadeTotal: 3, quantidadeVisivel: visiveis.length, subtotalVisivel: soma(visiveis),
         categorias: [contar(PARCELADOS, 'Parcelados e recorrentes'), contar('compras-do-mes', 'Compras do mês'), contar('estornos-e-encargos', 'Estornos e encargos')] },
-      ...emBancos(visiveis.length ? [{ id: 'c', nome: 'Itaú •• 2345', bandeira: null, subtotal: soma(linhas), subtotalVisivel: soma(visiveis), quantidadeTotal: 3,
+      ...emBancos(visiveis.length ? [{ id: 'c', nome: 'Itaú · Final 2345', bandeira: null, subtotal: soma(linhas), subtotalVisivel: soma(visiveis), quantidadeTotal: 3,
         quantidadeVisivel: visiveis.length, situacao: 'completa', vencimentoExibicao: null, semResponsavel: false,
         ...agrupar(visiveis.map(item => ({ ...item, data: '18/12/2026', valor: dinheiro(item.centavos), responsavel: 'Você', atribuicao: { responsavelId: voce.id, versao: 0 }, divisao: null }))) }] : []),
     };

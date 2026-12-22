@@ -16,7 +16,7 @@ export function DataEmDestaque({ dia, vencimento, repetida }: {
   const porExtenso = escrever(data, { day: 'numeric', month: 'long', year: 'numeric' });
   const ano = vencimento && mesesEntre(data, vencimento) >= 12 ? ' ' + escrever(data, { year: '2-digit' }) : '';
   return (
-    <time className="data" dateTime={dia} title={repetida ? undefined : porExtenso}>
+    <time className={repetida ? 'data repetida' : 'data'} dateTime={dia} title={repetida ? undefined : porExtenso}>
       <span className="visualmente-oculto">{porExtenso}</span>
       {!repetida && <><b aria-hidden="true">{data.getUTCDate()}</b><span aria-hidden="true">{escrever(data, { month: 'short' }).replace('.', '')}{ano}</span></>}
     </time>

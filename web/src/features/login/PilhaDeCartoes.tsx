@@ -23,7 +23,7 @@ export function PilhaDeCartoes() {
         <div className="pilha-cartao" key={cartao.banco} style={{ '--i': i, background: cartao.cor } as CSSProperties}>
           <div><strong>{cartao.nome}</strong><span>{cartao.quem}</span></div>
           <div>
-            <span className="pilha-final">•• {cartao.final}</span>
+            <span className="pilha-final">Final {cartao.final}</span>
             <svg className="pilha-bandeira" viewBox="0 0 24 15">
               <circle cx="8.5" cy="7.5" r="6.5" fill="#eb001b" /><circle cx="15.5" cy="7.5" r="6.5" fill="#f79e1b" fillOpacity=".88" />
             </svg>

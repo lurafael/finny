@@ -36,20 +36,23 @@ internal static class ListaPorBanco
             .ThenByDescending(linha => linha.Centavos).ThenBy(linha => linha.Exibida.Id)];
 
     /// <summary>
-    /// O banco com o maior total vem primeiro. Em cada banco, o maior subtotal vem primeiro e os cartões sem lançamentos ficam no fim.
-    /// O responsável desempata, com Você primeiro e Sem responsável por último. O cartão que o banco não entregou não conta como vazio.
+    /// O banco com o maior total vem primeiro. Em cada banco, os cartões ficam juntos por responsável, a partir de quem tem o cartão
+    /// de maior subtotal, e do maior para o menor em cada pessoa. No empate, Você vem primeiro e Sem responsável por último.
+    /// Os cartões sem lançamentos ficam no fim. O cartão que o banco não entregou não conta como vazio.
     /// A ordem usa a fatura integral, para a busca não trocar os cartões de lugar.
     /// </summary>
     public static CartaoDaRevisao[] OrdenarCartoes(
         IEnumerable<(CicloBancario Ciclo, CartaoDaRevisao Cartao)> cartoes, IReadOnlyList<Responsavel> responsaveis, Func<CicloBancario, Guid?> dono)
     {
         var posicoes = responsaveis.Select((responsavel, posicao) => (responsavel.Id, posicao)).ToDictionary(item => item.Id, item => item.posicao);
-        return [.. cartoes.GroupBy(item => item.Ciclo.Instituicao, Alfabetica)
+        return [.. cartoes.GroupBy(item => item.Ciclo.Banco, Alfabetica)
             .OrderByDescending(banco => banco.Sum(item => item.Cartao.Centavos ?? 0)).ThenBy(banco => banco.Key, Alfabetica)
-            .SelectMany(banco => banco.OrderBy(item => item.Cartao.Vazio)
-                .ThenByDescending(item => item.Cartao.Centavos ?? decimal.MinValue)
-                .ThenBy(item => dono(item.Ciclo) is { } id ? posicoes.GetValueOrDefault(id, int.MaxValue) : int.MaxValue)
-                .ThenBy(item => item.Cartao.Exibido.Id, StringComparer.Ordinal))
+            .SelectMany(banco => banco.GroupBy(item => (item.Cartao.Vazio, Dono: dono(item.Ciclo)))
+                .OrderBy(grupo => grupo.Key.Vazio)
+                .ThenByDescending(grupo => grupo.Max(item => item.Cartao.Centavos ?? decimal.MinValue))
+                .ThenBy(grupo => grupo.Key.Dono is { } id ? posicoes.GetValueOrDefault(id, int.MaxValue) : int.MaxValue)
+                .SelectMany(grupo => grupo.OrderByDescending(item => item.Cartao.Centavos ?? decimal.MinValue)
+                    .ThenBy(item => item.Cartao.Exibido.Id, StringComparer.Ordinal)))
             .Select(item => item.Cartao)];
     }
 

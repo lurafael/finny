@@ -165,13 +165,13 @@ Respostas do planejamento. A [revisão](#revisão-de-2026-12-21) substitui a con
 
 ## Differences from the source
 
-O canvas mostra a escolha de alcance no menu e dentro de **Editar divisão**. Por decisão do usuário, o produto usa um modal único e deixa **Editar divisão** só para a parcela aberta. Os quadros não foram alterados.
+O canvas mostrava a escolha de alcance no menu e dentro de **Editar divisão**. Por decisão do usuário, o produto usa um modal único e deixa **Editar divisão** só para a parcela aberta. Em 22/12/2026, o canvas passou a mostrar esse modal, e o quadro da escolha dentro da divisão saiu (AD-041). No canvas, a seleção em lote também abre o modal. O app ainda não tem seleção em lote.
 
 ## Sources
 
 - [Roteiro](../../../docs/entregas.md#sequência-de-specs) · escopo da Spec 06.
 - [Conceitos e regras](../../../docs/dominio.md#regras) e [resolução da série](../../../docs/dados.md#parcelas-importadas).
-- [Escolher parcelas](../../../design/finny-canvas/project/Finny-2q-Escolher-Parcelas.dc.html) e [Dividir parcela](../../../design/finny-canvas/project/Finny-2r-Dividir-Parcela.dc.html) · referências do canvas para os controles.
+- [Escolher parcelas](../../../design/finny-canvas/project/Finny-2q-Escolher-Parcelas.dc.html) · modal do alcance no canvas.
 - [Spec 05](../dividir-lancamento/plan.md) · edição individual, limitação de estornos e contrato de concorrência.
 
 ## Handoff

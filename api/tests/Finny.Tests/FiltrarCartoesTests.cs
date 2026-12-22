@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Finny.Tests;
 
-/// <summary>Gabi tem Itaú •• 1234 com R$ 80,00 e Inter •• 3456 com R$ 30,00. Você tem Nubank •• 6120 com R$ 72,00.</summary>
+/// <summary>Gabi tem Itaú · Final 1234 com R$ 80,00 e Inter · Final 3456 com R$ 30,00. Você tem Nubank · Final 6120 com R$ 72,00.</summary>
 public sealed class FiltrarCartoesTests : IDisposable
 {
     private const string Itau = "item/itau/1234";
@@ -52,8 +52,8 @@ public sealed class FiltrarCartoesTests : IDisposable
     {
         await Preparar();
         var gabi = await Ler(Rota(Gabi));
-        Assert.Equal([("Inter •• 3456", true), ("Itaú •• 1234", true)], CartoesDaVisao(gabi));
-        Assert.Equal([("Nubank •• 6120", true)], CartoesDaVisao(await Ler(Rota(Você))));
+        Assert.Equal([("Inter · Final 3456", true), ("Itaú · Final 1234", true)], CartoesDaVisao(gabi));
+        Assert.Equal([("Nubank · Final 6120", true)], CartoesDaVisao(await Ler(Rota(Você))));
         Assert.Equal(3, CartoesDaVisao(await Ler(Geral)).Length);
         Assert.Equal(("completa", "110.00"), Resumo(gabi));
         Assert.Equal(("completa", "110.00"), ResumoDaVisao(gabi));
@@ -67,7 +67,7 @@ public sealed class FiltrarCartoesTests : IDisposable
         Assert.Equal(("completa", "30.00"), Resumo(inter));
         Assert.Equal(("completa", "110.00"), ResumoDaVisao(inter));
         Assert.Equal([Inter], Ids(inter));
-        Assert.Equal([("Inter •• 3456", true), ("Itaú •• 1234", false)], CartoesDaVisao(inter));
+        Assert.Equal([("Inter · Final 3456", true), ("Itaú · Final 1234", false)], CartoesDaVisao(inter));
         Assert.Equal([("Você", "30.00")], Totais(inter));
         Assert.Equal(1, inter.GetProperty("revisao").GetProperty("quantidadeTotal").GetInt32());
         Assert.Equal("1 lançamento em 1 cartão", inter.GetProperty("coberturaExibicao").GetString());

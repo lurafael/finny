@@ -5,7 +5,7 @@ const { dezembro, alterar, comGabi, configuracoes, adicionando, emFoco } = D;
 
 const JANELA = 938, GAVETA = 1010;
 const menuDe = (id, extra) => ({ menu: { q: 'resp', id, ...extra } });
-const dividindo = (id, valor, alcance) => ({ modal: { q: 'dividir', id, a: 'v', b: 'g', va: valor, alcance, volta: 'resp-' + id } });
+const dividindo = (id, valor) => ({ modal: { q: 'dividir', id, a: 'v', b: 'g', va: valor, volta: 'resp-' + id } });
 
 /* O Plano de celular de R$ 100,00 percorre os quadros de divisão: R$ 60,00 de Você e R$ 40,00 de Gabi. */
 const planoMeioAMeio = extra => alterar(dezembro(extra), 'plano', comGabi(5000, 5000));
@@ -19,11 +19,10 @@ function semLancamentos() {
 function feiraAdicionada() {
   const depois = dezembro();
   depois.lancs.unshift(D.lancamento('livro', 'it2345', 'Feira do livro', '20/12', 4200, 'mes', { manual: true, novo: true }));
-  return D.comAviso(emFoco('livro', depois), dezembro(), 'Feira do livro adicionado em Itaú •• 2345');
+  return D.comAviso(emFoco('livro', depois), dezembro(), 'Feira do livro adicionado em Itaú · Final 2345');
 }
 const divisaoAplicada = D.comAviso(emFoco('plano', dezembro(menuDe('plano'))), planoMeioAMeio(), 'Divisão salva');
 const falhaAoSalvar = emFoco('plano', planoMeioAMeio({
-  salvo: 'erro',
   erroSalvar: 'Plano de celular continua em R$ 50,00 para Você e R$ 50,00 para Gabi. Os 60/40 que você aplicou estão guardados para tentar de novo.',
   pendente: { id: 'plano', t: 'Divisão salva', r: [['v', 6000], ['g', 4000]] }
 }));
@@ -78,19 +77,17 @@ module.exports = [
       ['Finny-2n-Selecao-Em-Lote', '2n · Filtro com seleção em lote', dezembro({ cat: 'mes', sel: ['livraria', 'mercado'] })],
       ['Finny-2h-Compra-Aberta', '2h · Compra em foco', emFoco('mercado', dezembro({ aberta: 'mercado' }))],
       ['Finny-2t-Lista-Longa', '2t · Cartão com muitos lançamentos', D.listaLonga()],
-      ['Finny-2d-Pessoa-Desligada', '2d · Recorte sem o cartão da Mãe', dezembro({ recorte: ['sa7788'] })],
       ['Finny-2c-Lembradas', '2c · Sugestão, lembrete e edição salva', emFoco('aurorast', D.janeiroAberto())]
     ], [
       ['Finny-2f-Menu-Pessoa', '2f · Menu aberto, dividir com alguém', emFoco('academia', dezembro(menuDe('academia')))],
       ['Finny-2g-Menu-Dividida', '2g · Menu aberto, compra dividida', emFoco('plano', dezembro(menuDe('plano')))],
       ['Finny-2s-Menu-Tipo', '2s · Menu aberto, compra do mês ou recorrente', emFoco('livraria', dezembro({ menu: { q: 'tipo', id: 'livraria' } }))],
-      ['Finny-2b-Dividir', '2b · Editar divisão', emFoco('plano', dezembro(dividindo('plano', '60,00', 'uma'))), JANELA],
-      ['Finny-2e-Valor-Invalido', '2e · Valor inválido na divisão', emFoco('plano', dezembro(dividindo('plano', '120,00', 'uma'))), JANELA],
+      ['Finny-2b-Dividir', '2b · Editar divisão', emFoco('plano', dezembro(dividindo('plano', '60,00'))), JANELA],
+      ['Finny-2e-Valor-Invalido', '2e · Valor inválido na divisão', emFoco('plano', dezembro(dividindo('plano', '120,00'))), JANELA],
       ['Finny-2o-Divisao-Aplicada', '2o · Divisão salva', divisaoAplicada],
       ['Finny-2p-Falha-Ao-Salvar', '2p · Falha ao salvar a edição', falhaAoSalvar]
     ], [
-      ['Finny-2q-Escolher-Parcelas', '2q · Só esta parcela ou todas, no menu', emFoco('notebook', dezembro(menuDe('notebook', { passo: { acao: 'dividir', v: 'g' } })))],
-      ['Finny-2r-Dividir-Parcela', '2r · Só esta parcela ou todas, na divisão', emFoco('notebook', alterar(dezembro(dividindo('notebook', '200,00', 'todas')), 'notebook', { ...comGabi(16000, 16000), alcance: 'uma' })), JANELA]
+      ['Finny-2q-Escolher-Parcelas', '2q · Só esta parcela ou todas as parcelas', emFoco('notebook', dezembro({ modal: { q: 'alcance', acao: 'dividir', id: 'notebook', v: 'g', volta: 'resp-notebook' } })), JANELA]
     ]
   ] },
   { id: 'c', titulo: 'Configurações e acesso', fileiras: [

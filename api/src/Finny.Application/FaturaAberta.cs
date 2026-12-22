@@ -200,11 +200,11 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
     }
 
     public static CicloBancario[] OrdenarCiclos(IEnumerable<CicloBancario> ciclos) =>
-        [.. ciclos.OrderBy(ciclo => ciclo.Instituicao, StringComparer.Create(Portugues, ignoreCase: true))
+        [.. ciclos.OrderBy(ciclo => ciclo.Banco, StringComparer.Create(Portugues, ignoreCase: true))
             .ThenBy(ciclo => ciclo.Final, StringComparer.Ordinal)];
 
     public static string NomeDoCartao(CicloBancario ciclo) =>
-        ciclo.Final is null ? ciclo.Instituicao + " · Sem final" : ciclo.Instituicao + " •• " + ciclo.Final;
+        ciclo.Banco + (ciclo.Final is null ? " · Sem final" : " · Final " + ciclo.Final);
 
     public static string? MesAberto(LeituraPersistida leitura) =>
         leitura.Ciclos.Where(ciclo => ciclo.Aberto).Select(ciclo => ciclo.Mes).Order(StringComparer.Ordinal).FirstOrDefault();
@@ -242,7 +242,7 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
             var exibida = bloco.Agrupado ? ExibirCompra(bloco, distribuicao) : ExibirLancamento(bloco.Itens[0], distribuicao);
             return new LinhaDaRevisao(exibida with { Dia = dia ?? bloco.Itens[0].Cobranca.DataCompra }, bloco.Itens, dia);
         }));
-        return new(new(ChaveDoCartao.De(ciclo).Id, NomeDoCartao(ciclo), ciclo.Instituicao, ciclo.Final, dono, ciclo.Bandeira,
+        return new(new(ChaveDoCartao.De(ciclo).Id, NomeDoCartao(ciclo), ciclo.Banco, ciclo.Final, dono, ciclo.Bandeira,
             subtotal, situacao,
             ciclo.Vencimento?.ToString("dd/MM/yyyy", Portugues), [.. linhas.Select(linha => linha.Exibida)], [], dono is null), linhas);
     }

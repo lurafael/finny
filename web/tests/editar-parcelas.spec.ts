@@ -1,6 +1,8 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { agrupar, emBancos } from './grupos';
+import { abrirPrimeiroBanco, agrupar, emBancos } from './grupos';
 import { contarRenderizacoes } from './renderizacoes';
+
+test.beforeEach(({ page }) => abrirPrimeiroBanco(page));
 
 // Os casos levam o número do critério no plano da Spec 06.
 const dinheiro = (centavos: number) => ({
@@ -62,7 +64,7 @@ class Servidor {
       cobertura: [], total, categorias: [], responsaveis: this.pessoas,
       totaisPorResponsavel: this.pessoas.map(responsavel => ({ responsavel, categorias: [], valor: cabe(responsavel.id) })),
       revisao: { quantidadeTotal: 2, quantidadeVisivel: visiveis.length, subtotalVisivel: total, categorias: [] },
-      ...emBancos(visiveis.length ? [{ id: 'c', nome: 'Itaú •• 2345', bandeira: null, subtotal: total, subtotalVisivel: total,
+      ...emBancos(visiveis.length ? [{ id: 'c', nome: 'Itaú · Final 2345', bandeira: null, subtotal: total, subtotalVisivel: total,
         quantidadeTotal: 2, quantidadeVisivel: visiveis.length, situacao: 'completa', vencimentoExibicao: null, ...agrupar(visiveis) }] : []),
     };
   }

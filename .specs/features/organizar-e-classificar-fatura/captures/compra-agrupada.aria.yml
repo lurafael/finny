@@ -5,7 +5,7 @@
       - /url: Finny-3-Geral.dc.html
     - link "Configurações":
       - /url: Finny-1-Cartoes.dc.html
-  - status: Edições salvas no Finny
+  - button "Sair"
 - main:
   - heading "Geral" [level=1]
   - text: Vencimento Dezembro
@@ -71,11 +71,11 @@
     - checkbox "Selecionar todos"
     - text: Selecionar todos
     - region "Itaú":
-      - heading "Itaú •• 2345" [level=3]:
-        - button "Itaú •• 2345" [expanded]
+      - heading "Itaú Final 2345" [level=3]:
+        - button "Itaú Final 2345" [expanded]
       - text: Seu cartão · vence em 28/12 1 a confirmar
       - strong: R$ 319,40
-      - list "Lançamentos de Itaú •• 2345":
+      - list "Lançamentos de Itaú · Final 2345":
         - listitem:
           - text: 19 dez
           - checkbox "Selecionar Restaurante da Praça"

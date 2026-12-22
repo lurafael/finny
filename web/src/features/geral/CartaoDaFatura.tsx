@@ -9,7 +9,7 @@ import { sinaisDe, temSinal } from './sinais';
 import type { Tipo } from './tipos';
 import type { Acompanhamento, Edicao, Envio } from './useAtribuicoes';
 
-const NO_COMECO = 8;
+const NO_COMECO = 10;
 
 export interface AcoesDaFatura {
   responsaveis: Responsavel[];
@@ -125,16 +125,9 @@ function CompraAgrupada({ compra, cartao, acoes, data }: { compra: Lancamento; c
   );
 }
 
-/** O ponto que avisa, na aba do cartão, que há algo para a ADM resolver ali. */
-export function Sinal({ lancamentos, acoes }: { lancamentos: Lancamento[]; acoes: AcoesDaFatura }) {
-  const { estornos, alteracoes } = sinaisDe(lancamentos, acoes);
-  if (!estornos && !alteracoes) return null;
-  return <i className="sinal" role="img" aria-label={estornos ? 'Estorno a confirmar' : 'Conferir alteração'} />;
-}
-
 export const contar = (quantidade: number) => `${quantidade} ${quantidade === 1 ? 'lançamento' : 'lançamentos'}`;
 
-/** A lista de um cartão, com as compras primeiro e as parcelas no fim. Ela começa com 8 lançamentos, e a busca mostra todos. */
+/** A lista de um cartão, com as compras primeiro e as parcelas no fim. Ela começa com 10 lançamentos, e a busca mostra todos. */
 export function CartaoDaFatura({ cartao, acoes, filtrado, vencimento, completa, completar }: {
   cartao: Cartao; acoes: AcoesDaFatura; filtrado: boolean; vencimento: Fatura['vencimento'];
   completa: boolean; completar: (completa: boolean) => void;
@@ -155,6 +148,9 @@ export function CartaoDaFatura({ cartao, acoes, filtrado, vencimento, completa, 
 
   return (
     <section aria-label={cartao.nome}>
+      {linhas.length > 0 && <div className="colunas-da-lista" aria-hidden="true">
+        <span>Data</span><span>Compra</span><span>Valor</span><span>Tipo</span><span>Responsável</span>
+      </div>}
       {linhas.length ? <ul className="lancs" aria-label={`Lançamentos de ${cartao.nome}`}>
         {visiveis.map((item, posicao) => {
           // Nas compras, a data aparece uma vez por dia. Cada parcela mostra a própria data de compra.
