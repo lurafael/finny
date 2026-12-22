@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { Lancamento } from '../../shared/api/fatura';
 import { Marca, Menu, Seta, useCliqueFora } from '../../shared/ui/Menu';
-import { idDoTipo, NOMES_DOS_TIPOS, tipoDe, type Tipo } from './tipos';
+import { corDoTipo, idDoTipo, NOMES_DOS_TIPOS, tipoDe, type Tipo } from './tipos';
 
 /** O controle que fica na tela quando a linha sai do filtro. */
 const focarCategoriaAtiva = () => document.querySelector<HTMLElement>('.categorias [aria-pressed="true"]')?.focus();
@@ -41,7 +41,7 @@ export function MenuDoTipo({ item, bloqueado, trocar }: {
 
   return (
     <div className="tipo-da-compra" ref={area}>
-      <button className="tipo-botao" type="button" ref={botao} id={idDoTipo(item.id)} aria-haspopup="menu" aria-expanded={aberto}
+      <button className={'tipo-botao ' + corDoTipo(item.tipo)} type="button" ref={botao} id={idDoTipo(item.id)} aria-haspopup="menu" aria-expanded={aberto}
         aria-disabled={bloqueado} aria-label={`Tipo de ${item.descricao}: ${item.tipo}`}
         onClick={() => { if (!bloqueado) definirAberto(!aberto); }}><span>{item.tipo}</span><Seta /></button>
       {aberto && <Menu rotulo={`Tipo de ${item.descricao}`} fechar={fechar} sair={() => definirAberto(false)}>

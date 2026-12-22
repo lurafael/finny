@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type { Cartao, Fatura, Lancamento, PedidoDeParcelas, Responsavel } from '../../shared/api/fatura';
+import { idsDoNome, Pessoa } from '../../shared/ui/Pessoa';
 import { DataEmDestaque } from './DataEmDestaque';
 import { MenuDoResponsavel } from './MenuDoResponsavel';
 import { MenuDoTipo } from './MenuDoTipo';
 import type { EdicaoComAlcance } from './parcelas';
 import { sinaisDe, temSinal } from './sinais';
-import type { Tipo } from './tipos';
+import { corDoTipo, type Tipo } from './tipos';
 import type { Acompanhamento, Edicao, Envio } from './useAtribuicoes';
 
 const NO_COMECO = 10;
@@ -40,8 +41,12 @@ function detalheDe(item: Lancamento) {
 /** A compra que aceita a troca tem o menu. Parcela, estorno e encargo têm só a etiqueta. */
 function TipoDoLancamento({ item, acoes }: { item: Lancamento; acoes: AcoesDaFatura }) {
   if (item.versaoTipo != null) return <MenuDoTipo item={item} bloqueado={acoes.bloqueado} trocar={acoes.trocarTipo} />;
-  return <span className={item.tipo.startsWith('Estorno') ? 'etiqueta etiqueta-estorno' : 'etiqueta'}>{item.tipo}</span>;
+  return <span className={'etiqueta ' + corDoTipo(item.tipo)}>{item.tipo}</span>;
 }
+
+/** Quem responde por um lançamento que não aceita edição. O estorno de uma compra dividida também é das duas pessoas. */
+const ResponsavelFixo = ({ item: { responsavel }, acoes: { responsaveis } }: { item: Lancamento; acoes: AcoesDaFatura }) =>
+  <span className="responsavel-fixo"><Pessoa nome={responsavel} ids={idsDoNome(responsavel, responsaveis)} responsaveis={responsaveis} /></span>;
 
 function AvisoDaAtribuicao({ acompanhamento: { envio, situacao }, acoes }: {
   acompanhamento: Acompanhamento; acoes: AcoesDaFatura;
@@ -97,7 +102,7 @@ function LinhaDoLancamento({ item, cartao, acoes, data }: {
               ? <MenuDoResponsavel item={item} cartao={cartao} responsaveis={acoes.responsaveis} bloqueado={acoes.bloqueado || semResultado}
                   salvando={acompanhamento?.situacao === 'salvando'} editar={acoes.editar}
                   editarParcelas={acoes.editarParcelas} reler={acoes.reler} />
-              : <span className="responsavel-fixo">{item.responsavel}</span>}
+              : <ResponsavelFixo item={item} acoes={acoes} />}
         </div>
       </div>
     </li>
@@ -117,7 +122,7 @@ function CompraAgrupada({ compra, cartao, acoes, data }: { compra: Lancamento; c
         <div className="lancamento-info"><span>{compra.tipo}</span>{!compra.dia && <span>{compra.data}</span>}</div>
       </div>
       <Valor valor={compra.valor} />
-      <div className="lanc-campos"><div className="lanc-resp"><span className="responsavel-fixo">{compra.responsavel}</span></div></div>
+      <div className="lanc-campos"><div className="lanc-resp"><ResponsavelFixo item={compra} acoes={acoes} /></div></div>
       {aberta && <ul className="itens-compra" aria-label={`Parcelas e estornos de ${compra.descricao}`}>
         {compra.itens!.map(item => <LinhaDoLancamento key={item.id} item={item} cartao={cartao} acoes={acoes} />)}
       </ul>}

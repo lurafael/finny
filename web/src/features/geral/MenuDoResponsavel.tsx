@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
 import type { Cartao, Lancamento, PedidoDeParcelas, Responsavel } from '../../shared/api/fatura';
 import { Marca, Menu, Seta, useAbertura, useCliqueFora } from '../../shared/ui/Menu';
+import { Pessoa } from '../../shared/ui/Pessoa';
 import { centavosDe, metade, podeDividir } from './divisao';
 import { JanelaDaDivisao } from './JanelaDaDivisao';
 import { JanelaDoAlcance } from './JanelaDoAlcance';
@@ -39,8 +40,7 @@ export function MenuDoResponsavel({ item, cartao, responsaveis, bloqueado, salva
   const celula = useRef<HTMLDivElement>(null);
   const botao = useRef<HTMLButtonElement>(null);
   const atual = item.atribuicao?.responsavelId;
-  // O destaque mostra a compra inteira de alguém que não responde pelo cartão. Sem responsável, o cartão conta como de Você.
-  const deOutro = !item.divisao && item.responsavel !== (cartao.dono ?? 'Você');
+  const pessoas = item.divisao?.partes.map(parte => parte.responsavelId) ?? (atual ? [atual] : []);
 
   useCliqueFora(celula, aberto === 'menu', () => definirAberto(null));
 
@@ -98,19 +98,19 @@ export function MenuDoResponsavel({ item, cartao, responsaveis, bloqueado, salva
 
   return (
     <div className="responsavel" ref={celula}>
-      <button className={deOutro ? 'responsavel-botao de-outro' : 'responsavel-botao'} type="button" ref={botao} id={idDoControle(item.id)} aria-haspopup="menu" aria-expanded={aberto !== null}
+      <button className="responsavel-botao" type="button" ref={botao} id={idDoControle(item.id)} aria-haspopup="menu" aria-expanded={aberto !== null}
         aria-disabled={bloqueado} aria-label={`Responsável por ${item.descricao}: ${item.responsavel}`}
         onClick={() => {
           if (bloqueado) return;
           definirRecusado(undefined);
           definirAberto(aberto ? null : 'menu');
         }}>
-        <span>{item.responsavel}</span>
+        <Pessoa nome={item.responsavel} ids={pessoas} responsaveis={responsaveis} />
         <Seta />
         {salvando && <span className="visualmente-oculto" role="status">Salvando…</span>}
       </button>
       {aberto === 'menu' && (item.divisao
-        ? <OpcoesDaDivisao compra={item} editar={() => { definirAberto(null); definirEmEdicao(item); }}
+        ? <OpcoesDaDivisao compra={item} responsaveis={responsaveis} editar={() => { definirAberto(null); definirEmEdicao(item); }}
             desfazer={() => enviar({ tipo: 'desfazer' })} fechar={fechar} sair={() => definirAberto(null)} />
         : <Opcoes rotulo={`Responsável por ${item.descricao}`} responsaveis={responsaveis} atual={atual} selecionar={selecionar}
             dividirCom={podeDividir(item) ? dividirCom : undefined} adicionar={() => definirAberto('cadastro')}
@@ -141,7 +141,7 @@ function Opcoes({ rotulo, responsaveis, atual, selecionar, dividirCom, adicionar
           {responsaveis.map(({ id, nome }) => (
             <button key={id} className="menu-opcao" type="button" role="menuitemradio" tabIndex={-1}
               aria-checked={id === atual} onClick={() => selecionar(id)}>
-              <span>{nome}</span>{id === atual && <Marca />}
+              <Pessoa nome={nome} ids={[id]} responsaveis={responsaveis} />{id === atual && <Marca />}
             </button>
           ))}
         </div>
@@ -160,14 +160,14 @@ function Opcoes({ rotulo, responsaveis, atual, selecionar, dividirCom, adicionar
   );
 }
 
-function OpcoesDaDivisao({ compra: { descricao, divisao }, editar, desfazer, fechar, sair }: {
-  compra: Lancamento; editar: () => void; desfazer: () => void; fechar: () => void; sair: () => void;
+function OpcoesDaDivisao({ compra: { descricao, divisao }, responsaveis, editar, desfazer, fechar, sair }: {
+  compra: Lancamento; responsaveis: Responsavel[]; editar: () => void; desfazer: () => void; fechar: () => void; sair: () => void;
 }) {
   return (
     <Menu rotulo={`Divisão de ${descricao}`} fechar={fechar} sair={sair}>
       <div className="menu-partes" role="presentation">
         {divisao!.partes.map(({ responsavelId, nome, valor }) => (
-          <div key={responsavelId}><span>{nome}</span><strong>{valor.formatado}</strong></div>
+          <div key={responsavelId}><Pessoa nome={nome} ids={[responsavelId]} responsaveis={responsaveis} /><strong>{valor.formatado}</strong></div>
         ))}
       </div>
       <button className="menu-opcao" type="button" role="menuitem" tabIndex={-1} onClick={editar}>Editar divisão</button>

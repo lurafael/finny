@@ -5,6 +5,7 @@ import { PedidoRecusado } from '../../shared/api/cliente';
 import { atualizarFatura, confirmarEstornoSugerido, consultarFatura, desfazerEstorno, type Categoria, type Fatura } from '../../shared/api/fatura';
 import { AvisoDeGravacao } from '../../shared/ui/AvisoDeGravacao';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
+import { Pessoa } from '../../shared/ui/Pessoa';
 import { FalhaDaDivisao, FalhaDoDesfazimento } from './AvisosDaDivisao';
 import type { AcoesDaFatura } from './CartaoDaFatura';
 import { versaoDe } from './divisao';
@@ -64,7 +65,7 @@ const Totais = memo(function Totais({ fatura }: { fatura: Fatura }) {
             {categorias.map(categoria => <th scope="col" className="numero" key={categoria.nome}>{categoria.nome}</th>)}
             <th scope="col" className="numero">Total das faturas</th></tr></thead>
           <tbody>{fatura.totaisPorResponsavel?.map(({ responsavel, categorias: valores, valor }) => (
-            <tr key={responsavel.id}><th scope="row">{responsavel.nome}</th>{celulas(valores)}
+            <tr key={responsavel.id}><th scope="row"><Pessoa nome={responsavel.nome} ids={[responsavel.id]} responsaveis={fatura.responsaveis ?? []} /></th>{celulas(valores)}
               <td className={valor.decimal.startsWith('-') ? 'numero negativo' : 'numero'} data-rotulo="Total das faturas"><strong>{valor.formatado}</strong></td></tr>
           ))}</tbody>
           <tfoot><tr><th scope="row">{fatura.situacao === 'parcial' ? 'Subtotal parcial' : selecaoDe(fatura) ? 'Total do recorte' : 'Total'}</th>{celulas(categorias)}<td className="numero" data-rotulo="Total das faturas">{fatura.total.formatado}</td></tr></tfoot>

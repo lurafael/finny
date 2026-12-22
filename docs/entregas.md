@@ -48,7 +48,7 @@ O [estado do projeto](../.specs/STATE.md#handoff) indica qual rodada está ativa
 - **Lista por banco.** Aprovada no chat em 22/12/2026 (AD-031). Cada banco abre e fecha. Com mais de um cartão, cada um é um bloco que também abre e fecha, com o primeiro aberto (AD-038). As compras vêm primeiro e as parcelas no fim, a data aparece em destaque e a lista começa com 10 lançamentos. O resultado está no canvas e [no código](#ajuste--blocos-por-cartão). O total do dia sai da tela. [Critérios](../.specs/features/organizar-e-classificar-fatura/plan.md#s1b-lista-por-banco-p1)
 - **Tipo.** Um botão em coluna própria, antes do responsável, troca entre **Compra do mês** e **Recorrente** e salva na hora para a compra selecionada. Parcela, estorno e encargo mantêm seus tipos. Filtros, **Totais** e a faixa de gastos acompanham a troca.
 
-O plano separa a organização da lista e a edição do tipo em duas fatias. Se o banco omitir a data original da compra, a primeira parcela fica no dia da transação (AD-028). O plano foi aprovado em 22/12/2026. As fatias estão implementadas e aguardam o teste do usuário. [S1](#s1--organizar-a-lista) · [S1b](#s1b--lista-por-banco) · [S2](#s2--editar-o-tipo-da-compra) · [Plano da Spec 07.1](../.specs/features/organizar-e-classificar-fatura/plan.md)
+O plano separa a organização da lista e a edição do tipo em duas fatias. Se o banco omitir a data original da compra, a primeira parcela fica no dia da transação (AD-028). O plano foi aprovado em 22/12/2026. As fatias estão implementadas e aguardam o teste do usuário. [S1](#s1--organizar-a-lista) · [S1b](#s1b--lista-por-banco) · [S2](#s2--editar-o-tipo-da-compra) · [S3](#s3--visual-novo-do-canvas) · [Plano da Spec 07.1](../.specs/features/organizar-e-classificar-fatura/plan.md)
 
 Referências no canvas: [Geral](../design/finny-canvas/project/Finny-3-Geral.dc.html) · [Menu do tipo](../design/finny-canvas/project/Finny-2s-Menu-Tipo.dc.html) · [Folha da lista](../design/finny-canvas/project/Finny-DS-Lista.dc.html)
 
@@ -346,7 +346,7 @@ A leitura começa em [ListaPorBanco.tsx](../web/src/features/geral/ListaPorBanco
 
 ### Ajuste · Cores e limpeza do canvas
 
-Mudança só no canvas (AD-040 e AD-041). O app ainda usa o visual anterior. A [S3 da Spec 07.1](../.specs/features/organizar-e-classificar-fatura/plan.md#s3-visual-novo-do-canvas-p1), aprovada em 22/12/2026, leva esse visual ao app.
+Mudança só no canvas (AD-040 e AD-041). A [S3 da Spec 07.1](#s3--visual-novo-do-canvas) levou esse visual ao app.
 
 - **Cores.** Cada banco tem fundo bem claro, nome em tom médio e a amostra em degradê. O tipo da compra e as pessoas têm cor própria. Os textos passaram a cinza escuro.
 - **Cabeçalhos.** Tabelas e listas usam o mesmo estilo de título de coluna. **Totais** mantém colunas, linhas e valores.
@@ -357,6 +357,21 @@ Mudança só no canvas (AD-040 e AD-041). O app ainda usa o visual anterior. A [
 **Verificação.** Os 65 quadros foram gerados. As 37 tabelas de **Totais** têm os mesmos textos e valores do commit anterior. As larguras foram medidas em 375 e 1280 px, e só a faixa no ar do quadro `1g` passa da tela em 375 px, como antes. O branco sobre o laranja do Inter e sobre o botão dourado continua com contraste abaixo de 4,5.
 
 Comece pela [folha de estilo](../design/finny-canvas/project/Finny-DS-Base.dc.html). As cores estão em [finny.css](../design/finny-canvas/project/finny.css), e a lista de quadros em [quadros.cjs](../design/quadros/quadros.cjs).
+
+### S3 · Visual novo do canvas
+
+O app usa as cores, os cabeçalhos e as bolinhas do canvas (AD-040 e AD-042). Textos, valores, ordem e ações continuam iguais. [Resultado](../.specs/features/organizar-e-classificar-fatura/plan.md#resultado-da-s3)
+
+- Cada banco tem fundo claro, nome em tom médio e amostra em degradê. O C6 e os bancos desconhecidos ficam em cinza.
+- O tipo tem uma cor por categoria, igual no botão e na etiqueta.
+- Cada responsável tem uma bolinha com a inicial e a cor. Iniciais repetidas mostram duas letras. Ela substitui o destaque dourado.
+- **Totais** e a lista usam o mesmo título de coluna.
+
+Não há migração.
+
+**Verificação.** Passaram 177 testes da interface com dados fictícios e o build da web, que inclui a checagem TypeScript. O servidor não mudou desde os 291 testes do ajuste anterior. A tela foi conferida em 1280 × 900 e 375 × 844. Falta conferir com a fatura real e em um celular.
+
+A leitura começa nas variáveis de [style.css](../web/src/app/style.css) e segue para [Pessoa.tsx](../web/src/shared/ui/Pessoa.tsx), que tem a regra da inicial e da cor, e [ListaPorBanco.tsx](../web/src/features/geral/ListaPorBanco.tsx). Verifique em [visual-novo.spec.ts](../web/tests/visual-novo.spec.ts).
 
 ### Correção · Cartão vazio na Geral
 

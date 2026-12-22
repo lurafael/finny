@@ -151,7 +151,7 @@ A ADM alterna a classificação da compra avulsa selecionada e confere seus efei
 
 ### S3: Visual novo do canvas (P1)
 
-**Aprovada em 2026-12-22, ainda não implementada.** Leva ao app as cores, os cabeçalhos e as bolinhas da AD-040. Só a aparência muda. O contrato da API, a ordem, os valores e as ações continuam como estão.
+**Aprovada e implementada em 2026-12-22.** [Resultado](#resultado-da-s3). Leva ao app as cores, os cabeçalhos e as bolinhas da AD-040. Só a aparência muda. O contrato da API, a ordem, os valores e as ações continuam como estão.
 
 A leitura parte de `web/src/app/style.css`, que recebe as cores do canvas como variáveis. `configuracoes.css` e `login.css` usam as mesmas variáveis. `Banco.tsx` dá a cor do banco, e um componente novo em `web/src/shared/ui`, `Pessoa`, dá a inicial e a cor de cada responsável. Eles atendem `ListaPorBanco`, `CartaoDaFatura`, `MenuDoTipo`, `MenuDoResponsavel`, `JanelaDaDivisao`, `FiltroDeCartoes`, `Totais`, em `Geral.tsx`, `Configuracoes` e `FaixaDoCartao`. A regra da inicial e da cor só existe na tela, por isso o teste fica na interface.
 
@@ -250,6 +250,19 @@ TIPO-01 a TIPO-09 implementados. [Entrega e verificação](../../../docs/entrega
 
 - O menu fica em coluna própria, antes do responsável. Em 375 px, os dois ficam lado a lado embaixo do nome (AD-033).
 - Sem resposta do servidor, a tela lê a fatura aberta sem filtros. Se ainda não der para saber, oferece **Conferir tipo** e **Repetir troca**.
+
+## Resultado da S3
+
+Os critérios 26 a 33 estão no app. O servidor não mudou.
+
+- As cores, as medidas e os cabeçalhos do canvas são variáveis e regras de `style.css`, usadas também por `configuracoes.css` e `login.css`.
+- `Pessoa.tsx` decide a inicial e a cor. A letra da bolinha é desenhada pelo CSS e fica fora do texto da página e do leitor de tela.
+- O bloco do cartão mostra a bolinha do dono. O topo do banco com um só cartão mostra só o texto, como no canvas.
+- O teste do destaque dourado (ORG-11) passou a conferir a bolinha, como combinado. Nenhuma outra expectativa antiga mudou.
+
+**Diferença em relação à captura.** Em 375 px, as categorias da lista ocupam duas linhas, como já era no app. A captura mostra uma linha que rola para o lado.
+
+**Verificação.** Passaram 177 testes da interface com dados fictícios e o build da web, que inclui a checagem TypeScript. Os 291 testes do servidor passaram antes da S3 e o servidor não mudou depois. A tela foi conferida em 1280 × 900 e 375 × 844. Falta conferir com a fatura real e em um celular.
 
 ## Correções no teste do usuário
 

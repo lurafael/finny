@@ -260,15 +260,16 @@ test('ORG-10 o selo Sem responsável fica no cartão, e o link não fecha o cart
   await expect(page).toHaveURL(/configuracoes$/);
 });
 
-test('ORG-11 o responsável fica em destaque só quando a compra não é do dono do cartão', async ({ page }) => {
+test('ORG-11 VIS-04 a bolinha muda com o responsável da compra', async ({ page }) => {
   await abrirPrimeiroBanco(page);
   await new Servidor().instalar(page);
   const responsavel = page.getByRole('button', { name: /^Responsável por Restaurante/ });
-  await expect(responsavel).not.toHaveClass(/de-outro/);
+  await expect(responsavel.locator('.bolinha')).toHaveAttribute('data-inicial', 'V');
   await responsavel.click();
   await page.getByRole('menuitemradio', { name: 'Gabi', exact: true }).click();
   await expect(responsavel).toHaveText('Gabi');
-  await expect(responsavel).toHaveClass(/de-outro/);
+  await expect(responsavel.locator('.bolinha')).toHaveAttribute('data-inicial', 'G');
+  await expect(responsavel.locator('.bolinha')).toHaveClass(/pessoa-2/);
 });
 
 test('ORG-15 uma gravação com falha é sinalizada depois de fechar o banco', async ({ page }) => {

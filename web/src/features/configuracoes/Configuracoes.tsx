@@ -1,8 +1,10 @@
 import { Fragment, useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import type { Responsavel } from '../../shared/api/fatura';
 import type { CartaoConfigurado, CartoesConfigurados, CartoesDoResponsavel } from '../../shared/api/configuracoes';
 import { AvisoDeGravacao } from '../../shared/ui/AvisoDeGravacao';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
+import { Bolinhas } from '../../shared/ui/Pessoa';
 import { FaixaDoCartao, FaixaNoAr, idDaFaixa, semResponsavel, type Destino } from './FaixaDoCartao';
 import { recebeCartoes, useArraste, type CartaoNoAr } from './useArraste';
 import { useCartoes } from './useCartoes';
@@ -27,8 +29,9 @@ export function Configuracoes() {
     if (recusa) void aviso.current?.scrollIntoView({ block: 'nearest' });
   }, [recusa]);
 
+  const responsaveis = catalogo?.responsaveis.map(coluna => coluna.responsavel) ?? [];
   const desenhar = (cartao: CartaoConfigurado) => <FaixaDoCartao cartao={cartao}
-    responsaveis={catalogo!.responsaveis.map(coluna => coluna.responsavel)} movendo={movendo === cartao.id}
+    responsaveis={responsaveis} movendo={movendo === cartao.id}
     bloqueado={movendo !== undefined} noAr={noAr?.cartao.id === cartao.id} mover={mover} pegar={pegar} />;
 
   return (
@@ -65,7 +68,7 @@ export function Configuracoes() {
           </div>
         </section>}
         <div className="donos">
-          {catalogo.responsaveis.map(coluna => <ColunaDoResponsavel key={coluna.responsavel.id} coluna={coluna} noAr={noAr} desenhar={desenhar} />)}
+          {catalogo.responsaveis.map(coluna => <ColunaDoResponsavel key={coluna.responsavel.id} coluna={coluna} responsaveis={responsaveis} noAr={noAr} desenhar={desenhar} />)}
         </div>
       </>}
       {confirmado && <AvisoDeGravacao key={confirmado.cartaoId} mensagem={confirmado.mensagem} fechar={fecharConfirmado} />}
@@ -96,13 +99,13 @@ function CartoesDaColuna({ dono, cartoes, noAr, desenhar }: ArrasteNaColuna & { 
   );
 }
 
-function ColunaDoResponsavel({ coluna: { responsavel, total, totalParcial, cartoesNaFatura, cartoes }, noAr, desenhar }:
-  ArrasteNaColuna & { coluna: CartoesDoResponsavel }) {
+function ColunaDoResponsavel({ coluna: { responsavel, total, totalParcial, cartoesNaFatura, cartoes }, responsaveis, noAr, desenhar }:
+  ArrasteNaColuna & { coluna: CartoesDoResponsavel; responsaveis: Responsavel[] }) {
   const quantidade = Number(cartoesNaFatura);
   const vazia = noAr?.destino !== responsavel.id && cartoes.every(cartao => cartao.id === noAr?.cartao.id);
   return (
     <section className="painel dono" aria-label={`Cartões de ${responsavel.nome}`} {...recebeCartoes(responsavel.id)}>
-      <h2>{responsavel.nome}</h2>
+      <div className="dono-topo"><Bolinhas ids={[responsavel.id]} responsaveis={responsaveis} /><h2>{responsavel.nome}</h2></div>
       <div className="dono-total">
         <strong className={total ? undefined : 'dono-indisponivel'}>{total?.formatado ?? 'Total indisponível'}</strong>
         <span>{totalParcial && 'Subtotal parcial · '}cobrados em {quantidade} {quantidade === 1 ? 'cartão' : 'cartões'}</span>

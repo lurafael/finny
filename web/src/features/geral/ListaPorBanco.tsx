@@ -3,6 +3,7 @@ import type { Banco, Cartao, Fatura } from '../../shared/api/fatura';
 import { Link } from 'react-router';
 import { classeDoBanco, finalDoCartao } from '../../shared/ui/Banco';
 import { Seta } from '../../shared/ui/Menu';
+import { idsDoNome, Pessoa } from '../../shared/ui/Pessoa';
 import { CartaoDaFatura, type AcoesDaFatura } from './CartaoDaFatura';
 import { sinaisDe } from './sinais';
 
@@ -124,7 +125,7 @@ function BlocoDoCartao({ cartao, aberto, filtrado, acoes, alternar, children }: 
     <div className="cartao-bloco">
       <div className="cartao-topo">
         <h4><button className="cartao-abre" type="button" aria-expanded={aberto} onClick={alternar}>{finalDoCartao(cartao.final)}</button></h4>
-        <span className="cartao-dono">{donoEVencimento(cartao)}</span>
+        <span className="cartao-dono"><Pessoa nome={donoEVencimento(cartao)} ids={idsDoNome(cartao.dono, acoes.responsaveis)} responsaveis={acoes.responsaveis} /></span>
         <Selos cartoes={[cartao]} semResponsavel={cartao.semResponsavel} acoes={acoes} />
         <span className="cartao-total"><Total total={cartao.subtotal} visivel={cartao.subtotalVisivel} filtrado={filtrado} /></span>
         <Seta />

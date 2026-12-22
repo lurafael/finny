@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, typ
 import type { CartaoConfigurado } from '../../shared/api/configuracoes';
 import type { Responsavel } from '../../shared/api/fatura';
 import { Bandeira, classeDoBanco, finalDoCartao } from '../../shared/ui/Banco';
+import { Pessoa } from '../../shared/ui/Pessoa';
 import { Menu, useCliqueFora } from '../../shared/ui/Menu';
 
 /** Permite levar o foco ao cartão depois que ele muda de coluna. */
@@ -48,7 +49,7 @@ export function FaixaDoCartao({ cartao, responsaveis, movendo, bloqueado, noAr, 
           return (
             <button key={destino.id} className="menu-opcao" type="button" role="menuitemradio" aria-checked={atual} tabIndex={-1}
               onClick={() => { fechar(); if (!atual) mover(cartao, destino); }}>
-              <span>{destino.nome}</span>{atual && <Marca />}
+              <Pessoa nome={destino.nome} ids={destino.id === null ? [] : [destino.id]} responsaveis={responsaveis} />{atual && <Marca />}
             </button>
           );
         })}
