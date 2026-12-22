@@ -35,9 +35,9 @@ const PADRAO = {
   busca: '', cat: 'todos', origem: 'tudo', sel: [], menu: null, aberta: null, modal: null, toast: null, cal: null, conta: null, salvo: '',
   digitando: null, arrasto: null, login: null
 };
-/* completar também cria o estado da lista: painéis abertos ou fechados à mão, fora e dentro da busca, cartão escolhido por painel, parte e lista completa por cartão. */
+/* completar também cria o estado da lista: painéis abertos ou fechados à mão, fora e dentro da busca, cartão escolhido por painel e lista completa por cartão. */
 /* Sem atribuição salva, a compra é inteira de Você. */
-const completar = s => { const e = Object.assign({}, PADRAO, { paineis: {}, naBusca: {}, escolhido: {}, parte: {}, inteira: {} }, s); e.lancs = e.lancs.map(l => Object.assign({ r: [['v', l.v]] }, l)); return e; };
+const completar = s => { const e = Object.assign({}, PADRAO, { paineis: {}, naBusca: {}, escolhido: {}, inteira: {} }, s); e.lancs = e.lancs.map(l => Object.assign({ r: [['v', l.v]] }, l)); return e; };
 
 const pessoa = (s, id) => (s.pessoas.find(p => p.id === id) || { n: '?' }).n;
 const nomeCartao = c => c.n + ' •• ' + c.f;
@@ -168,7 +168,8 @@ function blocos(s) {
   const atualizar = s.conta || prev ? '' : botao('btn hghost ib', 'atualizar', { k: 'atualizar' }, ic('atualizar'), ` aria-label="Atualizar dados do banco" title="Atualizar dados do banco"${at('disabled', s.leitura === 'atualizando')}`);
   const leitura = focada && !nada && s.leitura !== 'atualizando' ? `<span class="tn" title="${sinc}"><span class="vis">${sinc}</span><span aria-hidden="true">${s.hora}</span></span>` : sinc;
   const detalhe = !focada ? pe : recorte ? reais(daVisao) + ' em todos os cartões' : '';
-  const blocoFora = focada || !s.lancs.some(l => !l.c) ? '' : `<section class="card bloco" aria-label="Pix e outros"><div class="bl-topo"><h2>Pix e outros</h2></div><span class="dsp tn bl-valor">${reais(soma(fora, l => l.v))}</span><div class="bl-pe"><span>${fora.length ? `${prev ? plural(fora.length, 'recorrente previsto', 'recorrentes previstos') : lancs(fora.length)}, à parte da fatura` : 'Nada atribuído a ' + pessoa(s, s.visao) + ' neste vencimento'}</span></div></section>`;
+  const nota = `<p class="gasto-limite">${prev ? plural(fora.length, 'recorrente previsto', 'recorrentes previstos') : lancs(fora.length)}, à parte da fatura</p>`;
+  const blocoFora = focada || !fora.length ? '' : `<section class="card gastos" aria-label="Pix e outros">${gastoComPix(fora, soma(fora, l => l.v), nota)}</section>`;
   return `<div class="blocos${blocoFora ? '' : ' um'}"><section class="hero bloco${focada ? ' da-pessoa' : ''}" aria-label="${titulo}"><div class="bl-topo"><h2>${titulo}</h2>${chip}<div class="bl-dados"><p class="bl-sinc" role="status">${leitura}${atualizar}</p>${detalhe ? `<span>${detalhe}</span>` : ''}</div></div><div class="bl-pe"><span class="dsp tn bl-valor${nada ? ' bl-texto' : ''}">${nada ? 'Total indisponível' : reais(fechada ? oficial : total)}</span>${nada ? '' : botao('btn gold', 'copiar', { k: 'copiar' }, ic('copiar') + 'Copiar resumo', ' title="Copia a fatura, os totais e Pix e outros"')}</div>${focada ? totaisNoCartao(s) : ''}</section>${blocoFora}</div>`;
 }
 
@@ -216,15 +217,22 @@ function avisos(s) {
   return x.join('');
 }
 
+/* Um gasto com nome, valor e, se houver, uma ação ao lado do nome e um detalhe embaixo. */
+function gasto(nome, valor, aoLado = '', detalhe = '') {
+  return `<div class="gasto"><div class="gasto-topo"><h2>${nome}</h2>${aoLado}</div><span class="dsp tn gasto-valor">${reais(valor)}</span>${detalhe}</div>`;
+}
+/* Pix e outros é igual na Geral e nas abas de pessoa. O Ver desce até o grupo na lista. */
+function gastoComPix(fora, valor, detalhe) {
+  const ver = fora.length ? botao('ver', 'ver-pix', { k: 'ver-pix' }, 'Ver' + ic('desce'), ' aria-label="Ver os lançamentos de Pix e outros"') : '';
+  return gasto('Pix e outros', valor, ver, detalhe);
+}
 /* Os gastos da pessoa em uma faixa só. Barra e valor disponível aparecem na categoria que tem limite. */
 function gastos(s) {
   if (s.visao === 'geral') return '';
   const lim = s.limites[s.visao] || {}, fora = deFora(s), temFora = s.lancs.some(l => !l.c);
   const eu = totais(s).find(t => t.id === s.visao) || { fixos: 0, mes: 0, fora: 0 };
-  const coluna = (nome, valor, aoLado = '', limite = '') => `<div class="gasto"><div class="gasto-topo"><h2>${nome}</h2>${aoLado}</div><span class="dsp tn gasto-valor">${reais(valor)}</span>${limite}</div>`;
-  const categoria = (nome, valor, limite) => limite ? coluna(nome, valor, ...usoDoLimite(nome, valor, limite)) : coluna(nome, valor);
-  const ver = fora.length ? botao('ver', 'ver-pix', { k: 'ver-pix' }, 'Ver' + ic('desce'), ' aria-label="Ver os lançamentos de Pix e outros"') : '';
-  return `<section class="card gastos" aria-label="Gastos de ${pessoa(s, s.visao)}">${categoria('Parcelados e recorrentes', eu.fixos, lim.fixos)}${categoria('Compras do mês', eu.mes, lim.mes)}${temFora ? coluna('Pix e outros', eu.fora, ver) : ''}</section>`;
+  const categoria = (nome, valor, limite) => limite ? gasto(nome, valor, ...usoDoLimite(nome, valor, limite)) : gasto(nome, valor);
+  return `<section class="card gastos" aria-label="Gastos de ${pessoa(s, s.visao)}">${categoria('Parcelados e recorrentes', eu.fixos, lim.fixos)}${categoria('Compras do mês', eu.mes, lim.mes)}${temFora ? gastoComPix(fora, eu.fora) : ''}</section>`;
 }
 /* Etiqueta só no alerta, barra e quanto sobra. */
 function usoDoLimite(nome, valor, limite) {
@@ -283,12 +291,15 @@ function celulaResponsavel(s, l) {
 }
 const ALCANCE_DO_TIPO = l => l.c ? 'Vale só para esta compra.' : 'Vale só para este lançamento.';
 const rotuloTipo = l => l.t === 'parc' ? 'Parcela ' + l.p : l.t === 'est' ? 'Estorno' + (l.p ? ' ' + l.p : '') : TIPOS[l.t];
-/* O tipo fica embaixo do nome. Só a compra comum abre o menu. */
+/* Coluna do tipo: botão com menu na compra comum e etiqueta em parcela, estorno, encargo ou somente leitura. */
+const etiquetaTipo = l => `<span class="chip${l.t === 'est' ? ' c-estorno' : ''}">${rotuloTipo(l)}</span>`;
 function celulaTipo(s, l) {
-  if (!podeEditar(s, l) || !['mes', 'rec'].includes(l.t)) return `<span class="tipo${l.t === 'est' ? ' tipo-estorno' : ''}">${rotuloTipo(l)}</span>`;
+  if (!podeEditar(s, l) || !['mes', 'rec'].includes(l.t)) return etiquetaTipo(l);
   const aberto = !!(s.menu && s.menu.q === 'tipo' && s.menu.id === l.id);
-  return `<div class="quem quem-tipo">${botao('tipo tipo-botao', 'menu', { q: 'tipo', id: l.id, k: 'tipo-' + l.id }, TIPOS[l.t] + ic('chev', 'chev'), ` aria-haspopup="menu" aria-expanded="${aberto}" aria-label="Tipo de ${esc(l.d)}: ${TIPOS[l.t]}"`)}${aberto ? `<div class="quem-menu" role="menu" aria-label="Tipo de ${esc(l.d)}">${['mes', 'rec'].map(t => botao('opt', 'mudar-tipo', { id: l.id, v: t, k: 'mudar-' + t }, TIPOS[t] + (t === l.t ? ic('ok', 'ck') : ''), ` role="menuitemradio" aria-checked="${t === l.t}"`)).join('')}<div class="quem-linha" role="separator"></div><div class="alcance" role="presentation"><span class="mut">${ALCANCE_DO_TIPO(l)}</span></div></div>` : ''}</div>`;
+  return `<div class="quem quem-tipo">${botao('selb', 'menu', { q: 'tipo', id: l.id, k: 'tipo-' + l.id }, `<span class="v">${TIPOS[l.t]}</span>${ic('chev', 'chev')}`, ` aria-haspopup="menu" aria-expanded="${aberto}" aria-label="Tipo de ${esc(l.d)}: ${TIPOS[l.t]}"`)}${aberto ? `<div class="quem-menu" role="menu" aria-label="Tipo de ${esc(l.d)}">${['mes', 'rec'].map(t => botao('opt', 'mudar-tipo', { id: l.id, v: t, k: 'mudar-' + t }, TIPOS[t] + (t === l.t ? ic('ok', 'ck') : ''), ` role="menuitemradio" aria-checked="${t === l.t}"`)).join('')}<div class="quem-linha" role="separator"></div><div class="alcance" role="presentation"><span class="mut">${ALCANCE_DO_TIPO(l)}</span></div></div>` : ''}</div>`;
 }
+/* Tipo e responsável: duas colunas na tela larga, lado a lado embaixo do nome no celular. */
+const campos = (tipo, resp, cls = '') => `<div class="lanc-campos"><div class="lanc-tipo">${tipo}</div><div class="lanc-resp${cls}">${resp}</div></div>`;
 
 function menuLote(s, marcados) {
   if (s.menu.passo) return menuAlcance(s, 'Atribuir a ' + pessoa(s, s.menu.passo.v), 'A seleção tem ' + plural(marcados.filter(l => l.t === 'parc').length, 'compra parcelada', 'compras parceladas'), {});
@@ -303,8 +314,8 @@ const pergunta = x => !x.sug ? '' : `<div class="pergunta"><span class="chip chi
 const estornoAConfirmar = l => l.itens.some(i => i.falta);
 function compraAgrupada(s, l, data) {
   const aberta = estornoAConfirmar(l) ? s.aberta !== 'fechada-' + l.id : s.aberta === l.id, contam = l.itens.filter(i => !i.falta), est = contam.filter(i => i.t === 'est').length;
-  const item = i => `<li class="lanc item-compra${i.falta ? ' estorno-a-confirmar' : ''}" data-k="i-${i.id}"><div class="lanc-nome"><span class="lancamento-nome">${esc(i.d)}</span>${i.manual ? ' <span class="chip chip-mini">Manual</span>' : ''}<div class="mut lancamento-info">${i.falta ? 'O banco ainda não enviou este crédito. Se ele já aparece na sua fatura, confirme para descontar do total.' : celulaTipo(s, { ...i, c: l.c })}</div>${i.manual ? botao('btn ghost sm', 'desfazer-ajuste', { id: l.id, v: i.id, k: 'ajuste-' + i.id }, 'Desfazer') : ''}</div><span class="lanc-valor tn${i.v < 0 && !i.falta ? ' neg' : ''}">${reais(i.v)}</span><div class="lanc-resp">${i.falta ? botao('btn dark sm', 'confirmar-ajuste', { id: l.id, v: i.id, k: 'ajuste-' + i.id }, 'Confirmar') : '<span class="so-le">Você</span>'}</div></li>`;
-  return `<li class="lanc compra-agrupada${data ? ' novo-dia' : ''}" data-k="l-${l.id}">${data}<div class="lanc-nome">${botao('lancamento-nome', 'abrir-compra', { id: l.id, k: 'nome-' + l.id }, ic('chev', 'chev') + esc(l.d), ` aria-expanded="${aberta}"`)}<div class="mut lancamento-info">${plural(contam.length - est, 'parcela', 'parcelas')} · ${plural(est, 'estorno', 'estornos')}</div></div><span class="lanc-valor tn${l.v < 0 ? ' neg' : ''}">${reais(l.v)}</span><div class="lanc-resp"><span class="so-le">Você</span></div>${aberta ? `<ul class="itens-compra">${l.itens.map(item).join('')}</ul>` : ''}</li>`;
+  const item = i => `<li class="lanc item-compra${i.falta ? ' estorno-a-confirmar' : ''}" data-k="i-${i.id}"><div class="lanc-nome"><span class="lancamento-nome">${esc(i.d)}</span>${i.manual ? ' <span class="chip chip-mini">Manual</span>' : ''}<div class="mut lancamento-info">${i.falta ? 'O banco ainda não enviou este crédito. Se ele já aparece na sua fatura, confirme para descontar do total.' : 'Compra ' + l.q}</div>${i.manual ? botao('btn ghost sm', 'desfazer-ajuste', { id: l.id, v: i.id, k: 'ajuste-' + i.id }, 'Desfazer') : ''}</div><span class="lanc-valor tn${i.v < 0 && !i.falta ? ' neg' : ''}">${reais(i.v)}</span>${campos(etiquetaTipo(i), i.falta ? botao('btn dark sm', 'confirmar-ajuste', { id: l.id, v: i.id, k: 'ajuste-' + i.id }, 'Confirmar') : '<span class="so-le">Você</span>')}</li>`;
+  return `<li class="lanc compra-agrupada" data-k="l-${l.id}">${data}<div class="lanc-nome">${botao('lancamento-nome', 'abrir-compra', { id: l.id, k: 'nome-' + l.id }, ic('chev', 'chev') + esc(l.d), ` aria-expanded="${aberta}"`)}<div class="mut lancamento-info">${plural(contam.length - est, 'parcela', 'parcelas')} · ${plural(est, 'estorno', 'estornos')}</div></div><span class="lanc-valor tn${l.v < 0 ? ' neg' : ''}">${reais(l.v)}</span>${campos('', '<span class="so-le">Você</span>')}${aberta ? `<ul class="itens-compra">${l.itens.map(item).join('')}</ul>` : ''}</li>`;
 }
 function ajustarEstorno(s, d, falta) {
   const l = achar(s, d.id), i = l.itens.find(x => x.id === d.v);
@@ -320,11 +331,11 @@ function detalheLancamento(s, l) {
 function linhaLancamento(s, l, data = '') {
   if (l.itens) return compraAgrupada(s, l, data);
   const edita = podeEditar(s, l), aberta = s.aberta === l.id, ultima = l.p && l.p.split('/')[0] === l.p.split('/')[1];
-  const classes = ['lanc', data && 'novo-dia', aberta ? 'aberta' : l.novo && 'recem'].filter(Boolean).join(' ');
+  const classes = ['lanc', aberta ? 'aberta' : l.novo && 'recem'].filter(Boolean).join(' ');
   const caixa = edita ? `<label class="cb-area"><input class="cb" type="checkbox" data-muda="sel" data-id="${l.id}" data-k="sel-${l.id}"${at('checked', s.sel.includes(l.id))} aria-label="Selecionar ${esc(l.d)}"></label>` : '';
-  return `<li class="${classes}" data-k="l-${l.id}">${data}${caixa}<div class="lanc-nome"><button class="lancamento-nome" type="button" data-acao="abrir" data-id="${l.id}" data-k="nome-${l.id}" aria-expanded="${aberta}">${esc(l.d)}</button>${l.manual ? ' <span class="chip chip-mini">Manual</span>' : ''}${ultima ? ' <span class="chip chip-mini c-gold">Última parcela</span>' : ''}<div class="mut lancamento-info tn">${celulaTipo(s, l)}${meta(l) ? `<span>${esc(meta(l))}</span>` : ''}</div>${pergunta(l)}</div><span class="lanc-valor tn${l.v < 0 ? ' neg' : ''}">${reais(l.v)}</span><div class="lanc-resp">${celulaResponsavel(s, l)}</div>${aberta ? detalheLancamento(s, l) : ''}</li>`;
+  return `<li class="${classes}" data-k="l-${l.id}">${data}${caixa}<div class="lanc-nome"><button class="lancamento-nome" type="button" data-acao="abrir" data-id="${l.id}" data-k="nome-${l.id}" aria-expanded="${aberta}">${esc(l.d)}</button>${l.manual ? ' <span class="chip chip-mini">Manual</span>' : ''}${ultima ? ' <span class="chip chip-mini c-gold">Última parcela</span>' : ''}${meta(l) ? `<div class="mut lancamento-info tn">${esc(meta(l))}</div>` : ''}${pergunta(l)}</div><span class="lanc-valor tn${l.v < 0 ? ' neg' : ''}">${reais(l.v)}</span>${campos(celulaTipo(s, l), celulaResponsavel(s, l))}${aberta ? detalheLancamento(s, l) : ''}</li>`;
 }
-const linhaAusente = a => `<li class="lanc novo-dia ausente" data-k="aus-${a.id}"><div class="lanc-nome"><span class="lancamento-nome">${esc(a.d)}</span><div class="mut lancamento-info">${esc(a.info)}</div>${pergunta(a)}</div><span class="lanc-valor">—</span><div class="lanc-resp mut">Não entra na soma</div></li>`;
+const linhaAusente = a => `<li class="lanc ausente" data-k="aus-${a.id}"><div class="lanc-nome"><span class="lancamento-nome">${esc(a.d)}</span><div class="mut lancamento-info">${esc(a.info)}</div>${pergunta(a)}</div><span class="lanc-valor">—</span>${campos('<span class="chip">Recorrente</span>', 'Não entra na soma', ' mut')}</li>`;
 
 /* ---------- Data em destaque ---------- */
 /* Dia da compra. Da compra antiga, de outro ano, o mês leva o ano junto. */
@@ -339,14 +350,18 @@ function dataEmDestaque(s, dia) {
   const mes = MESES[dia.getMonth()], ano = dia.getFullYear();
   return `<span class="data" title="${dia.getDate()} de ${mes} de ${ano}"><b class="dsp tn">${dia.getDate()}</b><span>${mes.slice(0, 3)}${ano === Number(s.mes.slice(0, 4)) ? '' : ' ' + String(ano).slice(2)}</span></span>`;
 }
-/* Da segunda parcela em diante a compra é antiga, então ela fica em Parcelas. A primeira fica no dia da compra. */
+/* Da segunda parcela em diante a compra é antiga, então ela fica no fim da lista. A primeira fica no dia da compra. */
 const ehParcela = l => !!(l.c && (l.itens || (l.p && !l.p.startsWith('1/'))));
-/* Compras: do dia mais recente ao mais antigo e, no mesmo dia, do maior valor para o menor. Parcelas: do maior para o menor. */
-function linhasDaParte(s, ls, parte) {
-  const dia = l => { const d = parte === 'parcelas' ? null : dataDoLancamento(s, l); return d ? d.getTime() : 0; };
+/* Uma lista só. Compras primeiro, do dia mais recente ao mais antigo e, no mesmo dia, do maior valor para o menor. Parcelas no fim, da maior para a menor. */
+function ordenarLancamentos(s, ls) {
+  const dia = l => { const d = ehParcela(l) ? null : dataDoLancamento(s, l); return d ? d.getTime() : 0; };
+  return ls.slice().sort((a, z) => ehParcela(a) - ehParcela(z) || dia(z) - dia(a) || z.v - a.v);
+}
+/* A data aparece uma vez por dia nas compras e em toda parcela. */
+function linhasDaLista(s, ls) {
   let anterior;
-  return ls.slice().sort((a, z) => dia(z) - dia(a) || z.v - a.v).map(l => {
-    const d = dataDoLancamento(s, l), repete = parte !== 'parcelas' && d && anterior === d.getTime();
+  return ls.map(l => {
+    const d = dataDoLancamento(s, l), repete = !ehParcela(l) && d && anterior === d.getTime();
     anterior = d && d.getTime();
     return linhaLancamento(s, l, repete ? '' : dataEmDestaque(s, d));
   });
@@ -357,70 +372,86 @@ const NO_COMECO = 8;
 const lancsDoCartao = (s, c) => c.falhou ? [] : s.lancs.filter(l => l.c === c.id);
 const aConfirmar = ls => ls.filter(l => l.itens && estornoAConfirmar(l)).length;
 const valorDoCartao = (s, c) => c.oficial !== undefined ? c.oficial : soma(lancsDoCartao(s, c), l => l.v);
-/* O banco com maior total vem primeiro. Dentro dele, o maior subtotal, com o responsável no empate e os cartões vazios no fim. */
+/* O cartão sem lançamentos fica só no filtro e em Configurações. O que o banco não entregou continua na lista. */
+const temLista = (s, c) => !!(c.falhou || c.oficial || lancsDoCartao(s, c).length);
+/* O banco com maior total vem primeiro. Dentro dele, o maior subtotal, com o responsável no empate. */
 function bancosDaVisao(s) {
   const bancos = new Map();
-  cartoesVisiveis(s).forEach(c => bancos.set(c.n, (bancos.get(c.n) || []).concat(c)));
-  const vazio = c => !c.falhou && !lancsDoCartao(s, c).length, total = cs => soma(cs, c => valorDoCartao(s, c));
-  return [...bancos].map(([nome, cs]) => ({ nome, cards: cs.sort((a, b) => vazio(a) - vazio(b) || valorDoCartao(s, b) - valorDoCartao(s, a) || ordemDoDono(s, a) - ordemDoDono(s, b)) }))
+  cartoesVisiveis(s).filter(c => temLista(s, c)).forEach(c => bancos.set(c.n, (bancos.get(c.n) || []).concat(c)));
+  const total = cs => soma(cs, c => valorDoCartao(s, c));
+  return [...bancos].map(([nome, cs]) => ({ nome, cards: cs.sort((a, b) => valorDoCartao(s, b) - valorDoCartao(s, a) || ordemDoDono(s, a) - ordemDoDono(s, b)) }))
     .sort((a, b) => total(b.cards) - total(a.cards) || a.nome.localeCompare(b.nome, 'pt-BR'));
 }
 /* Começa aberto só o primeiro banco. Com busca ou filtro, abrem todos os que têm resultado, e limpar volta ao que estava. */
 const painelAberto = (s, id, primeiro) => filtrando(s) ? s.naBusca[id] !== false : s.paineis[id] ?? primeiro;
 
-/* Abre o painel, o cartão e a parte em que o lançamento está. */
+/* Abre o painel e o cartão em que o lançamento está. Se ele vem depois do corte, abre a lista inteira. */
 function mostrar(s, id) {
   const l = s.lancs.find(x => x.id === id), c = l.c && cartao(s, l.c);
   s.paineis[c ? c.n : 'Pix e outros'] = true;
-  if (c) { s.escolhido[c.n] = c.id; s.parte[c.id] = ehParcela(l) ? 'parcelas' : 'compras'; }
+  if (c) { s.escolhido[c.n] = c.id; if (ordenarLancamentos(s, lancsDoCartao(s, c)).indexOf(l) >= NO_COMECO) s.inteira = { [c.id]: true }; }
   return s;
 }
-function botaoDoCartao(s, banco, c, atual) {
-  const todas = lancsDoCartao(s, c), f = filtrando(s), valor = c.falhou ? 'Não chegou' : f ? reais(soma(todas.filter(l => passa(s, l)), l => l.v)) : todas.length || c.oficial ? reais(valorDoCartao(s, c)) : 'Sem lançamentos';
-  return botao('cartao-botao', 'escolher-cartao', { banco, id: c.id, k: 'cartao-' + c.id }, `<strong class="tn">•• ${c.f}${aConfirmar(todas) ? '<span class="sinal" role="img" aria-label="Estorno a confirmar"></span>' : ''}</strong><span class="tn">${valor}</span>`, ` aria-pressed="${atual}"`);
+/* Aba do cartão, só quando o banco tem dois ou mais na lista. */
+function abaDoCartao(s, banco, c, atual) {
+  const todas = lancsDoCartao(s, c), valor = c.falhou ? 'Não chegou' : reais(filtrando(s) ? soma(todas.filter(l => passa(s, l)), l => l.v) : valorDoCartao(s, c));
+  return botao('cartao-aba tn', 'escolher-cartao', { banco, id: c.id, k: 'cartao-' + c.id }, `•• ${c.f} · ${valor}${aConfirmar(todas) ? '<span class="sinal" role="img" aria-label="Estorno a confirmar"></span>' : ''}`, ` aria-pressed="${atual}"`);
 }
-/* Compras e Parcelas do cartão escolhido, com quem responde por ele à direita. */
+/* Dono e vencimento do cartão escolhido, embaixo do nome do banco. Na fatura fechada, também o que falta detalhar. */
+const DIA_DO_VENCIMENTO = 28;
+function donoDoCartao(s, c) {
+  const falta = c.oficial !== undefined ? c.oficial - soma(lancsDoCartao(s, c), l => l.v) : 0;
+  const detalhado = c.oficial === undefined || filtrando(s) ? '' : falta ? 'faltam ' + reais(falta) : 'tudo detalhado';
+  const texto = [c.dono && (pessoa(s, c.dono) === 'Você' ? 'Seu cartão' : 'Cartão de ' + pessoa(s, c.dono)), `${s.situacao === 'fechada' ? 'venceu' : 'vence'}\u00a0em\u00a0${DIA_DO_VENCIMENTO}/${s.mes.slice(5)}`, detalhado].filter(Boolean).join(' · ');
+  return maiuscula(texto);
+}
+/* Etiquetas do cartão escolhido, no cabeçalho do banco. */
+const selosDoCartao = (s, c) => s.conta ? `<span class="chip${c.perm === 'edita' ? ' c-gold' : ''}">${ic(c.perm === 'edita' ? 'lapis' : 'olho')}${c.perm === 'edita' ? 'Você pode editar' : 'Somente leitura'}</span>`
+  : c.dono ? '' : `<a class="chip c-warn" href="${CONFIG}" title="Definir em Configurações">Sem responsável</a>`;
+/* Lista do cartão escolhido. Mostra 8 no começo e nunca esconde um estorno a confirmar. */
 function listaDoCartao(s, c, todas) {
-  const f = filtrando(s), id = c ? c.id : 'fora', nome = c ? nomeCartao(c) : 'Pix e outros', ls = todas.filter(l => passa(s, l));
-  const aus = c && !f ? s.ausentes.filter(a => a.c === c.id) : [];
-  const partes = [['compras', 'Compras', ls.filter(l => !ehParcela(l))], ['parcelas', 'Parcelas', ls.filter(ehParcela)]].filter(([p, , x]) => x.length || (p === 'compras' && aus.length));
-  const pedida = s.parte[id] || (aConfirmar(ls) ? 'parcelas' : 'compras'), [parte, , daParte] = partes.find(([p]) => p === pedida) || partes[0] || ['', '', []];
-  const ed = ls.filter(l => podeEditar(s, l)), marc = ed.filter(l => s.sel.includes(l.id)).length;
-  const caixa = ed.length ? `<label class="cb-area"><input class="cb" type="checkbox" data-muda="sel-grupo" data-id="${id}" data-k="selg-${id}"${at('checked', marc === ed.length)}${marc && marc < ed.length ? ' data-meio="1"' : ''} aria-label="Selecionar todos de ${nome}"></label>` : '';
-  const selos = !c ? '' : (c.dono || s.conta ? '' : `<a class="chip c-warn" href="${CONFIG}" title="Definir em Configurações">Sem responsável</a>`) + (s.conta ? `<span class="chip${c.perm === 'edita' ? ' c-gold' : ''}">${ic(c.perm === 'edita' ? 'lapis' : 'olho')}${c.perm === 'edita' ? 'Você pode editar' : 'Somente leitura'}</span>` : '');
-  const falta = c && c.oficial !== undefined ? c.oficial - soma(todas, l => l.v) : 0;
-  const dono = !c ? 'À parte da fatura' : [c.dono && (pessoa(s, c.dono) === 'Você' ? 'Seu cartão' : 'Cartão de ' + pessoa(s, c.dono)), c.oficial !== undefined && !f && (falta ? 'faltam ' + reais(falta) : 'tudo detalhado')].filter(Boolean).join(' · ');
-  const abas = c ? partes.map(([p, r, x]) => botao('parte-botao', 'parte', { id, v: p, k: 'parte-' + id + '-' + p }, `${r} <span class="tn">${x.length} · ${reais(soma(x, l => l.v))}</span>`, ` aria-pressed="${p === parte}"`)).join('') : '';
-  const linhas = linhasDaParte(s, daParte, parte), corta = !f && linhas.length > NO_COMECO, inteira = !!s.inteira[id + parte];
-  const mais = corta ? botao('mostrar-mais', 'mostrar-mais', { id: id + parte, k: 'mais-' + id }, inteira ? 'Mostrar menos' : 'Mostrar mais ' + (linhas.length - NO_COMECO), ` aria-expanded="${inteira}"`) : '';
-  const vazio = c && c.falhou ? 'Os lançamentos deste cartão ainda não chegaram. O valor dele está fora do subtotal.' : !partes.length ? (s.situacao === 'prevista' ? 'Nenhum lançamento previsto.' : 'Sem lançamentos neste vencimento.') : '';
-  return `<div class="partes-topo">${caixa}<div class="partes-botoes" role="group" aria-label="Lançamentos de ${nome}">${abas}</div><span class="mut cartao-dono">${c ? marca(c.m) : ''}${dono}${selos}</span></div>${vazio ? `<p class="sec-vazio mut">${vazio}</p>` : `<ul class="lancs" aria-label="${nome}, ${parte === 'parcelas' ? 'parcelas' : 'compras'}">${(corta && !inteira ? linhas.slice(0, NO_COMECO) : linhas).join('')}${parte === 'compras' ? aus.map(linhaAusente).join('') : ''}</ul>${mais}`}`;
+  const id = c ? c.id : 'fora', nome = c ? nomeCartao(c) : 'Pix e outros', f = filtrando(s);
+  if (c && c.falhou) return '<p class="sec-vazio mut">Os lançamentos deste cartão ainda não chegaram. O valor dele está fora do subtotal.</p>';
+  const ls = ordenarLancamentos(s, todas.filter(l => passa(s, l))), aus = c && !f ? s.ausentes.filter(a => a.c === c.id) : [];
+  const corta = !f && ls.length > NO_COMECO, inteira = !!s.inteira[id];
+  const vis = corta && !inteira ? ls.filter((l, i) => i < NO_COMECO || aConfirmar([l])) : ls, compras = vis.filter(l => !ehParcela(l)).length, linhas = linhasDaLista(s, vis);
+  const mais = corta && (inteira || vis.length < ls.length) ? botao('mostrar-mais', 'mostrar-mais', { id, k: 'mais-' + id }, inteira ? 'Mostrar menos' : 'Mostrar mais ' + (ls.length - vis.length), ` aria-expanded="${inteira}"`) : '';
+  return `<ul class="lancs" aria-label="Lançamentos de ${nome}">${linhas.slice(0, compras).join('')}${aus.map(linhaAusente).join('')}${linhas.slice(compras).join('')}</ul>${mais}`;
 }
-function moldura(s, { id, nome, icone, classe, aberto, total, sub, selos, topo, corpo }) {
-  return `<section class="cardsec banco ${classe}" id="${id}" data-k="g-${id}" aria-label="${nome}" tabindex="-1"><div class="banco-topo"><h3>${botao('banco-abre', 'abrir-banco', { id: nome, v: aberto ? '' : '1', k: 'banco-' + nome }, `${icone}<span class="dsp banco-nome">${nome}</span>${selos}<span class="banco-total"><strong class="dsp tn">${total}</strong>${sub ? `<span class="mut tn">${sub}</span>` : ''}</span>${ic('chev', 'chev')}`, ` aria-expanded="${aberto}"`)}</h3>${aberto ? topo : ''}</div>${aberto ? corpo : ''}</section>`;
+/* O botão do nome cobre o cabeçalho inteiro. A etiqueta com link fica por cima dele. */
+function moldura(s, { id, nome, final, detalhe, icone, classe, aberto, total, sub, selos, abas, corpo }) {
+  return `<section class="cardsec banco ${classe}" id="${id}" data-k="g-${id}" aria-label="${nome}" tabindex="-1"><div class="banco-topo"><div class="banco-cabeca">${icone}<div class="banco-quem"><h3>${botao('banco-abre', 'abrir-banco', { id: nome, v: aberto ? '' : '1', k: 'banco-' + nome }, `<span class="dsp banco-nome">${nome}</span>${final ? ` <span class="banco-final tn">•• ${final}</span>` : ''}`, ` aria-expanded="${aberto}"`)}</h3><span class="mut banco-dono">${detalhe}</span></div>${selos ? `<span class="banco-selos">${selos}</span>` : ''}<span class="banco-total"><strong class="dsp tn">${total}</strong>${sub ? `<span class="mut tn">${sub}</span>` : ''}</span>${ic('chev', 'chev')}</div>${aberto ? abas : ''}</div>${aberto ? corpo : ''}</section>`;
 }
 function painelDoBanco(s, { nome, cards }, primeiro) {
   const f = filtrando(s), mostra = f ? cards.filter(c => lancsDoCartao(s, c).some(l => passa(s, l))) : cards;
   if (!mostra.length) return '';
   const aberto = painelAberto(s, nome, primeiro), atual = mostra.find(c => c.id === s.escolhido[nome]) || mostra[0], chegou = cards.filter(c => !c.falhou), pendentes = soma(cards, c => aConfirmar(lancsDoCartao(s, c)));
   const total = soma(chegou, c => valorDoCartao(s, c)), visivel = soma(chegou, c => soma(lancsDoCartao(s, c).filter(l => passa(s, l)), l => l.v));
-  const selos = (chegou.length < cards.length ? '<span class="chip c-warn">Não chegou</span>' : '') + (pendentes ? `<span class="chip c-warn">${pendentes} a confirmar</span>` : '');
-  return moldura(s, { id: 'banco-' + nome.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, ''), nome, icone: '<span class="mini-b"></span>', classe: 'b-' + cards[0].b, aberto, selos,
+  const selos = (chegou.length < cards.length ? '<span class="chip c-warn">Não chegou</span>' : '') + (pendentes ? `<span class="chip c-warn">${pendentes} a confirmar</span>` : '') + selosDoCartao(s, atual);
+  return moldura(s, { id: 'banco-' + nome.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, ''), nome, final: mostra.length === 1 ? atual.f : '', detalhe: donoDoCartao(s, atual), icone: '<span class="mini-b"></span>', classe: 'b-' + cards[0].b, aberto, selos,
     total: !chegou.length ? 'Indisponível' : reais(f ? visivel : total), sub: f && visivel !== total ? 'de ' + reais(total) : '',
-    topo: `<div class="cartoes-do-banco" role="group" aria-label="Cartões do ${nome}">${mostra.map(c => botaoDoCartao(s, nome, c, c === atual)).join('')}</div>`, corpo: listaDoCartao(s, atual, lancsDoCartao(s, atual)) });
+    abas: mostra.length > 1 ? `<div class="cartoes-do-banco" role="group" aria-label="Cartões do ${nome}">${mostra.map(c => abaDoCartao(s, nome, c, c === atual)).join('')}</div>` : '', corpo: listaDoCartao(s, atual, lancsDoCartao(s, atual)) });
 }
 function painelDeFora(s, fora, primeiro) {
   const f = filtrando(s), vis = fora.filter(l => passa(s, l)), total = soma(fora, l => l.v), visivel = soma(vis, l => l.v);
   if (!vis.length) return '';
-  return moldura(s, { id: 'fora', nome: 'Pix e outros', icone: `<span class="tile" style="width: 40px; height: 32px">${ic('carteira')}</span>`, classe: 'fora', aberto: painelAberto(s, 'Pix e outros', primeiro), selos: '',
-    total: reais(visivel), sub: f && visivel !== total ? 'de ' + reais(total) : '', topo: '', corpo: listaDoCartao(s, null, fora) });
+  return moldura(s, { id: 'fora', nome: 'Pix e outros', detalhe: 'À parte da fatura', icone: `<span class="tile" style="width: 40px; height: 32px">${ic('carteira')}</span>`, classe: 'fora', aberto: painelAberto(s, 'Pix e outros', primeiro), selos: '',
+    total: reais(visivel), sub: f && visivel !== total ? 'de ' + reais(total) : '', abas: '', corpo: listaDoCartao(s, null, fora) });
+}
+
+/* Na barra da seleção, marca todas as linhas dos cartões que já têm alguma marcada. */
+function selecionarTodos(s, editaveis) {
+  const grupo = l => l.c || 'fora', ids = [...new Set(editaveis.filter(l => s.sel.includes(l.id)).map(grupo))], deles = editaveis.filter(l => ids.includes(grupo(l)));
+  const marcados = deles.filter(l => s.sel.includes(l.id)).length, um = ids[0] === 'fora' ? 'Pix e outros' : nomeCartao(cartao(s, ids[0]));
+  const onde = ids.length === 1 ? 'de ' + um : `dos ${ids.length} ${ids.includes('fora') ? 'grupos' : 'cartões'}`;
+  return `<label class="marcar"><input class="cb" type="checkbox" data-muda="sel-grupo" data-id="${ids.join(' ')}" data-k="sel-grupo"${at('checked', marcados === deles.length)}${marcados < deles.length ? ' data-meio="1"' : ''}>Selecionar todos ${onde}</label>`;
 }
 
 function ferramentas(s) {
   const todos = daFatura(s).concat(deFora(s)), vis = todos.filter(l => passa(s, l)), f = filtrando(s), temFora = deFora(s).length > 0;
   const ed = vis.filter(l => podeEditar(s, l)), marc = ed.filter(l => s.sel.includes(l.id));
   const naFatura = vis.filter(l => l.c), fora = vis.filter(l => !l.c), lote = !!(s.menu && s.menu.q === 'lote');
-  const barra = marc.length ? `<div class="lote" role="region" aria-label="Ações da seleção"><span class="grow" role="status">${b(plural(marc.length, 'selecionado', 'selecionados'))} · <span class="tn">${reais(soma(marc, l => l.v))}</span></span><div class="quem">${botao('btn dark sm', 'menu', { q: 'lote', id: 'lote', k: 'lote' }, 'Atribuir a' + ic('chev', 'chev'), ` aria-haspopup="menu" aria-expanded="${lote}"`)}${lote ? menuLote(s, marc) : ''}</div>${botao('btn ghost sm', 'limpar-selecao', { k: 'limpar-selecao' }, 'Limpar seleção')}</div>` : '';
+  const barra = marc.length ? `<div class="lote" role="region" aria-label="Ações da seleção"><span class="grow" role="status">${b(plural(marc.length, 'selecionado', 'selecionados'))} · <span class="tn">${reais(soma(marc, l => l.v))}</span></span>${selecionarTodos(s, ed)}<div class="quem">${botao('btn dark sm', 'menu', { q: 'lote', id: 'lote', k: 'lote' }, 'Atribuir a' + ic('chev', 'chev'), ` aria-haspopup="menu" aria-expanded="${lote}"`)}${lote ? menuLote(s, marc) : ''}</div>${botao('btn ghost sm', 'limpar-selecao', { k: 'limpar-selecao' }, 'Limpar seleção')}</div>` : '';
   const conta = `${b(`${vis.length} de ${lancs(todos.length)}`)}${naFatura.length ? ` · subtotal visível na fatura ${b(`<span class="tn">${reais(soma(naFatura, l => l.v))}</span>`)}` : ''}${fora.length ? ` · Pix e outros ${b(`<span class="tn">${reais(soma(fora, l => l.v))}</span>`)}` : ''}`;
   const resumo = f && vis.length ? `<div class="filtro-estado" role="status"><span class="grow">Mostrando ${conta}</span>${botao('btn line sm', 'limpar-filtros', { k: 'limpar-filtros' }, 'Limpar filtros')}</div>` : '';
   const podeAdicionar = !s.conta && s.situacao === 'aberta' && s.cards.length > 0;
@@ -428,13 +459,14 @@ function ferramentas(s) {
 <div class="filtros"><div class="busca">${ic('busca', 'ic bandeira')}<input class="inp" type="search" id="busca" data-k="busca" data-muda="busca" placeholder="Buscar por valor ou lançamento" aria-label="Buscar por valor ou lançamento" value="${esc(s.busca)}"></div>${temFora ? `<div class="revisao-escopo-opcoes" role="group" aria-label="Origem">${[['tudo', 'Tudo'], ['cartoes', 'Cartões'], ['fora', 'Pix e outros']].map(([v, r]) => botao('btn sm', 'origem', { v, k: 'origem-' + v }, r, ` aria-pressed="${s.origem === v}"`)).join('')}</div>` : ''}${ed.length ? `<label class="marcar"><input class="cb" type="checkbox" data-muda="sel-tudo" data-k="sel-tudo"${at('checked', marc.length === ed.length)}${marc.length && marc.length < ed.length ? ' data-meio="1"' : ''}>Selecionar ${f ? 'visíveis' : 'todos'}</label>` : ''}</div>${resumo}${barra}`;
 }
 
+const SEM_LANCAMENTOS = '<div class="card vazio" role="status"><strong class="dsp" style="font-size: 20px; font-weight: 600">Sem lançamentos neste vencimento</strong><span class="mut">Os lançamentos aparecem aqui quando chegarem do banco.</span></div>';
 function lancamentos(s) {
   const cards = cartoesVisiveis(s), fora = deFora(s), f = filtrando(s);
   const nada = cards.length > 0 && cards.every(c => c.falhou);
   if (nada && !fora.length) return '';
   const bancos = nada ? [] : bancosDaVisao(s);
   const grupos = bancos.map((b, i) => painelDoBanco(s, b, i === 0)).join('') + (fora.length ? painelDeFora(s, fora, !bancos.length) : '');
-  return `<section class="col revisao" aria-labelledby="lancamentos">${ferramentas(s)}${f && !grupos ? `<div class="card vazio" role="status"><strong class="dsp" style="font-size: 20px; font-weight: 600">Nenhum lançamento encontrado</strong><span class="mut">${s.busca.trim() ? `Nada com “${esc(s.busca.trim())}” neste vencimento e nesta visão.` : 'Nada com esses filtros neste vencimento e nesta visão.'} O total da fatura não muda.</span>${botao('btn line', 'limpar-filtros', { k: 'limpar-vazio' }, 'Limpar filtros')}</div>` : grupos}</section>`;
+  return `<section class="col revisao" aria-labelledby="lancamentos">${ferramentas(s)}${f && !grupos ? `<div class="card vazio" role="status"><strong class="dsp" style="font-size: 20px; font-weight: 600">Nenhum lançamento encontrado</strong><span class="mut">${s.busca.trim() ? `Nada com “${esc(s.busca.trim())}” neste vencimento e nesta visão.` : 'Nada com esses filtros neste vencimento e nesta visão.'} O total da fatura não muda.</span>${botao('btn line', 'limpar-filtros', { k: 'limpar-vazio' }, 'Limpar filtros')}</div>` : grupos || SEM_LANCAMENTOS}</section>`;
 }
 
 const osso = (w, h) => `<span class="sk" style="display: block; max-width: 100%; width: ${w}; height: ${h}px"></span>`;
@@ -580,7 +612,7 @@ function tela(s) {
 }
 
 const foto = s => JSON.stringify({ lancs: s.lancs, pessoas: s.pessoas, cards: s.cards, limites: s.limites, ausentes: s.ausentes, usuarios: s.usuarios, acessos: s.acessos });
-const Finny = { completar, tela, foto, totais, daFatura, reais, centavos, conferirDivisao, conferirLancamento, partes: { ICONES: D, ic, marca, alerta, b, botao, giro, dados, cabecalho, calendario, navegacao, blocos, gastos, quadroTotais, ultimasParcelas, ferramentas, bancosDaVisao, painelDoBanco, painelDeFora, botaoDoCartao, listaDoCartao, dataEmDestaque, mostrar, linhaLancamento, linhaAusente, menuResponsavel, celulaResponsavel, celulaTipo, janelaDividir, janelaLancar, janelaExcluir, gavetaDono, faixaCartao, menuMover, faixaNoAr, vaga, acessoDaColuna, colunaResponsavel, semResponsavel, avatar, osso, decisao, escolha, erro, AVISOS_LOGIN, botaoGoogle, blocoEntrada, pilhaDeCartoes, semCartoes } };
+const Finny = { completar, tela, foto, totais, daFatura, reais, centavos, conferirDivisao, conferirLancamento, partes: { ICONES: D, ic, marca, alerta, b, botao, giro, dados, cabecalho, calendario, navegacao, blocos, gastos, quadroTotais, ultimasParcelas, ferramentas, bancosDaVisao, painelDoBanco, painelDeFora, abaDoCartao, listaDoCartao, dataEmDestaque, mostrar, linhaLancamento, linhaAusente, menuResponsavel, celulaResponsavel, celulaTipo, janelaDividir, janelaLancar, janelaExcluir, gavetaDono, faixaCartao, menuMover, faixaNoAr, vaga, acessoDaColuna, colunaResponsavel, semResponsavel, avatar, osso, decisao, escolha, erro, AVISOS_LOGIN, botaoGoogle, blocoEntrada, pilhaDeCartoes, semCartoes } };
 if (typeof module !== 'undefined' && module.exports) { module.exports = Finny; return; }
 
 /* ---------- Ações (só no navegador) ---------- */
@@ -711,7 +743,6 @@ const ACOES = {
   'limpar-filtros'(s) { Object.assign(s, filtroVazio); return 'busca'; },
   'abrir-banco'(s, d) { s[filtrando(s) ? 'naBusca' : 'paineis'][d.id] = !!d.v; s.menu = null; },
   'escolher-cartao'(s, d) { s.escolhido[d.banco] = d.id; s.inteira = {}; s.menu = null; },
-  parte(s, d) { s.parte[d.id] = d.v; s.inteira = {}; s.menu = null; },
   'mostrar-mais'(s, d) { s.inteira = s.inteira[d.id] ? {} : { [d.id]: true }; },
   'limpar-selecao'(s) { s.sel = []; return 'sel-tudo'; },
   'abrir-compra'(s, d) {
@@ -857,7 +888,7 @@ const MUDANCAS = {
   busca(s, v) { s.busca = v; s.naBusca = {}; },
   recorte(s, v, el) { s.recorte = el.checked ? s.recorte.filter(x => x !== el.dataset.id) : s.recorte.concat(el.dataset.id); s.sel = []; },
   sel(s, v, el) { s.sel = el.checked ? s.sel.concat(el.dataset.id) : s.sel.filter(x => x !== el.dataset.id); },
-  'sel-grupo'(s, v, el) { const ids = editaveis(s).filter(l => (l.c || 'fora') === el.dataset.id).map(l => l.id); s.sel = s.sel.filter(x => !ids.includes(x)).concat(el.checked ? ids : []); },
+  'sel-grupo'(s, v, el) { const grupos = el.dataset.id.split(' '), ids = editaveis(s).filter(l => grupos.includes(l.c || 'fora')).map(l => l.id); s.sel = s.sel.filter(x => !ids.includes(x)).concat(el.checked ? ids : []); },
   'sel-tudo'(s, v, el) { s.sel = el.checked ? editaveis(s).map(l => l.id) : []; },
   'div-alcance'(s, v) { s.modal.alcance = v; },
   'div-a'(s, v) { s.modal.a = v; }, 'div-b'(s, v) { s.modal.b = v; }, 'div-valor'(s, v) { s.modal.va = v; },

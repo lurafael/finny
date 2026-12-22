@@ -63,12 +63,12 @@ function alterar(estado, id, mudanca) {
   Object.assign(estado.lancs.find(l => l.id === id), copiar(mudanca));
   return estado;
 }
-/* Deixa aberto na lista o banco, o cartão e a parte de um lançamento. */
+/* Deixa aberto na lista o banco e o cartão de um lançamento. */
 const emFoco = (id, estado) => {
-  const lista = Finny.partes.mostrar({ paineis: {}, escolhido: {}, parte: {}, cards: estado.cards, lancs: estado.lancs }, id);
-  return { ...estado, paineis: lista.paineis, escolhido: lista.escolhido, parte: lista.parte };
+  const lista = Finny.partes.mostrar({ paineis: {}, escolhido: {}, inteira: {}, mes: estado.mes || '2026-12', cards: estado.cards, lancs: estado.lancs }, id);
+  return { ...estado, paineis: lista.paineis, escolhido: lista.escolhido, inteira: lista.inteira };
 };
-/* Cartão com muitas compras, para o corte de 8 e as duas partes. */
+/* Cartão com muitas compras, para o corte de 8, com as parcelas no fim. */
 function listaLonga(extra = {}) {
   const lojas = ['Mercado da Vila', 'Farmácia Popular', 'Posto Avenida', 'Padaria do Bairro', 'Restaurante da Praça', 'Livraria Central', 'Papelaria Aurora', 'Café Jardim', 'Feira de sábado', 'Cinema'];
   const itens = ['Geladeira', 'Bicicleta', 'Sofá', 'Óculos', 'Colchão'], estado = dezembro(extra);
