@@ -73,9 +73,9 @@
 - **Spec 03**: [Atribuir uma compra](features/atribuir-compra/spec.md) implementada e verificada. Integrada à `main` pelo [PR #5](https://github.com/lurafael/finny/pull/5).
 - **Spec 04**: [Encontrar uma compra](features/encontrar-compra/plan.md) implementada, revisada e integrada à `main` pelo [PR #6](https://github.com/lurafael/finny/pull/6), no commit `366d44b`. O plano registra as correções e a verificação com dados fictícios. A conferência com a fatura real segue pendente.
 - **Spec 05** · Divisão implementada, conferida com a fatura real, revisada e integrada à `main` no commit `77c8c37`. No fechamento, passaram 176 testes do servidor, 83 de interface e o build da web. [Revisão](features/dividir-lancamento/review.md) · [PR #7](https://github.com/lurafael/finny/pull/7)
-- **Feature** · [Spec 06 · Editar todas as parcelas](features/editar-todas-as-parcelas/plan.md).
-- **Spec 06** · Implementada da Geral ao SQLite na branch `docs/spec-06-editar-parcelas` e simplificada para um modal único. Passaram 218 testes do servidor, 102 de interface e o build da web. Atribuir todas, dividir todas e desfazer foram conferidos com a fatura real. [Entrega](../docs/entregas.md#editar-todas-as-parcelas)
-- **Next step** · Enviar a branch da Spec 06, abrir o PR e integrar à `main`.
+- **Spec 06** · Edição de todas as parcelas integrada à `main` pelo [PR #8](https://github.com/lurafael/finny/pull/8), no commit `bc18c7f`. Passaram 218 testes do servidor, 102 de interface e o build da web. Atribuir todas, dividir todas e desfazer foram conferidos com a fatura real. [Entrega](../docs/entregas.md#editar-todas-as-parcelas)
+- **Spec 07** · [Ver a fatura por pessoa](features/fatura-por-responsavel/spec.md) em discussão na branch `docs/spec-07-abas-por-responsavel`.
+- **Next step** · Confirmar as escolhas em aberto da Spec 07 e aprovar a especificação para detalhar o design e o plano de implementação.
 - **Roadmap**: A Spec 11, **Animar a interface conforme o canvas**, está prevista após a Spec 10. [Sequência de entregas](../docs/entregas.md#sequência-de-specs)
 
 ## Testing
