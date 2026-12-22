@@ -282,6 +282,69 @@ public sealed partial class PixEOutrosTests : IDisposable
         Assert.Equal(["Loja 01/03"], Nomes(await Enviar(cliente, $"{Pix}/{gasto.id}/restaurar", null)));
     }
 
+    [Fact(DisplayName = "14 15 dividir mostra a parte de cada pessoa na aba dela e muda só Pix e outros")]
+    public async Task ConferirPorPessoa()
+    {
+        await using var host = Host();
+        using var cliente = await Abrir(host);
+        await Vincular(cliente, Gabi);
+        var gasto = Gasto("Presente", 10000, "2026-12-22");
+        await Cadastrar(cliente, Gasto("Feira", 2000, "2026-12-20"));
+        var antes = await Cadastrar(cliente, gasto);
+        var abaAntes = await Ler(cliente, "?responsavelId=" + Gabi);
+        Assert.Equal(("0.00", 0), Parte(abaAntes));
+
+        var rota = $"{Geral}/lancamentos/{gasto.id}/divisao";
+        object Partes(int versao, long primeira) => new { versao, valorDoLancamentoCentavos = 10000,
+            primeiroResponsavelId = Você, segundoResponsavelId = Gabi, primeiraParteCentavos = primeira };
+        await Enviar(cliente, rota, Partes(1, 5000));
+        var dividido = (await Enviar(cliente, rota, Partes(2, 6000))).GetProperty("fatura");
+        Assert.Equal([("Você", "1793.97", "80.00"), ("Gabi", "0.00", "40.00")], Totais(dividido));
+        var aba = await Ler(cliente, "?responsavelId=" + Gabi);
+        Assert.Equal(("40.00", 1), Parte(aba));
+        Assert.Equal(("Presente", "100.00"), (Nomes(aba).Single(), Decimal(Gastos(aba)[0].GetProperty("valor"))));
+        foreach (var campo in new[] { "total", "categorias", "cartoes", "bancos" })
+            Assert.Equal(antes.GetProperty(campo).GetRawText(), dividido.GetProperty(campo).GetRawText());
+        foreach (var campo in new[] { "total", "resumoPessoal", "cartoes" })
+            Assert.Equal(abaAntes.GetProperty(campo).GetRawText(), aba.GetProperty(campo).GetRawText());
+
+        var desfeito = (await Enviar(cliente, rota + "/desfazer", new { versao = 3, valorDoLancamentoCentavos = 10000 })).GetProperty("fatura");
+        Assert.Equal([("Você", "1793.97", "120.00")], Totais(desfeito));
+        var criado = await Enviar(cliente, $"{Geral}/lancamentos/{gasto.id}/atribuicao", new { versao = 4, nome = "Rui" });
+        Assert.Equal([("Você", "1793.97", "20.00"), ("Rui", "0.00", "100.00")], Totais(criado));
+
+        static (string?, int) Parte(JsonElement fatura) => (Decimal(fatura.GetProperty("pixEOutros").GetProperty("total")),
+            fatura.GetProperty("pixEOutros").GetProperty("quantidadeTotal").GetInt32());
+    }
+
+    [Fact(DisplayName = "14 o filtro de cartões não muda Pix e outros")]
+    public async Task IgnorarFiltroDeCartoes()
+    {
+        origem.Cobrancas = [Compra("Mercado", 179397), Compra("Padaria", 1000) with { Final = "5530" }];
+        origem.OutroCartao = [new("item", "Itaú", "Itaú", "5530", null, "2027-01", null, Aberto: true)];
+        await using var host = Host();
+        using var cliente = await Abrir(host);
+        var integral = await Cadastrar(cliente, Gasto("Presente", 9000, "2026-12-22", Gabi));
+        var filtrada = await Ler(cliente, "?cartaoId=" + Uri.EscapeDataString("item/Itaú/2345"));
+        Assert.NotEqual(Decimal(integral.GetProperty("total")), Decimal(filtrada.GetProperty("total")));
+        Assert.Equal(integral.GetProperty("pixEOutros").GetRawText(), filtrada.GetProperty("pixEOutros").GetRawText());
+    }
+
+    [Theory(DisplayName = "16 editar todas as parcelas responde 409 para um gasto sem gravar")]
+    [InlineData("atribuir")]
+    [InlineData("dividir")]
+    public async Task RecusarParcelas(string acao)
+    {
+        await using var host = Host();
+        using var cliente = await Abrir(host);
+        var gasto = Gasto("Presente", 9000, "2026-12-22");
+        var antes = await Cadastrar(cliente, gasto);
+        object edicao = acao == "atribuir" ? new { acao, responsavelId = Gabi } : new { acao, primeiroResponsavelId = Você, segundoResponsavelId = Gabi };
+        Assert.Equal(HttpStatusCode.Conflict, await Tentar(cliente, $"{Geral}/lancamentos/{gasto.id}/parcelas",
+            new { operacaoId = Guid.NewGuid(), versao = 1, edicao }));
+        Assert.Equal(antes.GetRawText(), (await Ler(cliente)).GetRawText());
+    }
+
     [Fact(DisplayName = "o banco da Spec 07.1.1 abre com as compras no cartão e aceita um gasto")]
     public async Task MigrarBancoAnterior()
     {
@@ -408,12 +471,13 @@ public sealed partial class PixEOutrosTests : IDisposable
     {
         public string Vencimento { get; set; } = "2027-01";
         public bool Indisponivel { get; set; }
+        public CicloBancario[] OutroCartao { get; set; } = [];
         public CobrancaBancaria[] Cobrancas { get; set; } = [Compra("Mercado", 179397)];
 
         public Task<LeituraBancaria> LerAsync(CancellationToken cancelamento) => Task.FromResult(Indisponivel
             ? new LeituraBancaria([], [], [new("item", null, "Itaú", false, "O banco não respondeu.")])
             : new LeituraBancaria([
-                new("item", "Itaú", "Itaú", "2345", null, "2027-01", null, Aberto: Vencimento == "2027-01"),
+                new("item", "Itaú", "Itaú", "2345", null, "2027-01", null, Aberto: Vencimento == "2027-01"), .. OutroCartao,
                 .. Vencimento == "2027-01" ? Array.Empty<CicloBancario>() : [new("item", "Itaú", "Itaú", "2345", null, Vencimento, null)]],
                 Cobrancas, [new("item", "Itaú", "Itaú", true, null)]));
     }

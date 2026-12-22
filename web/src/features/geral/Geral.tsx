@@ -524,7 +524,7 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
             </section>}
             {tipos.resultado && <AvisoDoTipo resultado={tipos.resultado} bloqueado={ocupado} repetir={troca => trocarTipo(troca, true)}
               conferir={tipos.conferir} recarregar={tipos.recarregar} />}
-            {fatura.resumoPessoal ? <GastosDaPessoa fatura={fatura} gastos={fatura.resumoPessoal.gastos} /> : <Totais fatura={fatura} />}
+            {fatura.resumoPessoal ? <GastosDaPessoa fatura={fatura} gastos={fatura.resumoPessoal.gastos} verPix={() => mostrarPix('grupo')} /> : <Totais fatura={fatura} />}
             <ComprasSemVencimento fatura={fatura} bloqueado={ocupado} salvando={ajustando} falha={falhaDoAjuste}
               responder={(id, daFatura) => void responder(id, daFatura)} />
             {fatura.situacao !== 'primeiraLeitura' && integral && <ListaDeLancamentos integral={integral} responsavelId={responsavelId} acoes={acoes} contexto={contexto}

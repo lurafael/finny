@@ -443,3 +443,15 @@ Implementada em 22/12/2026, criteria 1 a 13 do [plano](../.specs/features/lancam
 **Verificação.** Passaram 324 testes do servidor e 197 da interface com dados fictícios, além da checagem TypeScript e do build da web. A jornada foi conferida no Chrome em 1280 × 900 e 375 × 844, com a API e um SQLite temporário, uma origem bancária fictícia e a sessão simulada. Com um Pix de R$ 90,00, a fatura continuou em R$ 456,90.
 
 **Leitura do código.** Comece por `adicionarGasto` em [Geral.tsx](../web/src/features/geral/Geral.tsx) e siga para [AdicionarLancamento.tsx](../web/src/features/geral/AdicionarLancamento.tsx), [useGastos.ts](../web/src/features/geral/useGastos.ts) e [PixEOutros.tsx](../web/src/features/geral/PixEOutros.tsx). A regra do mês e do cadastro está em [PixEOutros.cs](../api/src/Finny.Application/PixEOutros.cs). Os testes estão em [pix-e-outros.spec.ts](../web/tests/pix-e-outros.spec.ts) e [PixEOutrosTests.cs](../api/tests/Finny.Tests/PixEOutrosTests.cs).
+
+### S2 · Conferir por pessoa e dividir o gasto
+
+Implementada em 22/12/2026, criteria 14 a 16 do [plano](../.specs/features/lancamentos-manuais/plan.md#s2-conferir-por-pessoa-e-dividir-o-gasto-p1). Aguarda o teste do usuário com a fatura real.
+
+- **Aba da pessoa.** A faixa ganha **Pix e outros** como terceira coluna, com a parte dela. **Ver** leva ao grupo, que lista só os gastos em que ela tem parte, com o valor inteiro na linha. Sem parte no mês, a coluna mostra R$ 0,00 e não tem **Ver**. O filtro de cartões não muda o valor.
+- **Atribuir e dividir.** O menu do responsável grava como em uma compra e muda só **Pix e outros**. Em **Editar divisão**, a janela mostra a carteira e diz que o gasto continua à parte da fatura e que as partes entram em **Pix e outros**. O canvas só tem essa janela para compras de cartão.
+- **Todas as parcelas.** Um pedido desses para um gasto é recusado com `409` sem gravar. A regra já existia e ganhou teste.
+
+**Verificação.** Passaram 328 testes do servidor e 201 da interface com dados fictícios, além da checagem TypeScript e do build da web. A divisão de R$ 100,00 em R$ 60,00 e R$ 40,00 foi conferida no Chrome em 1280 × 900 e 375 × 844, com a API e um SQLite temporário, uma origem bancária fictícia e a sessão simulada.
+
+**Leitura do código.** Comece por `GastosDaPessoa` em [ResumoPessoal.tsx](../web/src/features/geral/ResumoPessoal.tsx) e siga para `ValorDePixEOutros` em [PixEOutros.tsx](../web/src/features/geral/PixEOutros.tsx). A parte de cada pessoa é calculada por `Projetar` em [PixEOutros.cs](../api/src/Finny.Application/PixEOutros.cs), com teste em `ConferirPorPessoa` de [PixEOutrosTests.cs](../api/tests/Finny.Tests/PixEOutrosTests.cs).

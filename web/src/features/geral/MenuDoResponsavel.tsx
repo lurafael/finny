@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import type { Cartao, Lancamento, PedidoDeParcelas, Responsavel } from '../../shared/api/fatura';
+import type { Lancamento, PedidoDeParcelas, Responsavel } from '../../shared/api/fatura';
 import { Marca, Menu, Seta, useCliqueFora } from '../../shared/ui/Menu';
 import { Pessoa } from '../../shared/ui/Pessoa';
 import { centavosDe, metade, podeDividir } from './divisao';
+import type { GrupoDaLista } from './CartaoDaFatura';
 import { JanelaDaDivisao } from './JanelaDaDivisao';
 import { JanelaDoAlcance } from './JanelaDoAlcance';
 import { atribuir, dividirAoMeio, type EdicaoComAlcance } from './parcelas';
@@ -14,7 +15,7 @@ export const idDoControle = (lancamento: string) => 'responsavel-' + lancamento;
 
 interface Props {
   item: Lancamento;
-  cartao: Pick<Cartao, 'nome'>;
+  cartao: Pick<GrupoDaLista, 'nome' | 'foraDoCartao'>;
   responsaveis: Responsavel[];
   bloqueado: boolean;
   salvando: boolean;
@@ -104,7 +105,7 @@ export function MenuDoResponsavel({ item, cartao, responsaveis, bloqueado, salva
         : <Opcoes rotulo={`Responsável por ${item.descricao}`} responsaveis={responsaveis} atual={atual} selecionar={selecionar}
             dividirCom={podeDividir(item) ? dividirCom : undefined} criar={nome => pedir(atribuir({ nome }, nome))}
             recusado={recusado} bloqueado={bloqueado} fechar={fechar} sair={() => definirAberto(null)} />)}
-      {emEdicao && <JanelaDaDivisao compra={emEdicao} cartao={cartao.nome} responsaveis={responsaveis} bloqueado={bloqueado}
+      {emEdicao && <JanelaDaDivisao compra={emEdicao} cartao={cartao} responsaveis={responsaveis} bloqueado={bloqueado}
         aplicar={partes => void enviar({ tipo: 'dividir', partes }, emEdicao)}
         desfazer={() => void enviar({ tipo: 'desfazer' }, emEdicao)} fechar={fechar} />}
       {aberto === 'alcance' && rascunho && <JanelaDoAlcance compra={rascunho.compra} edicao={rascunho.edicao}

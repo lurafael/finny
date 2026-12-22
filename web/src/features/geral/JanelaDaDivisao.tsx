@@ -1,13 +1,15 @@
 import { useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import type { Lancamento, Responsavel } from '../../shared/api/fatura';
 import { classeDoBanco } from '../../shared/ui/Banco';
+import { IconeCanvas } from '../../shared/ui/IconeCanvas';
+import type { GrupoDaLista } from './CartaoDaFatura';
 import { centavosDe, lerReais, metade, mesmasPartes, paraCampo, partesDe, reais, type Partes } from './divisao';
 
 /** Edita as partes de uma compra dividida. O rascunho fica só aqui até **Aplicar**. */
 export function JanelaDaDivisao({ compra, cartao, responsaveis, bloqueado, aplicar, desfazer, fechar }: {
   /** A compra como estava ao abrir. A versão dela impede gravar sobre uma edição mais nova. */
   compra: Lancamento;
-  cartao: string;
+  cartao: Pick<GrupoDaLista, 'nome' | 'foraDoCartao'>;
   responsaveis: Responsavel[];
   bloqueado: boolean;
   aplicar: (partes: Partes) => void;
@@ -51,7 +53,7 @@ export function JanelaDaDivisao({ compra, cartao, responsaveis, bloqueado, aplic
         <header>
           <div>
             <h2 id={id + '-titulo'}>Editar divisão</h2>
-            <p>A compra continua no cartão em que foi cobrada.</p>
+            <p>{cartao.foraDoCartao ? 'O gasto continua à parte da fatura.' : 'A compra continua no cartão em que foi cobrada.'}</p>
           </div>
           <button className="fechar-janela" type="button" aria-label="Fechar" onClick={fechar}>
             <svg className="icone-canvas" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12 M18 6L6 18" /></svg>
@@ -59,8 +61,9 @@ export function JanelaDaDivisao({ compra, cartao, responsaveis, bloqueado, aplic
         </header>
         <div className="janela-corpo">
           <div className="janela-compra">
-            <span className={'icone-cartao ' + classeDoBanco(cartao)} aria-hidden="true" />
-            <div><strong>{compra.descricao}</strong><span>{cartao} · {compra.tipo}</span></div>
+            {cartao.foraDoCartao ? <span className="icone-pix"><IconeCanvas nome="carteira" /></span>
+              : <span className={'icone-cartao ' + classeDoBanco(cartao.nome)} aria-hidden="true" />}
+            <div><strong>{compra.descricao}</strong><span>{cartao.nome} · {compra.tipo}</span></div>
             <strong>{compra.valor.formatado}</strong>
           </div>
           <div className="partes">
@@ -87,7 +90,7 @@ export function JanelaDaDivisao({ compra, cartao, responsaveis, bloqueado, aplic
             <p className="erro-divisao" id={id + '-erro-valor'} role="alert">Informe um valor entre R$ 0,01 e {reais(total - 1)}.</p>}
           {mesmaPessoa && <p className="erro-divisao" id={id + '-erro-pessoa'} role="alert">Escolha duas pessoas diferentes.</p>}
           <div className="dica-divisao">
-            <span>As duas partes entram em {compra.divisao!.categoria}.</span>
+            <span>As duas partes entram em {cartao.foraDoCartao ? cartao.nome : compra.divisao!.categoria}.</span>
             <button className="tentar" type="button" onClick={() => definirValor(paraCampo(metade(total)))}>Metade para cada</button>
           </div>
         </div>

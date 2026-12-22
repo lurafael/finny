@@ -6,16 +6,24 @@ import { CartaoDaFatura, contar, type AcoesDaFatura } from './CartaoDaFatura';
 import { idDoControle } from './MenuDoResponsavel';
 import { PIX_E_OUTROS, type AlvoDoPix } from './gastos';
 
+/** O nome, o valor e o caminho até o grupo. Sem gasto que caiba à visão, o grupo não existe e **Ver** não aparece. */
+export function ValorDePixEOutros({ pix, ver }: { pix: PixEOutros; ver: () => void }) {
+  return <>
+    <div className="gasto-topo">
+      <h2>{PIX_E_OUTROS}</h2>
+      {Number(pix.quantidadeTotal) > 0 &&
+        <button className="ver" type="button" aria-label={`Ver os lançamentos de ${PIX_E_OUTROS}`} onClick={ver}>Ver<IconeCanvas nome="desce" /></button>}
+    </div>
+    <span className="gasto-valor">{pix.total.formatado}</span>
+  </>;
+}
+
 /** Quanto foi gasto fora do cartão no mês, ao lado da fatura. A busca e a categoria da lista não mudam o valor. */
 export function ResumoDePixEOutros({ pix, ver }: { pix: PixEOutros; ver: () => void }) {
   return (
     <section className="painel gastos resumo-pix" aria-label={PIX_E_OUTROS}>
       <div className="gasto">
-        <div className="gasto-topo">
-          <h2>{PIX_E_OUTROS}</h2>
-          <button className="ver" type="button" aria-label={`Ver os lançamentos de ${PIX_E_OUTROS}`} onClick={ver}>Ver<IconeCanvas nome="desce" /></button>
-        </div>
-        <span className="gasto-valor">{pix.total.formatado}</span>
+        <ValorDePixEOutros pix={pix} ver={ver} />
         <small>{contar(Number(pix.quantidadeTotal))} de {pix.mesExibicao}, à parte da fatura</small>
       </div>
     </section>

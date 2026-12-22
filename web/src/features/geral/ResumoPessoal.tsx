@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
 import type { Fatura, ResumoPessoal } from '../../shared/api/fatura';
 import { useCliqueFora } from '../../shared/ui/Menu';
+import { ValorDePixEOutros } from './PixEOutros';
 
 /** Quanto é de cada um, dentro do cartão da fatura. A API já escolhe quem aparece, a ordem e a soma do restante. */
 export function TotaisNoCartao({ resumo: { distribuicao, restante } }: { resumo: ResumoPessoal }) {
@@ -62,11 +63,15 @@ function MaisPessoas({ restante: { quantidade, valor, pessoas } }: { restante: N
   );
 }
 
-/** Quanto cabe à pessoa da aba em cada categoria dos cartões marcados. A busca e a categoria da lista não mudam a faixa. */
-export function GastosDaPessoa({ fatura, gastos }: { fatura: Fatura; gastos: ResumoPessoal['gastos'] }) {
+/**
+ * Quanto cabe à pessoa da aba em cada categoria dos cartões marcados e em Pix e outros, que não depende dos cartões.
+ * A busca e a categoria da lista não mudam a faixa.
+ */
+export function GastosDaPessoa({ fatura, gastos, verPix }: { fatura: Fatura; gastos: ResumoPessoal['gastos']; verPix: () => void }) {
+  const pix = fatura.pixEOutros;
   const pessoa = fatura.abas?.find(aba => aba.id === fatura.abaAtiva)?.nome;
   return (
-    <section className="painel gastos" aria-label={'Gastos de ' + pessoa}>
+    <section className={pix ? 'painel gastos com-pix' : 'painel gastos'} aria-label={'Gastos de ' + pessoa}>
       {gastos.map(({ nome, valor }) => (
         <div className="gasto" key={nome}>
           <h2>{nome}</h2>
@@ -74,6 +79,7 @@ export function GastosDaPessoa({ fatura, gastos }: { fatura: Fatura; gastos: Res
           {valor && fatura.situacao === 'parcial' && <small>Subtotal parcial</small>}
         </div>
       ))}
+      {pix && <div className="gasto"><ValorDePixEOutros pix={pix} ver={verPix} /></div>}
     </section>
   );
 }

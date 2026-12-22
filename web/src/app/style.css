@@ -395,13 +395,14 @@ button.lancamento-nome[aria-expanded="true"]::before { transform: none; }
 .balao li span { min-width: 0; overflow-wrap: anywhere; color: #ffffffcc; }
 .balao li strong { font-weight: 600; white-space: nowrap; }
 .gastos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gastos.com-pix { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .gasto { padding: 18px 24px; }
 .gasto + .gasto { border-left: 1px solid var(--cor-linha); }
 .painel.gastos h2 { padding: 0; font: 600 15px/1.7 "Inter Variable", Inter, sans-serif; }
 .gasto-valor { display: block; margin-top: 4px; font: 600 26px/1.2 "Inter Tight Variable", Inter, sans-serif; font-variant-numeric: tabular-nums; }
 .gasto-valor.sem-valor { color: var(--cor-cinza); font-size: 20px; line-height: 31px; }
 .resumo-pix { grid-template-columns: minmax(0, 1fr); align-content: start; }
-.gasto-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; }
+.gasto-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ver { display: inline-flex; align-items: center; gap: 4px; margin: -4px -8px -4px 0; padding: 4px 8px; border: 0; border-radius: 8px; background: none; color: var(--cor-ouro-texto); font: 600 13px/1.5 "Inter Variable", Inter, sans-serif; cursor: pointer; }
 .ver:hover { background: var(--cor-ouro-fundo); }
 .ver .icone-canvas { width: 15px; height: 15px; }
@@ -411,8 +412,8 @@ button.lancamento-nome[aria-expanded="true"]::before { transform: none; }
 @media (hover: hover) { .restante:hover button::after { background: #ffffff14; } }
 @media (max-width: 900px) { .resumos.com-pix { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) {
-  .ver { min-height: 44px; margin-block: -9px; }
-  .gastos { grid-template-columns: minmax(0, 1fr); }
+  .ver { min-height: 44px; margin-block: -10px; }
+  .gastos, .gastos.com-pix { grid-template-columns: minmax(0, 1fr); }
   .gasto { padding: 16px; }
   .gasto + .gasto { border-top: 1px solid var(--cor-linha); border-left: 0; }
 }

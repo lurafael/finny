@@ -251,6 +251,7 @@ O gasto usa o mesmo menu **Tipo** das compras de cartão. Entra depois da S3, de
 | O cadastro de responsável traz os limites de gasto. | Só o nome. | y - AD-058 |
 | Nenhum quadro para a resposta que não chegou no cadastro. | **Não deu para confirmar se foi salvo.**, com os campos travados e **Tentar de novo**. | y - AD-058 |
 | O subtítulo diz **Para o que ainda não chegou do banco ou foi pago sem cartão.** | **Para o que foi pago sem cartão.**, porque o cadastro em cartão está fora. | decorre da AD-052 |
+| **Editar divisão** diz **A compra continua no cartão em que foi cobrada.** e só tem quadro para compras de cartão | Em um gasto, diz **O gasto continua à parte da fatura.**, e as partes entram em **Pix e outros** | decorre do criterion 15 |
 
 ## Sources
 

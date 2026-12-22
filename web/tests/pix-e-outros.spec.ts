@@ -4,7 +4,15 @@ import { dinheiro } from './grupos';
 
 // Os casos levam o número do critério no plano da Spec 07.2. As regras do cadastro e do mês têm testes próprios no servidor.
 interface Pedido { id: string; tipo: string; descricao: string; valorCentavos: number; data: string; responsavelId: string }
-type Gravado = Pedido & { removido?: boolean };
+interface Partes { primeiroResponsavelId: string; segundoResponsavelId: string; primeiraParteCentavos: number }
+type Gravado = Pedido & { removido?: boolean; versao?: number; partes?: Partes };
+
+const nomeDe = (responsavelId: string) => pessoas.find(({ id }) => id === responsavelId)!.nome;
+/** Quanto do gasto cabe à pessoa. Sem pessoa, é o valor inteiro. */
+const parteDe = ({ valorCentavos, responsavelId, partes }: Gravado, pessoa?: string | null) =>
+  !pessoa ? valorCentavos : !partes ? (responsavelId === pessoa ? valorCentavos : 0)
+    : partes.primeiroResponsavelId === pessoa ? partes.primeiraParteCentavos
+      : partes.segundoResponsavelId === pessoa ? valorCentavos - partes.primeiraParteCentavos : 0;
 
 /** Hoje é 22/12/2026 em São Paulo. */
 class Servidor {
@@ -19,17 +27,20 @@ class Servidor {
   ler(responsavelId?: string | null, busca = '') {
     const base = fatura(responsavelId);
     const doMes = this.gastos.filter(item => !item.removido && item.data.startsWith('2026-12'));
-    const linhas = doMes.filter(item => !responsavelId || item.responsavelId === responsavelId);
+    const linhas = doMes.filter(item => parteDe(item, responsavelId));
     const visiveis = linhas.filter(item => item.descricao.toLowerCase().includes(busca.toLowerCase()));
-    const soma = (itens: Pedido[]) => dinheiro(itens.reduce((total, item) => total + item.valorCentavos, 0));
+    const soma = (itens: Gravado[], pessoa = responsavelId) => dinheiro(itens.reduce((total, item) => total + parteDe(item, pessoa), 0));
     const pixEOutros = doMes.length ? { mes: '2026-12', mesExibicao: 'dezembro', total: soma(linhas), totalVisivel: soma(visiveis),
       quantidadeTotal: linhas.length, quantidadeVisivel: visiveis.length, lancamentos: visiveis.map(item => ({
         id: item.id, descricao: item.descricao, data: item.data.split('-').reverse().join('/'), dia: item.data, tipo: 'Compra do mês', valor: dinheiro(item.valorCentavos),
-        manual: true, responsavel: pessoas.find(({ id }) => id === item.responsavelId)!.nome, versaoTipo: 1, divisao: null,
-        atribuicao: { responsavelId: item.responsavelId, versao: 1 } })) } : null;
-    const dela = (id: string) => doMes.filter(item => item.responsavelId === id);
+        manual: true, versaoTipo: 1, ...(item.partes ? {
+          responsavel: `${nomeDe(item.partes.primeiroResponsavelId)} e ${nomeDe(item.partes.segundoResponsavelId)}`, atribuicao: null,
+          divisao: { versao: item.versao, categoria: 'Compras do mês', partes: [item.partes.primeiroResponsavelId, item.partes.segundoResponsavelId]
+            .map(id => ({ responsavelId: id, nome: nomeDe(id), valor: dinheiro(parteDe(item, id)) })) },
+        } : { responsavel: nomeDe(item.responsavelId), divisao: null, atribuicao: { responsavelId: item.responsavelId, versao: item.versao ?? 1 } }) })) } : null;
+    const dela = (id: string) => doMes.filter(item => parteDe(item, id));
     const comPix = { ...base, pixEOutros, totaisPorResponsavel: base.totaisPorResponsavel.map(item => ({ ...item,
-      pixEOutros: dela(item.responsavel.id).length ? soma(dela(item.responsavel.id)) : null })) };
+      pixEOutros: dela(item.responsavel.id).length ? soma(dela(item.responsavel.id), item.responsavel.id) : null })) };
     if (busca) Object.assign(comPix, { cartoes: [], bancos: [], revisao: { ...base.revisao, quantidadeVisivel: 0, subtotalVisivel: dinheiro(0) } });
     if (this.situacao === 'completa') return comPix;
     const zerada = this.situacao === 'zerada';
@@ -64,6 +75,17 @@ class Servidor {
       gravar();
       return route.fulfill({ json: this.ler() });
     });
+    await page.route('**/api/faturas/aberta/lancamentos/**', route => {
+      const [id, ...acao] = new URL(route.request().url()).pathname.split('/lancamentos/')[1].split('/');
+      const pedido = route.request().postDataJSON();
+      const item = this.gastos.find(gravado => gravado.id === id)!;
+      expect(pedido.versao).toBe(item.versao ?? 1);
+      this.mudancas.push(acao.join('/'));
+      item.versao = pedido.versao + 1;
+      item.partes = acao.join('/') === 'divisao' ? pedido : undefined;
+      if (acao[0] === 'atribuicao') item.responsavelId = pedido.responsavelId;
+      return route.fulfill({ json: acao[0] === 'atribuicao' ? this.ler() : { versaoConfirmada: item.versao, quantidade: 1, fatura: this.ler() } });
+    });
     await page.goto(caminho);
   }
 }
@@ -88,6 +110,7 @@ async function preencher(page: Page, valor = '90,00') {
   await janela(page).getByLabel('Descrição').fill('Presente de aniversário');
   await janela(page).getByLabel('Valor').fill(valor);
 }
+const faixa = (page: Page, nome = 'Gabi') => page.getByRole('region', { name: 'Gastos de ' + nome });
 const semRolagemLateral = async (page: Page) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 
@@ -340,4 +363,71 @@ test('10 a remoção sem resposta avisa e pode ser repetida', async ({ page }) =
   await erro.getByRole('button', { name: 'Tentar de novo' }).click();
   await expect(aviso(page)).toContainText('Streaming removido');
   await expect(erro).toHaveCount(0);
+});
+
+for (const [largura, altura] of [[1280, 900], [375, 844]])
+  test(`14 e 15 em ${largura} px, divide na Geral e confere a parte na aba da Gabi`, async ({ page }) => {
+    await page.setViewportSize({ width: largura, height: altura });
+    const servidor = new Servidor();
+    servidor.gastos = [gasto('Presente', 10000), gasto('Feira', 2000)];
+    await servidor.instalar(page);
+    await page.getByRole('button', { name: 'Ver os lançamentos de Pix e outros' }).click();
+    await responsavelDe(page, 'Presente').click();
+    await page.getByRole('menuitem', { name: 'Dividir com Gabi' }).click();
+    await responsavelDe(page, 'Presente').click();
+    await page.getByRole('menuitem', { name: 'Editar divisão' }).click();
+    const divisao = page.getByRole('dialog', { name: 'Editar divisão' });
+    await expect(divisao).toContainText('O gasto continua à parte da fatura.');
+    await expect(divisao).toContainText('Pix e outros · Compra do mês');
+    await expect(divisao).toContainText('As duas partes entram em Pix e outros.');
+    await expect(divisao.locator('.icone-pix')).toBeVisible();
+    await expect(divisao.locator('.icone-cartao')).toHaveCount(0);
+    await divisao.getByLabel('Valor', { exact: true }).fill('60,00');
+    await divisao.getByRole('button', { name: 'Aplicar' }).click();
+    await expect(card(page)).toContainText('R$ 120,00');
+
+    await page.getByRole('button', { name: 'Gabi', exact: true }).first().click();
+    await expect(faixa(page).locator('.gasto')).toHaveText([/^Parcelados e recorrentes/, /^Compras do mês/, /^Pix e outros\s*Ver\s*R\$ 40,00$/]);
+    if (largura > 760) {
+      const alturas = await faixa(page).locator('.gasto-valor').evaluateAll(itens => itens.map(item => item.getBoundingClientRect().top));
+      expect(Math.max(...alturas) - Math.min(...alturas)).toBeLessThan(0.5);
+    }
+    const topos = await faixa(page).locator('.gasto').evaluateAll(itens => new Set(itens.map(item => Math.round(item.getBoundingClientRect().top))).size);
+    expect(topos).toBe(largura > 760 ? 1 : 3);
+    await semRolagemLateral(page);
+    await expect(card(page)).toHaveCount(0);
+    await faixa(page).getByRole('button', { name: 'Ver os lançamentos de Pix e outros' }).click();
+    await expect(grupo(page)).toBeFocused();
+    await expect(grupo(page).locator('.lanc')).toHaveCount(1);
+    await expect(linha(page, 'Presente')).toContainText('R$ 100,00');
+
+    // Desfazer a divisão devolve o gasto a Você, e ele sai da aba da Gabi.
+    await responsavelDe(page, 'Presente').click();
+    await page.getByRole('menuitem', { name: 'Desfazer divisão' }).click();
+    await expect(faixa(page)).toContainText('R$ 0,00');
+    await expect(grupo(page)).toHaveCount(0);
+    expect(servidor.mudancas).toEqual(['divisao', 'divisao', 'divisao/desfazer']);
+  });
+
+test('14 sem gasto no mês a faixa fica como antes, e quem não tem parte vê zero sem Ver', async ({ page }) => {
+  const servidor = new Servidor();
+  await servidor.instalar(page, '/?responsavel=' + gabi.id);
+  await expect(faixa(page).locator('.gasto')).toHaveCount(2);
+  servidor.gastos = [gasto('Feira', 2000)];
+  await page.reload();
+  await expect(faixa(page).locator('.gasto').nth(2)).toHaveText(/^Pix e outros\s*R\$ 0,00$/);
+  await expect(faixa(page).getByRole('button')).toHaveCount(0);
+  await expect(grupo(page)).toHaveCount(0);
+});
+
+test('15 atribuir um gasto na aba leva a parte para a outra pessoa', async ({ page }) => {
+  const servidor = new Servidor();
+  servidor.gastos = [gasto('Presente', 9000, gabi)];
+  await servidor.instalar(page, '/?responsavel=' + gabi.id);
+  await faixa(page).getByRole('button', { name: 'Ver os lançamentos de Pix e outros' }).click();
+  await responsavelDe(page, 'Presente').click();
+  await page.getByRole('menuitemradio', { name: 'Você' }).click();
+  await expect(grupo(page)).toHaveCount(0);
+  await expect(faixa(page)).toContainText('R$ 0,00');
+  await expect(page.getByRole('alert')).toHaveCount(0);
 });
