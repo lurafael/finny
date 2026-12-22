@@ -1,4 +1,5 @@
 verified_sha: f7ff39cadf02c6e4f00ca715174983af84d992dd
+fix_pass_sha: 7892e139e50a3598621223e93cdefd52f335932e
 
 # Revisão da Spec 07.2 · Lançamentos manuais e Pix e outros
 
