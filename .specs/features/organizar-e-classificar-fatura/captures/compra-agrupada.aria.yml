@@ -1,0 +1,174 @@
+- banner:
+  - strong: Finny
+  - navigation "Principal":
+    - link "Geral":
+      - /url: Finny-3-Geral.dc.html
+    - link "Configurações":
+      - /url: Finny-1-Cartoes.dc.html
+  - status: Edições salvas no Finny
+- main:
+  - heading "Geral" [level=1]
+  - text: Vencimento Dezembro
+  - link "Janeiro":
+    - /url: Finny-3b-Proxima-Fatura.dc.html
+  - link "Fevereiro":
+    - /url: Finny-3b-Fevereiro.dc.html
+  - button "Escolher outro vencimento"
+  - text: Visão dos cartões
+  - group "Visão dos cartões":
+    - button "Geral"
+    - button "Você"
+    - button "Todos os cartões" [disabled]
+  - region "Faturas em aberto":
+    - heading "Faturas em aberto" [level=2]
+    - status:
+      - text: "Dados do banco: hoje às 14:02"
+      - button "Atualizar dados do banco"
+    - text: 5 lançamentos em 1 de 1 cartão R$ 319,40
+    - button "Copiar resumo"
+  - region "Totais":
+    - heading "Totais" [level=2]
+    - table "Totais por responsável":
+      - rowgroup:
+        - row "Responsável Parcelados e recorrentes Compras do mês Estornos e encargos Total das faturas":
+          - columnheader "Responsável"
+          - columnheader "Parcelados e recorrentes"
+          - columnheader "Compras do mês"
+          - columnheader "Estornos e encargos"
+          - columnheader "Total das faturas"
+      - rowgroup:
+        - row "Você R$ 149,90 R$ 144,50 -R$ 15,00 R$ 279,40":
+          - rowheader "Você"
+          - cell "R$ 149,90"
+          - cell "R$ 144,50"
+          - cell "-R$ 15,00"
+          - cell "R$ 279,40":
+            - strong: R$ 279,40
+        - row "Gabi R$ 40,00 — — R$ 40,00":
+          - rowheader "Gabi"
+          - cell "R$ 40,00"
+          - cell "—"
+          - cell "—"
+          - cell "R$ 40,00":
+            - strong: R$ 40,00
+      - rowgroup:
+        - row "Total R$ 189,90 R$ 144,50 -R$ 15,00 R$ 319,40":
+          - rowheader "Total"
+          - cell "R$ 189,90"
+          - cell "R$ 144,50"
+          - cell "-R$ 15,00"
+          - cell "R$ 319,40":
+            - strong: R$ 319,40
+  - region "Lançamentos":
+    - heading "Lançamentos" [level=2]
+    - group "Categoria":
+      - button "Todos 5" [pressed]
+      - button "Parcelados e recorrentes 2"
+      - button "Compras do mês 2"
+      - button "Estornos e encargos 1"
+    - button "Adicionar lançamento"
+    - searchbox "Buscar por valor ou lançamento"
+    - checkbox "Selecionar todos"
+    - text: Selecionar todos
+    - region "Itaú •• 2345":
+      - checkbox "Selecionar todos de Itaú •• 2345"
+      - heading "Itaú •• 2345 Mastercard" [level=3]:
+        - text: Itaú •• 2345
+        - img "Mastercard"
+      - text: Seu cartão · 5 lançamentos Subtotal
+      - strong: R$ 319,40
+      - table "Lançamentos de Itaú •• 2345":
+        - rowgroup:
+          - row "Lançamento Valor Tipo Responsável":
+            - columnheader "Lançamento"
+            - columnheader "Valor"
+            - columnheader "Tipo"
+            - columnheader "Responsável"
+        - rowgroup:
+          - row "19 de dezembro sábado R$ 80,00":
+            - rowheader "19 de dezembro sábado R$ 80,00"
+          - 'row "Selecionar Restaurante da Praça Restaurante da Praça Manual R$ 80,00 Tipo de Restaurante da Praça: Compra do mês Responsável por Restaurante da Praça: Você"':
+            - cell "Selecionar Restaurante da Praça Restaurante da Praça Manual":
+              - checkbox "Selecionar Restaurante da Praça"
+              - button "Restaurante da Praça"
+              - text: Manual
+            - cell "R$ 80,00"
+            - 'cell "Tipo de Restaurante da Praça: Compra do mês"':
+              - 'button "Tipo de Restaurante da Praça: Compra do mês"': Compra do mês
+            - 'cell "Responsável por Restaurante da Praça: Você"':
+              - 'button "Responsável por Restaurante da Praça: Você"': Você
+        - rowgroup:
+          - row "18 de dezembro sexta-feira R$ 64,50":
+            - rowheader "18 de dezembro sexta-feira R$ 64,50"
+          - 'row "Selecionar Livraria Central Livraria Central R$ 64,50 Tipo de Livraria Central: Compra do mês Responsável por Livraria Central: Você"':
+            - cell "Selecionar Livraria Central Livraria Central":
+              - checkbox "Selecionar Livraria Central"
+              - button "Livraria Central"
+            - cell "R$ 64,50"
+            - 'cell "Tipo de Livraria Central: Compra do mês"':
+              - 'button "Tipo de Livraria Central: Compra do mês"': Compra do mês
+            - 'cell "Responsável por Livraria Central: Você"':
+              - 'button "Responsável por Livraria Central: Você"': Você
+        - rowgroup:
+          - row "10 de dezembro quinta-feira R$ 189,90":
+            - rowheader "10 de dezembro quinta-feira R$ 189,90"
+          - 'row "Selecionar Plano de celular Plano de celular R$ 100,00 Tipo de Plano de celular: Recorrente Responsável por Plano de celular: Você e Gabi"':
+            - cell "Selecionar Plano de celular Plano de celular":
+              - checkbox "Selecionar Plano de celular"
+              - button "Plano de celular"
+            - cell "R$ 100,00"
+            - 'cell "Tipo de Plano de celular: Recorrente"':
+              - 'button "Tipo de Plano de celular: Recorrente"': Recorrente
+            - 'cell "Responsável por Plano de celular: Você e Gabi"':
+              - 'button "Responsável por Plano de celular: Você e Gabi"': Você e Gabi
+          - 'row "Selecionar Academia Academia R$ 89,90 Tipo de Academia: Recorrente Responsável por Academia: Você"':
+            - cell "Selecionar Academia Academia":
+              - checkbox "Selecionar Academia"
+              - button "Academia"
+            - cell "R$ 89,90"
+            - 'cell "Tipo de Academia: Recorrente"':
+              - 'button "Tipo de Academia: Recorrente"': Recorrente
+            - 'cell "Responsável por Academia: Você"':
+              - 'button "Responsável por Academia: Você"': Você
+        - rowgroup:
+          - row "Parcelas de compras anteriores -R$ 15,00":
+            - rowheader "Parcelas de compras anteriores -R$ 15,00"
+          - row "Loja Exemplo Compra 08/10/2026 -R$ 15,00 2 parcelas · 3 estornos Você":
+            - cell "Loja Exemplo Compra 08/10/2026":
+              - button "Loja Exemplo" [expanded]
+              - text: Compra 08/10/2026
+            - cell "-R$ 15,00"
+            - cell "2 parcelas · 3 estornos"
+            - cell "Você"
+          - row "Loja Exemplo 03/04 Compra 08/10/2026 R$ 15,00 Parcela 3/4 Você":
+            - cell "Loja Exemplo 03/04 Compra 08/10/2026"
+            - cell "R$ 15,00"
+            - cell "Parcela 3/4"
+            - cell "Você"
+          - row "Loja Exemplo 04/04 Compra 08/10/2026 R$ 15,00 Parcela 4/4 Você":
+            - cell "Loja Exemplo 04/04 Compra 08/10/2026"
+            - cell "R$ 15,00"
+            - cell "Parcela 4/4"
+            - cell "Você"
+          - row "Estorno Loja Exemplo 01/04 O banco ainda não enviou este crédito. Se ele já aparece na sua fatura, confirme para descontar do total. -R$ 15,00 Estorno 1/4 Confirmar":
+            - cell "Estorno Loja Exemplo 01/04 O banco ainda não enviou este crédito. Se ele já aparece na sua fatura, confirme para descontar do total."
+            - cell "-R$ 15,00"
+            - cell "Estorno 1/4"
+            - cell "Confirmar":
+              - button "Confirmar"
+          - row "Est PCJ Loja Exemplo -02/04 Compra 08/10/2026 -R$ 15,00 Estorno 2/4 Você":
+            - cell "Est PCJ Loja Exemplo -02/04 Compra 08/10/2026"
+            - cell "-R$ 15,00"
+            - cell "Estorno 2/4"
+            - cell "Você"
+          - row "Est PCJ Loja Exemplo -03/04 Compra 08/10/2026 -R$ 15,00 Estorno 3/4 Você":
+            - cell "Est PCJ Loja Exemplo -03/04 Compra 08/10/2026"
+            - cell "-R$ 15,00"
+            - cell "Estorno 3/4"
+            - cell "Você"
+          - row "Est PCJ Loja Exemplo -04/04 Compra 08/10/2026 -R$ 15,00 Estorno 4/4 Você":
+            - cell "Est PCJ Loja Exemplo -04/04 Compra 08/10/2026"
+            - cell "-R$ 15,00"
+            - cell "Estorno 4/4"
+            - cell "Você"
+- status
