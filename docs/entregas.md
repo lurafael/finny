@@ -442,7 +442,7 @@ Em 22/12/2026, dois pontos do canvas chegaram ao app, junto com o fechamento da 
 
 ### S1 · Cadastrar um gasto e conferir na Geral
 
-Implementada em 22/12/2026, criteria 1 a 13 do [plano](../.specs/features/lancamentos-manuais/plan.md#s1-cadastrar-um-gasto-e-conferir-na-geral-p1). Aguarda o teste do usuário com a fatura real.
+Implementada em 22/12/2026, criteria 1 a 13 do [plano](../.specs/features/lancamentos-manuais/plan.md#s1-cadastrar-um-gasto-e-conferir-na-geral-p1). Aprovada pelo usuário em 22/12/2026, com a versão aberta na fatura real.
 
 - **Cadastro.** **Novo**, **Adicionar lançamento** abre a janela com a data de hoje e **Você**. Depois de salvar, a tela limpa os filtros, abre o grupo e leva o foco ao gasto. Se o gasto é de outra pessoa que não a da aba, abre a **Geral**. Se é de outro mês, o aviso diz o mês.
 - **Conferência.** A **Geral** mostra o card ao lado da fatura, a coluna em **Totais** e o grupo no fim da lista, com o mês escrito. Eles aparecem também com a fatura zerada ou indisponível.
@@ -457,7 +457,7 @@ Implementada em 22/12/2026, criteria 1 a 13 do [plano](../.specs/features/lancam
 
 ### S2 · Conferir por pessoa e dividir o gasto
 
-Implementada em 22/12/2026, criteria 14 a 16 do [plano](../.specs/features/lancamentos-manuais/plan.md#s2-conferir-por-pessoa-e-dividir-o-gasto-p1). Aguarda o teste do usuário com a fatura real.
+Implementada em 22/12/2026, criteria 14 a 16 do [plano](../.specs/features/lancamentos-manuais/plan.md#s2-conferir-por-pessoa-e-dividir-o-gasto-p1). Aprovada pelo usuário em 22/12/2026, com a versão aberta na fatura real.
 
 - **Aba da pessoa.** A faixa ganha **Pix e outros** como terceira coluna, com a parte dela. **Ver** leva ao grupo, que lista só os gastos em que ela tem parte, com o valor inteiro na linha. Sem parte no mês, a coluna mostra R$ 0,00 e não tem **Ver**. O filtro de cartões não muda o valor.
 - **Atribuir e dividir.** O menu do responsável grava como em uma compra e muda só **Pix e outros**. Em **Editar divisão**, a janela mostra a carteira e diz que o gasto continua à parte da fatura e que as partes entram em **Pix e outros**. O canvas só tem essa janela para compras de cartão.
@@ -469,7 +469,7 @@ Implementada em 22/12/2026, criteria 14 a 16 do [plano](../.specs/features/lanca
 
 ### S3 · Repetir um gasto na mesma data
 
-Implementada em 22/12/2026, criteria 17 a 21 do [plano](../.specs/features/lancamentos-manuais/plan.md#s3-repetir-um-gasto-na-mesma-data-p1). Aguarda o teste do usuário com a fatura real.
+Implementada em 22/12/2026, criteria 17 a 21 do [plano](../.specs/features/lancamentos-manuais/plan.md#s3-repetir-um-gasto-na-mesma-data-p1). Aprovada pelo usuário em 22/12/2026, com a versão aberta na fatura real.
 
 - **Cadastro.** A janela ganha **Tipo**, com **Gasto por Pix** e **Recorrente**, como no quadro 4d. **Recorrente** pede **Valor de cada vez**, **Próxima data** e **Frequência**, todo mês ou todo ano. Uma data de mês anterior é recusada. Na linha, o gasto diz **Vence em 27/12 · todo mês**. **Desfazer** no aviso do cadastro tira também os próximos.
 - **Repetição.** Abrir a **Geral** grava os meses que faltam, uma vez cada. Um gasto do dia 31 fica no último dia dos meses mais curtos e volta ao dia 31 depois.
@@ -484,7 +484,7 @@ Implementada em 22/12/2026, criteria 17 a 21 do [plano](../.specs/features/lanca
 
 ### S5 · Trocar o tipo do gasto
 
-Implementada em 22/12/2026, criterion 27 do [plano](../.specs/features/lancamentos-manuais/plan.md#s5-trocar-o-tipo-do-gasto-p1). Aguarda o teste do usuário com a fatura real.
+Implementada em 22/12/2026, criterion 27 do [plano](../.specs/features/lancamentos-manuais/plan.md#s5-trocar-o-tipo-do-gasto-p1). Aprovada pelo usuário em 22/12/2026, com a versão aberta na fatura real.
 
 - **Menu Tipo.** O gasto usa o mesmo menu das compras de cartão, e o texto diz que **Recorrente** repete todo mês na mesma data. A troca grava na hora e avisa com **Desfazer**.
 - **Recorrente.** Os próximos meses vêm com o responsável e a divisão que o gasto tem no momento da troca.
@@ -497,7 +497,7 @@ Implementada em 22/12/2026, criterion 27 do [plano](../.specs/features/lancament
 
 ### S4 · Encontrar o gasto e criar responsável
 
-Implementada em 22/12/2026, criteria 22 a 26 do [plano](../.specs/features/lancamentos-manuais/plan.md#s4-encontrar-o-gasto-e-criar-responsável-p2). Aguarda o teste do usuário com a fatura real.
+Implementada em 22/12/2026, criteria 22 a 26 do [plano](../.specs/features/lancamentos-manuais/plan.md#s4-encontrar-o-gasto-e-criar-responsável-p2). Aprovada pelo usuário em 22/12/2026, com a versão aberta na fatura real.
 
 - **Busca e categorias.** As contagens incluem **Pix e outros**. O resultado mostra separados o **subtotal visível na fatura** e o de **Pix e outros**.
 - **Origem.** Quando há gasto na visão, a lista oferece **Tudo**, **Cartões** e **Pix e outros**. A escolha se combina com a busca e a categoria, e **Limpar filtros** volta para **Tudo**.
