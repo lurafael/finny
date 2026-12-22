@@ -103,7 +103,7 @@ O fluxo começa em [Geral.tsx](../web/src/features/geral/Geral.tsx). A [classifi
 
 ## Atribuir uma compra
 
-Entrega da [Spec 03](../.specs/features/atribuir-compra/spec.md). Na Geral, abra o menu na coluna **Responsável** de uma compra, escolha a pessoa ou use **Adicionar responsável**. A escolha é salva na hora e **Totais** mostra uma linha por pessoa. Em um grupo parcelado, abra o grupo e escolha na linha da parcela. Para desfazer, escolha **Você**.
+Entrega da [Spec 03](../.specs/features/atribuir-compra/spec.md). Na Geral, abra o menu na coluna **Responsável** de uma compra, escolha a pessoa ou digite um nome novo e use **Criar**. A escolha é salva na hora e **Totais** mostra uma linha por pessoa. Em um grupo parcelado, abra o grupo e escolha na linha da parcela. Para desfazer, escolha **Você**.
 
 A primeira execução cria as tabelas `responsaveis` e `atribuicoes_lancamento`, sem mudar os lançamentos. Antes de atualizar uma instalação com dados reais, copie `dados/finny.db`.
 
@@ -400,11 +400,11 @@ A regra está no método `Integral`, de [CoberturaDaFatura.cs](../api/src/Finny.
 
 **Leitura do código.** Comece por [ComprasSemVencimento.tsx](../web/src/features/geral/ComprasSemVencimento.tsx). A regra está em [ComprasSemVencimento.cs](../api/src/Finny.Application/ComprasSemVencimento.cs) e os testes em [ComprasSemVencimentoTests.cs](../api/tests/Finny.Tests/ComprasSemVencimentoTests.cs).
 
-**Verificação.** Passaram 302 testes do servidor e 182 da interface com dados fictícios, além da checagem TypeScript e do build da web. A migração rodou em uma cópia do banco local. Falta o teste do usuário com a fatura real.
+**Verificação.** Passaram 302 testes do servidor e 182 da interface com dados fictícios, além da checagem TypeScript e do build da web. A migração rodou em uma cópia do banco local. Em 22/12/2026, o usuário pediu para fechar a spec. O teste da pergunta com a fatura real não foi informado.
 
 ### Ajuste · Criar, ocultar e bancos iguais no canvas
 
-Em 22/12/2026, o canvas recebeu as escolhas do usuário no chat (AD-045 a AD-049). O app ainda não mudou nesses pontos.
+Em 22/12/2026, o canvas recebeu as escolhas do usuário no chat (AD-045 a AD-051). Os bancos iguais e o **Criar** já [estão no app](#ajuste--bancos-iguais-e-criar-ao-digitar-no-app).
 
 - **+ Novo** abre **Adicionar lançamento** e **Adicionar responsável**. [Quadro 4h](../design/finny-canvas/project/Finny-4h-Novo.dc.html)
 - No menu do responsável, digitar um nome que não existe mostra **Criar “nome”**, que cadastra e já atribui. [Quadro 2v](../design/finny-canvas/project/Finny-2v-Criar-Responsavel.dc.html)
@@ -413,3 +413,16 @@ Em 22/12/2026, o canvas recebeu as escolhas do usuário no chat (AD-045 a AD-049
 - Todo banco mostra a quantidade de cartões, e cada cartão tem o próprio bloco, mesmo quando é um só.
 - Saiu o quadro `2c`, com sugestões e lembretes. Entrou o [quadro 3k](../design/finny-canvas/project/Finny-3k-Sem-Vencimento.dc.html), com a pergunta do vencimento.
 - A Geral das faturas previstas perdeu o aviso de últimas parcelas (AD-050).
+- Clicar no nome da compra não abre mais um detalhe, e o quadro `2h` saiu (AD-051). A compra agrupada continua abrindo as parcelas e os estornos dela.
+
+### Ajuste · Bancos iguais e Criar ao digitar no app
+
+Em 22/12/2026, dois pontos do canvas chegaram ao app, junto com o fechamento da Spec 07.1.1.
+
+- Todo banco mostra o nome e **1 cartão** ou **6 cartões**. Final, responsável e vencimento ficam no bloco do cartão, também quando o banco tem um só (AD-049). O selo **Sem responsável** fica nesse bloco.
+- O menu do responsável começa em **Buscar ou criar**. Digitar filtra as pessoas, sem diferenciar acentos. **Enter** escolhe quem já existe. Um nome novo mostra **Criar “nome”**, que cadastra e já atribui (AD-046). O formulário **Adicionar responsável** saiu desse menu.
+- Se o servidor recusar o nome, o menu volta com o texto e o motivo. Na compra parcelada, a escolha do alcance continua antes de gravar.
+
+**Leitura do código.** Comece por [ListaPorBanco.tsx](../web/src/features/geral/ListaPorBanco.tsx) para os bancos e por `Opcoes`, em [MenuDoResponsavel.tsx](../web/src/features/geral/MenuDoResponsavel.tsx), para a criação. Os testes são ORG-09 a ORG-14, em [organizar-lista.spec.ts](../web/tests/organizar-lista.spec.ts), e ATR-09 a ATR-18, em [atribuir-compra.spec.ts](../web/tests/atribuir-compra.spec.ts).
+
+**Verificação.** Passaram 183 testes da interface com dados fictícios, a checagem TypeScript e o build da web. O servidor não mudou neste ajuste. As telas foram conferidas em 1280 e 375 px.

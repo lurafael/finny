@@ -327,17 +327,13 @@ function ajustarEstorno(s, d, falta) {
   return 'ajuste-' + i.id;
 }
 
-function detalheLancamento(s, l) {
-  const c = l.c && cartao(s, l.c);
-  return `<div class="detalhe" data-k="det-${l.id}"><dl class="perde"><dt>Cartão</dt><dd>${c ? nomeCartao(c) : 'Pix e outros'}</dd><dt>${l.t === 'parc' ? 'Parcela' : 'Data'}</dt><dd class="tn">${esc(l.t === 'parc' ? l.p + ' · compra em ' + l.q : l.q)}</dd><dt>Vencimento</dt><dd>${mesDe(s)} de ${s.mes.slice(0, 4)}</dd><dt>Valor por responsável</dt><dd class="tn">${l.r.map(([p, v]) => esc(pessoa(s, p)) + ' ' + reais(v)).join(' · ')}</dd><dt>Atribuição</dt><dd>${l.ed ? l.t === 'parc' ? 'Edição salva no Finny para ' + (l.alcance === 'todas' ? 'todas as parcelas.' : 'só esta parcela.') : 'Edição salva no Finny. Vale só para esta compra.' : s.conta ? 'Inicial' : 'Inicial. Toda compra começa com Você.'}</dd></dl>${botao('btn line sm', 'abrir', { id: l.id, k: 'fechar-' + l.id }, 'Fechar detalhe')}</div>`;
-}
 /* `data` é a data em destaque, vazia quando a linha de cima já mostra o mesmo dia. */
 function linhaLancamento(s, l, data = '') {
   if (l.itens) return compraAgrupada(s, l, data);
-  const edita = podeEditar(s, l), aberta = s.aberta === l.id, ultima = l.p && l.p.split('/')[0] === l.p.split('/')[1];
-  const classes = ['lanc', l.oculto && 'oculto', aberta ? 'aberta' : l.novo && 'recem'].filter(Boolean).join(' ');
+  const edita = podeEditar(s, l), ultima = l.p && l.p.split('/')[0] === l.p.split('/')[1];
+  const classes = ['lanc', l.oculto && 'oculto', l.novo && 'recem'].filter(Boolean).join(' ');
   const caixa = edita ? `<label class="cb-area"><input class="cb" type="checkbox" data-muda="sel" data-id="${l.id}" data-k="sel-${l.id}"${at('checked', s.sel.includes(l.id))} aria-label="Selecionar ${esc(l.d)}"></label>` : '';
-  return `<li class="${classes}" data-k="l-${l.id}">${data}${caixa}<div class="lanc-nome"><button class="lancamento-nome" type="button" data-acao="abrir" data-id="${l.id}" data-k="nome-${l.id}" aria-expanded="${aberta}">${esc(l.d)}</button>${l.manual ? ' <span class="chip chip-mini">Manual</span>' : ''}${ultima ? ' <span class="chip chip-mini c-gold">Última parcela</span>' : ''}${meta(l) ? `<div class="mut lancamento-info tn">${esc(meta(l))}</div>` : ''}${l.oculto ? `<div class="lancamento-info fora-do-total">${ic('oculto')}<span>Fora do total</span>${botao('btn line sm', 'mostrar-ocultos', { id: l.id, k: 'mostrar-' + l.id }, 'Mostrar', ` aria-label="Mostrar ${esc(l.d)} no total"`)}</div>` : ''}${l.confirmada ? `<div class="mut lancamento-info">Você confirmou que é desta fatura. ${botao('btn ghost sm', 'responder-vencimento', { id: l.id, v: '', k: 'venc-' + l.id }, 'Desfazer')}</div>` : ''}</div><span class="lanc-valor tn${l.v < 0 ? ' neg' : ''}">${reais(l.v)}</span>${campos(celulaTipo(s, l), celulaResponsavel(s, l))}${aberta && !l.oculto ? detalheLancamento(s, l) : ''}</li>`;
+  return `<li class="${classes}" data-k="l-${l.id}">${data}${caixa}<div class="lanc-nome"><span class="lancamento-nome">${esc(l.d)}</span>${l.manual ? ' <span class="chip chip-mini">Manual</span>' : ''}${ultima ? ' <span class="chip chip-mini c-gold">Última parcela</span>' : ''}${meta(l) ? `<div class="mut lancamento-info tn">${esc(meta(l))}</div>` : ''}${l.oculto ? `<div class="lancamento-info fora-do-total">${ic('oculto')}<span>Fora do total</span>${botao('btn line sm', 'mostrar-ocultos', { id: l.id, k: 'mostrar-' + l.id }, 'Mostrar', ` aria-label="Mostrar ${esc(l.d)} no total"`)}</div>` : ''}${l.confirmada ? `<div class="mut lancamento-info">Você confirmou que é desta fatura. ${botao('btn ghost sm', 'responder-vencimento', { id: l.id, v: '', k: 'venc-' + l.id }, 'Desfazer')}</div>` : ''}</div><span class="lanc-valor tn${l.v < 0 ? ' neg' : ''}">${reais(l.v)}</span>${campos(celulaTipo(s, l), celulaResponsavel(s, l))}</li>`;
 }
 
 /* Compras que o banco enviou sem dizer em qual fatura entram. Ficam fora do total até a resposta. */
@@ -783,7 +779,6 @@ const ACOES = {
   },
   'confirmar-ajuste'(s, d) { return ajustarEstorno(s, d, false); },
   'desfazer-ajuste'(s, d) { return ajustarEstorno(s, d, true); },
-  abrir(s, d) { s.aberta = s.aberta === d.id ? null : d.id; return 'nome-' + d.id; },
   cal(s, d, raiz) { s.menu = null; s.cal = s.cal ? null : { ano: Number(s.mes.slice(0, 4)) }; foco.set(raiz, 'cal'); },
   ano(s, d) { s.cal = { ano: Number(d.v) }; },
   menu(s, d, raiz) {
@@ -817,11 +812,11 @@ const ACOES = {
   },
   ocultar(s, d, raiz) {
     const ids = s.sel, valor = soma(s.lancs.filter(l => ids.includes(l.id)), l => l.v);
-    editar(raiz, `${lancs(ids.length)} fora do total. ${reais(valor)} a menos`, e => { e.lancs.filter(l => ids.includes(l.id)).forEach(l => { l.oculto = true; }); e.sel = []; e.aberta = null; }, 'mostrar-ocultos');
+    editar(raiz, `${lancs(ids.length)} fora do total. ${reais(valor)} a menos`, e => { e.lancs.filter(l => ids.includes(l.id)).forEach(l => { l.oculto = true; }); e.sel = []; }, 'mostrar-ocultos');
   },
   'mostrar-ocultos'(s, d, raiz) {
     const xs = s.lancs.filter(l => l.oculto && (!d.id || l.id === d.id)), ids = xs.map(l => l.id);
-    editar(raiz, `${d.id ? xs[0].d + ' voltou' : lancs(ids.length) + (ids.length === 1 ? ' voltou' : ' voltaram')} ao total`, e => { e.lancs.filter(l => ids.includes(l.id)).forEach(l => { delete l.oculto; }); }, d.id ? 'nome-' + d.id : 'sel-tudo');
+    editar(raiz, `${d.id ? xs[0].d + ' voltou' : lancs(ids.length) + (ids.length === 1 ? ' voltou' : ' voltaram')} ao total`, e => { e.lancs.filter(l => ids.includes(l.id)).forEach(l => { delete l.oculto; }); }, d.id ? 'resp-' + d.id : 'sel-tudo');
   },
   /* v: 1 é desta fatura, 0 é de outra e vazio desfaz. */
   'responder-vencimento'(s, d, raiz) {
@@ -878,7 +873,7 @@ const ACOES = {
       Object.assign(e, filtroVazio);
       mostrar(e, id);
       if (fora ? !deFora(e).some(l => l.id === id) : !cartoesVisiveis(e).some(c => c.id === m.cartao)) { e.visao = 'geral'; e.recorte = []; }
-    }, outroMes ? 'novo' : 'nome-' + id), 700);
+    }, outroMes ? 'novo' : 'resp-' + id), 700);
   },
   fechar(s, d, raiz) { if (!(s.modal && s.modal.salvando)) fecharTudo(raiz); },
   /* No app, a resposta vem do Google. Aqui a espera é simulada e termina na Geral. */

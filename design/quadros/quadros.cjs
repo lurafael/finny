@@ -76,7 +76,6 @@ module.exports = [
       ['Finny-2i-Busca-Por-Valor', '2i · Busca por valor', dezembro({ busca: '80' })],
       ['Finny-2m-Busca-Vazia', '2m · Busca sem resultado', dezembro({ busca: 'padoca' })],
       ['Finny-2n-Selecao-Em-Lote', '2n · Filtro com seleção em lote', dezembro({ cat: 'mes', sel: ['livraria', 'mercado'] })],
-      ['Finny-2h-Compra-Aberta', '2h · Compra em foco', emFoco('mercado', dezembro({ aberta: 'mercado' }))],
       ['Finny-2t-Lista-Longa', '2t · Cartão com muitos lançamentos', D.listaLonga()],
       ['Finny-2u-Fora-Do-Total', '2u · Lançamento oculto, fora do total', emFoco('mercado', alterar(dezembro(), 'mercado', { oculto: true }))]
     ], [

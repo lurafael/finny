@@ -419,12 +419,8 @@ button.lancamento-nome:focus-visible{outline:2px solid var(--cor-ouro);outline-o
 .opcao-alcance>span{display:grid;gap:2px}.opcao-alcance strong{font-size:14px;font-weight:600;line-height:1.35}.opcao-alcance .mut{font-size:13px;line-height:1.4}
 .alcance{display:grid;gap:3px;padding:8px 10px 6px;font-size:14px;overflow-wrap:anywhere}
 .alcance .mut{font-size:12px;line-height:1.4}
-.lanc.recem,.lanc.aberta{background:var(--cor-ouro-fundo)}
-.lanc.aberta{box-shadow:inset 3px 0 0 var(--cor-ouro)}
-.detalhe,.itens-compra{grid-area:det}
-.detalhe{padding:10px 0 6px}
-.detalhe .perde{margin-bottom:12px;background:var(--cor-superficie);border:1px solid #EBDDB9}
-.detalhe .perde dd{font-weight:500}
+.lanc.recem{background:var(--cor-ouro-fundo)}
+.itens-compra{grid-area:det}
 .itens-compra{margin:8px -18px -9px;border-radius:0 0 7px 7px;overflow:hidden}
 .item-compra{background:#FAFAFC;border-top:1px solid var(--cor-divisoria)}
 /* Totais e lista em telas estreitas: cada linha vira um bloco, sem rolagem lateral */
