@@ -19,6 +19,7 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | 06 · [Editar todas as parcelas](../.specs/features/editar-todas-as-parcelas/plan.md) | Ao atribuir ou dividir uma compra parcelada, escolher **Só esta parcela** ou **Todas as parcelas** em um modal e desfazer a edição de todas. |
 | 07 · [Ver a fatura por pessoa](../.specs/features/fatura-por-responsavel/plan.md) | Vincular e conferir um cartão, filtrar os cartões da aba ativa e depois trocar ou remover vínculos pelo menu ou por arraste. |
 | 07.1 · [Organizar e classificar a fatura](#organizar-a-lista-e-definir-o-tipo) | Conferir os lançamentos por dia, na ordem combinada, e marcar uma compra como **Recorrente** ou **Compra do mês**. Entra após o fechamento da Spec 07 e antes da Spec 08. |
+| 07.2 · [Lançamentos manuais e Pix e outros](#lançamentos-manuais-e-pix-e-outros) | Cadastrar um gasto fora do cartão e conferi-lo na coluna **Pix e outros** da faixa da pessoa e no grupo da lista. Entra após a 07.1 e antes da Spec 08. |
 | 08 · Conferir uma fatura fechada | Selecionar um vencimento e comparar o valor oficial com os lançamentos persistidos do mesmo ciclo. |
 | 09 · Compartilhar por responsável para leitura | A conta ADM concede e revoga a leitura por responsável. Com uma segunda conta, confira os cartões vinculados, os valores atribuídos em outras faturas e o bloqueio após a revogação. |
 | 10 · Delegar a revisão por responsável | A conta ADM concede a edição dos cartões de um responsável e verifica que a pessoa pode atribuir ou dividir lançamentos no recorte concedido. |
@@ -33,7 +34,7 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | **S2b · Detalhar o resumo da pessoa** | Exibir a distribuição no cartão da fatura, **Mais N** com o balão e a faixa com **Parcelados e recorrentes** e **Compras do mês**. |
 | **S3 · Trocar e remover vínculos** | Mover entre responsáveis ou deixar **Sem responsável**, pelo menu ou por arraste. Conferir a persistência e a recuperação de falhas e conflitos. |
 
-O [estado do projeto](../.specs/STATE.md#handoff) indica qual rodada está ativa. A S1 foi aprovada pelo usuário em 22/12/2026 e integrada à `main` em `427dcfb`. A S2a e a S2b estão implementadas e aguardam a validação do usuário. Depois vêm a S3 e o fechamento da Spec 07. [PR #9](https://github.com/lurafael/finny/pull/9) · [Entrega da S2a](#s2a--filtrar-os-cartões) · [Entrega da S2b](#s2b--detalhar-o-resumo-da-pessoa)
+O [estado do projeto](../.specs/STATE.md#handoff) indica qual rodada está ativa. A S1 foi aprovada pelo usuário em 22/12/2026 e integrada à `main` em `427dcfb`. A S2a e a S2b foram testadas e aprovadas pelo usuário em 22/12/2026 e aguardam a publicação do PR. Depois vêm a S3 e o fechamento da Spec 07. [PR #9](https://github.com/lurafael/finny/pull/9) · [Entrega da S2a](#s2a--filtrar-os-cartões) · [Entrega da S2b](#s2b--detalhar-o-resumo-da-pessoa)
 
 ### Organizar a lista e definir o tipo
 
@@ -47,6 +48,18 @@ O [estado do projeto](../.specs/STATE.md#handoff) indica qual rodada está ativa
 O plano separa a organização da lista e a edição do tipo em duas fatias. Falta combinar a data usada na primeira parcela quando o banco omite a data original da compra e apresentar o plano para aceite. [Plano da Spec 07.1](../.specs/features/organizar-e-classificar-fatura/plan.md)
 
 Referências no canvas: [Geral](../design/finny-canvas/project/Finny-3-Geral.dc.html) · [Menu do tipo](../design/finny-canvas/project/Finny-2s-Menu-Tipo.dc.html) · [Folha da lista](../design/finny-canvas/project/Finny-DS-Lista.dc.html)
+
+### Lançamentos manuais e Pix e outros
+
+**Spec 07.2.** Entra depois da 07.1 e antes da Spec 08. O Finny importa só os lançamentos dos cartões, então **Pix e outros** depende do lançamento manual. A spec entrega juntos:
+
+- o cadastro de um gasto fora do cartão, como um Pix;
+- a coluna **Pix e outros** na faixa da pessoa, com o botão **Ver** que leva ao grupo;
+- o grupo **Pix e outros** na lista.
+
+O canvas também desenha o lançamento manual em um cartão, o parcelado e o recorrente. O plano, ainda por escrever, define com o usuário quais deles entram nesta spec.
+
+Referências no canvas: [Pix](../design/finny-canvas/project/Finny-4c-Lancamento-Pix.dc.html) · [No cartão](../design/finny-canvas/project/Finny-4-Lancamento-Cartao.dc.html) · [Parcelado](../design/finny-canvas/project/Finny-4b-Lancamento-Parcelado.dc.html) · [Recorrente](../design/finny-canvas/project/Finny-4d-Lancamento-Recorrente.dc.html) · [Faixa da pessoa](../design/finny-canvas/project/Finny-3-Sem-Limite.dc.html)
 
 ### Últimas parcelas
 

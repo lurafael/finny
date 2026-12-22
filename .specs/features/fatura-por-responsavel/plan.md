@@ -1,12 +1,14 @@
 # Spec 07 · Ver a fatura por pessoa
 
-**Status** · S1 implementada e verificada com dados fictícios em 2026-12-22. Aprovada pelo usuário em 2026-12-22. A S2a está implementada e verificada com dados fictícios, e aguarda a validação do usuário. A S2b está implementada e verificada com dados fictícios sobre a S2a, e também aguarda validação. [PR #9 da S1](https://github.com/lurafael/finny/pull/9), integrado à `main` · [Resultado da S1](#resultado-da-s1) · [Resultado da S2a](#resultado-da-s2a) · [Resultado da S2b](#resultado-da-s2b)
+**Status** · S1 implementada e verificada com dados fictícios em 2026-12-22. Aprovada pelo usuário em 2026-12-22. A S2a e a S2b estão implementadas, verificadas com dados fictícios, testadas e aprovadas pelo usuário em 2026-12-22. Falta a S3. [PR #9 da S1](https://github.com/lurafael/finny/pull/9), integrado à `main` · [Resultado da S1](#resultado-da-s1) · [Resultado da S2a](#resultado-da-s2a) · [Resultado da S2b](#resultado-da-s2b)
 
 **Approved**: 2026-12-22 - user: "Eu aprovo a S1." (somente S1)
 
 **Approved**: 2026-12-22 - user: "Implemente a S2a da Spec 07 do Finny, seguindo a skill tlc-spec-lean." (somente S2a)
 
 **Approved**: 2026-12-22 - user: "Continua a sequencia do finny, na doc aprovada por engileza" (libera a S2b, próxima rodada da sequência)
+
+**Approved**: 2026-12-22 - user: "ok aprovo ja testei td" (aceite da S2a e da S2b entregues)
 
 **Review:** sent at d6d0340 - revisão independente da S1 concluída. [Revisão da S1](review.md)
 
