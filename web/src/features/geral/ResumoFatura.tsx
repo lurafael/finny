@@ -3,17 +3,16 @@ import { IconeCanvas } from '../../shared/ui/IconeCanvas';
 import { selecaoDe } from './recorte';
 import { TotaisNoCartao } from './ResumoPessoal';
 
-/** A lista pode estar filtrada, por isso a contagem integral decide. */
+/** A lista pode estar filtrada, por isso a contagem integral decide. Ela inclui Pix e outros, que não faz parte da fatura. */
 export function faturaSemLancamentos(fatura: Fatura) {
   return fatura.situacao === 'completa' && fatura.total?.decimal === '0.00'
-    && (fatura.revisao ? fatura.revisao.quantidadeTotal === 0
+    && (fatura.revisao ? Number(fatura.revisao.quantidadeTotal) === Number(fatura.pixEOutros?.quantidadeTotal ?? 0)
       : fatura.cartoes?.every(cartao => !cartao.lancamentos?.length));
 }
 
-/** O valor de todos os cartões da visão, para comparar com a seleção. Um valor incompleto diz que é incompleto. */
+/** O valor de todos os cartões da visão, para comparar com a seleção. */
 function referenciaDaVisao({ totalDaVisao, situacaoDaVisao }: Fatura) {
   if (!totalDaVisao) return 'Total de todos os cartões indisponível';
-  if (situacaoDaVisao === 'parcial') return `Subtotal parcial de ${totalDaVisao.formatado} em todos os cartões`;
   return `${totalDaVisao.formatado} em todos os cartões${situacaoDaVisao === 'falhaComDados' ? ', com dados anteriores' : ''}`;
 }
 
@@ -33,8 +32,7 @@ export function ResumoFatura({ fatura, atualizando, bloqueado, atualizar }: {
       <div className="fatura-cabecalho">
         <div className="fatura-titulo">
           <h2>Faturas em aberto</h2>
-          {fatura.situacao === 'parcial' ? <span className="chip-resumo">Subtotal parcial</span>
-            : recortada && fatura.total && <span className="chip-resumo">Recorte de cartões</span>}
+          {recortada && fatura.total && <span className="chip-resumo">Recorte de cartões</span>}
         </div>
         <div className="fatura-cobertura">
           <div className="fatura-acoes">

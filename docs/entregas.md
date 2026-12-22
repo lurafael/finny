@@ -21,6 +21,7 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | 07.1 · [Organizar e classificar a fatura](#organizar-a-lista-e-definir-o-tipo) | Conferir os lançamentos por dia, na ordem combinada, e marcar uma compra como **Recorrente** ou **Compra do mês**. Entra após o fechamento da Spec 07 e antes da Spec 08. |
 | 07.1.1 · [Confirmar compras sem vencimento](#confirmar-compras-sem-vencimento) | Dizer se uma compra que o banco enviou sem vencimento é da fatura em aberto, conferir o total e desfazer. Entra após a 07.1 e antes da 07.2. |
 | 07.2 · [Lançamentos manuais e Pix e outros](#lançamentos-manuais-e-pix-e-outros) | Cadastrar um gasto fora do cartão e conferi-lo na coluna **Pix e outros** da faixa da pessoa e no grupo da lista. Entra após a 07.1 e antes da Spec 08. |
+| 07.3 · [Fatura certa quando a Pluggy falha](#fatura-certa-quando-a-pluggy-falha) | Ver no Santander as parcelas que continuam em janeiro, cada compra na fatura certa e o painel de compras sem vencimento vazio. Entra após a 07.2 e antes da Spec 08. |
 | 08 · Conferir uma fatura fechada | Selecionar um vencimento e comparar o valor oficial com os lançamentos persistidos do mesmo ciclo. |
 | 09 · Compartilhar por responsável para leitura | A conta ADM concede e revoga a leitura por responsável. Com uma segunda conta, confira os cartões vinculados, os valores atribuídos em outras faturas e o bloqueio após a revogação. |
 | 10 · Delegar a revisão por responsável | A conta ADM concede a edição dos cartões de um responsável e verifica que a pessoa pode atribuir ou dividir lançamentos no recorte concedido. |
@@ -57,13 +58,23 @@ Referências no canvas: [Geral](../design/finny-canvas/project/Finny-3-Geral.dc.
 
 **Spec 07.2.** Entra depois da 07.1 e antes da Spec 08. O Finny importa só os lançamentos dos cartões, então **Pix e outros** depende do lançamento manual. A spec entrega juntos:
 
-- o cadastro de um gasto fora do cartão, como um Pix;
+- o cadastro de um gasto fora do cartão, como um Pix, uma vez ou repetido na mesma data;
 - a coluna **Pix e outros** na faixa da pessoa, com o botão **Ver** que leva ao grupo;
 - o grupo **Pix e outros** na lista.
 
-O canvas também desenha o lançamento manual em um cartão, o parcelado e o recorrente. O plano, ainda por escrever, define com o usuário quais deles entram nesta spec.
+O gasto segue o mês da própria data, sem relação com o vencimento da fatura (AD-053). O lançamento manual em um cartão, à vista ou parcelado, está no canvas e fica para uma spec própria (AD-052). O [plano](../.specs/features/lancamentos-manuais/plan.md) tem cinco fatias e foi aprovado em 22/12/2026.
 
 Referências no canvas: [Pix](../design/finny-canvas/project/Finny-4c-Lancamento-Pix.dc.html) · [No cartão](../design/finny-canvas/project/Finny-4-Lancamento-Cartao.dc.html) · [Parcelado](../design/finny-canvas/project/Finny-4b-Lancamento-Parcelado.dc.html) · [Recorrente](../design/finny-canvas/project/Finny-4d-Lancamento-Recorrente.dc.html) · [Faixa da pessoa](../design/finny-canvas/project/Finny-3-Sem-Limite.dc.html)
+
+### Fatura certa quando a Pluggy falha
+
+**Spec 07.3.** Entra depois da 07.2 e antes da Spec 08. A Pluggy pode enviar uma compra sem a fatura ou omitir uma parcela, e o Finny depende dela para montar a fatura em aberto. A spec muda só o servidor, sem etiqueta nem aviso novo na tela (AD-059 e AD-060):
+
+- **S1** põe cada compra na fatura certa, pela previsão confiável do banco, pela sequência das parcelas ou pela data de fechamento;
+- **S2** completa as parcelas que continuam e que o banco ainda não enviou;
+- **S3** confere a fatura fechada com o total do banco e confirma ou descarta o que foi calculado.
+
+O [plano](../.specs/features/fatura-certa-sem-pluggy/plan.md) foi aprovado em 22/12/2026. A implementação começa depois da 07.2.
 
 ### Últimas parcelas
 
@@ -426,3 +437,95 @@ Em 22/12/2026, dois pontos do canvas chegaram ao app, junto com o fechamento da 
 **Leitura do código.** Comece por [ListaPorBanco.tsx](../web/src/features/geral/ListaPorBanco.tsx) para os bancos e por `Opcoes`, em [MenuDoResponsavel.tsx](../web/src/features/geral/MenuDoResponsavel.tsx), para a criação. Os testes são ORG-09 a ORG-14, em [organizar-lista.spec.ts](../web/tests/organizar-lista.spec.ts), e ATR-09 a ATR-18, em [atribuir-compra.spec.ts](../web/tests/atribuir-compra.spec.ts).
 
 **Verificação.** Passaram 183 testes da interface com dados fictícios, a checagem TypeScript e o build da web. O servidor não mudou neste ajuste. As telas foram conferidas em 1280 e 375 px.
+
+## Lançamentos manuais e Pix e outros
+
+### S1 · Cadastrar um gasto e conferir na Geral
+
+Implementada em 22/12/2026, criteria 1 a 13 do [plano](../.specs/features/lancamentos-manuais/plan.md#s1-cadastrar-um-gasto-e-conferir-na-geral-p1). Aprovada pelo usuário em 22/12/2026, com a versão aberta na fatura real.
+
+- **Cadastro.** **Novo**, **Adicionar lançamento** abre a janela com a data de hoje e **Você**. Depois de salvar, a tela limpa os filtros, abre o grupo e leva o foco ao gasto. Se o gasto é de outra pessoa que não a da aba, abre a **Geral**. Se é de outro mês, o aviso diz o mês.
+- **Conferência.** A **Geral** mostra o card ao lado da fatura, a coluna em **Totais** e o grupo no fim da lista, com o mês escrito. Eles aparecem também com a fatura zerada ou indisponível.
+- **Remover.** Tira o gasto na hora, e **Desfazer** o devolve com o mesmo responsável.
+- **Sem resposta.** A janela trava os campos e só deixa repetir o mesmo pedido ou fechar e reler a fatura.
+
+**Até as próximas fatias.** A janela não mostra **Tipo**, porque **Recorrente** entra na S3, e diz **Para o que foi pago sem cartão.** O tipo do gasto aparece como etiqueta até a S5. **Novo** só tem **Adicionar lançamento**, e as contagens das categorias ainda não incluem o gasto, até a S4. Atribuir e dividir já funcionam pelas rotas atuais, e a S2 completa essa parte com a faixa da pessoa.
+
+**Verificação.** Passaram 324 testes do servidor e 197 da interface com dados fictícios, além da checagem TypeScript e do build da web. A jornada foi conferida no Chrome em 1280 × 900 e 375 × 844, com a API e um SQLite temporário, uma origem bancária fictícia e a sessão simulada. Com um Pix de R$ 90,00, a fatura continuou em R$ 456,90.
+
+**Leitura do código.** Comece por `adicionarGasto` em [Geral.tsx](../web/src/features/geral/Geral.tsx) e siga para [AdicionarLancamento.tsx](../web/src/features/geral/AdicionarLancamento.tsx), [useGastos.ts](../web/src/features/geral/useGastos.ts) e [PixEOutros.tsx](../web/src/features/geral/PixEOutros.tsx). A regra do mês e do cadastro está em [PixEOutros.cs](../api/src/Finny.Application/PixEOutros.cs). Os testes estão em [pix-e-outros.spec.ts](../web/tests/pix-e-outros.spec.ts) e [PixEOutrosTests.cs](../api/tests/Finny.Tests/PixEOutrosTests.cs).
+
+### S2 · Conferir por pessoa e dividir o gasto
+
+Implementada em 22/12/2026, criteria 14 a 16 do [plano](../.specs/features/lancamentos-manuais/plan.md#s2-conferir-por-pessoa-e-dividir-o-gasto-p1). Aprovada pelo usuário em 22/12/2026, com a versão aberta na fatura real.
+
+- **Aba da pessoa.** A faixa ganha **Pix e outros** como terceira coluna, com a parte dela. **Ver** leva ao grupo, que lista só os gastos em que ela tem parte, com o valor inteiro na linha. Sem parte no mês, a coluna mostra R$ 0,00 e não tem **Ver**. O filtro de cartões não muda o valor.
+- **Atribuir e dividir.** O menu do responsável grava como em uma compra e muda só **Pix e outros**. Em **Editar divisão**, a janela mostra a carteira e diz que o gasto continua à parte da fatura e que as partes entram em **Pix e outros**. O canvas só tem essa janela para compras de cartão.
+- **Todas as parcelas.** Um pedido desses para um gasto é recusado com `409` sem gravar. A regra já existia e ganhou teste.
+
+**Verificação.** Passaram 328 testes do servidor e 201 da interface com dados fictícios, além da checagem TypeScript e do build da web. A divisão de R$ 100,00 em R$ 60,00 e R$ 40,00 foi conferida no Chrome em 1280 × 900 e 375 × 844, com a API e um SQLite temporário, uma origem bancária fictícia e a sessão simulada.
+
+**Leitura do código.** Comece por `GastosDaPessoa` em [ResumoPessoal.tsx](../web/src/features/geral/ResumoPessoal.tsx) e siga para `ValorDePixEOutros` em [PixEOutros.tsx](../web/src/features/geral/PixEOutros.tsx). A parte de cada pessoa é calculada por `Projetar` em [PixEOutros.cs](../api/src/Finny.Application/PixEOutros.cs), com teste em `ConferirPorPessoa` de [PixEOutrosTests.cs](../api/tests/Finny.Tests/PixEOutrosTests.cs).
+
+### S3 · Repetir um gasto na mesma data
+
+Implementada em 22/12/2026, criteria 17 a 21 do [plano](../.specs/features/lancamentos-manuais/plan.md#s3-repetir-um-gasto-na-mesma-data-p1). Aprovada pelo usuário em 22/12/2026, com a versão aberta na fatura real.
+
+- **Cadastro.** A janela ganha **Tipo**, com **Gasto por Pix** e **Recorrente**, como no quadro 4d. **Recorrente** pede **Valor de cada vez**, **Próxima data** e **Frequência**, todo mês ou todo ano. Uma data de mês anterior é recusada. Na linha, o gasto diz **Vence em 27/12 · todo mês**. **Desfazer** no aviso do cadastro tira também os próximos.
+- **Repetição.** Abrir a **Geral** grava os meses que faltam, uma vez cada. Um gasto do dia 31 fica no último dia dos meses mais curtos e volta ao dia 31 depois.
+- **Remover.** Pergunta **Só este**, **Este e os próximos** ou **Cancelar**. O mês removido não volta nas próximas consultas, e **Desfazer** devolve o gasto e a repetição.
+- **Atribuir e dividir.** Fazem a mesma pergunta, e **Desfazer** no aviso volta o gasto e os próximos. **Editar divisão** vale só para o mês. **Desfazer divisão** volta também os próximos quando eles foram divididos junto, sem perguntar.
+
+**Até as próximas fatias.** O tipo do gasto só pode ser escolhido no cadastro, até a S5.
+
+**Verificação.** Passaram 345 testes do servidor e 207 da interface com dados fictícios, além da checagem TypeScript e do build da web. No navegador, em 1280 × 900 e 375 × 844, foram conferidas a janela do cadastro e a pergunta do **Remover**. Em 1280 × 900, também encerrar, atribuir com os próximos e desfazer os dois. Com o relógio do servidor adiantado, o aluguel de 31/12/2026 apareceu em 31/01, 28/02 e 31/03, sem repetir ao reler. A API e o SQLite eram temporários, com origem bancária fictícia e sessão simulada.
+
+**Leitura do código.** Comece por `ExecutarAsync` de `ConsultarFaturas`, em [FaturaAberta.cs](../api/src/Finny.Application/FaturaAberta.cs), que grava os meses que faltam antes de ler. A regra das datas está em `Faltam`, em [Recorrencia.cs](../api/src/Finny.Application/Recorrencia.cs), com testes em [PixEOutrosRecorrentesTests.cs](../api/tests/Finny.Tests/PixEOutrosRecorrentesTests.cs). O alcance é gravado em [LeiturasFatura.cs](../api/src/Finny.Infrastructure/LeiturasFatura.cs), por `EditarProximosAsync` e `RemoverGastoAsync`. Na tela, a pergunta está em [AlcanceDoGasto.tsx](../web/src/features/geral/AlcanceDoGasto.tsx), com testes em [pix-e-outros.spec.ts](../web/tests/pix-e-outros.spec.ts).
+
+### S5 · Trocar o tipo do gasto
+
+Implementada em 22/12/2026, criterion 27 do [plano](../.specs/features/lancamentos-manuais/plan.md#s5-trocar-o-tipo-do-gasto-p1). Aprovada pelo usuário em 22/12/2026, com a versão aberta na fatura real.
+
+- **Menu Tipo.** O gasto usa o mesmo menu das compras de cartão, e o texto diz que **Recorrente** repete todo mês na mesma data. A troca grava na hora e avisa com **Desfazer**.
+- **Recorrente.** Os próximos meses vêm com o responsável e a divisão que o gasto tem no momento da troca.
+- **Compra do mês.** Para a repetição. O mês aberto e os anteriores continuam na lista.
+- **Desfazer a parada.** Devolve a frequência e os próximos como eram. Se o gasto foi atribuído ou dividido com a repetição parada, os próximos seguem o que ficou. Um gasto anual que volta a ser recorrente no mesmo mês continua anual.
+
+**Verificação.** Passaram 350 testes do servidor e 210 da interface com dados fictícios, além da checagem TypeScript e do build da web. O menu foi conferido em capturas do Chrome em 1280 × 900 e 375 × 844, com respostas simuladas. A troca não foi conferida no navegador com a API real.
+
+**Leitura do código.** Comece por `ClassificarAsync` e `RepetirAsync`, em [LeiturasFatura.cs](../api/src/Finny.Infrastructure/LeiturasFatura.cs). A regra da repetição parada está em `RepeticaoParada`, em [PixEOutros.cs](../api/src/Finny.Application/PixEOutros.cs), e os testes do criterion 27 em [PixEOutrosRecorrentesTests.cs](../api/tests/Finny.Tests/PixEOutrosRecorrentesTests.cs). Na tela, veja [MenuDoTipo.tsx](../web/src/features/geral/MenuDoTipo.tsx).
+
+### S4 · Encontrar o gasto e criar responsável
+
+Implementada em 22/12/2026, criteria 22 a 26 do [plano](../.specs/features/lancamentos-manuais/plan.md#s4-encontrar-o-gasto-e-criar-responsável-p2). Aprovada pelo usuário em 22/12/2026, com a versão aberta na fatura real.
+
+- **Busca e categorias.** As contagens incluem **Pix e outros**. O resultado mostra separados o **subtotal visível na fatura** e o de **Pix e outros**.
+- **Origem.** Quando há gasto na visão, a lista oferece **Tudo**, **Cartões** e **Pix e outros**. A escolha se combina com a busca e a categoria, e **Limpar filtros** volta para **Tudo**.
+- **Adicionar responsável.** Fica no menu **Novo** e pede só o nome. A pessoa aparece nos menus sem recarregar a página. Um nome repetido é recusado, mesmo com outro acento ou maiúscula.
+- **Primeira leitura.** **Novo** só aparece depois que ela termina.
+
+**Verificação.** Passaram 371 testes do servidor e 218 da interface com dados fictícios, além da checagem TypeScript e do build da web. O menu, o filtro, a busca e o cadastro de responsável foram percorridos no Chrome com a API em execução e um banco fictício, em 1280 × 900 e 375 × 844, sem rolagem lateral.
+
+**Leitura do código.** Comece por `Projetar`, em [RevisaoDaFatura.cs](../api/src/Finny.Application/RevisaoDaFatura.cs), que reúne as contagens e a origem. A regra do nome repetido está em `JaExiste`, em [CadastrarResponsavel.cs](../api/src/Finny.Application/CadastrarResponsavel.cs), e os testes dos criteria 22 a 24 em [PixEOutrosTests.cs](../api/tests/Finny.Tests/PixEOutrosTests.cs). Na tela, veja [ListaDeLancamentos.tsx](../web/src/features/geral/ListaDeLancamentos.tsx) e [AdicionarResponsavel.tsx](../web/src/features/geral/AdicionarResponsavel.tsx).
+
+### Revisão da Spec 07.2
+
+Um sub-agente que não escreveu o código revisou as cinco fatias em 22/12/2026. A [revisão](../.specs/features/lancamentos-manuais/review.md) achou um defeito de comportamento e sete diferenças em relação aos quadros. Todos foram corrigidos.
+
+- **Desfazer divisão.** Quando o mês era de outra pessoa por **Só este**, os próximos ficavam com ela. Agora voltam ao responsável ou à divisão que tinham, também no mês que já nasce dividido (criterion 21).
+- **Tela.** Enquanto salva, os nomes do **Tipo** continuam à vista e o giro é branco. O erro usa o ícone do canvas, a linha recém-adicionada fica em destaque com o aviso, e os tamanhos do **Tipo**, da dica e de **Novo** seguem os quadros.
+
+**Verificação.** Passaram 373 testes do servidor e 218 da interface com dados fictícios, além da checagem TypeScript e do build da web. Os estados corrigidos foram abertos no Chrome com a API em execução, em 1280 × 938 e 375 × 844. O caso do **Desfazer divisão** foi repetido pela API.
+
+**Leitura do código.** A regra está em `DividirAsync` e `ProximosAntesDaDivisaoAsync`, em [LeiturasFatura.cs](../api/src/Finny.Infrastructure/LeiturasFatura.cs), e os testes do criterion 21 em [PixEOutrosRecorrentesTests.cs](../api/tests/Finny.Tests/PixEOutrosRecorrentesTests.cs).
+
+### Ajuste · Destaque do Ver e total sem rótulo
+
+Pedidos do usuário em 22/12/2026, depois de aprovar a Spec 07.2.
+
+- **Ver.** Ao chegar em **Pix e outros**, a borda do grupo e cada linha acendem em dourado e apagam, como no canvas. A revisão não tinha notado essa diferença.
+- **Subtotal parcial.** O texto saiu da **Geral**, das abas e de **Configurações** (AD-061). O aviso com o banco e o motivo da leitura incompleta continua. O canvas ainda mostra o texto.
+
+**Verificação.** Passaram 220 testes da interface com dados fictícios e a checagem TypeScript. O destaque foi conferido em uma captura de 1280 px. O servidor não mudou.
+
+**Leitura do código.** Comece por `irAte`, em [PixEOutros.tsx](../web/src/features/geral/PixEOutros.tsx). O teste **9 Ver acende a borda e as linhas do grupo na chegada** está em [pix-e-outros.spec.ts](../web/tests/pix-e-outros.spec.ts).

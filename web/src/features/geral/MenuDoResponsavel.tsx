@@ -1,9 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import type { Cartao, Lancamento, PedidoDeParcelas, Responsavel } from '../../shared/api/fatura';
+import type { Lancamento, PedidoDeParcelas, Responsavel } from '../../shared/api/fatura';
 import { Marca, Menu, Seta, useCliqueFora } from '../../shared/ui/Menu';
-import { Pessoa } from '../../shared/ui/Pessoa';
+import { Pessoa, semAcento } from '../../shared/ui/Pessoa';
+import { AlcanceDoGasto } from './AlcanceDoGasto';
 import { centavosDe, metade, podeDividir } from './divisao';
+import type { GrupoDaLista } from './CartaoDaFatura';
+import type { Alcance } from './gastos';
 import { JanelaDaDivisao } from './JanelaDaDivisao';
 import { JanelaDoAlcance } from './JanelaDoAlcance';
 import { atribuir, dividirAoMeio, type EdicaoComAlcance } from './parcelas';
@@ -14,7 +17,7 @@ export const idDoControle = (lancamento: string) => 'responsavel-' + lancamento;
 
 interface Props {
   item: Lancamento;
-  cartao: Cartao;
+  cartao: Pick<GrupoDaLista, 'nome' | 'foraDoCartao'>;
   responsaveis: Responsavel[];
   bloqueado: boolean;
   salvando: boolean;
@@ -24,7 +27,7 @@ interface Props {
   reler: () => void;
 }
 
-/** A edição de uma parcela antes de a ADM decidir o alcance, com a compra que ela estava vendo. */
+/** A edição de uma parcela ou de um gasto que se repete antes de a ADM decidir o alcance, com a compra que ela estava vendo. */
 interface Rascunho { edicao: EdicaoComAlcance; compra: Lancamento }
 
 /** O nome digitado que o servidor recusou. */
@@ -42,6 +45,8 @@ export function MenuDoResponsavel({ item, cartao, responsaveis, bloqueado, salva
   const atual = item.atribuicao?.responsavelId;
   const pessoas = item.divisao?.partes.map(parte => parte.responsavelId) ?? (atual ? [atual] : []);
 
+  const temAlcance = Boolean(item.parcelamento || item.repeticao);
+
   useCliqueFora(celula, aberto === 'menu', () => definirAberto(null));
 
   function fechar() {
@@ -56,9 +61,9 @@ export function MenuDoResponsavel({ item, cartao, responsaveis, bloqueado, salva
     if (motivo) recusarNome(edicao, motivo);
   }
 
-  /** Uma compra parcelada passa pela escolha do alcance. As outras são gravadas na hora. */
+  /** Uma compra parcelada e um gasto que se repete passam pela escolha do alcance. Os outros são gravados na hora. */
   function pedir(edicao: EdicaoComAlcance) {
-    if (!item.parcelamento) return void enviar(edicao.individual);
+    if (!temAlcance) return void enviar(edicao.individual);
     definirRascunho({ edicao, compra: item });
     definirAberto('alcance');
   }
@@ -70,13 +75,14 @@ export function MenuDoResponsavel({ item, cartao, responsaveis, bloqueado, salva
   }
 
   function selecionar(id: string) {
-    if (id === atual && !item.parcelamento) fechar();
+    if (id === atual && !temAlcance) fechar();
     else pedir(atribuir({ responsavelId: id }, responsaveis.find(pessoa => pessoa.id === id)!.nome));
   }
 
-  function editarSoEsta({ edicao: { individual }, compra }: Rascunho) {
+  /** O alcance só existe no gasto que se repete. */
+  function editarSoEsta({ edicao: { individual }, compra }: Rascunho, alcance?: Alcance) {
     if (individual.tipo === 'atribuir' && 'responsavelId' in individual.escolha && individual.escolha.responsavelId === atual) fechar();
-    else void enviar(individual, compra);
+    else void enviar({ ...individual, alcance }, compra);
   }
 
   function recusarNome(edicao: Edicao, motivo: string) {
@@ -104,17 +110,17 @@ export function MenuDoResponsavel({ item, cartao, responsaveis, bloqueado, salva
         : <Opcoes rotulo={`Responsável por ${item.descricao}`} responsaveis={responsaveis} atual={atual} selecionar={selecionar}
             dividirCom={podeDividir(item) ? dividirCom : undefined} criar={nome => pedir(atribuir({ nome }, nome))}
             recusado={recusado} bloqueado={bloqueado} fechar={fechar} sair={() => definirAberto(null)} />)}
-      {emEdicao && <JanelaDaDivisao compra={emEdicao} cartao={cartao.nome} responsaveis={responsaveis} bloqueado={bloqueado}
-        aplicar={partes => void enviar({ tipo: 'dividir', partes }, emEdicao)}
+      {emEdicao && <JanelaDaDivisao compra={emEdicao} cartao={cartao} responsaveis={responsaveis} bloqueado={bloqueado}
+        aplicar={partes => void enviar({ tipo: 'dividir', partes, alcance: emEdicao.repeticao ? 'este' : undefined }, emEdicao)}
         desfazer={() => void enviar({ tipo: 'desfazer' }, emEdicao)} fechar={fechar} />}
-      {aberto === 'alcance' && rascunho && <JanelaDoAlcance compra={rascunho.compra} edicao={rascunho.edicao}
+      {aberto === 'alcance' && rascunho && (rascunho.compra.repeticao ? <AlcanceDoGasto gasto={rascunho.compra} acao={rascunho.edicao.acao}
+        bloqueado={bloqueado} fechar={fechar} escolher={alcance => alcance === 'este' ? editarSoEsta(rascunho, alcance)
+          : void enviar({ ...rascunho.edicao.individual, alcance }, rascunho.compra)} /> : <JanelaDoAlcance compra={rascunho.compra} edicao={rascunho.edicao}
         bloqueado={bloqueado} gravarTodas={editarParcelas} soEsta={() => editarSoEsta(rascunho)}
-        recusarNome={motivo => recusarNome(rascunho.edicao.individual, motivo)} reler={reler} fechar={fechar} />}
+        recusarNome={motivo => recusarNome(rascunho.edicao.individual, motivo)} reler={reler} fechar={fechar} />)}
     </div>
   );
 }
-
-const semAcento = (texto: string) => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
 
 /** Escolher, criar ou dividir. O texto digitado filtra as pessoas e, quando ninguém tem esse nome, oferece criar. */
 function Opcoes({ rotulo, responsaveis, atual, recusado, bloqueado, selecionar, criar, dividirCom, fechar, sair }: {

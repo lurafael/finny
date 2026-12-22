@@ -1,11 +1,13 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import { useSearchParams } from 'react-router';
 import { PedidoRecusado } from '../../shared/api/cliente';
-import { atualizarFatura, confirmarEstornoSugerido, consultarFatura, desfazerEstorno, responderVencimento, type Categoria, type Fatura } from '../../shared/api/fatura';
+import { atualizarFatura, confirmarEstornoSugerido, consultarFatura, desfazerEstorno, responderVencimento, type CadastroDeGasto, type Categoria, type Fatura } from '../../shared/api/fatura';
 import { AvisoDeGravacao } from '../../shared/ui/AvisoDeGravacao';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
 import { Pessoa } from '../../shared/ui/Pessoa';
+import { AdicionarLancamento } from './AdicionarLancamento';
+import { AdicionarResponsavel } from './AdicionarResponsavel';
 import { FalhaDaDivisao, FalhaDoDesfazimento } from './AvisosDaDivisao';
 import type { AcoesDaFatura } from './CartaoDaFatura';
 import { ComprasSemVencimento, ID_DAS_PERGUNTAS } from './ComprasSemVencimento';
@@ -13,6 +15,9 @@ import { versaoDe } from './divisao';
 import { FiltroDeCartoes } from './FiltroDeCartoes';
 import { ID_DA_LISTA, ListaDeLancamentos } from './ListaDeLancamentos';
 import { NavegacaoDaFatura, type Navegacao } from './NavegacaoDaFatura';
+import { focarNovo } from './Novo';
+import { ResumoDePixEOutros } from './PixEOutros';
+import { mesPorExtenso, PIX_E_OUTROS, temParte, type AlvoDoPix, type Gasto } from './gastos';
 import { mesmaSelecao, selecaoDe } from './recorte';
 import { faturaSemLancamentos, ResumoFatura } from './ResumoFatura';
 import { GastosDaPessoa } from './ResumoPessoal';
@@ -21,6 +26,7 @@ import { idDoControle } from './MenuDoResponsavel';
 import { focarTipo } from './MenuDoTipo';
 import { NOMES_DOS_TIPOS, type Tipo } from './tipos';
 import { useTipos, type Troca } from './useTipos';
+import { useGastos, type GastoGravado, type MudancaDoGasto } from './useGastos';
 import { encontrar, useAtribuicoes, type Envio, type GravacaoConfirmada, type Lote } from './useAtribuicoes';
 
 function PrimeiraLeitura() {
@@ -51,7 +57,8 @@ function PrimeiraLeitura() {
 }
 
 const Totais = memo(function Totais({ fatura }: { fatura: Fatura }) {
-  const vazia = faturaSemLancamentos(fatura);
+  const pix = fatura.pixEOutros;
+  const vazia = !pix && faturaSemLancamentos(fatura);
   const categorias = fatura.categorias ?? [];
   const celulas = (valores: Categoria[]) => valores.map(categoria => (
     <td key={categoria.nome} className={categoria.valor.decimal.startsWith('-') ? 'numero negativo' : 'numero'}
@@ -60,16 +67,20 @@ const Totais = memo(function Totais({ fatura }: { fatura: Fatura }) {
   return (
     <section className="painel painel-totais" aria-label="Totais">
       <h2>Totais</h2>
-      {vazia ? <p className="vazio">Nenhum lançamento neste vencimento. Total de {fatura.total?.formatado}.</p> : fatura.total ? (
+      {vazia ? <p className="vazio">Nenhum lançamento neste vencimento. Total de {fatura.total?.formatado}.</p> : fatura.total || pix ? (
         <table className="totais">
           <thead><tr><th scope="col">Responsável</th>
             {categorias.map(categoria => <th scope="col" className="numero" key={categoria.nome}>{categoria.nome}</th>)}
-            <th scope="col" className="numero">Total das faturas</th></tr></thead>
-          <tbody>{fatura.totaisPorResponsavel?.map(({ responsavel, categorias: valores, valor }) => (
+            {fatura.total && <th scope="col" className="numero">Total das faturas</th>}
+            {pix && <th scope="col" className="numero coluna-pix">{PIX_E_OUTROS}</th>}</tr></thead>
+          <tbody>{fatura.totaisPorResponsavel?.map(({ responsavel, categorias: valores, valor, pixEOutros }) => (
             <tr key={responsavel.id}><th scope="row"><Pessoa nome={responsavel.nome} ids={[responsavel.id]} responsaveis={fatura.responsaveis ?? []} /></th>{celulas(valores)}
-              <td className={valor.decimal.startsWith('-') ? 'numero negativo' : 'numero'} data-rotulo="Total das faturas"><strong>{valor.formatado}</strong></td></tr>
+              {valor && <td className={valor.decimal.startsWith('-') ? 'numero negativo' : 'numero'} data-rotulo="Total das faturas"><strong>{valor.formatado}</strong></td>}
+              {pix && <td className="numero coluna-pix" data-rotulo={PIX_E_OUTROS}>{pixEOutros ? <strong>{pixEOutros.formatado}</strong> : '—'}</td>}</tr>
           ))}</tbody>
-          <tfoot><tr><th scope="row">{fatura.situacao === 'parcial' ? 'Subtotal parcial' : selecaoDe(fatura) ? 'Total do recorte' : 'Total'}</th>{celulas(categorias)}<td className="numero" data-rotulo="Total das faturas">{fatura.total.formatado}</td></tr></tfoot>
+          <tfoot><tr><th scope="row">{selecaoDe(fatura) ? 'Total do recorte' : 'Total'}</th>{celulas(categorias)}
+            {fatura.total && <td className="numero" data-rotulo="Total das faturas">{fatura.total.formatado}</td>}
+            {pix && <td className="numero coluna-pix" data-rotulo={PIX_E_OUTROS}>{pix.total.formatado}</td>}</tr></tfoot>
         </table>
       ) : <p className="vazio">Sem lançamentos recebidos, não dá para calcular quanto cabe a cada um nas faturas.</p>}
     </section>
@@ -138,15 +149,25 @@ export function Geral() {
   const [navegacao, definirNavegacao] = useState<Navegacao>();
   const [ocupado, definirOcupado] = useState(false);
   const [lugarDoFiltro, definirLugarDoFiltro] = useState<HTMLElement | null>(null);
+  // Ficam aqui porque o cadastro pode trocar a aba pela Geral, e o aviso e o foco acompanham o gasto.
+  const [gastoGravado, definirGastoGravado] = useState<GastoGravado>();
+  const [alvoDoPix, definirAlvoDoPix] = useState<AlvoDoPix>();
+
+  function escolherAba(id?: string) {
+    definirGastoGravado(undefined);
+    definirAlvoDoPix(undefined);
+    definirParametros(id ? { responsavel: id } : {});
+  }
 
   return (
     <main className="largura geral">
       <h1 className="visualmente-oculto">Geral</h1>
       {navegacao && <NavegacaoDaFatura navegacao={navegacao} ativa={responsavelId} bloqueada={ocupado}
-        escolher={id => definirParametros(id ? { responsavel: id } : {})} lugarDoFiltro={definirLugarDoFiltro} />}
+        escolher={escolherAba} lugarDoFiltro={definirLugarDoFiltro} />}
       {/* Cada aba começa do zero, sem mostrar os dados nem receber as respostas da anterior. */}
       <FaturaDaVisao key={responsavelId ?? 'geral'} responsavelId={responsavelId} lugarDoFiltro={lugarDoFiltro} aoLer={definirNavegacao} aoOcupar={definirOcupado}
-        aoPerderAba={() => definirParametros({}, { replace: true })} />
+        aoPerderAba={() => definirParametros({}, { replace: true })} irParaGeral={() => definirParametros({})}
+        gastoGravado={gastoGravado} aoGravarGasto={definirGastoGravado} alvoDoPix={alvoDoPix} mostrarPix={definirAlvoDoPix} />
     </main>
   );
 }
@@ -157,7 +178,8 @@ const focarCompra = (id: string) => (document.getElementById(idDoControle(id)) ?
 /** O recorte pedido não existe mais: um cartão saiu da visão ou o endereço está errado. */
 const recorteIndisponivel = (erro: unknown) => erro instanceof PedidoRecusado && (erro.status === 404 || erro.status === 400);
 
-function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerderAba }: {
+function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerderAba, irParaGeral,
+  gastoGravado, aoGravarGasto, alvoDoPix, mostrarPix }: {
   /** Ausente na Geral. */
   responsavelId?: string;
   /** O filtro aparece junto das abas, mas a seleção pertence a esta visão e recomeça com ela. */
@@ -165,6 +187,11 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
   aoLer: (navegacao: Navegacao) => void;
   aoOcupar: (ocupado: boolean) => void;
   aoPerderAba: () => void;
+  irParaGeral: () => void;
+  gastoGravado?: GastoGravado;
+  aoGravarGasto: (gravado?: GastoGravado) => void;
+  alvoDoPix?: AlvoDoPix;
+  mostrarPix: (alvo?: AlvoDoPix) => void;
 }) {
   // A leitura do recorte sem busca nem categoria. Ela também diz quais cartões estão confirmados.
   const [integral, definirIntegral] = useState<Fatura>();
@@ -188,7 +215,10 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
   const atribuicoes = useAtribuicoes(contexto, exibirResposta);
   // A falha desta releitura aparece junto da confirmação do tipo.
   const tipos = useTipos(contexto, () => consultarRecorte(() => {}));
-  const ocupado = atualizando || ajustando !== null || atribuicoes.emAndamento || tipos.salvando;
+  const gastos = useGastos(contexto, exibirResposta);
+  const [adicionando, definirAdicionando] = useState<'lancamento' | 'responsavel'>();
+  const [responsavelAdicionado, definirResponsavelAdicionado] = useState<string>();
+  const ocupado = atualizando || ajustando !== null || atribuicoes.emAndamento || tipos.salvando || gastos.salvando !== undefined;
 
   useEffect(() => {
     aoOcupar(ocupado);
@@ -288,6 +318,9 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
   /** Uma nova operação retira os avisos da anterior. */
   function limparAvisos() {
     definirFalhaDoAjuste(null);
+    definirResponsavelAdicionado(undefined);
+    aoGravarGasto(undefined);
+    gastos.limpar();
     tipos.limpar();
     atribuicoes.limparAvisos();
   }
@@ -345,6 +378,50 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
     (document.getElementById(ID_DAS_PERGUNTAS) ?? document.getElementById(ID_DA_LISTA))?.focus({ preventScroll: true });
   }, [focoDaResposta]);
 
+  function fecharCadastro() {
+    // Atrás da janela aberta, o botão não recebe foco.
+    flushSync(() => definirAdicionando(undefined));
+    focarNovo();
+  }
+
+  async function adicionarGasto(pedido: CadastroDeGasto) {
+    limparAvisos();
+    const leitura = await gastos.cadastrar(pedido);
+    if (!leitura) return;
+    const doMes = encontrar(leitura, pedido.id) !== undefined;
+    aoGravarGasto({ gasto: pedido, desfazer: pedido.tipo === 'recorrente' ? 'encerrar' : 'remover',
+      mensagem: `${pedido.descricao} adicionado em ${PIX_E_OUTROS}${doMes ? '' : ' de ' + mesPorExtenso(pedido.data)}` });
+    fecharCadastro();
+    if (doMes) revelarGasto(leitura, pedido.id);
+  }
+
+  /** Relê a fatura para os menus oferecerem a pessoa. A janela fecha mesmo se a releitura falhar, porque o cadastro já foi salvo. */
+  async function mostrarResponsavel(nome: string) {
+    limparAvisos();
+    await consultarRecorte();
+    if (contexto.current?.signal.aborted) return;
+    fecharCadastro();
+    definirResponsavelAdicionado(nome);
+  }
+
+  /** Mostra o gasto na lista. Se ele não é da pessoa desta aba, abre a Geral. */
+  function revelarGasto(leitura: Fatura, id: string) {
+    const gasto = encontrar(leitura, id);
+    if (!gasto) return document.getElementById(ID_DA_LISTA)?.focus({ preventScroll: true });
+    if (responsavelId && !temParte(gasto, responsavelId)) irParaGeral();
+    mostrarPix(id);
+  }
+
+  async function mudarGasto(mudanca: MudancaDoGasto, gasto: Gasto) {
+    if (ocupado) return;
+    limparAvisos();
+    const resultado = await gastos.mudar(mudanca, gasto);
+    if (!resultado) return;
+    aoGravarGasto(resultado.gravado);
+    // O gasto removido saiu com o botão, então o foco vai para a lista.
+    revelarGasto(resultado.fatura, gasto.id);
+  }
+
   // Uma operação por vez nesta aba, para que as respostas sejam exibidas na ordem em que foram pedidas.
   async function editar(envio: Envio) {
     if (ocupado) return;
@@ -380,8 +457,10 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
 
   // Com filtro ativo, a leitura mais nova é a filtrada, mas a compra pode estar fora dela.
   const compraAtual = (id: string) => encontrar(filtrada, id) ?? encontrar(integral, id);
+  // Um gasto de Pix e outros sai da aba quando deixa de ter parte da pessoa, e o aviso ainda precisa trazê-lo de volta.
+  const saiuDaAba = ({ id, compra }: Envio) => responsavelId !== undefined && compra.manual && !compraAtual(id);
   const podeReverter = ({ reversao, lote }: GravacaoConfirmada) =>
-    reversao ? versaoDe(compraAtual(reversao.id)) === reversao.versao
+    reversao ? saiuDaAba(reversao) || versaoDe(compraAtual(reversao.id)) === reversao.versao
       : lote !== undefined && versaoDe(compraAtual(lote.ancora)) === lote.versao;
   const trocaSalva = tipos.resultado?.situacao === 'salva' ? tipos.resultado.troca : undefined;
   const podeDesfazerTipo = trocaSalva && Number(compraAtual(trocaSalva.id)?.versaoTipo) === trocaSalva.versao + 1;
@@ -393,10 +472,12 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
   const acoes: AcoesDaFatura = {
     responsaveis: fatura?.responsaveis ?? [],
     bloqueado: ocupado,
-    salvando: ajustando,
+    salvando: ajustando ?? gastos.salvando ?? null,
     falha: falhaDoAjuste,
+    recem: gastoGravado?.gasto.id,
     confirmar: id => ajustar(id, confirmarEstornoSugerido),
     desfazer: id => ajustar(id, desfazerEstorno),
+    remover: (gasto, mudanca) => void mudarGasto(mudanca, gasto),
     desfazerVencimento: id => void responder(id, null),
     acompanhamentos: atribuicoes.acompanhamentos,
     editar: (compra, edicao) => editar({ id: compra.id, versao: versaoDe(compra)!, compra, edicao }),
@@ -436,7 +517,10 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
       {erro && !fatura ? null :
         !fatura ? (responsavelId ? <p className="abrindo" role="status"><span className="giro" aria-hidden="true" />Abrindo a fatura…</p> : <PrimeiraLeitura />) :
           <>
-            <ResumoFatura fatura={fatura} atualizando={atualizando} bloqueado={ocupado} atualizar={atualizar} />
+            <div className={fatura.pixEOutros && !responsavelId ? 'resumos com-pix' : 'resumos'}>
+              <ResumoFatura fatura={fatura} atualizando={atualizando} bloqueado={ocupado} atualizar={atualizar} />
+              {fatura.pixEOutros && !responsavelId && <ResumoDePixEOutros pix={fatura.pixEOutros} ver={() => mostrarPix('grupo')} />}
+            </div>
             {!erro && <AvisoDeCobertura fatura={fatura} atualizando={atualizando} tentar={atualizar} />}
             <AvisoDoRecorte fatura={fatura} bloqueado={ocupado} mostrarTodos={mostrarTodos} />
             {atribuicoes.saiuDaFatura && <section className="aviso aviso-parcial" role="alert">
@@ -447,15 +531,32 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
               bloqueado={ocupado} repetir={acoes.repetir} />)}
             {atribuicoes.desfazimento && <FalhaDoDesfazimento desfazimento={atribuicoes.desfazimento} bloqueado={ocupado}
               repetir={desfazerLote} />}
+            {gastos.falha && <section className="aviso aviso-erro" role="alert">
+              <div><strong>{gastos.falha.mudanca === 'restaurar' ? `Não deu para confirmar se ${gastos.falha.gasto.descricao} voltou para a lista.`
+                : `Não deu para confirmar se ${gastos.falha.gasto.descricao} foi removido.`}</strong></div>
+              <button className="tentar" type="button" disabled={ocupado}
+                onClick={() => void mudarGasto(gastos.falha!.mudanca, gastos.falha!.gasto)}>Tentar de novo</button>
+            </section>}
             {tipos.resultado && <AvisoDoTipo resultado={tipos.resultado} bloqueado={ocupado} repetir={troca => trocarTipo(troca, true)}
               conferir={tipos.conferir} recarregar={tipos.recarregar} />}
-            {fatura.resumoPessoal ? <GastosDaPessoa fatura={fatura} gastos={fatura.resumoPessoal.gastos} /> : <Totais fatura={fatura} />}
+            {fatura.resumoPessoal ? <GastosDaPessoa fatura={fatura} gastos={fatura.resumoPessoal.gastos} verPix={() => mostrarPix('grupo')} /> : <Totais fatura={fatura} />}
             <ComprasSemVencimento fatura={fatura} bloqueado={ocupado} salvando={ajustando} falha={falhaDoAjuste}
               responder={(id, daFatura) => void responder(id, daFatura)} />
-            {fatura.total && integral && <ListaDeLancamentos integral={integral} responsavelId={responsavelId} acoes={acoes} contexto={contexto}
+            {fatura.situacao !== 'primeiraLeitura' && integral && <ListaDeLancamentos integral={integral} responsavelId={responsavelId} acoes={acoes} contexto={contexto}
               aoConsultar={definirFiltrada} aoReler={exibirReleitura}
-              aoPerderRecorte={() => void consultarRecorte()} mostrarTodos={mostrarTodos} />}
+              aoPerderRecorte={() => void consultarRecorte()} mostrarTodos={mostrarTodos}
+              alvo={alvoDoPix} aoMostrar={() => mostrarPix(undefined)} adicionarLancamento={() => definirAdicionando('lancamento')}
+              adicionarResponsavel={() => definirAdicionando('responsavel')} />}
           </>}
+      {adicionando === 'lancamento' && fatura?.responsaveis && <AdicionarLancamento responsaveis={fatura.responsaveis} adicionar={adicionarGasto}
+        fechar={fecharCadastro} reler={() => void consultarRecorte()} />}
+      {adicionando === 'responsavel' && fatura?.responsaveis && <AdicionarResponsavel responsaveis={fatura.responsaveis} contexto={contexto}
+        aoAdicionar={mostrarResponsavel} fechar={fecharCadastro} reler={() => void consultarRecorte()} />}
+      {responsavelAdicionado && <AvisoDeGravacao mensagem={`${responsavelAdicionado} adicionado`} fechar={() => definirResponsavelAdicionado(undefined)} />}
+      {gastoGravado && <AvisoDeGravacao key={gastoGravado.gasto.id + gastoGravado.mensagem} mensagem={gastoGravado.mensagem} fechar={() => aoGravarGasto(undefined)}>
+        {gastoGravado.desfazer && <button type="button" disabled={ocupado}
+          onClick={() => void mudarGasto(gastoGravado.desfazer!, gastoGravado.gasto)}>Desfazer</button>}
+      </AvisoDeGravacao>}
       {atribuicoes.confirmada && <AvisoDeGravacao mensagem={atribuicoes.confirmada.mensagem} fechar={atribuicoes.fecharConfirmada}>
         {podeReverter(atribuicoes.confirmada) && <button type="button" disabled={ocupado}
           onClick={() => reverter(atribuicoes.confirmada!)}>Desfazer</button>}

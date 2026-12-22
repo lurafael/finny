@@ -17,6 +17,8 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
     internal DbSet<TipoPersistido> Tipos => Set<TipoPersistido>();
     internal DbSet<OperacaoDeParcelasPersistida> OperacoesDeParcelas => Set<OperacaoDeParcelasPersistida>();
     internal DbSet<AlvoDeParcelasPersistido> AlvosDeParcelas => Set<AlvoDeParcelasPersistido>();
+    internal DbSet<RecorrenciaPersistida> Recorrencias => Set<RecorrenciaPersistida>();
+    internal DbSet<EdicaoDaRecorrenciaPersistida> EdicoesDeRecorrencia => Set<EdicaoDaRecorrenciaPersistida>();
     internal DbSet<VinculoPersistido> Vinculos => Set<VinculoPersistido>();
     internal DbSet<SessaoPersistida> Sessoes => Set<SessaoPersistida>();
 
@@ -26,6 +28,7 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
         modelo.Entity<CicloPersistido>().ToTable("ciclos_cartao");
         modelo.Entity<CobrancaPersistida>().ToTable("lancamentos")
             .HasIndex("ContaId", "Conexao", "Referencia").IsUnique();
+        modelo.Entity<CobrancaPersistida>().HasIndex("ContaId", "RecorrenciaId", "RecorrenciaMes").IsUnique();
         modelo.Entity<OrigemPersistida>().ToTable("cobertura");
         modelo.Entity<ReferenciaAlternativa>().ToTable("referencias_alternativas")
             .HasKey("ContaId", "Conexao", "Referencia");
@@ -65,6 +68,21 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
         modelo.Entity<AlvoDeParcelasPersistido>().HasOne<OperacaoDeParcelasPersistida>().WithMany()
             .HasForeignKey(item => new { item.ContaId, item.OperacaoId }).OnDelete(DeleteBehavior.Restrict);
         modelo.Entity<AlvoDeParcelasPersistido>().HasOne<CobrancaPersistida>().WithMany()
+            .HasForeignKey(item => new { item.ContaId, item.LancamentoId })
+            .HasPrincipalKey(item => new { item.ContaId, item.Id }).OnDelete(DeleteBehavior.Restrict);
+        modelo.Entity<RecorrenciaPersistida>(recorrencia =>
+        {
+            recorrencia.ToTable("recorrencias").HasKey("ContaId", "Id");
+            recorrencia.HasOne<ContaPersistida>().WithMany().HasForeignKey(item => item.ContaId).OnDelete(DeleteBehavior.Restrict);
+            recorrencia.HasOne<ResponsavelPersistido>().WithMany()
+                .HasForeignKey(item => new { item.ContaId, item.ResponsavelId }).OnDelete(DeleteBehavior.Restrict);
+            recorrencia.HasOne<ResponsavelPersistido>().WithMany()
+                .HasForeignKey(item => new { item.ContaId, item.PrimeiroResponsavelId }).OnDelete(DeleteBehavior.Restrict);
+            recorrencia.HasOne<ResponsavelPersistido>().WithMany()
+                .HasForeignKey(item => new { item.ContaId, item.SegundoResponsavelId }).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelo.Entity<EdicaoDaRecorrenciaPersistida>().ToTable("edicoes_recorrencia").HasKey("ContaId", "LancamentoId");
+        modelo.Entity<EdicaoDaRecorrenciaPersistida>().HasOne<CobrancaPersistida>().WithMany()
             .HasForeignKey(item => new { item.ContaId, item.LancamentoId })
             .HasPrincipalKey(item => new { item.ContaId, item.Id }).OnDelete(DeleteBehavior.Restrict);
         modelo.Entity<VinculoPersistido>(vinculo =>
@@ -143,6 +161,10 @@ internal static class DesfechoDoAjuste
 {
     public const string Desfeito = "desfeito";
     public const string Substituido = "substituido";
+    /// <summary>A ADM tirou um gasto de Pix e outros da lista. O registro continua para poder voltar.</summary>
+    public const string Removido = "removido";
+    /// <summary>Um mês posterior que saiu porque a ADM encerrou a repetição em um mês anterior a ele.</summary>
+    public const string Encerrado = "encerrado";
 }
 
 internal sealed class CobrancaPersistida
@@ -166,7 +188,12 @@ internal sealed class CobrancaPersistida
     public int? TotalParcelas { get; set; }
     public string? DescricaoOrigem { get; set; }
     public string? MotivoPendente { get; set; }
+    /// <summary>Criado no Finny, e não pelo banco: um ajuste de estorno ou um gasto fora do cartão.</summary>
     public bool Manual { get; set; }
+    public bool ForaDoCartao { get; set; }
+    public Guid? RecorrenciaId { get; set; }
+    /// <summary>O mês que este gasto ocupa na recorrência, como <c>2026-12</c>.</summary>
+    public string? RecorrenciaMes { get; set; }
     public string? Desfecho { get; set; }
     public Guid? CreditoSubstitutoId { get; set; }
     /// <summary>O vencimento sobre o qual a pessoa respondeu. A resposta só vale enquanto o banco não informa o dele.</summary>
@@ -181,7 +208,7 @@ internal sealed class CobrancaPersistida
         return new(Id, new(
             Conexao, Credito, Referencia, IdentificadorInstituicao, Final, Bandeira, Descricao, Data,
             Centavos, Natureza, confirmada ? resposta!.Mes : Mes, FaturaOficial, Parcela, TotalParcelas, DescricaoOrigem, DataCompra),
-            confirmada ? null : MotivoPendente, Manual) { Resposta = resposta };
+            confirmada ? null : MotivoPendente, Manual) { Resposta = resposta, ForaDoCartao = ForaDoCartao, RecorrenciaId = RecorrenciaId };
     }
 }
 
@@ -224,6 +251,54 @@ internal sealed class DivisaoPersistida
 
     public Divisao ParaDominio() => new(PrimeiroResponsavelId ?? Responsavel.Voce.Id,
         SegundoResponsavelId ?? Responsavel.Voce.Id, PrimeiraParteCentavos, SegundaParteCentavos);
+}
+
+internal sealed class RecorrenciaPersistida
+{
+    public Guid ContaId { get; set; }
+    public Guid Id { get; set; }
+    public string Descricao { get; set; } = "";
+    public long Centavos { get; set; }
+    public DateOnly PrimeiraData { get; set; }
+    public string Frequencia { get; set; } = "";
+    /// <summary>Nulo enquanto o gasto se repete.</summary>
+    public string? UltimoMes { get; set; }
+    /// <summary>Nulo indica Você, como na atribuição.</summary>
+    public Guid? ResponsavelId { get; set; }
+    public Guid? PrimeiroResponsavelId { get; set; }
+    public Guid? SegundoResponsavelId { get; set; }
+    /// <summary>As partes ficam nulas quando os próximos meses nascem inteiros.</summary>
+    public long? PrimeiraParteCentavos { get; set; }
+    public long? SegundaParteCentavos { get; set; }
+
+    public Recorrencia ParaDominio(IEnumerable<string> mesesGravados) =>
+        new(Id, Descricao, Centavos, PrimeiraData, Frequencia, Proximos(), UltimoMes, mesesGravados.ToHashSet());
+
+    public EstadoDaParcela Proximos() => new(ResponsavelId ?? Responsavel.Voce.Id,
+        PrimeiraParteCentavos is { } primeira && SegundaParteCentavos is { } segunda
+            ? new(PrimeiroResponsavelId ?? Responsavel.Voce.Id, SegundoResponsavelId ?? Responsavel.Voce.Id, primeira, segunda) : null);
+}
+
+/// <summary>
+/// A última edição de Este e os próximos feita neste gasto, com o que o aviso restaura. Ela só é aceita com o gasto
+/// inteiro, por isso basta o responsável anterior dele.
+/// </summary>
+internal sealed class EdicaoDaRecorrenciaPersistida
+{
+    public Guid ContaId { get; set; }
+    public Guid LancamentoId { get; set; }
+    public int VersaoConfirmada { get; set; }
+    /// <summary>Nulo indica Você, como na atribuição.</summary>
+    public Guid? ResponsavelAnteriorId { get; set; }
+    public Guid? ProximosResponsavelId { get; set; }
+    public Guid? ProximosPrimeiroId { get; set; }
+    public Guid? ProximosSegundoId { get; set; }
+    public long? ProximosPrimeiraParte { get; set; }
+    public long? ProximosSegundaParte { get; set; }
+
+    public EstadoDaParcela ProximosAnteriores() => new(ProximosResponsavelId ?? Responsavel.Voce.Id,
+        ProximosPrimeiraParte is { } primeira && ProximosSegundaParte is { } segunda
+            ? new(ProximosPrimeiroId ?? Responsavel.Voce.Id, ProximosSegundoId ?? Responsavel.Voce.Id, primeira, segunda) : null);
 }
 
 internal sealed class TipoPersistido

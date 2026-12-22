@@ -13,7 +13,7 @@ export function focarTipo(id: string) {
   else focarCategoriaAtiva();
 }
 
-/** O tipo de uma compra avulsa e o menu para trocá-lo. Só aparece quando o servidor aceita a troca. */
+/** O tipo de uma compra avulsa ou de um gasto de Pix e outros e o menu para trocá-lo. Só aparece quando o servidor aceita a troca. */
 export function MenuDoTipo({ item, bloqueado, trocar }: {
   item: Lancamento; bloqueado: boolean; trocar: (compra: Lancamento, tipo: Tipo) => void;
 }) {
@@ -49,7 +49,8 @@ export function MenuDoTipo({ item, bloqueado, trocar }: {
           <button key={tipo} className="menu-opcao" type="button" role="menuitemradio" tabIndex={-1} aria-checked={tipo === atual}
             onClick={() => escolher(tipo)}><span>{NOMES_DOS_TIPOS[tipo]}</span>{tipo === atual && <Marca />}</button>
         ))}
-        <p className="alcance-do-tipo">Vale só para esta compra.</p>
+        <p className="alcance-do-tipo">{item.manual ? `Recorrente repete todo ${item.repeticao === 'ano' ? 'ano' : 'mês'} na mesma data.`
+          : 'Vale só para esta compra.'}</p>
       </Menu>}
     </div>
   );

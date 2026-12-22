@@ -1,10 +1,10 @@
 import type { EdicaoDeParcelas, Responsavel } from '../../shared/api/fatura';
 import type { Edicao } from './useAtribuicoes';
 
-/** Uma edição que pode valer para uma parcela ou para todas, com os textos que a descrevem. */
+/** Uma edição que pode valer para uma parcela ou para todas, com os textos que a descrevem. No gasto que se repete, só `individual` e `acao` valem. */
 export interface EdicaoComAlcance {
   /** Para **Só esta parcela**. */
-  individual: Edicao;
+  individual: Extract<Edicao, { tipo: 'atribuir' | 'dividir' }>;
   /** Para **Todas as parcelas**. */
   serie: EdicaoDeParcelas;
   acao: string;

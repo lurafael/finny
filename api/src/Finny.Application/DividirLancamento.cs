@@ -4,23 +4,24 @@ using Finny.Domain;
 
 namespace Finny.Application;
 
-/// <summary>As partes escolhidas, com a versão e o valor da compra que a ADM estava vendo. A segunda parte é o restante.</summary>
+/// <summary>As partes escolhidas, com a versão e o valor da compra que a ADM estava vendo. A segunda parte é o restante. O alcance é obrigatório no gasto que se repete.</summary>
 public sealed record EscolhaDeDivisao(
     [property: JsonRequired] int Versao, [property: JsonRequired] long ValorDoLancamentoCentavos,
     [property: JsonRequired] Guid PrimeiroResponsavelId, [property: JsonRequired] Guid SegundoResponsavelId,
-    [property: JsonRequired] long PrimeiraParteCentavos);
+    [property: JsonRequired] long PrimeiraParteCentavos, string? Alcance = null);
 
 public sealed record DesfazimentoDaDivisao(
     [property: JsonRequired] int Versao, [property: JsonRequired] long ValorDoLancamentoCentavos);
 
 /// <summary>O desfecho da escrita, a versão que ela confirmou e quantos lançamentos mudaram.</summary>
-public sealed record GravacaoDaDivisao(ResultadoDaAtribuicao Resultado, int Versao = 0, int Quantidade = 1);
+public sealed record GravacaoDaDivisao(ResultadoDaAtribuicao Resultado, int Versao = 0, int Quantidade = 1, bool ComProximos = false);
 
 /// <summary>
 /// A versão é a da própria escrita. A fatura é lida depois e pode trazer uma edição mais nova. <c>Quantidade</c> passa
-/// de um quando o desfazimento alcança as parcelas divididas na mesma operação.
+/// de um quando o desfazimento alcança as parcelas divididas na mesma operação. <c>ComProximos</c> indica que os
+/// próximos meses de um gasto que se repete também mudaram.
 /// </summary>
-public sealed record DivisaoConfirmada(int VersaoConfirmada, int Quantidade, FaturaAberta Fatura);
+public sealed record DivisaoConfirmada(int VersaoConfirmada, int Quantidade, FaturaAberta Fatura, bool ComProximos = false);
 
 public static class DividirLancamento
 {
@@ -35,7 +36,7 @@ public static class DividirLancamento
             return ("primeiraParteCentavos", string.Create(Portugues,
                 $"Informe um valor entre R$ 0,01 e R$ {(escolha.ValorDoLancamentoCentavos - 1) / 100m:N2}."));
         return escolha.PrimeiroResponsavelId == escolha.SegundoResponsavelId
-            ? ("segundoResponsavelId", "Escolha duas pessoas diferentes.") : null;
+            ? ("segundoResponsavelId", "Escolha duas pessoas diferentes.") : AlcanceDoGasto.Recusar(escolha.Alcance);
     }
 
     public static Divisao Partes(EscolhaDeDivisao escolha) => new(

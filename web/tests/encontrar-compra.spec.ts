@@ -105,7 +105,7 @@ test('BUS-02 BUS-04 BUS-07 a busca reduz a lista e mantém os valores integrais'
   await abrir(page);
   await busca(page).fill('80');
   await expect(linhas(page)).toHaveText([/^Restaurante da Praça/, /^Fone de ouvido/]);
-  await expect(lancamentos(page).getByRole('status')).toHaveText('Mostrando 2 de 5 lançamentos · subtotal visível R$ 160,00');
+  await expect(lancamentos(page).getByRole('status')).toHaveText('Mostrando 2 de 5 lançamentos · subtotal visível na fatura R$ 160,00');
   await expect(totalDaFatura(page)).toBeVisible();
   await expect(page.getByRole('region', { name: 'Totais' }).getByRole('row', { name: /^Total .*R\$ 480,00$/ })).toBeVisible();
   await expect(page.locator('.banco-total')).toHaveText(['R$ 80,00de R$ 144,50', 'R$ 80,00']);
@@ -313,6 +313,8 @@ test('BUS-14 em 375 px a busca, as categorias e a limpeza funcionam pelo teclado
   for (let passo = 0; passo < 3; passo++) await page.keyboard.press('Tab');
   await page.keyboard.press('Space');
   await expect(linhas(page)).toHaveText([/^Estorno da loja/]);
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Novo', exact: true })).toBeFocused();
   await page.keyboard.press('Tab');
   await page.keyboard.type('um termo bem comprido que não existe em nenhum lançamento');
   await expect(page.getByText('Nenhum lançamento encontrado')).toBeVisible();

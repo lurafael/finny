@@ -1,6 +1,7 @@
 using Finny.Application;
 using Finny.Domain;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace Finny.Api;
 
@@ -16,13 +17,10 @@ public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consulta
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<FaturaAberta>> Consultar([FromQuery] string? busca, [FromQuery] string? categoria,
-        [FromQuery] Guid? responsavelId, [FromQuery] string[]? cartaoId, CancellationToken cancelamento)
+        [FromQuery] Guid? responsavelId, [FromQuery] string[]? cartaoId, [FromQuery] string? origem, CancellationToken cancelamento)
     {
-        if (CriteriosDaRevisao.Ler(busca, categoria) is not { } criterios)
-        {
-            ModelState.AddModelError("categoria", "Escolha uma categoria da lista.");
-            return ValidationProblem();
-        }
+        if (CriteriosDaRevisao.Recusar(categoria, origem) is { } recusa) return Recusar(recusa);
+        var criterios = CriteriosDaRevisao.Ler(busca, categoria, origem);
         var recorte = new RecorteDaFatura(responsavelId, cartaoId is { Length: > 0 } ? cartaoId : null);
         var consulta = await consultar.ExecutarAsync(conta.Id, recorte, criterios, cancelamento);
         switch (consulta.Resultado)
@@ -92,6 +90,7 @@ public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consulta
         }
         return await leituras.AtribuirAsync(conta.Id, id, escolha, cancelamento) switch
         {
+            ResultadoDaAtribuicao.FaltaAlcance => Recusar(AlcanceDoGasto.Recusa),
             ResultadoDaAtribuicao.NaoEncontrada => NotFound(),
             ResultadoDaAtribuicao.Conflito => Conflict(),
             _ => await consultar.ExecutarAsync(conta.Id, cancelamento),
@@ -131,12 +130,14 @@ public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consulta
     private async Task<ActionResult<DivisaoConfirmada>> Responder(
         GravacaoDaDivisao gravacao, CancellationToken cancelamento) => gravacao.Resultado switch
         {
+            ResultadoDaAtribuicao.FaltaAlcance => Recusar(AlcanceDoGasto.Recusa),
             ResultadoDaAtribuicao.NaoEncontrada => NotFound(),
             ResultadoDaAtribuicao.Conflito => Conflict(),
-            _ => new DivisaoConfirmada(gravacao.Versao, gravacao.Quantidade, await consultar.ExecutarAsync(conta.Id, cancelamento)),
+            _ => new DivisaoConfirmada(gravacao.Versao, gravacao.Quantidade, await consultar.ExecutarAsync(conta.Id, cancelamento),
+                gravacao.ComProximos),
         };
 
-    /// <summary>Troca o tipo de uma compra avulsa. A resposta só confirma a gravação, e a tela consulta de novo a própria seleção.</summary>
+    /// <summary>Troca o tipo de uma compra avulsa ou de um gasto fora do cartão. A resposta só confirma a gravação, e a tela consulta de novo a própria seleção.</summary>
     [HttpPost("/api/faturas/aberta/lancamentos/{id:guid}/tipo")]
     [ProducesResponseType<TipoConfirmado>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -155,6 +156,68 @@ public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consulta
             _ => gravacao.Confirmado!,
         };
     }
+
+    /// <summary>Cadastra um gasto fora do cartão. Repetir o mesmo pedido confirma sem gravar de novo.</summary>
+    [HttpPost("/api/pix-e-outros")]
+    [ProducesResponseType<FaturaAberta>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<FaturaAberta>> CadastrarGasto(CadastroDeGasto gasto, CancellationToken cancelamento)
+    {
+        var gravacao = await leituras.CadastrarGastoAsync(conta.Id, gasto, cancelamento);
+        if (gravacao.Recusa is { } recusa) return Recusar(recusa);
+        return gravacao.Resultado switch
+        {
+            ResultadoDaAtribuicao.NaoEncontrada => NotFound(),
+            ResultadoDaAtribuicao.Conflito => Conflict(),
+            _ => await consultar.ExecutarAsync(conta.Id, cancelamento),
+        };
+    }
+
+    /// <summary>Volta um gasto que se repete e os próximos ao que eram antes de uma edição de Este e os próximos.</summary>
+    [HttpPost("/api/pix-e-outros/{id:guid}/alcance/desfazer")]
+    [ProducesResponseType<FaturaAberta>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<FaturaAberta>> DesfazerAlcance(Guid id, DesfazimentoDoAlcance pedido, CancellationToken cancelamento) =>
+        await leituras.DesfazerAlcanceAsync(conta.Id, id, pedido.Versao, cancelamento) switch
+        {
+            ResultadoDaAtribuicao.NaoEncontrada => NotFound(),
+            ResultadoDaAtribuicao.Conflito => Conflict(),
+            _ => await consultar.ExecutarAsync(conta.Id, cancelamento),
+        };
+
+    [HttpPost("/api/pix-e-outros/{id:guid}/remover")]
+    [ProducesResponseType<FaturaAberta>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<FaturaAberta>> RemoverGasto(Guid id,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] RemocaoDoGasto? pedido, CancellationToken cancelamento)
+    {
+        if (AlcanceDoGasto.Recusar(pedido?.Alcance) is { } recusa) return Recusar(recusa);
+        return await leituras.RemoverGastoAsync(conta.Id, id, pedido?.Alcance, cancelamento) switch
+        {
+            ResultadoDaAtribuicao.FaltaAlcance => Recusar(AlcanceDoGasto.Recusa),
+            ResultadoDaAtribuicao.NaoEncontrada => NotFound(),
+            _ => await consultar.ExecutarAsync(conta.Id, cancelamento),
+        };
+    }
+
+    [HttpPost("/api/pix-e-outros/{id:guid}/restaurar")]
+    [ProducesResponseType<FaturaAberta>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<FaturaAberta>> RestaurarGasto(Guid id, CancellationToken cancelamento) =>
+        await leituras.RestaurarGastoAsync(conta.Id, id, cancelamento) ? await consultar.ExecutarAsync(conta.Id, cancelamento) : NotFound();
 
     /// <summary>Edita todas as parcelas abertas da compra ou nenhuma.</summary>
     [HttpPost("/api/faturas/aberta/lancamentos/{id:guid}/parcelas")]

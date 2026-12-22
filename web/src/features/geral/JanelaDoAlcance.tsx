@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 import { PedidoRecusado } from '../../shared/api/cliente';
 import type { Lancamento, PedidoDeParcelas } from '../../shared/api/fatura';
 import { versaoDe } from './divisao';
@@ -25,14 +25,11 @@ export function JanelaDoAlcance({ compra, edicao: { acao, serie, resultado }, bl
   fechar: () => void;
 }) {
   const [etapa, definirEtapa] = useState<Etapa>({ tipo: 'escolhendo' });
-  const janela = useRef<HTMLDialogElement>(null);
   const primeiraAcao = useRef<HTMLButtonElement>(null);
-  const id = useId();
   const salvando = etapa.tipo === 'salvando';
   const motivo = etapa.tipo === 'escolhendo' ? etapa.motivo
     : etapa.tipo === 'indeterminada' ? 'Não deu para confirmar a alteração. Tente de novo para concluir ou conferir.' : undefined;
 
-  useLayoutEffect(() => { janela.current!.showModal(); }, []);
   useEffect(() => { primeiraAcao.current?.focus(); }, [etapa]);
 
   async function enviar(pedido: PedidoDeParcelas) {
@@ -56,6 +53,33 @@ export function JanelaDoAlcance({ compra, edicao: { acao, serie, resultado }, bl
   }
 
   return (
+    <MolduraDoAlcance acao={acao} compra={compra} detalhe={compra.tipo} salvando={salvando} sair={sair}>
+      {motivo && <p className="motivo-alcance" role="alert">{motivo}</p>}
+      {etapa.tipo === 'indeterminada'
+        ? <button className="aplicar-divisao" type="button" ref={primeiraAcao} disabled={bloqueado}
+            onClick={() => void enviar(etapa.pedido)}>Tentar de novo</button>
+        : <>
+          <OpcaoDeAlcance nome="Só esta parcela" detalhe="As outras ficam como estão" desenho="M3 6h18v12H3z M3 10h18 M7 15h4"
+            botao={primeiraAcao} bloqueada={bloqueado || salvando} escolher={soEsta} />
+          <OpcaoDeAlcance nome={salvando ? 'Salvando…' : 'Todas as parcelas'} detalhe="As que já estão em faturas abertas"
+            desenho="M3 10h13v9H3z M3 13.5h13 M6 7h13v9 M9 4h12v9" bloqueada={bloqueado || salvando}
+            escolher={() => void enviar({ operacaoId: crypto.randomUUID(), versao: versaoDe(compra)!, edicao: serie })} />
+        </>}
+    </MolduraDoAlcance>
+  );
+}
+
+/** A janela que pergunta o alcance de uma parcela ou de um gasto que se repete. */
+export function MolduraDoAlcance({ acao, compra, detalhe, salvando = false, sair, children }: {
+  acao: string; compra: Lancamento; detalhe: string;
+  /** Enquanto salva, nada fecha a janela. */
+  salvando?: boolean;
+  sair: () => void; children: ReactNode;
+}) {
+  const janela = useRef<HTMLDialogElement>(null);
+  const id = useId();
+  useLayoutEffect(() => { janela.current!.showModal(); }, []);
+  return (
     <dialog className="janela-divisao janela-alcance" ref={janela} aria-labelledby={id + '-titulo'} aria-describedby={id + '-compra'}
       onCancel={evento => { evento.preventDefault(); sair(); }}
       // O Chrome fecha a janela no segundo Escape, mesmo com o cancelamento impedido.
@@ -63,30 +87,23 @@ export function JanelaDoAlcance({ compra, edicao: { acao, serie, resultado }, bl
       <header><h2 id={id + '-titulo'}>{acao}</h2></header>
       <div className="janela-corpo">
         <div className="janela-compra" id={id + '-compra'}>
-          <div><strong>{compra.descricao}</strong><span>{compra.tipo}</span></div>
+          <div><strong>{compra.descricao}</strong><span>{detalhe}</span></div>
           <strong>{compra.valor.formatado}</strong>
         </div>
-        {motivo && <p className="motivo-alcance" role="alert">{motivo}</p>}
-        {etapa.tipo === 'indeterminada'
-          ? <button className="aplicar-divisao" type="button" ref={primeiraAcao} disabled={bloqueado}
-              onClick={() => void enviar(etapa.pedido)}>Tentar de novo</button>
-          : <>
-            <button className="opcao-alcance" type="button" ref={primeiraAcao} disabled={bloqueado || salvando} onClick={soEsta}>
-              <Icone desenho="M3 6h18v12H3z M3 10h18 M7 15h4" />
-              <span><strong>Só esta parcela</strong><small>As outras ficam como estão</small></span>
-            </button>
-            <button className="opcao-alcance" type="button" disabled={bloqueado || salvando}
-              onClick={() => void enviar({ operacaoId: crypto.randomUUID(), versao: versaoDe(compra)!, edicao: serie })}>
-              <Icone desenho="M3 10h13v9H3z M3 13.5h13 M6 7h13v9 M9 4h12v9" />
-              <span><strong>{salvando ? 'Salvando…' : 'Todas as parcelas'}</strong><small>As que já estão em faturas abertas</small></span>
-            </button>
-          </>}
+        {children}
       </div>
       <footer><button className="tentar" type="button" disabled={salvando} onClick={sair}>Cancelar</button></footer>
     </dialog>
   );
 }
 
-function Icone({ desenho }: { desenho: string }) {
-  return <svg viewBox="0 0 24 24" aria-hidden="true"><path d={desenho} /></svg>;
+export function OpcaoDeAlcance({ nome, detalhe, desenho, bloqueada, botao, escolher }: {
+  nome: string; detalhe: string; desenho: string; bloqueada: boolean; botao?: Ref<HTMLButtonElement>; escolher: () => void;
+}) {
+  return (
+    <button className="opcao-alcance" type="button" ref={botao} disabled={bloqueada} onClick={escolher}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d={desenho} /></svg>
+      <span><strong>{nome}</strong><small>{detalhe}</small></span>
+    </button>
+  );
 }

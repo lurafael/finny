@@ -172,15 +172,15 @@ test('RESP-08 com um cartão o filtro fica indisponível, e a Geral filtra todos
   await expect(aviso(page)).toContainText('Itaú · Final 2345 e Nubank · Final 5530 ficaram fora do recorte. A lista e Totais usam só os cartões marcados.');
 });
 
-test('RESP-11 selecionar só o cartão indisponível não mostra valor e avisa que a referência é parcial', async ({ page }) => {
+test('RESP-11 selecionar só o cartão indisponível não mostra valor e mantém a referência de todos os cartões', async ({ page }) => {
   const servidor = new Servidor();
   servidor.cartoes[1].indisponivel = true;
   await servidor.instalar(page);
-  await expect(resumo(page)).toContainText('Subtotal parcial');
   await filtro(page).click();
   await caixa(page, 'Inter · Final 3456').uncheck();
   await expect(valor(page)).toHaveText('Total indisponível');
-  await expect(resumo(page)).toContainText('Subtotal parcial de R$ 30,00 em todos os cartões');
+  await expect(resumo(page)).toContainText('R$ 30,00 em todos os cartões');
+  await expect(page.getByText('Subtotal parcial')).toHaveCount(0);
   await expect(lista(page)).toHaveCount(0);
   await caixa(page, 'Inter · Final 3456').check();
   await caixa(page, 'Itaú · Final 1234').uncheck();
@@ -201,7 +201,7 @@ test('RESP-12 a busca procura só nos cartões marcados, e trocar o recorte repe
   await filtro(page).click();
   await caixa(page, 'Itaú · Final 1234').check();
   await expect(page.getByRole('searchbox')).toHaveValue('celular');
-  await expect(page.locator('.situacao-revisao')).toContainText('1 de 2 lançamentos · subtotal visível R$ 80,00');
+  await expect(page.locator('.situacao-revisao')).toContainText('1 de 2 lançamentos · subtotal visível na fatura R$ 80,00');
   await expect(valor(page)).toHaveText('R$ 110,00');
   await expect(lista(page).getByRole('heading', { level: 3 })).toHaveText([/^Itaú/]);
 });

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Finny.Infrastructure;
 
-public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
+public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio) : ILeiturasFatura
 {
     public async Task<LeituraPersistida?> ConsultarAsync(ContaId conta, CancellationToken cancelamento)
     {
@@ -33,6 +33,12 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
         var ciclos = await banco.Ciclos.AsNoTracking().Where(item => item.ContaId == conta.Valor).ToListAsync(cancelamento);
         var cobrancas = await banco.Cobrancas.AsNoTracking()
             .Where(item => item.ContaId == conta.Valor && item.Desfecho == null).ToListAsync(cancelamento);
+        // Inclui os meses removidos, que não aparecem nas cobranças acima.
+        var meses = (await banco.Cobrancas.AsNoTracking().Where(item => item.ContaId == conta.Valor && item.RecorrenciaId != null)
+            .Select(item => new { item.RecorrenciaId, item.RecorrenciaMes }).ToListAsync(cancelamento))
+            .ToLookup(item => item.RecorrenciaId!.Value, item => item.RecorrenciaMes!);
+        var recorrencias = (await banco.Recorrencias.AsNoTracking().Where(item => item.ContaId == conta.Valor).ToListAsync(cancelamento))
+            .ToDictionary(item => item.Id, item => item.ParaDominio(meses[item.Id]));
         var origens = await banco.Origens.AsNoTracking().Where(item => item.ContaId == conta.Valor).ToListAsync(cancelamento);
         var responsaveis = await banco.Responsaveis.AsNoTracking().Where(item => item.ContaId == conta.Valor).ToListAsync(cancelamento);
         var atribuicoes = await banco.Atribuicoes.AsNoTracking().Where(item => item.ContaId == conta.Valor)
@@ -47,7 +53,8 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
             cobrancas.Select(item => item.ParaDominio() with
                 { Classificacao = tipos.GetValueOrDefault(item.Id, ClassificacaoDaCompra.Inicial) }).ToArray(), origens.Select(item => item.ParaDominio()).ToArray(),
             estado.HouveDadosNaTentativa, estado.UltimaTentativa,
-            responsaveis.Select(item => new Responsavel(item.Id, item.Nome)).ToArray(), atribuicoes, divisoes, vinculos));
+            responsaveis.Select(item => new Responsavel(item.Id, item.Nome)).ToArray(), atribuicoes, divisoes, vinculos)
+            { Hoje = PixEOutros.Hoje(relogio), Recorrencias = recorrencias });
     }
 
     public async Task<ResultadoDaAtribuicao> ResponderVencimentoAsync(
@@ -75,7 +82,7 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
         await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
         var leitura = await LerAsync(conta, cancelamento);
         if (leitura is null) return false;
-        if (leitura.Cobrancas.Any(item => item.Manual && item.Id == sugestao)) return true;
+        if (leitura.Cobrancas.Any(item => item is { Manual: true, ForaDoCartao: false } && item.Id == sugestao)) return true;
 
         var pendente = ConsultarFaturas.SugestoesDoRecorte(leitura).SingleOrDefault(item => item.Id == sugestao);
         if (pendente is null) return false;
@@ -102,7 +109,7 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
     {
         await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
         var manual = await banco.Cobrancas.SingleOrDefaultAsync(
-            item => item.ContaId == conta.Valor && item.Id == ajuste && item.Manual, cancelamento);
+            item => item.ContaId == conta.Valor && item.Id == ajuste && item.Manual && !item.ForaDoCartao, cancelamento);
         if (manual is null || manual.Desfecho == DesfechoDoAjuste.Substituido) return false;
 
         manual.Desfecho = DesfechoDoAjuste.Desfeito;
@@ -127,11 +134,18 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
         if (!AtribuirCompra.EstaNoRecorte(leitura, lancamento) || atual.Versao != escolha.Versao ||
             leitura.Divisoes.ContainsKey(lancamento))
             return ResultadoDaAtribuicao.Conflito;
-        if (atual.ResponsavelId == responsavel.Id) return ResultadoDaAtribuicao.Salva;
+        var repeticao = PixEOutros.Repeticao(leitura, lancamento);
+        if (AlcanceDoGasto.Conferir(repeticao, escolha.Alcance) is { } recusa) return recusa;
+        var proximos = escolha.Alcance == AlcanceDoGasto.EsteEProximos ? new EstadoDaParcela(responsavel.Id, null) : null;
+        if (atual.ResponsavelId == responsavel.Id && (proximos is null || proximos == repeticao!.Proximos))
+            return ResultadoDaAtribuicao.Salva;
 
         CadastrarSeForNovo(conta, leitura, responsavel);
         var atribuicao = await AvancarVersaoAsync(conta, lancamento, cancelamento);
         atribuicao.ResponsavelId = ParaBanco(responsavel.Id);
+        // Com a repetição parada não há pergunta. Se ela voltar, os próximos nascem como o gasto ficou.
+        if ((proximos is null ? PixEOutros.RepeticaoParada(leitura, lancamento) : repeticao) is { } alvo)
+            await EditarProximosAsync(conta, lancamento, alvo, new(responsavel.Id, null), atual.ResponsavelId, atribuicao.Versao, cancelamento);
         await banco.SaveChangesAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);
         return ResultadoDaAtribuicao.Salva;
@@ -150,15 +164,26 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
             return new(ResultadoDaAtribuicao.NaoEncontrada);
         if (!DividirLancamento.PodeGravar(leitura, lancamento, escolha.Versao, escolha.ValorDoLancamentoCentavos))
             return new(ResultadoDaAtribuicao.Conflito);
+        var repeticao = PixEOutros.Repeticao(leitura, lancamento);
+        if (AlcanceDoGasto.Conferir(repeticao, escolha.Alcance) is { } recusa) return new(recusa);
+        var comProximos = escolha.Alcance == AlcanceDoGasto.EsteEProximos;
+        // Editar uma divisão vale só para o mês aberto.
+        if (comProximos && leitura.Divisoes.ContainsKey(lancamento)) return new(ResultadoDaAtribuicao.Conflito);
         if (leitura.Divisoes.GetValueOrDefault(lancamento) == partes)
             return new(ResultadoDaAtribuicao.Salva, escolha.Versao);
 
         // O responsável da atribuição não muda: é para ele que o valor volta quando a divisão for desfeita.
         var atribuicao = await AvancarVersaoAsync(conta, lancamento, cancelamento);
         await GravarPartesAsync(conta, lancamento, partes, cancelamento);
+        if ((comProximos ? repeticao : PixEOutros.RepeticaoParada(leitura, lancamento)) is { } alvo)
+        {
+            var dono = leitura.Atribuicoes.GetValueOrDefault(lancamento, Atribuicao.Inicial).ResponsavelId;
+            // O dono deste mês pode ter sido escolhido com Só este. Os próximos conservam o deles, salvo com a repetição parada.
+            await EditarProximosAsync(conta, lancamento, alvo, new(comProximos ? alvo.Proximos.ResponsavelId : dono, partes), dono, atribuicao.Versao, cancelamento);
+        }
         await banco.SaveChangesAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);
-        return new(ResultadoDaAtribuicao.Salva, atribuicao.Versao);
+        return new(ResultadoDaAtribuicao.Salva, atribuicao.Versao, ComProximos: comProximos);
     }
 
     public async Task<GravacaoDaDivisao> DesfazerDivisaoAsync(
@@ -178,9 +203,82 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
             var dono = leitura.Atribuicoes.GetValueOrDefault(id, Atribuicao.Inicial).ResponsavelId;
             await GravarEstadoAsync(conta, id, new(dono, null), cancelamento);
         }
+        var repeticao = PixEOutros.Repeticao(leitura, lancamento);
+        var proximos = repeticao is null ? null : await ProximosAntesDaDivisaoAsync(conta, lancamento, repeticao, pedido.Versao, cancelamento);
+        if (proximos is not null)
+            GravarProximos(await RecorrenciaAsync(conta, repeticao!.Id, cancelamento), proximos);
+        else if (PixEOutros.RepeticaoParada(leitura, lancamento) is { } parada)
+            GravarProximos(await RecorrenciaAsync(conta, parada.Id, cancelamento),
+                new(leitura.Atribuicoes.GetValueOrDefault(lancamento, Atribuicao.Inicial).ResponsavelId, null));
         await banco.SaveChangesAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);
-        return new(ResultadoDaAtribuicao.Salva, pedido.Versao + 1, divididas.Length + 1);
+        return new(ResultadoDaAtribuicao.Salva, pedido.Versao + 1, divididas.Length + 1, proximos is not null);
+    }
+
+    /// <summary>
+    /// O que os próximos meses recebem sem a divisão que têm em comum com o gasto: o que valia antes de Este e os próximos ou,
+    /// se o gasto já nasceu dividido, o dono deles. Nulo quando a divisão é só do gasto: uma edição só dele avança a versão
+    /// e desfaz essa ligação, como nas parcelas.
+    /// </summary>
+    private async Task<EstadoDaParcela?> ProximosAntesDaDivisaoAsync(
+        ContaId conta, Guid gasto, Recorrencia repeticao, int versao, CancellationToken cancelamento)
+    {
+        var edicao = await banco.EdicoesDeRecorrencia.AsNoTracking().SingleOrDefaultAsync(
+            item => item.ContaId == conta.Valor && item.LancamentoId == gasto && item.VersaoConfirmada == versao, cancelamento);
+        return edicao?.ProximosAnteriores() ?? (versao == PixEOutros.VersaoDoCadastro ? repeticao.Proximos with { Divisao = null } : null);
+    }
+
+    /// <summary>Muda o que os próximos meses recebem e guarda o estado anterior para o aviso desfazer.</summary>
+    private async Task EditarProximosAsync(ContaId conta, Guid gasto, Recorrencia repeticao, EstadoDaParcela proximos,
+        Guid responsavelAnterior, int versao, CancellationToken cancelamento)
+    {
+        GravarProximos(await RecorrenciaAsync(conta, repeticao.Id, cancelamento), proximos);
+        var edicao = await banco.EdicoesDeRecorrencia.SingleOrDefaultAsync(
+            item => item.ContaId == conta.Valor && item.LancamentoId == gasto, cancelamento);
+        if (edicao is null)
+        {
+            edicao = new() { ContaId = conta.Valor, LancamentoId = gasto };
+            banco.EdicoesDeRecorrencia.Add(edicao);
+        }
+        var (dono, divisao) = repeticao.Proximos;
+        edicao.VersaoConfirmada = versao;
+        edicao.ResponsavelAnteriorId = ParaBanco(responsavelAnterior);
+        edicao.ProximosResponsavelId = ParaBanco(dono);
+        edicao.ProximosPrimeiroId = divisao is null ? null : ParaBanco(divisao.PrimeiroResponsavelId);
+        edicao.ProximosSegundoId = divisao is null ? null : ParaBanco(divisao.SegundoResponsavelId);
+        edicao.ProximosPrimeiraParte = divisao?.PrimeiraParteCentavos;
+        edicao.ProximosSegundaParte = divisao?.SegundaParteCentavos;
+    }
+
+    private Task<RecorrenciaPersistida> RecorrenciaAsync(ContaId conta, Guid id, CancellationToken cancelamento) =>
+        banco.Recorrencias.SingleAsync(item => item.ContaId == conta.Valor && item.Id == id, cancelamento);
+
+    private static void GravarProximos(RecorrenciaPersistida recorrencia, EstadoDaParcela proximos)
+    {
+        var (dono, divisao) = proximos;
+        recorrencia.ResponsavelId = ParaBanco(dono);
+        recorrencia.PrimeiroResponsavelId = divisao is null ? null : ParaBanco(divisao.PrimeiroResponsavelId);
+        recorrencia.SegundoResponsavelId = divisao is null ? null : ParaBanco(divisao.SegundoResponsavelId);
+        recorrencia.PrimeiraParteCentavos = divisao?.PrimeiraParteCentavos;
+        recorrencia.SegundaParteCentavos = divisao?.SegundaParteCentavos;
+    }
+
+    public async Task<ResultadoDaAtribuicao> DesfazerAlcanceAsync(ContaId conta, Guid gasto, int versao, CancellationToken cancelamento)
+    {
+        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        var leitura = await LerAsync(conta, cancelamento);
+        if (leitura is null || !await ConheceAsync(conta, leitura, gasto, cancelamento)) return ResultadoDaAtribuicao.NaoEncontrada;
+        var edicao = await banco.EdicoesDeRecorrencia.SingleOrDefaultAsync(
+            item => item.ContaId == conta.Valor && item.LancamentoId == gasto && item.VersaoConfirmada == versao, cancelamento);
+        if (edicao is null || PixEOutros.Repeticao(leitura, gasto) is not { } repeticao || !AtribuirCompra.EstaNoRecorte(leitura, gasto) ||
+            leitura.Atribuicoes.GetValueOrDefault(gasto, Atribuicao.Inicial).Versao != versao)
+            return ResultadoDaAtribuicao.Conflito;
+
+        await GravarEstadoAsync(conta, gasto, new(edicao.ResponsavelAnteriorId ?? Responsavel.Voce.Id, null), cancelamento);
+        GravarProximos(await RecorrenciaAsync(conta, repeticao.Id, cancelamento), edicao.ProximosAnteriores());
+        await banco.SaveChangesAsync(cancelamento);
+        await transacao.CommitAsync(cancelamento);
+        return ResultadoDaAtribuicao.Salva;
     }
 
     /// <summary>
@@ -277,6 +375,111 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
         return desfeita;
     }
 
+    public async Task<GravacaoDoGasto> CadastrarGastoAsync(ContaId conta, CadastroDeGasto gasto, CancellationToken cancelamento)
+    {
+        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        if (await LerAsync(conta, cancelamento) is not { } leitura) return new(ResultadoDaAtribuicao.NaoEncontrada);
+        // O ID vem antes das outras regras: repetir um pedido salvo não pode falhar porque o dia mudou.
+        if (await banco.Cobrancas.AnyAsync(item => item.Id == gasto.Id, cancelamento))
+            return new(leitura.Cobrancas.FirstOrDefault(item => item.Id == gasto.Id) is { } gravado && PixEOutros.EhOMesmo(leitura, gravado, gasto)
+                ? ResultadoDaAtribuicao.Salva : ResultadoDaAtribuicao.Conflito);
+        if (PixEOutros.Recusar(gasto, leitura.Hoje) is { } recusa) return new(ResultadoDaAtribuicao.Conflito, recusa);
+        if (leitura.Responsaveis.Append(Responsavel.Voce).All(item => item.Id != gasto.ResponsavelId))
+            return new(ResultadoDaAtribuicao.NaoEncontrada);
+
+        var descricao = PixEOutros.Aparar(gasto.Descricao);
+        Guid? recorrencia = PixEOutros.EhRecorrente(gasto) ? Guid.NewGuid() : null;
+        if (recorrencia is { } id)
+            banco.Recorrencias.Add(new()
+            {
+                ContaId = conta.Valor, Id = id, Descricao = descricao, Centavos = gasto.ValorCentavos, PrimeiraData = gasto.Data,
+                Frequencia = gasto.Frequencia!, ResponsavelId = ParaBanco(gasto.ResponsavelId),
+            });
+        await AdicionarGastoAsync(conta, gasto.Id, descricao, gasto.ValorCentavos, gasto.Data, gasto.Tipo, new(gasto.ResponsavelId, null), recorrencia, cancelamento);
+        await banco.SaveChangesAsync(cancelamento);
+        await transacao.CommitAsync(cancelamento);
+        return new(ResultadoDaAtribuicao.Salva);
+    }
+
+    public async Task GravarRepeticoesAsync(ContaId conta, CancellationToken cancelamento)
+    {
+        // Com a trava de escrita, a segunda de duas consultas simultâneas já encontra os meses gravados pela primeira.
+        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        if (await LerAsync(conta, cancelamento) is not { } leitura) return;
+        foreach (var (recorrencia, data) in PixEOutros.RepeticoesQueFaltam(leitura))
+            await AdicionarGastoAsync(conta, Guid.NewGuid(), recorrencia.Descricao, recorrencia.Centavos, data,
+                ClassificacaoDaCompra.Recorrente, recorrencia.Proximos, recorrencia.Id, cancelamento);
+        await banco.SaveChangesAsync(cancelamento);
+        await transacao.CommitAsync(cancelamento);
+    }
+
+    /// <summary>O gasto nasce na versão do cadastro, já com o tipo, o responsável e a divisão.</summary>
+    private async Task AdicionarGastoAsync(ContaId conta, Guid id, string descricao, long centavos, DateOnly data, string tipo,
+        EstadoDaParcela estado, Guid? recorrencia, CancellationToken cancelamento)
+    {
+        banco.Cobrancas.Add(new()
+        {
+            Id = id, ContaId = conta.Valor, Referencia = $"manual:{id}", Descricao = descricao,
+            Data = data, Centavos = centavos, Natureza = Natureza.Compra, Manual = true, ForaDoCartao = true,
+            RecorrenciaId = recorrencia, RecorrenciaMes = recorrencia is null ? null : Recorrencia.MesDe(data),
+        });
+        banco.Atribuicoes.Add(new()
+        {
+            ContaId = conta.Valor, LancamentoId = id, ResponsavelId = ParaBanco(estado.ResponsavelId), Versao = PixEOutros.VersaoDoCadastro,
+        });
+        if (estado.Divisao is { } partes) await GravarPartesAsync(conta, id, partes, cancelamento);
+        banco.Tipos.Add(new() { ContaId = conta.Valor, LancamentoId = id, Tipo = tipo, Versao = PixEOutros.VersaoDoCadastro });
+    }
+
+    public async Task<ResultadoDaAtribuicao> RemoverGastoAsync(ContaId conta, Guid gasto, string? alcance, CancellationToken cancelamento)
+    {
+        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        if (await GastoAsync(conta, gasto, cancelamento) is not { } gravado) return ResultadoDaAtribuicao.NaoEncontrada;
+        // Repetir a remoção que já encerrou a repetição encontra um gasto que não se repete mais e não muda nada.
+        if (gravado.RecorrenciaId is { } id && await RecorrenciaAsync(conta, id, cancelamento) is { UltimoMes: null } recorrencia)
+        {
+            if (alcance is null) return ResultadoDaAtribuicao.FaltaAlcance;
+            if (alcance == AlcanceDoGasto.EsteEProximos)
+            {
+                recorrencia.UltimoMes = MesAnterior(gravado);
+                foreach (var posterior in await PosterioresAsync(gravado, null, cancelamento)) posterior.Desfecho = DesfechoDoAjuste.Encerrado;
+            }
+        }
+        gravado.Desfecho = DesfechoDoAjuste.Removido;
+        await banco.SaveChangesAsync(cancelamento);
+        await transacao.CommitAsync(cancelamento);
+        return ResultadoDaAtribuicao.Salva;
+    }
+
+    /// <summary>O responsável, a divisão e o tipo ficam gravados, por isso o gasto restaurado volta como estava.</summary>
+    public async Task<bool> RestaurarGastoAsync(ContaId conta, Guid gasto, CancellationToken cancelamento)
+    {
+        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        if (await GastoAsync(conta, gasto, cancelamento) is not { } gravado) return false;
+        // Foi a remoção deste mês que encerrou a repetição. Um mês removido sozinho não mexe nela.
+        if (gravado.RecorrenciaId is { } id && await RecorrenciaAsync(conta, id, cancelamento) is { UltimoMes: { } ultimo } recorrencia &&
+            ultimo == MesAnterior(gravado))
+        {
+            recorrencia.UltimoMes = null;
+            foreach (var posterior in await PosterioresAsync(gravado, DesfechoDoAjuste.Encerrado, cancelamento)) posterior.Desfecho = null;
+        }
+        gravado.Desfecho = null;
+        await banco.SaveChangesAsync(cancelamento);
+        await transacao.CommitAsync(cancelamento);
+        return true;
+    }
+
+    private Task<CobrancaPersistida?> GastoAsync(ContaId conta, Guid gasto, CancellationToken cancelamento) =>
+        banco.Cobrancas.SingleOrDefaultAsync(item => item.ContaId == conta.Valor && item.Id == gasto && item.ForaDoCartao, cancelamento);
+
+    /// <summary>O último mês da repetição quando a ADM remove este gasto e os próximos.</summary>
+    private static string MesAnterior(CobrancaPersistida gasto) => Recorrencia.MesDe(gasto.Data.AddMonths(-1));
+
+    /// <summary>Os meses já gravados depois deste. Só existem quando a tela ficou aberta na virada do mês.</summary>
+    private Task<List<CobrancaPersistida>> PosterioresAsync(CobrancaPersistida gasto, string? desfecho, CancellationToken cancelamento) =>
+        banco.Cobrancas.Where(item => item.ContaId == gasto.ContaId && item.RecorrenciaId == gasto.RecorrenciaId &&
+            item.Data > gasto.Data && item.Desfecho == desfecho).ToListAsync(cancelamento);
+
     public async Task<GravacaoDoTipo> ClassificarAsync(
         ContaId conta, Guid lancamento, EscolhaDeTipo escolha, CancellationToken cancelamento)
     {
@@ -298,9 +501,42 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
         }
         tipo.Tipo = escolha.Tipo;
         tipo.Versao = atual.Versao + 1;
+        if (await GastoAsync(conta, lancamento, cancelamento) is { } gasto)
+        {
+            if (escolha.Tipo == ClassificacaoDaCompra.Recorrente) await RepetirAsync(conta, leitura, gasto, cancelamento);
+            // O mês do gasto continua, e o seguinte não vem.
+            else if (PixEOutros.Repeticao(leitura, lancamento) is { } repeticao)
+                (await RecorrenciaAsync(conta, repeticao.Id, cancelamento)).UltimoMes = Recorrencia.MesDe(gasto.Data);
+        }
         await banco.SaveChangesAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);
         return new(ResultadoDaAtribuicao.Salva, new(tipo.Tipo, tipo.Versao));
+    }
+
+    /// <summary>
+    /// Passa a repetir o gasto todo mês, com o responsável e a divisão que ele tem agora. Uma repetição parada neste mesmo
+    /// gasto volta como era, com a frequência e os próximos dela, porque é assim que o aviso desfaz a troca.
+    /// </summary>
+    private async Task RepetirAsync(ContaId conta, LeituraPersistida leitura, CobrancaPersistida gasto, CancellationToken cancelamento)
+    {
+        if (PixEOutros.RepeticaoParada(leitura, gasto.Id) is { } parada)
+        {
+            (await RecorrenciaAsync(conta, parada.Id, cancelamento)).UltimoMes = null;
+            return;
+        }
+        var atribuicao = leitura.Atribuicoes.GetValueOrDefault(gasto.Id, Atribuicao.Inicial);
+        var nova = new RecorrenciaPersistida
+        {
+            ContaId = conta.Valor, Id = Guid.NewGuid(), Descricao = gasto.Descricao, Centavos = gasto.Centavos, PrimeiraData = gasto.Data,
+            Frequencia = Recorrencia.TodoMes, ResponsavelId = ParaBanco(atribuicao.ResponsavelId),
+        };
+        banco.Recorrencias.Add(nova);
+        (gasto.RecorrenciaId, gasto.RecorrenciaMes) = (nova.Id, Recorrencia.MesDe(gasto.Data));
+        await banco.SaveChangesAsync(cancelamento);
+        // O gasto e os próximos ficam divididos junto. Desfazer a divisão dele volta os próximos também.
+        if (leitura.Divisoes.GetValueOrDefault(gasto.Id) is { } partes)
+            await EditarProximosAsync(conta, gasto.Id, nova.ParaDominio([]), new(atribuicao.ResponsavelId, partes),
+                atribuicao.ResponsavelId, atribuicao.Versao, cancelamento);
     }
 
     /// <summary>Deixa a parcela no estado pedido e devolve a versão dessa escrita.</summary>
@@ -498,7 +734,7 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
 
     private static void SubstituirEstornosManuais(IEnumerable<CobrancaPersistida> cobrancas, HashSet<Guid> estornosRecebidos)
     {
-        var manuais = cobrancas.Where(item => item.Manual && item.Desfecho is null).ToArray();
+        var manuais = cobrancas.Where(item => item is { Manual: true, ForaDoCartao: false, Desfecho: null }).ToArray();
         if (manuais.Length == 0) return;
 
         var importados = cobrancas.Where(item => !item.Manual && item.Natureza == Natureza.Estorno &&

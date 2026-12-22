@@ -2,23 +2,33 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type { Cartao, Fatura, Lancamento, PedidoDeParcelas, Responsavel } from '../../shared/api/fatura';
 import { idsDoNome, Pessoa } from '../../shared/ui/Pessoa';
+import { AlcanceDoGasto } from './AlcanceDoGasto';
 import { DataEmDestaque } from './DataEmDestaque';
 import { MenuDoResponsavel } from './MenuDoResponsavel';
 import { MenuDoTipo } from './MenuDoTipo';
+import { FREQUENCIAS } from './gastos';
 import type { EdicaoComAlcance } from './parcelas';
 import { sinaisDe, temSinal } from './sinais';
 import { corDoTipo, type Tipo } from './tipos';
 import type { Acompanhamento, Edicao, Envio } from './useAtribuicoes';
+import type { MudancaDoGasto } from './useGastos';
 
 const NO_COMECO = 10;
+
+/** Os lançamentos de um cartão ou de Pix e outros, que usa as mesmas linhas. */
+export type GrupoDaLista = Pick<Cartao, 'nome' | 'lancamentos' | 'partes'> & { foraDoCartao?: boolean };
 
 export interface AcoesDaFatura {
   responsaveis: Responsavel[];
   bloqueado: boolean;
   salvando: string | null;
   falha: string | null;
+  /** O gasto que o aviso acabou de confirmar. A linha fica em destaque enquanto o aviso está na tela. */
+  recem?: string;
   confirmar: (id: string) => void;
   desfazer: (id: string) => void;
+  /** Tira da lista um gasto de Pix e outros. */
+  remover: (gasto: Lancamento, mudanca: Exclude<MudancaDoGasto, 'restaurar'>) => void;
   /** Tira do total a compra sem vencimento que a pessoa tinha confirmado. */
   desfazerVencimento: (id: string) => void;
   acompanhamentos: Record<string, Acompanhamento | undefined>;
@@ -38,10 +48,11 @@ function detalheDe(item: Lancamento) {
   if (item.sugestao) return 'O banco ainda não enviou este crédito. Se ele já aparece na sua fatura, confirme para descontar do total.';
   if (item.emConferencia) return 'Em conferência. O banco enviou mais de um crédito igual, por isso este ajuste está fora do total.';
   if (item.vencimentoConfirmado) return 'Você confirmou que é desta fatura.';
+  if (item.repeticao) return `Vence em ${item.data.slice(0, 5)} · ${FREQUENCIAS[item.repeticao].toLowerCase()}`;
   return item.dia ? undefined : item.data;
 }
 
-/** A compra que aceita a troca tem o menu. Parcela, estorno e encargo têm só a etiqueta. */
+/** A compra que aceita a troca tem o menu. Parcela, estorno, encargo e gasto fora do cartão têm só a etiqueta. */
 function TipoDoLancamento({ item, acoes }: { item: Lancamento; acoes: AcoesDaFatura }) {
   if (item.versaoTipo != null) return <MenuDoTipo item={item} bloqueado={acoes.bloqueado} trocar={acoes.trocarTipo} />;
   return <span className={'etiqueta ' + corDoTipo(item.tipo)}>{item.tipo}</span>;
@@ -74,11 +85,31 @@ function AvisoDaAtribuicao({ acompanhamento: { envio, situacao }, acoes }: {
 const Valor = ({ valor }: { valor: Lancamento['valor'] }) =>
   <strong className={valor.decimal.startsWith('-') ? 'lanc-valor negativo' : 'lanc-valor'}>{valor.formatado}</strong>;
 
+/** Tira um gasto da lista. O que se repete pergunta antes se os próximos saem junto. */
+function RemoverGasto({ item, acoes }: { item: Lancamento; acoes: AcoesDaFatura }) {
+  const [perguntando, definirPerguntando] = useState(false);
+  const botao = useRef<HTMLButtonElement>(null);
+
+  function fechar() {
+    // Atrás da janela aberta, o botão não recebe foco.
+    flushSync(() => definirPerguntando(false));
+    botao.current?.focus();
+  }
+
+  return <>
+    <button className="desfazer-ajuste" type="button" ref={botao} aria-label={`Remover ${item.descricao}`} disabled={acoes.bloqueado}
+      onClick={() => item.repeticao ? definirPerguntando(true) : acoes.remover(item, 'remover')}>{acoes.salvando === item.id ? 'Removendo…' : 'Remover'}</button>
+    {perguntando && <AlcanceDoGasto gasto={item} acao={`Remover ${item.descricao}`} bloqueado={acoes.bloqueado} fechar={fechar}
+      escolher={alcance => { fechar(); acoes.remover(item, alcance === 'este' ? 'remover' : 'encerrar'); }} />}
+  </>;
+}
+
 /** `data` fica ausente nos itens de uma compra agrupada, que já mostra a data dela. */
 function LinhaDoLancamento({ item, cartao, acoes, data }: {
-  item: Lancamento; cartao: Cartao; acoes: AcoesDaFatura; data?: ReactNode;
+  item: Lancamento; cartao: GrupoDaLista; acoes: AcoesDaFatura; data?: ReactNode;
 }) {
-  const classes = ['lanc', !data && 'item-compra', item.sugestao && 'estorno-sugerido', item.emConferencia && 'ajuste-em-conferencia'];
+  const classes = ['lanc', !data && 'item-compra', item.sugestao && 'estorno-sugerido', item.emConferencia && 'ajuste-em-conferencia',
+    item.id === acoes.recem && 'recem'];
   const detalhe = detalheDe(item);
   const salvando = acoes.salvando === item.id;
   const acompanhamento = acoes.acompanhamentos[item.id];
@@ -89,7 +120,7 @@ function LinhaDoLancamento({ item, cartao, acoes, data }: {
       <div className="lanc-nome">
         <span className="lancamento-nome">{item.descricao}</span>{item.manual && <span className="estorno-manual">Manual</span>}
         {detalhe && <div className="lancamento-info">{detalhe}</div>}
-        {item.manual && <button className="desfazer-ajuste" type="button" disabled={acoes.bloqueado}
+        {cartao.foraDoCartao ? <RemoverGasto item={item} acoes={acoes} /> : item.manual && <button className="desfazer-ajuste" type="button" disabled={acoes.bloqueado}
           onClick={() => acoes.desfazer(item.id)}>{salvando ? 'Desfazendo…' : 'Desfazer'}</button>}
         {item.vencimentoConfirmado && <button className="desfazer-ajuste" type="button" disabled={acoes.bloqueado}
           onClick={() => acoes.desfazerVencimento(item.id)}>{salvando ? 'Desfazendo…' : 'Desfazer'}</button>}
@@ -114,7 +145,7 @@ function LinhaDoLancamento({ item, cartao, acoes, data }: {
   );
 }
 
-function CompraAgrupada({ compra, cartao, acoes, data }: { compra: Lancamento; cartao: Cartao; acoes: AcoesDaFatura; data: ReactNode }) {
+function CompraAgrupada({ compra, cartao, acoes, data }: { compra: Lancamento; cartao: GrupoDaLista; acoes: AcoesDaFatura; data: ReactNode }) {
   const [aberta, definirAberta] = useState((compra.pendente || compra.abertoPelaBusca) ?? false);
   useEffect(() => {
     if (compra.pendente) definirAberta(true);
@@ -139,7 +170,7 @@ export const contar = (quantidade: number) => `${quantidade} ${quantidade === 1 
 
 /** A lista de um cartão, com as compras primeiro e as parcelas no fim. Ela começa com 10 lançamentos, e a busca mostra todos. */
 export function CartaoDaFatura({ cartao, acoes, filtrado, vencimento, completa, completar }: {
-  cartao: Cartao; acoes: AcoesDaFatura; filtrado: boolean; vencimento: Fatura['vencimento'];
+  cartao: GrupoDaLista; acoes: AcoesDaFatura; filtrado: boolean; vencimento: Fatura['vencimento'];
   completa: boolean; completar: (completa: boolean) => void;
 }) {
   const linhas = cartao.lancamentos;

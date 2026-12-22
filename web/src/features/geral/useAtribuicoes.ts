@@ -1,15 +1,19 @@
 import { useState, type RefObject } from 'react';
 import { PedidoRecusado } from '../../shared/api/cliente';
-import { atribuirResponsavel, consultarFatura, desfazerDivisao, desfazerParcelas, dividirLancamento,
+import { atribuirResponsavel, consultarFatura, desfazerAlcance, desfazerDivisao, desfazerParcelas, dividirLancamento,
   editarParcelas as gravarParcelas,
   type Escolha, type Fatura, type Lancamento, type PedidoDeParcelas } from '../../shared/api/fatura';
 import { centavosDe, mesmasPartes, partesDe, versaoDe, type Partes } from './divisao';
+import { lancamentosDe, type Alcance } from './gastos';
 import { contarParcelas, type EdicaoComAlcance } from './parcelas';
 
 export type Edicao =
-  | { tipo: 'atribuir'; escolha: Escolha }
-  | { tipo: 'dividir'; partes: Partes }
-  | { tipo: 'desfazer' };
+  /** O alcance só vem no gasto que se repete. */
+  | { tipo: 'atribuir'; escolha: Escolha; alcance?: Alcance }
+  | { tipo: 'dividir'; partes: Partes; alcance?: Alcance }
+  | { tipo: 'desfazer' }
+  /** Desfaz uma edição de **Este e os próximos**. O gasto volta inteiro para este responsável. */
+  | { tipo: 'desfazer-alcance'; responsavelId: string };
 
 /** O que foi enviado. Uma repetição usa a mesma edição e a mesma versão, por isso não produz outro efeito. */
 export interface Envio {
@@ -112,7 +116,7 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
     limparAvisos();
     acompanhar(envio, 'salvando');
     try {
-      const { fatura, versaoConfirmada, quantidade } = await gravar(envio, signal);
+      const { fatura, versaoConfirmada, quantidade, comProximos } = await gravar(envio, signal);
       if (signal.aborted) return;
       const consulta = receber(fatura);
       if (consulta) await consulta;
@@ -121,7 +125,7 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
       const compra = encontrar(fatura, envio.id);
       // Se outra aba já gravou por cima, o aviso falaria de um estado que a tela não mostra.
       if (compra && versaoConfirmada !== undefined && versaoDe(compra) === versaoConfirmada)
-        definirConfirmada(confirmar(envio, compra, versaoConfirmada, Number(quantidade)));
+        definirConfirmada(confirmar(envio, compra, versaoConfirmada, Number(quantidade), comProximos));
     } catch (erro) {
       if (signal.aborted) return;
       const recusado = erro instanceof PedidoRecusado ? erro : undefined;
@@ -202,30 +206,50 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
 }
 
 async function gravar({ id, versao, compra, edicao }: Envio, signal: AbortSignal):
-  Promise<{ fatura: Fatura; versaoConfirmada?: Envio['versao']; quantidade?: number | string }> {
-  if (edicao.tipo === 'atribuir') return { fatura: await atribuirResponsavel(id, { versao, ...edicao.escolha }, signal) };
+  Promise<{ fatura: Fatura; versaoConfirmada?: Envio['versao']; quantidade?: number | string; comProximos?: boolean }> {
+  if (edicao.tipo === 'atribuir') {
+    const fatura = await atribuirResponsavel(id, { versao, ...edicao.escolha, alcance: edicao.alcance }, signal);
+    // Só o gasto que se repete tem aviso ao trocar o responsável. A resposta não traz a versão, que sempre avança um.
+    return { fatura, versaoConfirmada: edicao.alcance && Number(versao) + 1 };
+  }
+  if (edicao.tipo === 'desfazer-alcance')
+    return { fatura: await desfazerAlcance(id, { versao }, signal), versaoConfirmada: Number(versao) + 1, comProximos: true };
   const exibida = { versao, valorDoLancamentoCentavos: centavosDe(compra.valor) };
   return edicao.tipo === 'dividir'
-    ? dividirLancamento(id, { ...exibida, ...edicao.partes }, signal) : desfazerDivisao(id, exibida, signal);
+    ? dividirLancamento(id, { ...exibida, ...edicao.partes, alcance: edicao.alcance }, signal) : desfazerDivisao(id, exibida, signal);
 }
 
-function confirmar({ id, compra: anterior, edicao }: Envio, compra: Lancamento, versao: Envio['versao'], quantidade: number): GravacaoConfirmada {
+function confirmar({ id, compra: anterior, edicao }: Envio, compra: Lancamento, versao: Envio['versao'], quantidade: number,
+  comProximos?: boolean): GravacaoConfirmada {
+  const { descricao, responsavel, divisao, repeticao } = compra;
+  if (edicao.tipo === 'desfazer-alcance') return { mensagem: `Edição desfeita em ${descricao} e nos próximos` };
+  if (edicao.tipo !== 'desfazer' && edicao.alcance === 'este-e-proximos') return {
+    mensagem: edicao.tipo === 'dividir' ? `${descricao} e os próximos: divididos com ${divisao?.partes[1].nome}`
+      : `${descricao} e os próximos agora são de ${responsavel}`,
+    // O gasto estava inteiro, porque só assim o menu oferece atribuir e dividir.
+    reversao: { id, versao, compra, edicao: { tipo: 'desfazer-alcance', responsavelId: anterior.atribuicao!.responsavelId } },
+  };
+  if (edicao.tipo === 'atribuir') return { mensagem: `${descricao} agora é de ${responsavel}`,
+    reversao: { id, versao, compra, edicao: { tipo: 'atribuir', escolha: { responsavelId: anterior.atribuicao!.responsavelId }, alcance: 'este' } } };
+  // Dividir só este mês de novo também não traria os próximos de volta.
+  if (comProximos) return { mensagem: `Divisão desfeita em ${descricao} e nos próximos` };
   // As parcelas divididas juntas voltam juntas. Dividir só esta de novo não seria o caminho de volta.
   if (quantidade > 1) return { mensagem: `Divisão desfeita em ${contarParcelas(quantidade)}` };
   const partes = partesDe(anterior);
-  const mensagem = edicao.tipo === 'desfazer' ? `Divisão desfeita. ${compra.descricao} voltou para ${compra.responsavel}`
-    : partes ? 'Divisão salva' : `${compra.descricao}: dividida com ${compra.divisao?.partes[1].nome}`;
-  return { mensagem, reversao: { id, versao, compra, edicao: partes ? { tipo: 'dividir', partes } : { tipo: 'desfazer' } } };
+  const mensagem = edicao.tipo === 'desfazer' ? `Divisão desfeita. ${descricao} voltou para ${responsavel}`
+    : partes ? 'Divisão salva' : `${descricao}: dividida com ${divisao?.partes[1].nome}`;
+  return { mensagem, reversao: { id, versao, compra, edicao: partes ? { tipo: 'dividir', partes, alcance: repeticao ? 'este' : undefined } : { tipo: 'desfazer' } } };
 }
 
+/** Procura nos cartões e em Pix e outros. */
 export function encontrar(fatura: Fatura | undefined, id: string) {
-  return fatura?.cartoes.flatMap(cartao => cartao.lancamentos).flatMap(item => item.itens ?? [item])
-    .find(item => item.id === id);
+  return fatura && lancamentosDe(fatura).find(item => item.id === id);
 }
 
 function chegouAoDestino(compra: Lancamento, edicao: Edicao) {
   if (edicao.tipo === 'dividir') return mesmasPartes(partesDe(compra), edicao.partes);
   if (edicao.tipo === 'desfazer') return !compra.divisao;
+  if (edicao.tipo === 'desfazer-alcance') return compra.atribuicao?.responsavelId === edicao.responsavelId;
   const chave = (nome?: string | null) => nome?.normalize('NFC').trim().toUpperCase();
   return 'nome' in edicao.escolha ? !compra.divisao && chave(compra.responsavel) === chave(edicao.escolha.nome)
     : compra.atribuicao?.responsavelId === edicao.escolha.responsavelId;

@@ -2,6 +2,9 @@ import type { Responsavel } from '../api/fatura';
 
 const CORES = 6;
 
+/** Compara nomes sem diferenciar acentos nem maiúsculas. */
+export const semAcento = (texto: string) => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+
 const letras = (nome: string) => [...nome.normalize('NFC')];
 /** A primeira letra, sem acento e em maiúscula, para comparar uma pessoa com a outra. */
 const inicialDe = (nome: string) => nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '')[0]?.toUpperCase();
