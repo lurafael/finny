@@ -178,7 +178,8 @@ public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio) : ILe
         if ((comProximos ? repeticao : PixEOutros.RepeticaoParada(leitura, lancamento)) is { } alvo)
         {
             var dono = leitura.Atribuicoes.GetValueOrDefault(lancamento, Atribuicao.Inicial).ResponsavelId;
-            await EditarProximosAsync(conta, lancamento, alvo, new(dono, partes), dono, atribuicao.Versao, cancelamento);
+            // O dono deste mês pode ter sido escolhido com Só este. Os próximos conservam o deles, salvo com a repetição parada.
+            await EditarProximosAsync(conta, lancamento, alvo, new(comProximos ? alvo.Proximos.ResponsavelId : dono, partes), dono, atribuicao.Versao, cancelamento);
         }
         await banco.SaveChangesAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);
@@ -203,24 +204,29 @@ public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio) : ILe
             await GravarEstadoAsync(conta, id, new(dono, null), cancelamento);
         }
         var repeticao = PixEOutros.Repeticao(leitura, lancamento);
-        var comProximos = repeticao is not null && await DivididoComProximosAsync(conta, lancamento, pedido.Versao, cancelamento);
-        if (comProximos)
-            GravarProximos(await RecorrenciaAsync(conta, repeticao!.Id, cancelamento), repeticao.Proximos with { Divisao = null });
+        var proximos = repeticao is null ? null : await ProximosAntesDaDivisaoAsync(conta, lancamento, repeticao, pedido.Versao, cancelamento);
+        if (proximos is not null)
+            GravarProximos(await RecorrenciaAsync(conta, repeticao!.Id, cancelamento), proximos);
         else if (PixEOutros.RepeticaoParada(leitura, lancamento) is { } parada)
             GravarProximos(await RecorrenciaAsync(conta, parada.Id, cancelamento),
                 new(leitura.Atribuicoes.GetValueOrDefault(lancamento, Atribuicao.Inicial).ResponsavelId, null));
         await banco.SaveChangesAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);
-        return new(ResultadoDaAtribuicao.Salva, pedido.Versao + 1, divididas.Length + 1, comProximos);
+        return new(ResultadoDaAtribuicao.Salva, pedido.Versao + 1, divididas.Length + 1, proximos is not null);
     }
 
     /// <summary>
-    /// A divisão atual do gasto é a mesma dos próximos meses: ele nasceu dividido ou foi dividido com Este e os próximos.
-    /// Uma edição só dele avança a versão e desfaz essa ligação, como nas parcelas.
+    /// O que os próximos meses recebem sem a divisão que têm em comum com o gasto: o que valia antes de Este e os próximos ou,
+    /// se o gasto já nasceu dividido, o dono deles. Nulo quando a divisão é só do gasto: uma edição só dele avança a versão
+    /// e desfaz essa ligação, como nas parcelas.
     /// </summary>
-    private async Task<bool> DivididoComProximosAsync(ContaId conta, Guid gasto, int versao, CancellationToken cancelamento) =>
-        versao == PixEOutros.VersaoDoCadastro || await banco.EdicoesDeRecorrencia.AnyAsync(
+    private async Task<EstadoDaParcela?> ProximosAntesDaDivisaoAsync(
+        ContaId conta, Guid gasto, Recorrencia repeticao, int versao, CancellationToken cancelamento)
+    {
+        var edicao = await banco.EdicoesDeRecorrencia.AsNoTracking().SingleOrDefaultAsync(
             item => item.ContaId == conta.Valor && item.LancamentoId == gasto && item.VersaoConfirmada == versao, cancelamento);
+        return edicao?.ProximosAnteriores() ?? (versao == PixEOutros.VersaoDoCadastro ? repeticao.Proximos with { Divisao = null } : null);
+    }
 
     /// <summary>Muda o que os próximos meses recebem e guarda o estado anterior para o aviso desfazer.</summary>
     private async Task EditarProximosAsync(ContaId conta, Guid gasto, Recorrencia repeticao, EstadoDaParcela proximos,

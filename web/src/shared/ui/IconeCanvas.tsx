@@ -1,6 +1,7 @@
 const caminhos = {
   cartao: 'M3 6h18v12H3z M3 10h18 M7 15h4',
   aviso: 'M12 3l10 18H2z M12 10v4 M12 17.5v.5',
+  erro: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M15 9l-6 6 M9 9l6 6',
   info: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M12 11v5 M12 8v.5',
   filtro: 'M4 6h16 M7 12h10 M10 18h4',
   buscar: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14 M16 16l4 4',

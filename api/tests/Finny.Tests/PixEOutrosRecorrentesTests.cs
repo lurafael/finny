@@ -179,6 +179,52 @@ public sealed partial class PixEOutrosTests
         Assert.Equal("Você e Gabi", await ResponsavelEm(cliente, 2027, 1));
     }
 
+    [Fact(DisplayName = "21 desfazer a divisão devolve os próximos a quem eram, mesmo com o mês de outra pessoa")]
+    public async Task DesfazerDivisaoDevolveOsProximos()
+    {
+        await using var host = Host();
+        using var cliente = await Abrir(host);
+        var dezembro = Gastos(await Cadastrar(cliente, Recorrente("Aluguel", 100000, "2026-12-27")))[0];
+        // Só este deixa dezembro com a Gabi. Os próximos continuam com Você.
+        await Enviar(cliente, Rota(dezembro, "atribuicao"), new { versao = 1, responsavelId = Gabi, alcance = "este" });
+        await Enviar(cliente, Rota(dezembro, "divisao"), GabiEMãe(2));
+        await Enviar(cliente, Rota(dezembro, "divisao/desfazer"), Desfazer(3));
+        Assert.Equal("Gabi", await ResponsavelEm(cliente, 2026, 12));
+        await Enviar(cliente, Rota(dezembro, "divisao"), GabiEMãe(4));
+
+        // Janeiro nasce dividido. Desfazer nele também devolve os próximos a Você.
+        Assert.Equal("Gabi e Mãe", await ResponsavelEm(cliente, 2027, 1));
+        var janeiro = Gastos(await Ler(cliente))[0];
+        await Enviar(cliente, Rota(janeiro, "divisao/desfazer"), Desfazer(1));
+        Assert.Equal("Você", await ResponsavelEm(cliente, 2027, 1));
+        Assert.Equal("Você", await ResponsavelEm(cliente, 2027, 2));
+    }
+
+    [Fact(DisplayName = "21 desfazer a divisão no mesmo mês devolve aos próximos o dono ou a divisão que tinham")]
+    public async Task DesfazerDivisaoDevolveODonoOuADivisao()
+    {
+        await using var host = Host();
+        using var cliente = await Abrir(host);
+        var dezembro = Gastos(await Cadastrar(cliente, Recorrente("Aluguel", 100000, "2026-12-27")))[0];
+        await Enviar(cliente, Rota(dezembro, "atribuicao"), new { versao = 1, responsavelId = Gabi, alcance = "este" });
+        await Enviar(cliente, Rota(dezembro, "divisao"), GabiEMãe(2));
+        await Enviar(cliente, Rota(dezembro, "divisao/desfazer"), Desfazer(3));
+        Assert.Equal("Você", await ResponsavelEm(cliente, 2027, 1));
+
+        // Fevereiro perde a divisão, e os próximos continuam divididos com a Gabi. É para lá que eles voltam.
+        var janeiro = Gastos(await Ler(cliente))[0];
+        await Enviar(cliente, Rota(janeiro, "divisao"), Metade(janeiro, "este-e-proximos"));
+        Assert.Equal("Você e Gabi", await ResponsavelEm(cliente, 2027, 2));
+        var fevereiro = Gastos(await Ler(cliente))[0];
+        await Enviar(cliente, Rota(fevereiro, "divisao"), new { versao = 1, valorDoLancamentoCentavos = 100000, primeiroResponsavelId = Você,
+            segundoResponsavelId = Gabi, primeiraParteCentavos = 60000, alcance = "este" });
+        await Enviar(cliente, Rota(fevereiro, "divisao/desfazer"), Desfazer(2));
+        await Enviar(cliente, Rota(fevereiro, "divisao"), GabiEMãe(3));
+        await Enviar(cliente, Rota(fevereiro, "divisao/desfazer"), Desfazer(4));
+        Assert.Equal("Você", await ResponsavelEm(cliente, 2027, 2));
+        Assert.Equal("Você e Gabi", await ResponsavelEm(cliente, 2027, 3));
+    }
+
     [Fact(DisplayName = "21 editar a divisão vale só para o mês aberto, e desfazê-la depois disso não muda os próximos")]
     public async Task EditarDivisaoSoDoMes()
     {
@@ -308,6 +354,8 @@ public sealed partial class PixEOutrosTests
     private static string Rota(JsonElement linha, string acao) => $"{Geral}/lancamentos/{linha.GetProperty("id").GetGuid()}/{acao}";
     private static object Metade(JsonElement linha, string? alcance) => new { versao = Versao(linha), valorDoLancamentoCentavos = 100000,
         primeiroResponsavelId = Você, segundoResponsavelId = Gabi, primeiraParteCentavos = 50000, alcance };
+    private static object GabiEMãe(int versao) => new { versao, valorDoLancamentoCentavos = 100000,
+        primeiroResponsavelId = Gabi, segundoResponsavelId = Mãe, primeiraParteCentavos = 50000, alcance = "este-e-proximos" };
     private static object Desfazer(int versao) => new { versao, valorDoLancamentoCentavos = 100000 };
 
     /// <summary>De quem é o gasto naquele mês. O relógio fica no mês consultado.</summary>

@@ -81,7 +81,7 @@ export function AdicionarResponsavel({ responsaveis, contexto, aoAdicionar, fech
             <input id={prefixo + '-nome'} ref={campo} autoComplete="off" value={nome} disabled={etapa !== 'editando'}
               aria-invalid={erro !== undefined} aria-describedby={erro && prefixo + '-erro'}
               onChange={evento => { definirNome(evento.target.value); definirRecusa(undefined); }} />
-            {erro && <p className="erro-do-campo" id={prefixo + '-erro'} role="alert"><IconeCanvas nome="aviso" />{erro}</p>}
+            {erro && <p className="erro-do-campo" id={prefixo + '-erro'} role="alert"><IconeCanvas nome="erro" />{erro}</p>}
           </div></div>
           {etapa === 'incerta' && <p className="motivo-alcance" role="alert">
             <strong>Não deu para confirmar se foi salvo.</strong> Tentar de novo não duplica o responsável.</p>}

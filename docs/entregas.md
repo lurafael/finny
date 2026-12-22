@@ -507,3 +507,14 @@ Implementada em 22/12/2026, criteria 22 a 26 do [plano](../.specs/features/lanca
 **Verificação.** Passaram 371 testes do servidor e 218 da interface com dados fictícios, além da checagem TypeScript e do build da web. O menu, o filtro, a busca e o cadastro de responsável foram percorridos no Chrome com a API em execução e um banco fictício, em 1280 × 900 e 375 × 844, sem rolagem lateral.
 
 **Leitura do código.** Comece por `Projetar`, em [RevisaoDaFatura.cs](../api/src/Finny.Application/RevisaoDaFatura.cs), que reúne as contagens e a origem. A regra do nome repetido está em `JaExiste`, em [CadastrarResponsavel.cs](../api/src/Finny.Application/CadastrarResponsavel.cs), e os testes dos criteria 22 a 24 em [PixEOutrosTests.cs](../api/tests/Finny.Tests/PixEOutrosTests.cs). Na tela, veja [ListaDeLancamentos.tsx](../web/src/features/geral/ListaDeLancamentos.tsx) e [AdicionarResponsavel.tsx](../web/src/features/geral/AdicionarResponsavel.tsx).
+
+### Revisão da Spec 07.2
+
+Um sub-agente que não escreveu o código revisou as cinco fatias em 22/12/2026. A [revisão](../.specs/features/lancamentos-manuais/review.md) achou um defeito de comportamento e sete diferenças em relação aos quadros. Todos foram corrigidos.
+
+- **Desfazer divisão.** Quando o mês era de outra pessoa por **Só este**, os próximos ficavam com ela. Agora voltam ao responsável ou à divisão que tinham, também no mês que já nasce dividido (criterion 21).
+- **Tela.** Enquanto salva, os nomes do **Tipo** continuam à vista e o giro é branco. O erro usa o ícone do canvas, a linha recém-adicionada fica em destaque com o aviso, e os tamanhos do **Tipo**, da dica e de **Novo** seguem os quadros.
+
+**Verificação.** Passaram 373 testes do servidor e 218 da interface com dados fictícios, além da checagem TypeScript e do build da web. Os estados corrigidos foram abertos no Chrome com a API em execução, em 1280 × 938 e 375 × 844. O caso do **Desfazer divisão** foi repetido pela API.
+
+**Leitura do código.** A regra está em `DividirAsync` e `ProximosAntesDaDivisaoAsync`, em [LeiturasFatura.cs](../api/src/Finny.Infrastructure/LeiturasFatura.cs), e os testes do criterion 21 em [PixEOutrosRecorrentesTests.cs](../api/tests/Finny.Tests/PixEOutrosRecorrentesTests.cs).

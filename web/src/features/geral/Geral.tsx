@@ -474,6 +474,7 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
     bloqueado: ocupado,
     salvando: ajustando ?? gastos.salvando ?? null,
     falha: falhaDoAjuste,
+    recem: gastoGravado?.gasto.id,
     confirmar: id => ajustar(id, confirmarEstornoSugerido),
     desfazer: id => ajustar(id, desfazerEstorno),
     remover: (gasto, mudanca) => void mudarGasto(mudanca, gasto),

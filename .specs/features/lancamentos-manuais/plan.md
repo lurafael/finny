@@ -4,8 +4,8 @@
 
 **Approved**: 2026-12-22 - user: "Aprovo o plano em .specs/features/lancamentos-manuais/plan.md, incluindo as linhas de Assumptions como recomendadas."
 **Settled mid-build:** S3 - o **Desfazer** do aviso depois de **Este e os próximos** (criterion 21) precisava do estado anterior do gasto e dos próximos. Entraram a tabela `edicoes_recorrencia` (door 4) e a rota `alcance/desfazer`. S5 - o que é editado com a repetição parada vale para os próximos se ela voltar no mesmo mês. Uma repetição anual que volta continua anual, porque o **Desfazer** usa a mesma troca (criterion 27). S4 - `POST /api/responsaveis` também responde `404` antes da primeira leitura. O nome repetido é comparado sem acento nem maiúsculas, e **Você** conta como nome usado (criterion 24).
-**Review:**
-**Fix pass:**
+**Review:** sent at f7ff39c
+**Fix pass:** done - **Desfazer divisão** devolve aos próximos o responsável ou a divisão que tinham, mesmo quando o mês é de outra pessoa (criterion 21). A tela segue os quadros 3, 4c a 4h no ícone do erro, no texto de **Tipo** e da dica, no giro, na linha recém-adicionada e na largura de **Novo**.
 **Break the plan:** round 1 - critical: 1, high: 3 - resposta perdida ainda duplicava o gasto: o ID passa a ser conferido antes do vencimento, e a janela trava os campos até confirmar (criteria 4 e 13). Fatura zerada ou indisponível escondia o Pix: as condições da tela e do servidor entraram em **Changes underneath** (criterion 7). Gasto cadastrado na aba de outra pessoa sumia: a tela volta para a Geral, como no canvas (criterion 2). Remover prometia detectar mudança em outra aba sem ter como: deixa de depender de versão, porque conserva tudo e pode ser desfeito (criteria 10 e 11). Depois da rodada, as respostas do usuário tiraram o vínculo entre Pix e vencimento e incluíram a repetição (criteria 2, 5, 11 e 17 a 20). Essa parte não passou por outra rodada, porque a skill prevê uma só.
 
 ## Problem

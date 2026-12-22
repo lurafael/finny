@@ -23,6 +23,8 @@ export interface AcoesDaFatura {
   bloqueado: boolean;
   salvando: string | null;
   falha: string | null;
+  /** O gasto que o aviso acabou de confirmar. A linha fica em destaque enquanto o aviso está na tela. */
+  recem?: string;
   confirmar: (id: string) => void;
   desfazer: (id: string) => void;
   /** Tira da lista um gasto de Pix e outros. */
@@ -106,7 +108,8 @@ function RemoverGasto({ item, acoes }: { item: Lancamento; acoes: AcoesDaFatura 
 function LinhaDoLancamento({ item, cartao, acoes, data }: {
   item: Lancamento; cartao: GrupoDaLista; acoes: AcoesDaFatura; data?: ReactNode;
 }) {
-  const classes = ['lanc', !data && 'item-compra', item.sugestao && 'estorno-sugerido', item.emConferencia && 'ajuste-em-conferencia'];
+  const classes = ['lanc', !data && 'item-compra', item.sugestao && 'estorno-sugerido', item.emConferencia && 'ajuste-em-conferencia',
+    item.id === acoes.recem && 'recem'];
   const detalhe = detalheDe(item);
   const salvando = acoes.salvando === item.id;
   const acompanhamento = acoes.acompanhamentos[item.id];

@@ -44,7 +44,7 @@ nav a:focus-visible, .abas button:focus-visible, .filtro-botao:focus-visible, .s
 .revisao-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; }
 .revisao-topo .categorias { min-width: 0; }
 .novo { position: relative; flex: none; margin-left: auto; }
-.novo-botao { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border: 1px solid var(--cor-linha-forte); border-radius: 8px; background: var(--cor-superficie); color: var(--cor-forte); font: 600 14px/1 "Inter Variable", Inter, sans-serif; cursor: pointer; }
+.novo-botao { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border: 1px solid var(--cor-linha-forte); border-radius: 8px; background: var(--cor-superficie); color: var(--cor-forte); font: 600 14px/1 "Inter Variable", Inter, sans-serif; cursor: pointer; }
 .novo-botao:hover { border-color: var(--cor-borda-ativa); }
 .novo-botao:focus-visible, .ver:focus-visible, .grupo-pix:focus-visible { outline: 2px solid var(--cor-ouro); outline-offset: 2px; }
 .novo-botao[aria-disabled="true"] { cursor: progress; opacity: .7; }
@@ -216,6 +216,8 @@ tfoot :is(th, td) { border-top-color: var(--cor-linha-forte); background: var(--
 .lancs, .itens-compra { margin: 0; padding: 0; list-style: none; }
 .lanc { display: grid; grid-template: "data nome valor campos" auto "itens itens itens itens" auto / 40px minmax(0, 1fr) auto 346px; align-items: center; gap: 0 14px; padding: 9px 18px; border-top: 1px solid var(--cor-divisoria); font-size: 14px; }
 /* A divisória do primeiro lançamento fecha o título das colunas. */
+.lanc.recem { background: var(--cor-ouro-fundo); }
+.lanc.recem:last-child { border-radius: 0 0 7px 7px; }
 .colunas-da-lista + .lancs > .lanc:first-child { border-top-color: var(--cor-linha); }
 /* A divisória separa os dias. Dentro do mesmo dia, as compras ficam sem linha entre elas. */
 .lancs > .lanc:has(> .repetida) { border-top-color: transparent; }
@@ -342,14 +344,15 @@ button.lancamento-nome[aria-expanded="true"]::before { transform: none; }
 .segmento legend { margin-bottom: 7px; padding: 0; color: var(--cor-texto); font-size: 13px; font-weight: 500; line-height: 1.2; }
 .partes > .segmento { display: block; }
 .segmento > div { display: flex; gap: 3px; height: 44px; padding: 3px; border: 1px solid var(--cor-linha); border-radius: 8px; background: var(--cor-neutro); }
-.segmento label { position: relative; flex: 1; display: grid; place-content: center; border: 1px solid transparent; border-radius: 6px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; }
+.segmento label { position: relative; flex: 1; display: grid; place-content: center; border: 1px solid transparent; border-radius: 6px; font-size: 14px; font-weight: 600; line-height: 1; white-space: nowrap; cursor: pointer; }
 .segmento label:has(:checked) { border-color: var(--cor-linha-forte); background: var(--cor-superficie); color: #533b0b; box-shadow: 0 1px 2px #0e0e100f; }
 .segmento label:has(:focus-visible) { outline: 2px solid var(--cor-ouro); }
 .partes .segmento input { position: absolute; inset: 0; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
-.partes :is(input, select):disabled { background-color: var(--cor-suave); opacity: 1; }
+.partes :is(input:not([type="radio"]), select):disabled { background-color: var(--cor-suave); opacity: 1; }
 .erro-do-campo { display: flex; gap: 6px; color: var(--cor-erro-texto); font-size: 13px; line-height: 1.4; }
 .erro-do-campo .icone-canvas { width: 15px; height: 15px; margin-top: 1px; }
-.dica-do-lancamento { color: var(--cor-cinza); }
+.dica-do-lancamento { color: var(--cor-cinza); font-size: 13px; }
+.aplicar-divisao .giro { border-color: currentColor; border-right-color: transparent; }
 .aplicar-divisao:has(.giro) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .campo-dinheiro { position: relative; display: block; }
 .campo-dinheiro > span { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--cor-cinza); font: 500 15px/1 "Inter Variable", Inter, sans-serif; pointer-events: none; }
@@ -537,6 +540,7 @@ button.lancamento-nome[aria-expanded="true"]::before { transform: none; }
 }
 .conferindo { padding-block: 48px; color: var(--cor-cinza); }
 @media (max-width: 560px) {
+  .segmento label { font-size: 13px; }
   .fatura { padding: 18px 16px; }
   .valor:not(.valor-indisponivel) { font-size: clamp(30px, 10vw, 44px); }
 }

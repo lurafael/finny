@@ -176,6 +176,7 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
     await expect(aviso(page)).toContainText('Presente de aniversário adicionado em Pix e outros');
     await expect(responsavelDe(page, 'Presente de aniversário')).toBeFocused();
     await expect(linha(page, 'Presente de aniversário')).toBeInViewport({ ratio: 1 });
+    await expect(linha(page, 'Presente de aniversário')).toHaveCSS('background-color', 'rgb(251, 246, 234)');
     await expect(linha(page, 'Presente de aniversário')).toContainText('R$ 90,00');
     // O grupo é o último da página, e o aviso não pode cobrir o gasto que ele anuncia.
     await expect.poll(async () => (await linha(page, 'Presente de aniversário').boundingBox())!.y + (await linha(page, 'Presente de aniversário').boundingBox())!.height
@@ -311,6 +312,9 @@ test('13 enquanto salva, nada fecha a janela nem repete o pedido', async ({ page
   await expect(botao(page, 'Salvando…')).toBeDisabled();
   await expect(botao(page, 'Cancelar')).toBeDisabled();
   await expect(botao(page, 'Fechar')).toBeDisabled();
+  // Os rádios travados continuam invisíveis, sem cobrir os nomes do tipo, e o giro segue a cor do botão.
+  await expect(janela(page).getByRole('radio', { name: 'Gasto por Pix' })).toHaveCSS('opacity', '0');
+  await expect(botao(page, 'Salvando…').locator('.giro')).toHaveCSS('border-top-color', 'rgb(255, 255, 255)');
   await page.keyboard.press('Escape');
   await page.keyboard.press('Enter');
   await expect(janela(page)).toBeVisible();

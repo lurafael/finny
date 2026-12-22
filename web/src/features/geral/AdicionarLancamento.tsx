@@ -115,7 +115,7 @@ export function AdicionarLancamento({ responsaveis, adicionar, fechar, reler }: 
     onBlur: () => definirVisitados(atuais => ({ ...atuais, [campo]: true })),
   });
   const erro = (campo: Campo) => erroDe(campo) &&
-    <p className="erro-do-campo" id={idDe(campo) + '-erro'} role="alert"><IconeCanvas nome="aviso" />{erroDe(campo)}</p>;
+    <p className="erro-do-campo" id={idDe(campo) + '-erro'} role="alert"><IconeCanvas nome="erro" />{erroDe(campo)}</p>;
 
   return (
     <dialog className="janela-divisao" ref={janela} aria-labelledby={prefixo + '-titulo'}
