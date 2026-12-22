@@ -181,10 +181,10 @@ A ADM alterna a classificação da compra avulsa selecionada e confere seus efei
 | **Vale também para as próximas cobranças desta loja neste cartão.** e confirmação que menciona as próximas cobranças. | **Vale só para esta compra.** O aviso confirma a edição da cobrança selecionada. | y - AD-026 |
 | Outros controles e estados de jornadas futuras nos quadros da Geral e da aba pessoal. | Aplicam-se os recortes já aprovados e o roteiro de entregas. | y - AD-017, AD-023 |
 
-| **Seu cartão** ou **Cartão de Gabi** abaixo do nome do cartão também na Geral. | Igual ao canvas desde a S1b, na linha de **Compras** e **Parcelas**. | y - AD-031 |
-| Bancos em ordem alfabética e cartões por responsável e final. | Banco com maior total primeiro, maior subtotal em cada banco, responsável no empate e vazios no fim do banco. | y - AD-030 |
-| Lista com todos os cartões empilhados em tabela e um cabeçalho por dia com o total. | Painel por banco, um cartão por vez, **Compras** e **Parcelas** separadas e data em destaque. O canvas recebeu essa mudança em 2026-12-22. | y - AD-031 |
-| Valor e responsável à direita da linha a 375 px, com o tipo abaixo do nome. | Igual ao canvas desde a S1b. | y - AD-031 |
+| **Seu cartão** ou **Cartão de Gabi** abaixo do nome do cartão também na Geral. | Igual ao canvas, embaixo do nome do banco e com o vencimento. | y - AD-031, AD-033 |
+| Bancos em ordem alfabética e cartões por responsável e final. | Banco com maior total primeiro, maior subtotal em cada banco, responsável no empate e vazios fora da lista. | y - AD-030, AD-033 |
+| Lista com todos os cartões empilhados em tabela e um cabeçalho por dia com o total. | Painel por banco, um cartão por vez, lista única com as parcelas no fim e data em destaque. O canvas recebeu essa mudança em 2026-12-22. | y - AD-031, AD-033 |
+| Valor e responsável à direita da linha a 375 px, com o tipo abaixo do nome. | Nome e valor em cima, tipo e responsável lado a lado embaixo. O canvas recebeu essa mudança em 2026-12-22. | y - AD-033 |
 
 Q2 está resolvida pela AD-028: a primeira parcela isolada sem a data original da compra usa a data da transação.
 
@@ -216,7 +216,7 @@ TIPO-01 a TIPO-09 implementados. [Entrega e verificação](../../../docs/entrega
 
 - **Cartão vazio mostrado como “Não chegou” (ORG-10), 2026-12-22.** Na Geral, uma cobrança pendente de um cartão tirava o zero confirmado dos outros cartões da mesma conta de crédito. Agora cada cartão considera só as pendências que o afetam, como já ocorria nas abas. Uma pendência sem final continua afetando a conta inteira. [Correção e verificação](../../../docs/entregas.md#correção--cartão-vazio-na-geral)
 - **Pendente de decisão.** Quando uma cobrança pendente antiga deixa de contar. As de meses anteriores ainda deixam a Geral parcial.
-- **Layout ajustado da lista (AD-033), aprovado em 2026-12-22. Falta levar ao canvas e implementar.** Os critérios 9 e 19 a 22 já descrevem o resultado esperado. As capturas ainda mostram a versão anterior e serão refeitas depois do canvas.
+- **Layout ajustado da lista (AD-033), aprovado em 2026-12-22 e levado ao canvas. Falta implementar.** Os critérios 9 e 19 a 22 descrevem o resultado esperado, e as capturas já mostram a versão nova.
   - Linha em 1280 px: data, nome, valor, **Tipo** e **Responsável**. A compra editável tem botão no tipo. Parcela, estorno e encargo têm só etiqueta.
   - Linha em 375 px: nome e valor em cima, tipo e responsável lado a lado embaixo.
   - O dono e o vencimento do cartão ficam embaixo do nome do banco e acompanham a aba escolhida.
@@ -226,7 +226,7 @@ TIPO-01 a TIPO-09 implementados. [Entrega e verificação](../../../docs/entrega
 ## Sources
 
 - Pedido da Spec 07.1 - binding - duas fatias, preservação do design e documentação antes da implementação.
-- [Canvas publicado do Finny](https://claude.ai/artifact/SNnRVh4a6497UygEkK8oM5) - binding - versão de 2026-12-22, observada no Claude. Capturas abaixo renderizadas da cópia `design/finny-canvas/project` do commit `759043d`, com dados fictícios.
+- [Canvas publicado do Finny](https://claude.ai/artifact/SNnRVh4a6497UygEkK8oM5) - binding - versão de 2026-12-22, observada no Claude. Capturas abaixo renderizadas da cópia `design/finny-canvas/project` do commit `5cefcbf`, com dados fictícios.
 - ![Geral por cartão e dia](captures/geral.png) - binding - ordem e grupos da lista. [ARIA](captures/geral.aria.yml)
 - ![Geral a 375 px](captures/geral-375.png) - binding - composição em largura estreita. [ARIA](captures/geral-375.aria.yml)
 - ![Visão pessoal](captures/visao-pessoal.png) - binding - faixa e lista por cartão. [ARIA](captures/visao-pessoal.aria.yml)

@@ -19,304 +19,291 @@
 - button "Limpar filtros"
 - region "Ações da seleção":
   - text: 2 selecionados · R$ 189,90
+  - checkbox "Selecionar todos de Itaú •• 2345" [checked]
+  - text: Selecionar todos de Itaú •• 2345
   - button "Atribuir a"
   - button "Limpar seleção"
 - heading "PainelDoBanco" [level=3]
-- paragraph: Um painel por banco, que abre e fecha. O banco com maior total vem primeiro e começa aberto. O topo fica preso enquanto a lista rola. Com busca ou filtro, abrem todos os que têm resultado.
+- paragraph: Um painel por banco, que abre e fecha. Embaixo do nome ficam o dono e o vencimento do cartão escolhido. O banco com maior total vem primeiro e começa aberto. Com um cartão, o final vai ao lado do nome. Cartão sem lançamentos não aparece. O topo fica preso enquanto a lista rola. Com busca ou filtro, abrem todos os que têm resultado.
 - code: banco · cartoes · aberto · aoAbrir
 - region "Itaú":
-  - heading "Itaú R$ 414,40" [level=3]:
-    - button "Itaú R$ 414,40":
-      - text: Itaú
-      - strong: R$ 414,40
+  - heading "Itaú" [level=3]:
+    - button "Itaú"
+  - text: Seu cartão · vence em 28/12
+  - strong: R$ 414,40
 - text: Fechado
 - region "Itaú":
-  - heading "Itaú R$ 414,40" [level=3]:
-    - button "Itaú R$ 414,40" [expanded]:
-      - text: Itaú
-      - strong: R$ 414,40
+  - heading "Itaú" [level=3]:
+    - button "Itaú" [expanded]
+  - text: Seu cartão · vence em 28/12
+  - strong: R$ 414,40
   - group "Cartões do Itaú":
-    - button "•• 2345 R$ 334,40" [pressed]:
-      - strong: •• 2345
-      - text: R$ 334,40
-    - button "•• 1234 R$ 80,00":
-      - strong: •• 1234
-      - text: R$ 80,00
-  - checkbox "Selecionar todos de Itaú •• 2345"
-  - group "Lançamentos de Itaú •• 2345":
-    - button "Compras 4 · R$ 334,40" [pressed]
-  - img "Mastercard"
-  - text: Seu cartão
-  - list "Itaú •• 2345, compras":
+    - button "•• 2345 · R$ 334,40" [pressed]
+    - button "•• 1234 · R$ 80,00"
+  - list "Lançamentos de Itaú •• 2345":
     - listitem:
       - text: 19 dez
       - checkbox "Selecionar Restaurante da Praça"
       - button "Restaurante da Praça"
-      - text: Manual
+      - text: Manual R$ 80,00
       - 'button "Tipo de Restaurante da Praça: Compra do mês"': Compra do mês
-      - text: R$ 80,00
       - 'button "Responsável por Restaurante da Praça: Você"': Você
     - listitem:
       - text: 18 dez
       - checkbox "Selecionar Livraria Central"
       - button "Livraria Central"
-      - 'button "Tipo de Livraria Central: Compra do mês"': Compra do mês
       - text: R$ 64,50
+      - 'button "Tipo de Livraria Central: Compra do mês"': Compra do mês
       - 'button "Responsável por Livraria Central: Você"': Você
     - listitem:
       - text: 10 dez
       - checkbox "Selecionar Plano de celular"
       - button "Plano de celular"
-      - 'button "Tipo de Plano de celular: Recorrente"': Recorrente
       - text: R$ 100,00
+      - 'button "Tipo de Plano de celular: Recorrente"': Recorrente
       - 'button "Responsável por Plano de celular: Você e Gabi"': Você e Gabi
     - listitem:
       - checkbox "Selecionar Academia"
       - button "Academia"
-      - 'button "Tipo de Academia: Recorrente"': Recorrente
       - text: R$ 89,90
+      - 'button "Tipo de Academia: Recorrente"': Recorrente
       - 'button "Responsável por Academia: Você"': Você
-- text: Aberto, no cartão de maior subtotal
+- text: Dois cartões, em abas
 - region "Nubank":
-  - heading "Nubank R$ 3.445,97" [level=3]:
-    - button "Nubank R$ 3.445,97" [expanded]:
-      - text: Nubank
-      - strong: R$ 3.445,97
+  - heading "Nubank •• 5530" [level=3]:
+    - button "Nubank •• 5530" [expanded]
+  - text: Seu cartão · vence em 28/12
+  - strong: R$ 686,97
+  - list "Lançamentos de Nubank •• 5530":
+    - listitem:
+      - text: 17 dez
+      - checkbox "Selecionar Mercado da Vila"
+      - button "Mercado da Vila"
+      - text: R$ 312,40
+      - 'button "Tipo de Mercado da Vila: Compra do mês"': Compra do mês
+      - 'button "Responsável por Mercado da Vila: Você"': Você
+    - listitem:
+      - text: 14 dez
+      - checkbox "Selecionar Farmácia Popular"
+      - button "Farmácia Popular"
+      - text: R$ 48,70
+      - 'button "Tipo de Farmácia Popular: Compra do mês"': Compra do mês
+      - 'button "Responsável por Farmácia Popular: Mãe"': Mãe
+    - listitem:
+      - text: 7 dez
+      - checkbox "Selecionar IOF de compra internacional"
+      - button "IOF de compra internacional"
+      - text: R$ 5,87 Encargo
+      - 'button "Responsável por IOF de compra internacional: Você"': Você
+    - listitem:
+      - text: 5 set
+      - checkbox "Selecionar Notebook"
+      - button "Notebook"
+      - text: total R$ 3.200,00 R$ 320,00 Parcela 4/10
+      - 'button "Responsável por Notebook: Você"': Você
+- text: Um cartão, com o final ao lado do nome
+- region "Nubank":
+  - heading "Nubank" [level=3]:
+    - button "Nubank" [expanded]
+  - text: Seu cartão · vence em 28/12
+  - strong: R$ 3.445,97
   - group "Cartões do Nubank":
-    - button "•• 5530 R$ 3.373,97" [pressed]:
-      - strong: •• 5530
-      - text: R$ 3.373,97
-    - button "•• 6120 R$ 72,00":
-      - strong: •• 6120
-      - text: R$ 72,00
-  - checkbox "Selecionar todos de Nubank •• 5530"
-  - group "Lançamentos de Nubank •• 5530":
-    - button "Compras 19 · R$ 2.318,97" [pressed]
-    - button "Parcelas 6 · R$ 1.055,00"
-  - img "Mastercard"
-  - text: Seu cartão
-  - list "Nubank •• 5530, compras":
+    - button "•• 5530 · R$ 3.373,97" [pressed]
+    - button "•• 6120 · R$ 72,00"
+  - list "Lançamentos de Nubank •• 5530":
     - listitem:
       - text: 19 dez
       - checkbox "Selecionar Farmácia Popular"
       - button "Farmácia Popular"
-      - 'button "Tipo de Farmácia Popular: Compra do mês"': Compra do mês
       - text: R$ 60,70
+      - 'button "Tipo de Farmácia Popular: Compra do mês"': Compra do mês
       - 'button "Responsável por Farmácia Popular: Você"': Você
     - listitem:
       - checkbox "Selecionar Mercado da Vila"
       - button "Mercado da Vila"
-      - 'button "Tipo de Mercado da Vila: Compra do mês"': Compra do mês
       - text: R$ 23,00
+      - 'button "Tipo de Mercado da Vila: Compra do mês"': Compra do mês
       - 'button "Responsável por Mercado da Vila: Você"': Você
     - listitem:
       - text: 18 dez
       - checkbox "Selecionar Posto Avenida"
       - button "Posto Avenida"
-      - 'button "Tipo de Posto Avenida: Compra do mês"': Compra do mês
       - text: R$ 98,40
+      - 'button "Tipo de Posto Avenida: Compra do mês"': Compra do mês
       - 'button "Responsável por Posto Avenida: Você"': Você
     - listitem:
       - text: 17 dez
       - checkbox "Selecionar Mercado da Vila"
       - button "Mercado da Vila"
-      - 'button "Tipo de Mercado da Vila: Compra do mês"': Compra do mês
       - text: R$ 312,40
+      - 'button "Tipo de Mercado da Vila: Compra do mês"': Compra do mês
       - 'button "Responsável por Mercado da Vila: Você"': Você
     - listitem:
       - checkbox "Selecionar Padaria do Bairro"
       - button "Padaria do Bairro"
-      - 'button "Tipo de Padaria do Bairro: Compra do mês"': Compra do mês
       - text: R$ 136,10
+      - 'button "Tipo de Padaria do Bairro: Compra do mês"': Compra do mês
       - 'button "Responsável por Padaria do Bairro: Você"': Você
     - listitem:
       - text: 16 dez
       - checkbox "Selecionar Restaurante da Praça"
       - button "Restaurante da Praça"
-      - 'button "Tipo de Restaurante da Praça: Compra do mês"': Compra do mês
       - text: R$ 173,80
+      - 'button "Tipo de Restaurante da Praça: Compra do mês"': Compra do mês
       - 'button "Responsável por Restaurante da Praça: Você"': Você
     - listitem:
       - text: 15 dez
       - checkbox "Selecionar Livraria Central"
       - button "Livraria Central"
-      - 'button "Tipo de Livraria Central: Compra do mês"': Compra do mês
       - text: R$ 211,50
+      - 'button "Tipo de Livraria Central: Compra do mês"': Compra do mês
       - 'button "Responsável por Livraria Central: Você"': Você
     - listitem:
       - checkbox "Selecionar Papelaria Aurora"
       - button "Papelaria Aurora"
-      - 'button "Tipo de Papelaria Aurora: Compra do mês"': Compra do mês
       - text: R$ 39,20
+      - 'button "Tipo de Papelaria Aurora: Compra do mês"': Compra do mês
       - 'button "Responsável por Papelaria Aurora: Você"': Você
-  - button "Mostrar mais 11"
+  - button "Mostrar mais 17"
 - text: Mais de 8 lançamentos
 - region "Nubank":
-  - heading "Nubank R$ 758,97" [level=3]:
-    - button "Nubank R$ 758,97" [expanded]:
-      - text: Nubank
-      - strong: R$ 758,97
-  - group "Cartões do Nubank":
-    - button "•• 5530 R$ 686,97":
-      - strong: •• 5530
-      - text: R$ 686,97
-    - button "•• 6120 R$ 72,00" [pressed]:
-      - strong: •• 6120
-      - text: R$ 72,00
-  - checkbox "Selecionar todos de Nubank •• 6120"
-  - group "Lançamentos de Nubank •• 6120":
-    - button "Compras 1 · R$ 72,00" [pressed]
-  - img "Mastercard"
+  - heading "Nubank" [level=3]:
+    - button "Nubank" [expanded]
+  - text: Vence em 28/12
   - link "Sem responsável":
     - /url: Finny-1-Cartoes.dc.html
-  - list "Nubank •• 6120, compras":
+  - strong: R$ 758,97
+  - group "Cartões do Nubank":
+    - button "•• 5530 · R$ 686,97"
+    - button "•• 6120 · R$ 72,00" [pressed]
+  - list "Lançamentos de Nubank •• 6120":
     - listitem:
       - text: 16 dez
       - checkbox "Selecionar Papelaria Aurora"
       - button "Papelaria Aurora"
-      - 'button "Tipo de Papelaria Aurora: Compra do mês"': Compra do mês
       - text: R$ 72,00
+      - 'button "Tipo de Papelaria Aurora: Compra do mês"': Compra do mês
       - 'button "Responsável por Papelaria Aurora: Você"': Você
 - text: Cartão novo, ainda sem responsável
-- region "C6":
-  - heading "C6 R$ 0,00" [level=3]:
-    - button "C6 R$ 0,00" [expanded]:
-      - text: C6
-      - strong: R$ 0,00
-  - group "Cartões do C6":
-    - button "•• 9012 Sem lançamentos" [pressed]:
-      - strong: •• 9012
-      - text: Sem lançamentos
-  - group "Lançamentos de C6 •• 9012"
-  - text: elo Seu cartão
-  - paragraph: Sem lançamentos neste vencimento.
-- text: Sem lançamentos
 - region "Santander":
-  - heading "Santander Não chegou R$ 305,30" [level=3]:
-    - button "Santander Não chegou R$ 305,30" [expanded]:
-      - text: Santander Não chegou
-      - strong: R$ 305,30
+  - heading "Santander" [level=3]:
+    - button "Santander" [expanded]
+  - text: Seu cartão · vence em 28/12 Não chegou
+  - strong: R$ 305,30
   - group "Cartões do Santander":
-    - button "•• 7788 R$ 305,30":
-      - strong: •• 7788
-      - text: R$ 305,30
-    - button "•• 4021 Não chegou" [pressed]:
-      - strong: •• 4021
-      - text: Não chegou
-  - group "Lançamentos de Santander •• 4021"
-  - text: VISA Seu cartão
+    - button "•• 7788 · R$ 305,30"
+    - button "•• 4021 · Não chegou" [pressed]
   - paragraph: Os lançamentos deste cartão ainda não chegaram. O valor dele está fora do subtotal.
 - text: O banco não entregou um dos cartões
+- region "Inter":
+  - heading "Inter •• 3456" [level=3]:
+    - button "Inter •• 3456" [expanded]
+  - text: Cartão de Gabi · vence em 28/12 Não chegou
+  - strong: Indisponível
+  - paragraph: Os lançamentos deste cartão ainda não chegaram. O valor dele está fora do subtotal.
+- text: O banco não entregou o único cartão
 - region "Itaú":
-  - heading "Itaú R$ 80,00" [level=3]:
-    - button "Itaú R$ 80,00" [expanded]:
-      - text: Itaú
-      - strong: R$ 80,00
-  - group "Cartões do Itaú":
-    - button "•• 1234 R$ 80,00" [pressed]:
-      - strong: •• 1234
-      - text: R$ 80,00
-  - group "Lançamentos de Itaú •• 1234":
-    - button "Parcelas 1 · R$ 80,00" [pressed]
-  - text: Cartão de Gabi (você) Somente leitura
-  - list "Itaú •• 1234, parcelas":
+  - heading "Itaú •• 1234" [level=3]:
+    - button "Itaú •• 1234" [expanded]
+  - text: Cartão de Gabi (você) · vence em 28/12 Somente leitura
+  - strong: R$ 80,00
+  - list "Lançamentos de Itaú •• 1234":
     - listitem:
       - text: 20 nov
       - button "Fone de ouvido"
-      - text: Parcela 2/3 total R$ 240,00 R$ 80,00 Bruno e Gabi (você)
+      - text: total R$ 240,00 R$ 80,00 Parcela 2/3 Bruno e Gabi (você)
 - text: "Somente leitura: texto no lugar dos seletores"
-- heading "BotaoDoCartao" [level=3]
-- paragraph: Escolhe o cartão que aparece na lista. Todos são clicáveis, inclusive o que não tem lançamentos. O ponto avisa que há um estorno a confirmar.
+- heading "AbaDoCartao" [level=3]
+- paragraph: Só quando o banco tem dois ou mais cartões na lista. O traço dourado marca a escolhida. As abas quebram de linha e têm 44 px de toque. O ponto avisa que há um estorno a confirmar.
 - code: cartao · atual · pendente · aoEscolher
-- button "•• 2345 R$ 334,40" [pressed]:
-  - strong: •• 2345
-  - text: R$ 334,40
-- text: Escolhido
-- button "•• 1234 R$ 80,00":
-  - strong: •• 1234
-  - text: R$ 80,00
+- button "•• 2345 · R$ 334,40" [pressed]
+- text: Escolhida
+- button "•• 1234 · R$ 80,00"
 - text: Normal
-- button "•• 9012 Sem lançamentos":
-  - strong: •• 9012
-  - text: Sem lançamentos
-- text: Sem lançamentos
-- button "•• 1234 Estorno a confirmar R$ 95,00":
-  - strong:
-    - text: •• 1234
-    - img "Estorno a confirmar"
-  - text: R$ 95,00
+- button "•• 1234 · R$ 80,00"
+- text: Foco
+- button "•• 1234 · Não chegou"
+- text: Não chegou
+- button "•• 1234 · R$ 95,00 Estorno a confirmar":
+  - text: •• 1234 · R$ 95,00
+  - img "Estorno a confirmar"
 - text: Estorno a confirmar
 - heading "DataEmDestaque" [level=3]
 - paragraph: Aparece uma vez por dia, à esquerda da primeira compra. Nas parcelas, é a data da compra. Quando a compra é de outro ano, o ano acompanha o mês.
 - code: data
 - text: 18 dez Dia 5 set 25 De outro ano
 - heading "LinhaDoLancamento" [level=3]
-- paragraph: O tipo fica embaixo do nome. Na compra comum, ele abre o menu. O destaque em ouro no responsável aparece quando a compra é de alguém que não é o responsável pelo cartão.
+- paragraph: Data, nome, valor, tipo e responsável. Na compra comum, o tipo é um botão com menu. Parcela, estorno e encargo têm só etiqueta. No celular, tipo e responsável ficam lado a lado embaixo do nome. O destaque em ouro no responsável aparece quando a compra é de alguém que não é o responsável pelo cartão.
 - code: lancamento · data · selecionado · aberto · editavel
 - list "Exemplos de lançamento":
   - listitem:
     - text: 18 dez
     - checkbox "Selecionar Livraria Central"
     - button "Livraria Central"
-    - 'button "Tipo de Livraria Central: Compra do mês"': Compra do mês
     - text: R$ 64,50
+    - 'button "Tipo de Livraria Central: Compra do mês"': Compra do mês
     - 'button "Responsável por Livraria Central: Você"': Você
   - listitem:
     - text: 10 dez
     - checkbox "Selecionar Plano de celular"
     - button "Plano de celular"
-    - 'button "Tipo de Plano de celular: Recorrente"': Recorrente
     - text: R$ 100,00
+    - 'button "Tipo de Plano de celular: Recorrente"': Recorrente
     - 'button "Responsável por Plano de celular: Você e Gabi"': Você e Gabi
   - listitem:
     - text: 14 dez
     - checkbox "Selecionar Farmácia Popular"
     - button "Farmácia Popular"
-    - 'button "Tipo de Farmácia Popular: Compra do mês"': Compra do mês
     - text: R$ 48,70
+    - 'button "Tipo de Farmácia Popular: Compra do mês"': Compra do mês
     - 'button "Responsável por Farmácia Popular: Mãe"': Mãe
   - listitem:
     - text: 5 dez
     - checkbox "Selecionar Notebook"
     - button "Notebook"
-    - text: Parcela 4/10 total R$ 3.200,00 R$ 320,00
+    - text: total R$ 3.200,00 R$ 320,00 Parcela 4/10
     - 'button "Responsável por Notebook: Você"': Você
   - listitem:
     - text: 11 dez
     - checkbox "Selecionar Estorno Loja Online"
     - button "Estorno Loja Online"
-    - text: Estorno -R$ 44,60
+    - text: "-R$ 44,60 Estorno"
     - 'button "Responsável por Estorno Loja Online: Você"': Você
+  - listitem:
+    - text: 7 dez
+    - checkbox "Selecionar IOF de compra internacional"
+    - button "IOF de compra internacional"
+    - text: R$ 5,87 Encargo
+    - 'button "Responsável por IOF de compra internacional: Você"': Você
   - listitem:
     - text: 19 dez
     - checkbox "Selecionar Restaurante da Praça"
     - button "Restaurante da Praça"
-    - text: Manual
+    - text: Manual R$ 80,00
     - 'button "Tipo de Restaurante da Praça: Compra do mês"': Compra do mês
-    - text: R$ 80,00
     - 'button "Responsável por Restaurante da Praça: Você"': Você
   - listitem:
     - text: 14 dez 26
     - checkbox "Selecionar Aurora Streaming"
     - button "Aurora Streaming"
-    - 'button "Tipo de Aurora Streaming: Compra do mês"': Compra do mês
     - text: Sugestão Parece uma compra que se repete. Marcar como Recorrente?
     - 'button "Marcar: Aurora Streaming"': Marcar
     - 'button "Agora não: Aurora Streaming"': Agora não
     - text: R$ 39,90
+    - 'button "Tipo de Aurora Streaming: Compra do mês"': Compra do mês
     - 'button "Responsável por Aurora Streaming: Você"': Você
   - listitem:
     - text: Academia Veio em dezembro e ainda não apareceu em janeiro Lembrete Pode chegar até o fechamento.
     - 'button "Dispensar lembrete: Academia"': Dispensar lembrete
-    - text: — Não entra na soma
-- text: Inteira, dividida, de outra pessoa, parcelada, estorno, manual, com sugestão e lembrete
+    - text: — Recorrente Não entra na soma
+- text: Inteira, dividida, de outra pessoa, parcelada, estorno, encargo, manual, com sugestão e lembrete
 - list "Exemplos de lançamento":
   - listitem:
     - text: 17 dez
     - checkbox "Selecionar Mercado da Vila"
     - button "Mercado da Vila" [expanded]
-    - 'button "Tipo de Mercado da Vila: Compra do mês"': Compra do mês
     - text: R$ 312,40
+    - 'button "Tipo de Mercado da Vila: Compra do mês"': Compra do mês
     - 'button "Responsável por Mercado da Vila: Você"': Você
     - term: Cartão
     - definition: Nubank •• 5530
@@ -330,6 +317,34 @@
     - definition: Inicial. Toda compra começa com Você.
     - button "Fechar detalhe"
 - text: Aberta, com detalhe
+- list "Exemplos de lançamento":
+  - listitem:
+    - text: 18 dez
+    - checkbox "Selecionar Livraria Central"
+    - button "Livraria Central"
+    - text: R$ 64,50
+    - 'button "Tipo de Livraria Central: Compra do mês"': Compra do mês
+    - 'button "Responsável por Livraria Central: Você"': Você
+  - listitem:
+    - text: 14 dez
+    - checkbox "Selecionar Farmácia Popular"
+    - button "Farmácia Popular"
+    - text: R$ 48,70
+    - 'button "Tipo de Farmácia Popular: Compra do mês"': Compra do mês
+    - 'button "Responsável por Farmácia Popular: Mãe"': Mãe
+  - listitem:
+    - text: 5 dez
+    - checkbox "Selecionar Notebook"
+    - button "Notebook"
+    - text: total R$ 3.200,00 R$ 320,00 Parcela 4/10
+    - 'button "Responsável por Notebook: Você"': Você
+  - listitem:
+    - text: 7 dez
+    - checkbox "Selecionar IOF de compra internacional"
+    - button "IOF de compra internacional"
+    - text: R$ 5,87 Encargo
+    - 'button "Responsável por IOF de compra internacional: Você"': Você
+- text: Em 375 px
 - heading "MenuDoTipo" [level=3]
 - paragraph: Troca entre compra do mês e recorrente, e já salva. A escolha vale só para a compra. Parcela, estorno e encargo não têm menu.
 - code: tipo · aoEscolher

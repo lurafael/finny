@@ -84,59 +84,50 @@
     - checkbox "Selecionar todos"
     - text: Selecionar todos
     - region "Nubank":
-      - heading "Nubank R$ 686,97" [level=3]:
-        - button "Nubank R$ 686,97" [expanded]:
-          - text: Nubank
-          - strong: R$ 686,97
-      - group "Cartões do Nubank":
-        - button "•• 5530 R$ 686,97" [pressed]:
-          - strong: •• 5530
-          - text: R$ 686,97
-      - checkbox "Selecionar todos de Nubank •• 5530"
-      - group "Lançamentos de Nubank •• 5530":
-        - button "Compras 3 · R$ 366,97" [pressed]
-        - button "Parcelas 1 · R$ 320,00"
-      - img "Mastercard"
-      - text: Seu cartão
-      - list "Nubank •• 5530, compras":
+      - heading "Nubank •• 5530" [level=3]:
+        - button "Nubank •• 5530" [expanded]
+      - text: Seu cartão · vence em 28/12
+      - strong: R$ 686,97
+      - list "Lançamentos de Nubank •• 5530":
         - listitem:
           - text: 17 dez
           - checkbox "Selecionar Mercado da Vila"
           - button "Mercado da Vila"
-          - 'button "Tipo de Mercado da Vila: Compra do mês"': Compra do mês
           - text: R$ 312,40
+          - 'button "Tipo de Mercado da Vila: Compra do mês"': Compra do mês
           - 'button "Responsável por Mercado da Vila: Você"': Você
         - listitem:
           - text: 14 dez
           - checkbox "Selecionar Farmácia Popular"
           - button "Farmácia Popular"
-          - 'button "Tipo de Farmácia Popular: Compra do mês"': Compra do mês
           - text: R$ 48,70
+          - 'button "Tipo de Farmácia Popular: Compra do mês"': Compra do mês
           - 'button "Responsável por Farmácia Popular: Mãe"': Mãe
         - listitem:
           - text: 7 dez
           - checkbox "Selecionar IOF de compra internacional"
           - button "IOF de compra internacional"
-          - text: Encargo R$ 5,87
+          - text: R$ 5,87 Encargo
           - 'button "Responsável por IOF de compra internacional: Você"': Você
+        - listitem:
+          - text: 5 set
+          - checkbox "Selecionar Notebook"
+          - button "Notebook"
+          - text: total R$ 3.200,00 R$ 320,00 Parcela 4/10
+          - 'button "Responsável por Notebook: Você"': Você
     - region "Itaú":
-      - heading "Itaú R$ 334,40" [level=3]:
-        - button "Itaú R$ 334,40":
-          - text: Itaú
-          - strong: R$ 334,40
+      - heading "Itaú •• 2345" [level=3]:
+        - button "Itaú •• 2345"
+      - text: Seu cartão · vence em 28/12
+      - strong: R$ 334,40
     - region "Santander":
-      - heading "Santander R$ 285,30" [level=3]:
-        - button "Santander R$ 285,30":
-          - text: Santander
-          - strong: R$ 285,30
-    - region "C6":
-      - heading "C6 R$ 0,00" [level=3]:
-        - button "C6 R$ 0,00":
-          - text: C6
-          - strong: R$ 0,00
+      - heading "Santander •• 4021" [level=3]:
+        - button "Santander •• 4021"
+      - text: Seu cartão · vence em 28/12
+      - strong: R$ 285,30
     - region "Pix e outros":
-      - heading "Pix e outros R$ 25,00" [level=3]:
-        - button "Pix e outros R$ 25,00":
-          - text: Pix e outros
-          - strong: R$ 25,00
+      - heading "Pix e outros" [level=3]:
+        - button "Pix e outros"
+      - text: À parte da fatura
+      - strong: R$ 25,00
 - status

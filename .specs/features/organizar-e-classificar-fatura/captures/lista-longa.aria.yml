@@ -30,7 +30,9 @@
     - button "Copiar resumo"
   - region "Pix e outros":
     - heading "Pix e outros" [level=2]
-    - text: R$ 85,00 2 lançamentos, à parte da fatura
+    - button "Ver os lançamentos de Pix e outros": Ver
+    - text: R$ 85,00
+    - paragraph: 2 lançamentos, à parte da fatura
   - status:
     - text: "Cartão novo: Nubank •• 6120. As compras dele já entram como Você. Falta dizer quem é o responsável pelo cartão."
     - link "Definir em Configurações":
@@ -99,101 +101,86 @@
     - checkbox "Selecionar todos"
     - text: Selecionar todos
     - region "Nubank":
-      - heading "Nubank R$ 3.445,97" [level=3]:
-        - button "Nubank R$ 3.445,97" [expanded]:
-          - text: Nubank
-          - strong: R$ 3.445,97
+      - heading "Nubank" [level=3]:
+        - button "Nubank" [expanded]
+      - text: Seu cartão · vence em 28/12
+      - strong: R$ 3.445,97
       - group "Cartões do Nubank":
-        - button "•• 5530 R$ 3.373,97" [pressed]:
-          - strong: •• 5530
-          - text: R$ 3.373,97
-        - button "•• 6120 R$ 72,00":
-          - strong: •• 6120
-          - text: R$ 72,00
-      - checkbox "Selecionar todos de Nubank •• 5530"
-      - group "Lançamentos de Nubank •• 5530":
-        - button "Compras 19 · R$ 2.318,97" [pressed]
-        - button "Parcelas 6 · R$ 1.055,00"
-      - img "Mastercard"
-      - text: Seu cartão
-      - list "Nubank •• 5530, compras":
+        - button "•• 5530 · R$ 3.373,97" [pressed]
+        - button "•• 6120 · R$ 72,00"
+      - list "Lançamentos de Nubank •• 5530":
         - listitem:
           - text: 19 dez
           - checkbox "Selecionar Farmácia Popular"
           - button "Farmácia Popular"
-          - 'button "Tipo de Farmácia Popular: Compra do mês"': Compra do mês
           - text: R$ 60,70
+          - 'button "Tipo de Farmácia Popular: Compra do mês"': Compra do mês
           - 'button "Responsável por Farmácia Popular: Você"': Você
         - listitem:
           - checkbox "Selecionar Mercado da Vila"
           - button "Mercado da Vila"
-          - 'button "Tipo de Mercado da Vila: Compra do mês"': Compra do mês
           - text: R$ 23,00
+          - 'button "Tipo de Mercado da Vila: Compra do mês"': Compra do mês
           - 'button "Responsável por Mercado da Vila: Você"': Você
         - listitem:
           - text: 18 dez
           - checkbox "Selecionar Posto Avenida"
           - button "Posto Avenida"
-          - 'button "Tipo de Posto Avenida: Compra do mês"': Compra do mês
           - text: R$ 98,40
+          - 'button "Tipo de Posto Avenida: Compra do mês"': Compra do mês
           - 'button "Responsável por Posto Avenida: Você"': Você
         - listitem:
           - text: 17 dez
           - checkbox "Selecionar Mercado da Vila"
           - button "Mercado da Vila"
-          - 'button "Tipo de Mercado da Vila: Compra do mês"': Compra do mês
           - text: R$ 312,40
+          - 'button "Tipo de Mercado da Vila: Compra do mês"': Compra do mês
           - 'button "Responsável por Mercado da Vila: Você"': Você
         - listitem:
           - checkbox "Selecionar Padaria do Bairro"
           - button "Padaria do Bairro"
-          - 'button "Tipo de Padaria do Bairro: Compra do mês"': Compra do mês
           - text: R$ 136,10
+          - 'button "Tipo de Padaria do Bairro: Compra do mês"': Compra do mês
           - 'button "Responsável por Padaria do Bairro: Você"': Você
         - listitem:
           - text: 16 dez
           - checkbox "Selecionar Restaurante da Praça"
           - button "Restaurante da Praça"
-          - 'button "Tipo de Restaurante da Praça: Compra do mês"': Compra do mês
           - text: R$ 173,80
+          - 'button "Tipo de Restaurante da Praça: Compra do mês"': Compra do mês
           - 'button "Responsável por Restaurante da Praça: Você"': Você
         - listitem:
           - text: 15 dez
           - checkbox "Selecionar Livraria Central"
           - button "Livraria Central"
-          - 'button "Tipo de Livraria Central: Compra do mês"': Compra do mês
           - text: R$ 211,50
+          - 'button "Tipo de Livraria Central: Compra do mês"': Compra do mês
           - 'button "Responsável por Livraria Central: Você"': Você
         - listitem:
           - checkbox "Selecionar Papelaria Aurora"
           - button "Papelaria Aurora"
-          - 'button "Tipo de Papelaria Aurora: Compra do mês"': Compra do mês
           - text: R$ 39,20
+          - 'button "Tipo de Papelaria Aurora: Compra do mês"': Compra do mês
           - 'button "Responsável por Papelaria Aurora: Você"': Você
-      - button "Mostrar mais 11"
+      - button "Mostrar mais 17"
     - region "Santander":
-      - heading "Santander R$ 590,60" [level=3]:
-        - button "Santander R$ 590,60":
-          - text: Santander
-          - strong: R$ 590,60
+      - heading "Santander" [level=3]:
+        - button "Santander"
+      - text: Cartão de Mãe · vence em 28/12
+      - strong: R$ 590,60
     - region "Itaú":
-      - heading "Itaú R$ 414,40" [level=3]:
-        - button "Itaú R$ 414,40":
-          - text: Itaú
-          - strong: R$ 414,40
+      - heading "Itaú" [level=3]:
+        - button "Itaú"
+      - text: Seu cartão · vence em 28/12
+      - strong: R$ 414,40
     - region "Inter":
-      - heading "Inter R$ 30,00" [level=3]:
-        - button "Inter R$ 30,00":
-          - text: Inter
-          - strong: R$ 30,00
-    - region "C6":
-      - heading "C6 R$ 0,00" [level=3]:
-        - button "C6 R$ 0,00":
-          - text: C6
-          - strong: R$ 0,00
+      - heading "Inter •• 3456" [level=3]:
+        - button "Inter •• 3456"
+      - text: Cartão de Gabi · vence em 28/12
+      - strong: R$ 30,00
     - region "Pix e outros":
-      - heading "Pix e outros R$ 85,00" [level=3]:
-        - button "Pix e outros R$ 85,00":
-          - text: Pix e outros
-          - strong: R$ 85,00
+      - heading "Pix e outros" [level=3]:
+        - button "Pix e outros"
+      - text: À parte da fatura
+      - strong: R$ 85,00
 - status

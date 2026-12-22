@@ -71,33 +71,50 @@
     - checkbox "Selecionar todos"
     - text: Selecionar todos
     - region "Itaú":
-      - heading "Itaú R$ 304,40" [level=3]:
-        - button "Itaú R$ 304,40" [expanded]:
-          - text: Itaú
-          - strong: R$ 304,40
-      - group "Cartões do Itaú":
-        - button "•• 2345 R$ 304,40" [pressed]:
-          - strong: •• 2345
-          - text: R$ 304,40
-      - checkbox "Selecionar todos de Itaú •• 2345"
-      - group "Lançamentos de Itaú •• 2345":
-        - button "Compras 4 · R$ 334,40"
-        - button "Parcelas 1 · -R$ 30,00" [pressed]
-      - img "Mastercard"
-      - text: Seu cartão
-      - list "Itaú •• 2345, parcelas":
+      - heading "Itaú •• 2345" [level=3]:
+        - button "Itaú •• 2345" [expanded]
+      - text: Seu cartão · vence em 28/12
+      - strong: R$ 304,40
+      - list "Lançamentos de Itaú •• 2345":
+        - listitem:
+          - text: 19 dez
+          - checkbox "Selecionar Restaurante da Praça"
+          - button "Restaurante da Praça"
+          - text: Manual R$ 80,00
+          - 'button "Tipo de Restaurante da Praça: Compra do mês"': Compra do mês
+          - 'button "Responsável por Restaurante da Praça: Você"': Você
+        - listitem:
+          - text: 18 dez
+          - checkbox "Selecionar Livraria Central"
+          - button "Livraria Central"
+          - text: R$ 64,50
+          - 'button "Tipo de Livraria Central: Compra do mês"': Compra do mês
+          - 'button "Responsável por Livraria Central: Você"': Você
+        - listitem:
+          - text: 10 dez
+          - checkbox "Selecionar Plano de celular"
+          - button "Plano de celular"
+          - text: R$ 100,00
+          - 'button "Tipo de Plano de celular: Recorrente"': Recorrente
+          - 'button "Responsável por Plano de celular: Você e Gabi"': Você e Gabi
+        - listitem:
+          - checkbox "Selecionar Academia"
+          - button "Academia"
+          - text: R$ 89,90
+          - 'button "Tipo de Academia: Recorrente"': Recorrente
+          - 'button "Responsável por Academia: Você"': Você
         - listitem:
           - text: 8 out
           - button "Loja Exemplo" [expanded]
           - text: 2 parcelas · 4 estornos -R$ 30,00 Você
           - list:
-            - listitem: Loja Exemplo 03/04 Parcela 3/4 R$ 15,00 Você
-            - listitem: Loja Exemplo 04/04 Parcela 4/4 R$ 15,00 Você
+            - listitem: Loja Exemplo 03/04 Compra 08/10/2026 R$ 15,00 Parcela 3/4 Você
+            - listitem: Loja Exemplo 04/04 Compra 08/10/2026 R$ 15,00 Parcela 4/4 Você
             - listitem:
-              - text: Estorno Loja Exemplo 01/04 Manual Estorno 1/4
+              - text: Estorno Loja Exemplo 01/04 Manual Compra 08/10/2026
               - button "Desfazer"
-              - text: "-R$ 15,00 Você"
-            - listitem: Est PCJ Loja Exemplo -02/04 Estorno 2/4 -R$ 15,00 Você
-            - listitem: Est PCJ Loja Exemplo -03/04 Estorno 3/4 -R$ 15,00 Você
-            - listitem: Est PCJ Loja Exemplo -04/04 Estorno 4/4 -R$ 15,00 Você
+              - text: "-R$ 15,00 Estorno 1/4 Você"
+            - listitem: Est PCJ Loja Exemplo -02/04 Compra 08/10/2026 -R$ 15,00 Estorno 2/4 Você
+            - listitem: Est PCJ Loja Exemplo -03/04 Compra 08/10/2026 -R$ 15,00 Estorno 3/4 Você
+            - listitem: Est PCJ Loja Exemplo -04/04 Compra 08/10/2026 -R$ 15,00 Estorno 4/4 Você
 - status

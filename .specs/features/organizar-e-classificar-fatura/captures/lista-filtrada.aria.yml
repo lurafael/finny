@@ -30,7 +30,9 @@
     - button "Copiar resumo"
   - region "Pix e outros":
     - heading "Pix e outros" [level=2]
-    - text: R$ 85,00 2 lançamentos, à parte da fatura
+    - button "Ver os lançamentos de Pix e outros": Ver
+    - text: R$ 85,00
+    - paragraph: 2 lançamentos, à parte da fatura
   - status:
     - text: "Cartão novo: Nubank •• 6120. As compras dele já entram como Você. Falta dizer quem é o responsável pelo cartão."
     - link "Definir em Configurações":
@@ -102,30 +104,20 @@
       - text: Mostrando 2 de 18 lançamentos · subtotal visível na fatura R$ 160,00
       - button "Limpar filtros"
     - region "Itaú":
-      - heading "Itaú R$ 160,00 de R$ 414,40" [level=3]:
-        - button "Itaú R$ 160,00 de R$ 414,40" [expanded]:
-          - text: Itaú
-          - strong: R$ 160,00
-          - text: de R$ 414,40
+      - heading "Itaú" [level=3]:
+        - button "Itaú" [expanded]
+      - text: Seu cartão · vence em 28/12
+      - strong: R$ 160,00
+      - text: de R$ 414,40
       - group "Cartões do Itaú":
-        - button "•• 2345 R$ 80,00" [pressed]:
-          - strong: •• 2345
-          - text: R$ 80,00
-        - button "•• 1234 R$ 80,00":
-          - strong: •• 1234
-          - text: R$ 80,00
-      - checkbox "Selecionar todos de Itaú •• 2345"
-      - group "Lançamentos de Itaú •• 2345":
-        - button "Compras 1 · R$ 80,00" [pressed]
-      - img "Mastercard"
-      - text: Seu cartão
-      - list "Itaú •• 2345, compras":
+        - button "•• 2345 · R$ 80,00" [pressed]
+        - button "•• 1234 · R$ 80,00"
+      - list "Lançamentos de Itaú •• 2345":
         - listitem:
           - text: 19 dez
           - checkbox "Selecionar Restaurante da Praça"
           - button "Restaurante da Praça"
-          - text: Manual
+          - text: Manual R$ 80,00
           - 'button "Tipo de Restaurante da Praça: Compra do mês"': Compra do mês
-          - text: R$ 80,00
           - 'button "Responsável por Restaurante da Praça: Você"': Você
 - status
