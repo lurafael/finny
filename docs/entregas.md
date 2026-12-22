@@ -412,3 +412,4 @@ Em 22/12/2026, o canvas recebeu as escolhas do usuário no chat (AD-045 a AD-049
 - A barra da seleção é branca, como a do filtro. [Quadro 2n](../design/finny-canvas/project/Finny-2n-Selecao-Em-Lote.dc.html)
 - Todo banco mostra a quantidade de cartões, e cada cartão tem o próprio bloco, mesmo quando é um só.
 - Saiu o quadro `2c`, com sugestões e lembretes. Entrou o [quadro 3k](../design/finny-canvas/project/Finny-3k-Sem-Vencimento.dc.html), com a pergunta do vencimento.
+- A Geral das faturas previstas perdeu o aviso de últimas parcelas (AD-050).

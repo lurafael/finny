@@ -213,10 +213,6 @@ function avisos(s) {
   if (todos.length !== cards.length) x.push(alerta('info', `${b(`Você está vendo ${cards.length} de ${todos.length} cartões.`)} ${lista(todos.filter(c => !cards.includes(c)).map(nomeCartao))} ${todos.length - cards.length === 1 ? 'ficou' : 'ficaram'} fora do recorte. ${s.visao === 'geral' ? 'A lista e Totais' : 'Os valores e a lista'} usam só os cartões marcados.`, botao('btn line sm', 'todos-cartoes', { k: 'voltar-todos' }, 'Mostrar todos os cartões')));
   if (novo && !s.conta && !faltam.length) x.push(alerta('warn', `${b('Cartão novo: ' + nomeCartao(novo) + '.')} As compras dele já entram como ${b('Você')}. Falta dizer quem é o responsável pelo cartão.`, `<a class="btn line sm" href="${CONFIG}">Definir em Configurações</a>`));
   if (s.conta) { const ed = cards.filter(c => c.perm === 'edita'); x.push(alerta('info', `${b(plural(s.cards.length, 'cartão compartilhado', 'cartões compartilhados') + ' por ' + s.conta.dono + '.')} ${ed.length ? `Você pode ajustar os lançamentos de ${lista(ed.map(nomeCartao))}. ${ed.length < cards.length ? 'O resto é somente leitura.' : ''}` : 'Seu acesso é somente leitura: dá para consultar e filtrar, sem alterar.'}`)); }
-  if (s.situacao === 'prevista' && s.visao === 'geral') {
-    const fim = daFatura(s).filter(l => l.t === 'parc' && l.p.split('/')[0] === l.p.split('/')[1]), prox = MESES[Number(s.mes.slice(5)) % 12];
-    x.push(alerta('info', fim.length ? `${b(plural(fim.length, 'última parcela', 'últimas parcelas') + ':')} ${lista(fim.map(l => l.d))}. ${reais(soma(fim, l => l.v))} ${fim.length === 1 ? 'sai' : 'saem'} da fatura de ${prox}.` : `Nenhuma parcela termina em ${mesDe(s)}.`));
-  }
   if (s.situacao === 'fechada') {
     const falta = soma(cards, c => c.oficial || 0) - soma(daFatura(s), l => l.v);
     x.push(falta ? alerta('warn', `${b('O detalhamento cobre parte da fatura.')} Faltam ${reais(falta)} em lançamentos de ${lista(cards.filter(c => c.oficial !== soma(s.lancs.filter(l => l.c === c.id), l => l.v)).map(nomeCartao))}. O valor oficial é o do banco.`)

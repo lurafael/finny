@@ -121,7 +121,7 @@
    "x": 2720,
    "y": 0,
    "w": 1280,
-   "h": 1404,
+   "h": 1322,
    "title": "3b · Janeiro previsto",
    "expand": "fill",
    "is_interactive": true
@@ -131,7 +131,7 @@
    "x": 4080,
    "y": 0,
    "w": 1280,
-   "h": 1404,
+   "h": 1322,
    "title": "3b · Fevereiro previsto",
    "expand": "fill",
    "is_interactive": true
@@ -141,7 +141,7 @@
    "x": 5440,
    "y": 0,
    "w": 1280,
-   "h": 1404,
+   "h": 1322,
    "title": "3c · Março, escolhido no calendário",
    "expand": "fill",
    "is_interactive": true
