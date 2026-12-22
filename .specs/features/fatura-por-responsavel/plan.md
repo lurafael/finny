@@ -178,7 +178,7 @@ A ADM move cartões entre responsáveis com o menu ou por arraste e consegue se 
 | --- | --- |
 | Subabas **A pagar** e **Meus cartões** | A navegação aprovada usa **Visão dos cartões** e **Todos os cartões**. |
 | Calendário, vencimentos futuros e faturas fechadas | O recorte da Spec 07 é a fatura em aberto. A Spec 08 define o histórico. |
-| Limites, gastos fora do cartão, **Copiar resumo**, lançamento manual e edição em lote | Controles de outras jornadas do canvas. A busca, as categorias e as edições individuais e em série já entregues continuam disponíveis. |
+| Limites, a faixa de gastos com **Pix e outros**, **Copiar resumo**, lançamento manual e edição em lote | Controles de outras jornadas do canvas. A busca, as categorias e as edições individuais e em série já entregues continuam disponíveis. |
 | Convites, concessões e permissões, cadastro e exclusão de responsável em Configurações | A Spec 07 vincula cartões aos responsáveis existentes. O cadastro atual pelo menu do lançamento continua disponível. Specs 09 e 10 definem o acesso compartilhado. |
 | Reordenação manual dentro da coluna ou histórico de vínculo | O gesto aprovado troca o vínculo entre responsáveis. O plano preserva a ordenação do Finny e a Spec 08 decide as regras de histórico. |
 
@@ -201,7 +201,7 @@ Os dados de exemplo ficam nas capturas e nas fixtures de teste. O Finny em uso l
 
 | Source shows | Product shows | Confirmed |
 | --- | --- | --- |
-| Calendário, Dezembro/Janeiro/Fevereiro, **Copiar resumo**, limites, **Fora do cartão**, lançamento manual, seleção em lote. | Fatura em aberto e o controle de cartões da Spec 07. Os controles de outras jornadas ficam fora da entrega. | y - AD-017 |
+| Calendário, Dezembro/Janeiro/Fevereiro, **Copiar resumo**, limites, a faixa de gastos com **Pix e outros**, lançamento manual, seleção em lote. | Fatura em aberto e o controle de cartões da Spec 07. Os controles de outras jornadas ficam fora da entrega. | y - AD-017 |
 | Em Configurações, **Novo responsável**, nome, limites, e-mail, convite e permissões. | Colunas dos responsáveis já cadastrados, cartões e comandos de vínculo. | y - AD-017 |
 | Arrastar cartões entre colunas e posicionar a faixa dentro da coluna. | **Mover para** desde S1 e arraste entre responsáveis na S3. O Finny mantém a ordenação dos cartões dentro de cada coluna. | y - AD-018 |
 | **Últimas parcelas** nas abas de pessoa. | Fora desta entrega até a decisão registrada em Assumptions. | pendente |

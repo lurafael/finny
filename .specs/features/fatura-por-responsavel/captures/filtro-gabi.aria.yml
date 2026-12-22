@@ -39,10 +39,14 @@
       - definition: R$ 80,00
       - term: Você
       - definition: R$ 30,00
-  - region "Fora do cartão":
-    - heading "Fora do cartão" [level=2]
-    - text: R$ 60,00 1 lançamento, à parte da fatura
-  - text: Parcelados e recorrentes R$ 50,00 Compras do mês R$ 30,00
+  - region "Gastos de Gabi":
+    - heading "Parcelados e recorrentes" [level=2]
+    - text: R$ 50,00
+    - heading "Compras do mês" [level=2]
+    - text: R$ 30,00
+    - heading "Pix e outros" [level=2]
+    - button "Ver os lançamentos de Pix e outros": Ver
+    - text: R$ 60,00
   - region "Últimas parcelas":
     - heading "Últimas parcelas" [level=2]
     - paragraph: 1 parcela termina em janeiro e sai da fatura de fevereiro
@@ -72,7 +76,7 @@
     - group "Origem":
       - button "Tudo" [pressed]
       - button "Cartões"
-      - button "Fora do cartão"
+      - button "Pix e outros"
     - checkbox "Selecionar todos"
     - text: Selecionar todos
     - region "Itaú •• 1234":
@@ -122,12 +126,12 @@
               - 'button "Tipo de Padaria do Bairro: Compra do mês"': Compra do mês
             - 'cell "Responsável por Padaria do Bairro: Gabi"':
               - 'button "Responsável por Padaria do Bairro: Gabi"': Gabi
-    - region "Fora do cartão":
-      - checkbox "Selecionar todos de Fora do cartão"
-      - heading "Fora do cartão" [level=3]
+    - region "Pix e outros":
+      - checkbox "Selecionar todos de Pix e outros"
+      - heading "Pix e outros" [level=3]
       - text: À parte da fatura · 1 lançamento Subtotal
       - strong: R$ 60,00
-      - table "Lançamentos de Fora do cartão":
+      - table "Lançamentos de Pix e outros":
         - rowgroup:
           - row "Lançamento Valor Tipo Responsável":
             - columnheader "Lançamento"

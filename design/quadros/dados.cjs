@@ -139,7 +139,7 @@ function janeiroAberto() {
   return s;
 }
 
-/* Cartões que o banco não entregou. Sem lista, falham todos e sobra o que está fora do cartão. */
+/* Cartões que o banco não entregou. Sem lista, falham todos e sobra o que está em Pix e outros. */
 function semResposta(estado, ids) {
   estado.cards.filter(c => !ids || ids.includes(c.id)).forEach(c => { c.falhou = true; });
   estado.lancs = estado.lancs.filter(l => ids ? !ids.includes(l.c) : !l.c);

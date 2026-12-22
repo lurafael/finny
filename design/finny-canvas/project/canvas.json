@@ -61,7 +61,7 @@
    "x": 2720,
    "y": 0,
    "w": 1280,
-   "h": 7845,
+   "h": 7980,
    "title": "Componentes da Geral",
    "expand": "fill",
    "is_interactive": true
@@ -151,7 +151,7 @@
    "x": 0,
    "y": 3532,
    "w": 1280,
-   "h": 2543,
+   "h": 2526,
    "title": "3 · Visão Você, dois limites",
    "expand": "fill",
    "is_interactive": true
@@ -161,7 +161,7 @@
    "x": 1360,
    "y": 3532,
    "w": 1280,
-   "h": 2543,
+   "h": 2526,
    "title": "3 · Visão Você, seis pessoas e balão aberto",
    "expand": "fill",
    "is_interactive": true
@@ -171,7 +171,7 @@
    "x": 2720,
    "y": 3532,
    "w": 1280,
-   "h": 1675,
+   "h": 1657,
    "title": "3 · Visão Gabi, um limite",
    "expand": "fill",
    "is_interactive": true
@@ -181,7 +181,7 @@
    "x": 4080,
    "y": 3532,
    "w": 1280,
-   "h": 1631,
+   "h": 1611,
    "title": "3 · Visão Gabi, sem limite",
    "expand": "fill",
    "is_interactive": true
@@ -191,8 +191,8 @@
    "x": 5440,
    "y": 3532,
    "w": 1280,
-   "h": 1205,
-   "title": "3 · Visão Mãe, nada fora do cartão",
+   "h": 1185,
+   "title": "3 · Visão Mãe, nada em Pix e outros",
    "expand": "fill",
    "is_interactive": true
   },
@@ -572,7 +572,7 @@
    "y": 0,
    "w": 1280,
    "h": 938,
-   "title": "4c · Fora do cartão, gasto por Pix",
+   "title": "4c · Pix e outros, gasto por Pix",
    "expand": "fill",
    "is_interactive": true
   },
@@ -582,7 +582,7 @@
    "y": 0,
    "w": 1280,
    "h": 938,
-   "title": "4d · Fora do cartão, recorrente",
+   "title": "4d · Pix e outros, recorrente",
    "expand": "fill",
    "is_interactive": true
   },

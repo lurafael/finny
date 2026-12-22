@@ -49,13 +49,22 @@
           - listitem:
             - text: Gabi
             - strong: R$ 40,00
-  - region "Fora do cartão":
-    - heading "Fora do cartão" [level=2]
-    - text: R$ 25,00 1 lançamento, à parte da fatura
-  - text: Parcelados e recorrentes No limite R$ 574,80 Limite R$ 1.600,00 R$ 1.025,20 disponível
-  - 'meter "Parcelados e recorrentes: 36% do limite"'
-  - text: Compras do mês No limite R$ 392,40 Limite R$ 1.600,00 R$ 1.207,60 disponível
-  - 'meter "Compras do mês: 25% do limite"'
+  - region "Gastos de Você":
+    - heading "Parcelados e recorrentes" [level=2]
+    - text: R$ 574,80
+    - 'meter "Parcelados e recorrentes: 36% do limite"'
+    - paragraph:
+      - strong: R$ 1.025,20 disponível
+      - text: de R$ 1.600,00
+    - heading "Compras do mês" [level=2]
+    - text: R$ 392,40
+    - 'meter "Compras do mês: 25% do limite"'
+    - paragraph:
+      - strong: R$ 1.207,60 disponível
+      - text: de R$ 1.600,00
+    - heading "Pix e outros" [level=2]
+    - button "Ver os lançamentos de Pix e outros": Ver
+    - text: R$ 25,00
   - region "Últimas parcelas":
     - heading "Últimas parcelas" [level=2]
     - paragraph: 1 parcela termina em janeiro e sai da fatura de fevereiro
@@ -85,7 +94,7 @@
     - group "Origem":
       - button "Tudo" [pressed]
       - button "Cartões"
-      - button "Fora do cartão"
+      - button "Pix e outros"
     - checkbox "Selecionar todos"
     - text: Selecionar todos
     - region "Itaú •• 2345":
@@ -242,12 +251,12 @@
       - text: Seu cartão · 0 lançamentos Subtotal
       - strong: R$ 0,00
       - paragraph: Sem lançamentos neste vencimento.
-    - region "Fora do cartão":
-      - checkbox "Selecionar todos de Fora do cartão"
-      - heading "Fora do cartão" [level=3]
+    - region "Pix e outros":
+      - checkbox "Selecionar todos de Pix e outros"
+      - heading "Pix e outros" [level=3]
       - text: À parte da fatura · 1 lançamento Subtotal
       - strong: R$ 25,00
-      - table "Lançamentos de Fora do cartão":
+      - table "Lançamentos de Pix e outros":
         - rowgroup:
           - row "Lançamento Valor Tipo Responsável":
             - columnheader "Lançamento"

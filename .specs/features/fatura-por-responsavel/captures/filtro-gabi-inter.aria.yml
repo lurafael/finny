@@ -35,13 +35,17 @@
       - button "Atualizar dados do banco"
     - text: R$ 110,00 em todos os cartões R$ 30,00
     - button "Copiar resumo"
-  - region "Fora do cartão":
-    - heading "Fora do cartão" [level=2]
-    - text: R$ 60,00 1 lançamento, à parte da fatura
   - status:
     - text: Você está vendo 1 de 2 cartões. Itaú •• 1234 ficou fora do recorte. Os valores e a lista usam só os cartões marcados.
     - button "Mostrar todos os cartões"
-  - text: Parcelados e recorrentes R$ 0,00 Compras do mês R$ 30,00
+  - region "Gastos de Gabi":
+    - heading "Parcelados e recorrentes" [level=2]
+    - text: R$ 0,00
+    - heading "Compras do mês" [level=2]
+    - text: R$ 30,00
+    - heading "Pix e outros" [level=2]
+    - button "Ver os lançamentos de Pix e outros": Ver
+    - text: R$ 60,00
   - region "Lançamentos":
     - heading "Lançamentos" [level=2]
     - group "Categoria":
@@ -54,7 +58,7 @@
     - group "Origem":
       - button "Tudo" [pressed]
       - button "Cartões"
-      - button "Fora do cartão"
+      - button "Pix e outros"
     - checkbox "Selecionar todos"
     - text: Selecionar todos
     - region "Inter •• 3456":
@@ -82,12 +86,12 @@
               - 'button "Tipo de Padaria do Bairro: Compra do mês"': Compra do mês
             - 'cell "Responsável por Padaria do Bairro: Gabi"':
               - 'button "Responsável por Padaria do Bairro: Gabi"': Gabi
-    - region "Fora do cartão":
-      - checkbox "Selecionar todos de Fora do cartão"
-      - heading "Fora do cartão" [level=3]
+    - region "Pix e outros":
+      - checkbox "Selecionar todos de Pix e outros"
+      - heading "Pix e outros" [level=3]
       - text: À parte da fatura · 1 lançamento Subtotal
       - strong: R$ 60,00
-      - table "Lançamentos de Fora do cartão":
+      - table "Lançamentos de Pix e outros":
         - rowgroup:
           - row "Lançamento Valor Tipo Responsável":
             - columnheader "Lançamento"
