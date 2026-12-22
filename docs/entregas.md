@@ -34,18 +34,18 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | **S2b · Detalhar o resumo da pessoa** | Exibir a distribuição no cartão da fatura, **Mais N** com o balão e a faixa com **Parcelados e recorrentes** e **Compras do mês**. |
 | **S3 · Trocar e remover vínculos** | Mover entre responsáveis ou deixar **Sem responsável**, pelo menu ou por arraste. Conferir a persistência e a recuperação de falhas e conflitos. |
 
-O [estado do projeto](../.specs/STATE.md#handoff) indica qual rodada está ativa. A S1 foi aprovada pelo usuário em 22/12/2026 e integrada à `main` em `427dcfb`. A S2a e a S2b foram testadas e aprovadas pelo usuário em 22/12/2026 e integradas à `main` em `c3ea4bd`. A S3 foi aprovada pelo usuário em 22/12/2026 e aguarda a publicação do PR. [Entrega da S3](#s3--trocar-e-remover-vínculos) · [PR #9](https://github.com/lurafael/finny/pull/9) · [PR #10](https://github.com/lurafael/finny/pull/10) · [Entrega da S2a](#s2a--filtrar-os-cartões) · [Entrega da S2b](#s2b--detalhar-o-resumo-da-pessoa)
+O [estado do projeto](../.specs/STATE.md#handoff) indica qual rodada está ativa. A S1 foi aprovada pelo usuário em 22/12/2026 e integrada à `main` em `427dcfb`. A S2a e a S2b foram testadas e aprovadas pelo usuário em 22/12/2026 e integradas à `main` em `c3ea4bd`. A S3 foi aprovada pelo usuário em 22/12/2026 e integrada à `main` em `7265506`. [Entrega da S3](#s3--trocar-e-remover-vínculos) · [PR #9](https://github.com/lurafael/finny/pull/9) · [PR #10](https://github.com/lurafael/finny/pull/10) · [PR #11](https://github.com/lurafael/finny/pull/11) · [Entrega da S2a](#s2a--filtrar-os-cartões) · [Entrega da S2b](#s2b--detalhar-o-resumo-da-pessoa)
 
 ### Organizar a lista e definir o tipo
 
-**Spec 07.1 · Organizar e classificar a fatura.** A documentação pode avançar em paralelo à 07. A implementação fica para depois do fechamento da S3 e das demais rodadas da Spec 07, antes da Spec 08 sobre faturas fechadas. O canvas publicado em 22/12/2026 é a referência visual e de interação.
+**Spec 07.1 · Organizar e classificar a fatura.** As rodadas da Spec 07 estão integradas à `main`. A implementação começa após o aceite do plano, antes da Spec 08 sobre faturas fechadas. O canvas publicado em 22/12/2026 é a referência visual e de interação.
 
 - **Cartões.** Seguem por banco e, no mesmo banco, por responsável do cartão. **Você** vem primeiro e **Sem responsável**, por último.
 - **Dias.** Cada cartão separa os lançamentos por dia, do mais recente ao mais antigo, com a data, o dia da semana e o total do dia. Dentro do dia, o maior valor vem primeiro. Com busca ou categoria, o total soma o que está visível.
 - **Parcelas.** A primeira parcela fica no dia da compra. As seguintes ficam em **Parcelas**, no fim do cartão, com a data da compra na linha.
 - **Tipo.** O menu troca entre **Compra do mês** e **Recorrente** e salva na hora para a compra selecionada. Parcela, estorno e encargo mantêm seus tipos. Filtros, **Totais** e a faixa de gastos acompanham a troca.
 
-O plano separa a organização da lista e a edição do tipo em duas fatias. Falta combinar a data usada na primeira parcela quando o banco omite a data original da compra e apresentar o plano para aceite. [Plano da Spec 07.1](../.specs/features/organizar-e-classificar-fatura/plan.md)
+O plano separa a organização da lista e a edição do tipo em duas fatias. Se o banco omitir a data original da compra, a primeira parcela fica no dia da transação (AD-028). Falta o aceite do plano. [Plano da Spec 07.1](../.specs/features/organizar-e-classificar-fatura/plan.md)
 
 Referências no canvas: [Geral](../design/finny-canvas/project/Finny-3-Geral.dc.html) · [Menu do tipo](../design/finny-canvas/project/Finny-2s-Menu-Tipo.dc.html) · [Folha da lista](../design/finny-canvas/project/Finny-DS-Lista.dc.html)
 

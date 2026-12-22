@@ -1,6 +1,6 @@
 # Spec 07 · Ver a fatura por pessoa
 
-**Status** · S1 implementada e verificada com dados fictícios em 2026-12-22. Aprovada pelo usuário em 2026-12-22. A S2a e a S2b estão implementadas, verificadas com dados fictícios, testadas e aprovadas pelo usuário em 2026-12-22. A S3 está implementada, verificada com dados fictícios e aprovada pelo usuário em 2026-12-22. [PR #9 da S1](https://github.com/lurafael/finny/pull/9) e [PR #10 da S2](https://github.com/lurafael/finny/pull/10), integrados à `main` · [Resultado da S1](#resultado-da-s1) · [Resultado da S2a](#resultado-da-s2a) · [Resultado da S2b](#resultado-da-s2b) · [Resultado da S3](#resultado-da-s3)
+**Status** · S1 implementada e verificada com dados fictícios em 2026-12-22. Aprovada pelo usuário em 2026-12-22. A S2a e a S2b estão implementadas, verificadas com dados fictícios, testadas e aprovadas pelo usuário em 2026-12-22. A S3 está implementada, verificada com dados fictícios e aprovada pelo usuário em 2026-12-22. [PR #9 da S1](https://github.com/lurafael/finny/pull/9), [PR #10 da S2](https://github.com/lurafael/finny/pull/10) e [PR #11 da S3](https://github.com/lurafael/finny/pull/11), integrados à `main` · [Resultado da S1](#resultado-da-s1) · [Resultado da S2a](#resultado-da-s2a) · [Resultado da S2b](#resultado-da-s2b) · [Resultado da S3](#resultado-da-s3)
 
 **Approved**: 2026-12-22 - user: "Eu aprovo a S1." (somente S1)
 

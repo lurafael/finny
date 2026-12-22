@@ -23,7 +23,7 @@ Ao concluir a 07.1, a ADM consegue localizar lançamentos por cartão e dia e co
 
 ## External behavior
 
-None - A classificação usa os registros locais e a ordenação cobre as ocorrências já persistidas. O contrato da Pluggy exige `date` e documenta `creditCardMetadata.purchaseDate` como a data original da compra parcelada, sem exigência de presença. O Finny descarta antes de persistir transações cujo `date` está ausente ou é inválido. Se faltar `DataCompra`, `ConsultarFaturas.ExibirLancamento` já apresenta a data da transação. Conferido em `PluggyOrigem.Normalizar`, `DataCivil` e na [referência de transações da Pluggy](https://docs.pluggy.ai/en/reference/transaction/transactions-retrieve).
+None - A classificação usa os registros locais e a ordenação cobre as ocorrências já persistidas. O contrato da Pluggy exige `date` e documenta `creditCardMetadata.purchaseDate` como a data original da compra parcelada, sem exigência de presença. O Finny descarta antes de persistir transações cujo `date` está ausente ou é inválido. Se faltar `DataCompra`, `ConsultarFaturas.ExibirLancamento` já apresenta a data da transação. Em 2026-12-22, uma leitura do banco local encontrou `DataCompra` nas 1.020 parcelas importadas, entre compras e estornos. Nas 201 compras em primeira parcela, ela era igual à data da transação. Conferido em `PluggyOrigem.Normalizar`, `DataCivil` e na [referência de transações da Pluggy](https://docs.pluggy.ai/en/reference/transaction/transactions-retrieve).
 
 ## Shape
 
@@ -99,7 +99,7 @@ stateDiagram-v2
 | One-way door | Literal shape | Alternative rejected |
 | --- | --- | --- |
 | 1. Classificação local | `tipos_lancamento` com PK e FK composta `(ContaId, LancamentoId)` sobre `lancamentos(ContaId, Id)`, tipo restrito a `compra-do-mes` e `recorrente`, versão positiva. Sem linha equivale a **Compra do mês**, versão `0`. Voltar para **Compra do mês** preserva a linha e o avanço da versão. Sem backfill. | Gravar em `Natureza` faria a classificação local disputar propriedade com o importador. Excluir a linha ao reverter faria uma versão `0` antiga voltar a ser válida. |
-| 2. Contrato aditivo | `cartoes[].grupos` contém `tipo` (`dia`, `sem-data`, `parcelas`), `data` civil ISO para `dia` e `null` nos demais, `titulo`, `apoio` opcional, `subtotalVisivel` no formato monetário existente e `lancamentoIds` em ordem de exibição. `cartoes[].lancamentos` conserva o formato atual. `versaoTipo` é inteira para linha elegível e ausente nas demais. `tipo` exibido ganha o rótulo **Recorrente**. O comando de escrita devolve confirmação mínima. | Substituir a lista plana quebraria consumidores existentes. Responder à gravação com uma fatura não recortada poderia substituir a visão selecionada pela Geral. |
+| 2. Contrato aditivo | `cartoes[].grupos` contém `tipo` (`dia`, `parcelas`), `data` civil ISO para `dia` e `null` em `parcelas`, `titulo`, `apoio` opcional, `subtotalVisivel` no formato monetário existente e `lancamentoIds` em ordem de exibição. `cartoes[].lancamentos` conserva o formato atual. `versaoTipo` é inteira para linha elegível e ausente nas demais. `tipo` exibido ganha o rótulo **Recorrente**. O comando de escrita devolve confirmação mínima. | Substituir a lista plana quebraria consumidores existentes. Responder à gravação com uma fatura não recortada poderia substituir a visão selecionada pela Geral. |
 
 ## Criteria
 
@@ -112,7 +112,7 @@ Na Geral e nas abas pessoais, conferir os cartões do recorte e encontrar as cob
 1. WHEN a ADM abrir a **Geral**, uma aba pessoal ou selecionar cartões THEN o Finny SHALL mostrar apenas os cartões da visão selecionada, por banco em ordem `pt-BR`, depois por responsável vinculado (**Você**, demais, **Sem responsável**), depois final e identidade canônica para desempate. Atribuir ou dividir uma compra em outro nome preserva a posição do cartão. Ver [Geral](captures/geral.png) e [visão pessoal](captures/visao-pessoal.png). **ORG-01**
 2. WHEN houver lançamentos datados no mesmo cartão THEN o Finny SHALL mostrar a data civil e o dia da semana em `pt-BR`, datas mais recentes primeiro e valor exibido com sinal do maior para o menor em cada dia, com empate pelo ID persistido. Exemplo no mesmo dia, R$ 100, R$ 20 e −R$ 50 nessa ordem. Uma data de dezembro aparece antes de uma de janeiro do mesmo ano e depois de uma de janeiro do ano seguinte. Ver [folha da lista](captures/folha-lista.png) e [Geral a 375 px](captures/geral-375.png). **ORG-02**
 3. WHEN a primeira parcela isolada tiver data de compra utilizável THEN o Finny SHALL mostrá-la no dia da compra. Da segunda em diante, e para os grupos expansíveis de parcelas e estornos, mostrar **Parcelas** / **de compras anteriores** no fim do cartão, com a data da compra nas linhas que a tenham. Abrir ou fechar o grupo preserva a posição e seu total. Ver [compra agrupada](captures/compra-agrupada.png). **ORG-03**
-4. IF faltar `purchaseDate` na primeira parcela isolada THEN o Finny SHALL agrupá-la pela data civil da transação, que já sustenta a exibição atual (proposta Q2). Usar a data civil da transação também para as compras comuns. Uma transação de cartão recebida sem `date` válido continua fora da importação e dos subtotais. Uma parcela posterior ou grupo expansível permanece em **Parcelas** mesmo quando não há `purchaseDate`. **ORG-04**
+4. IF faltar `purchaseDate` na primeira parcela isolada THEN o Finny SHALL agrupá-la pela data civil da transação, que já sustenta a exibição atual (Q2). Usar a data civil da transação também para as compras comuns. Uma transação de cartão recebida sem `date` válido continua fora da importação e dos subtotais. Uma parcela posterior ou grupo expansível permanece em **Parcelas** mesmo quando não há `purchaseDate`. **ORG-04**
 5. WHEN a ADM buscar por descrição ou valor ou escolher uma categoria THEN o Finny SHALL conservar as correspondências e as contagens atuais, exibir somente grupos com linhas visíveis e somar no cabeçalho o valor visível produzido pela revisão para cada linha. Se a busca encontrar apenas um estorno de −R$ 20 dentro de um grupo com participação líquida de R$ 80 sem filtro, o grupo expandível conserva o contexto e contribui −R$ 20 ao subtotal visível, uma vez. Ver [busca por valor](captures/lista-filtrada.png). **ORG-05**
 6. WHEN a ADM limpar a busca ou a categoria THEN o Finny SHALL restaurar as linhas e os subtotais sem filtro no mesmo recorte de cartões. Quando não houver correspondências, mostrar o estado vazio atual sem cabeçalhos vazios. O subtotal visível da lista concilia com os subtotais visíveis dos cartões e dos grupos. **ORG-06**
 7. WHILE houver cartão vazio, cobertura parcial ou estorno sugerido pendente, o Finny SHALL preservar os estados existentes, sem transformar indisponibilidade em zero. Os detalhes de uma compra agrupada não são somados novamente. Ao usar **Confirmar** ou **Desfazer** no ajuste de estorno existente, o Finny inclui ou remove o crédito uma vez e recalcula o subtotal do grupo, do cartão e da fatura. Conferir [estorno a confirmar](captures/compra-agrupada.png) e [ajuste confirmado](captures/estorno-confirmado.png). **ORG-07**
@@ -147,16 +147,17 @@ A ADM alterna a classificação da compra avulsa selecionada e confere seus efei
 | Assumption | Chosen default | Rationale | Confirmed? |
 | --- | --- | --- | --- |
 | Alcance da escolha (Q1) | Só a ocorrência selecionada. O menu informa **Vale só para esta compra.** | AD-026 registra a mudança em relação à versão publicada. | y |
-| Primeira parcela sem data original (Q2) | Usar o dia da transação se faltar a data original da compra, sem criar grupo **Sem data**. | O contrato da Pluggy exige a data da transação, e a importação só persiste transações com essa data utilizável. O fallback coincide com a data que o Finny já exibe. | n |
+| Primeira parcela sem data original (Q2) | Usar o dia da transação se faltar a data original da compra, sem criar grupo **Sem data**. | O contrato da Pluggy exige a data da transação, e a importação só persiste transações com essa data utilizável. O fallback coincide com a data que o Finny já exibe. Na conferência do banco local, nenhuma parcela veio sem a data original. | y - AD-028 |
 | Proteções e dados de conferência (Q3) | Aplicar as proteções de **Must never**. Usar fixtures fictícias nos testes e manter a conta com seus próprios dados. | Preserva a fatura da ADM e permite testar ausência de data, recortes e escrita concorrente. | y |
 
-**Open questions:** Q2 `blocks` confirmar que a primeira parcela sem data original vai para o dia da transação e que a lista usa apenas os grupos por dia e **Parcelas**.
+**Open questions:** none.
 
 ## Answers
 
 - Q1 · Alcance da troca de tipo: "1- é isso msm, pode fazer assim" - criteria 9, 10, 12 / AD-026 / Out of scope.
 - Q2 · Diferença em relação ao pedido de ordenação: "2 - QUal a diferença do que eu falei?" - esclarecimento solicitado / criteria 1 a 4.
-- Q2 · Evidência de compras sem data na integração: "Mas pq teria uma compra sem data? Tem isso no retorno do pluggy?" - criterion 4 / External behavior. Aceite pendente.
+- Q2 · Evidência de compras sem data na integração: "Mas pq teria uma compra sem data? Tem isso no retorno do pluggy?" - criterion 4 / External behavior.
+- Q2 · Registro da data da transação como proteção, sem grupo **Sem data**, após a conferência do banco local: "Pode registrar" - criterion 4 / AD-028.
 - Q3 · Proteções da edição e dados fictícios: "3 - Ok." - criteria 7, 12, 14, 15, 16 e 17 / Must never.
 
 ## Differences from the source
@@ -166,7 +167,7 @@ A ADM alterna a classificação da compra avulsa selecionada e confere seus efei
 | **Vale também para as próximas cobranças desta loja neste cartão.** e confirmação que menciona as próximas cobranças. | **Vale só para esta compra.** O aviso confirma a edição da cobrança selecionada. | y - AD-026 |
 | Outros controles e estados de jornadas futuras nos quadros da Geral e da aba pessoal. | Aplicam-se os recortes já aprovados e o roteiro de entregas. | y - AD-017, AD-023 |
 
-Q2 propõe usar a data da transação quando a primeira parcela isolada vem sem a data original da compra. Registrar a decisão nesta tabela e no log de decisões após o aceite.
+Q2 está resolvida pela AD-028: a primeira parcela isolada sem a data original da compra usa a data da transação.
 
 ## Sources
 
