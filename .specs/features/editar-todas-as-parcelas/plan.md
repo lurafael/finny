@@ -12,6 +12,7 @@ O usuário pediu para voltar à simplicidade: “Se eu passar pra pessoa um parc
 - **Saem** a janela de conferência, a rota de prévia e o bloqueio por parcela com outro ajuste. **Todas as parcelas** substitui o ajuste que cada parcela tiver.
 - **Editar divisão** vale só para a parcela aberta. **Dividir com** e **Desfazer divisão** usam o modal.
 - **Ficam** o **Desfazer** no aviso e as proteções do servidor.
+- **Sem carregamento na linha.** A pedido do usuário, a linha não mostra mais **Salvando…** em nenhuma edição. O modal mostra enquanto grava todas.
 
 O restante do plano já descreve esta versão. As respostas originais estão em [Answers](#answers). Risco aceito: duas compras iguais, na mesma loja, no mesmo dia e com números de parcela diferentes são editadas juntas. O aviso mostra a contagem e desfaz.
 

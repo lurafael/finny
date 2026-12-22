@@ -253,7 +253,7 @@ test('DIV-07 valores e pessoas inválidos mostram o motivo e impedem a gravaçã
   await total(page, 'Mãe', 'R$ 99,99');
 });
 
-test('DIV-08 enquanto salva, mostra o andamento, mantém Totais e não reenvia', async ({ page }) => {
+test('DIV-08 enquanto salva, anuncia o andamento só ao leitor de tela, mantém Totais e não reenvia', async ({ page }) => {
   const servidor = await comDivisao(page);
   let responder = () => {};
   const espera = new Promise<void>(resolve => { responder = resolve; });
@@ -261,7 +261,8 @@ test('DIV-08 enquanto salva, mostra o andamento, mantém Totais e não reenvia',
   await abrirJanela(page);
   await valor(page).fill('60');
   await valor(page).press('Enter');
-  await expect(controle(page).getByText('Salvando…')).toBeVisible();
+  await expect(controle(page).getByRole('status')).toHaveText('Salvando…');
+  await expect(controle(page).getByRole('status')).toHaveClass('visualmente-oculto');
   await total(page, 'Gabi', 'R$ 50,00');
   await controle(page).click({ force: true });
   await expect(page.getByRole('menu')).toHaveCount(0);

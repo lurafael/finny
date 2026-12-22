@@ -134,7 +134,6 @@ tfoot { font-weight: 650; }
 .responsavel { --sobra-botao: 5px; position: relative; min-width: 0; }
 .responsavel-botao { display: inline-flex; align-items: center; gap: 6px; max-width: calc(100% + 9px); margin: -5px 0 -5px -9px; padding: 4px 8px; border: 1px solid transparent; border-radius: 7px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .responsavel-botao > span, .menu-opcao > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.responsavel-botao small { margin: 0; font-size: 12px; white-space: nowrap; }
 .responsavel-botao:hover { border-color: #d9d9e2; background: #fff; }
 .responsavel-botao[aria-expanded="true"] { border-color: #0e0e10; background: #fff; box-shadow: 0 0 0 4px #c9a55a4d; }
 .responsavel-botao[aria-expanded="true"] .icone-menu { transform: rotate(180deg); }

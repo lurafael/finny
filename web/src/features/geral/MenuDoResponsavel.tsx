@@ -111,7 +111,8 @@ export function MenuDoResponsavel({ item, cartao, responsaveis, bloqueado, salva
           definirAberto(aberto ? null : 'menu');
         }}>
         <span>{item.responsavel}</span>
-        {salvando ? <small role="status">Salvando…</small> : <Seta />}
+        <Seta />
+        {salvando && <span className="visualmente-oculto" role="status">Salvando…</span>}
       </button>
       {aberto === 'menu' && (item.divisao
         ? <OpcoesDaDivisao compra={item} editar={() => { definirAberto(null); definirEmEdicao(item); }}
