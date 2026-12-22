@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace Finny.Tests;
 
-/// <summary>A S3 da Spec 07.2: o gasto que se repete na mesma data, criteria 17 a 21.</summary>
+/// <summary>As S3 e S5 da Spec 07.2: o gasto que se repete na mesma data e a troca de tipo, criteria 17 a 21 e 27.</summary>
 public sealed partial class PixEOutrosTests
 {
     [Theory(DisplayName = "17 o recorrente começa no mês atual ou depois, com uma frequência da lista")]
@@ -206,6 +206,101 @@ public sealed partial class PixEOutrosTests
         Assert.Equal(HttpStatusCode.Conflict, await Tentar(cliente, Rota(linha, "atribuicao"), new { versao = 1, responsavelId = Gabi, alcance = "este-e-proximos" }));
         await Enviar(cliente, Rota(linha, "atribuicao"), new { versao = 1, responsavelId = Gabi, alcance = "este" });
     }
+
+    [Fact(DisplayName = "27 Recorrente repete o gasto todo mês, e Compra do mês para sem mudar o mês aberto nem os anteriores")]
+    public async Task TrocarTipo()
+    {
+        await using var host = Host();
+        using var cliente = await Abrir(host);
+        var pedido = Gasto("Violão", 12000, "2026-12-22", Gabi);
+        var linha = Gastos(await Cadastrar(cliente, pedido))[0];
+        await Trocar(cliente, linha, "recorrente", 1);
+        Assert.Equal(HttpStatusCode.Conflict, await Tentar(cliente, Rota(linha, "tipo"), new { tipo = "compra-do-mes", versaoEsperada = 1 }));
+        // Repetir o cadastro depois da troca ainda é o mesmo gasto.
+        Assert.Equal(("Recorrente", "mes"), Tipo(Assert.Single(Gastos(await Cadastrar(cliente, pedido)))));
+
+        Assert.Equal("Gabi", await ResponsavelEm(cliente, 2027, 1));
+        var janeiro = Assert.Single(Gastos(await Ler(cliente)));
+        Assert.Equal("22/01/2027", Texto(janeiro, "data"));
+        Assert.Equal(HttpStatusCode.Conflict, await Tentar(cliente, Rota(linha, "tipo"), new { tipo = "compra-do-mes", versaoEsperada = 2 }));
+        await Trocar(cliente, janeiro, "compra-do-mes", 1);
+        Assert.Equal(("Compra do mês", null), Tipo(Assert.Single(Gastos(await Ler(cliente)))));
+        relogio.Agora = Local(2027, 2, 25);
+        Assert.Empty(Gastos(await Ler(cliente)));
+        relogio.Agora = Local(2026, 12, 31);
+        Assert.Equal("Recorrente", Texto(Assert.Single(Gastos(await Ler(cliente))), "tipo"));
+    }
+
+    [Fact(DisplayName = "27 desfazer a parada devolve a frequência e os próximos, mesmo com o mês diferente deles")]
+    public async Task DesfazerParada()
+    {
+        await using var host = Host();
+        using var cliente = await Abrir(host);
+        var linha = Gastos(await Cadastrar(cliente, Recorrente("Seguro", 100000, "2026-12-31") with { frequencia = "ano" }))[0];
+        await Enviar(cliente, Rota(linha, "atribuicao"), new { versao = 1, responsavelId = Gabi, alcance = "este" });
+        await Trocar(cliente, linha, "compra-do-mes", 1);
+        await Trocar(cliente, linha, "recorrente", 2);
+        Assert.Equal(("Recorrente", "ano"), Tipo(Gastos(await Ler(cliente))[0]));
+        Assert.Equal("Você", await ResponsavelEm(cliente, 2027, 12));
+        Assert.Equal(1, await Contar("recorrencias"));
+    }
+
+    [Fact(DisplayName = "27 o que mudou com a repetição parada vale para os próximos quando ela volta")]
+    public async Task EditarParada()
+    {
+        await using var host = Host();
+        using var cliente = await Abrir(host);
+        var linha = Gastos(await Cadastrar(cliente, Recorrente("Aluguel", 100000, "2026-12-27")))[0];
+        await Trocar(cliente, linha, "compra-do-mes", 1);
+        await Enviar(cliente, Rota(linha, "atribuicao"), new { versao = 1, responsavelId = Gabi });
+        await Trocar(cliente, linha, "recorrente", 2);
+        Assert.Equal("Gabi", await ResponsavelEm(cliente, 2027, 1));
+
+        var janeiro = Gastos(await Ler(cliente))[0];
+        await Trocar(cliente, janeiro, "compra-do-mes", 1);
+        await Enviar(cliente, Rota(janeiro, "divisao"), Metade(janeiro, null));
+        await Trocar(cliente, janeiro, "recorrente", 2);
+        Assert.Equal("Você e Gabi", await ResponsavelEm(cliente, 2027, 2));
+
+        var fevereiro = Gastos(await Ler(cliente))[0];
+        await Trocar(cliente, fevereiro, "compra-do-mes", 1);
+        await Enviar(cliente, Rota(fevereiro, "divisao/desfazer"), Desfazer(1));
+        await Trocar(cliente, fevereiro, "recorrente", 2);
+        Assert.Equal("Gabi", await ResponsavelEm(cliente, 2027, 3));
+    }
+
+    [Fact(DisplayName = "27 um gasto dividido que passa a repetir leva a divisão, e desfazê-la volta os próximos")]
+    public async Task RepetirDividido()
+    {
+        await using var host = Host();
+        using var cliente = await Abrir(host);
+        var linha = Gastos(await Cadastrar(cliente, Gasto("Aluguel", 100000, "2026-12-22")))[0];
+        await Enviar(cliente, Rota(linha, "divisao"), Metade(linha, null));
+        await Trocar(cliente, linha, "recorrente", 1);
+        Assert.Equal("Você e Gabi", await ResponsavelEm(cliente, 2027, 1));
+        relogio.Agora = Local(2026, 12, 22);
+        Assert.True((await Enviar(cliente, Rota(linha, "divisao/desfazer"), Desfazer(2))).GetProperty("comProximos").GetBoolean());
+        Assert.Equal("Você", await ResponsavelEm(cliente, 2027, 2));
+    }
+
+    [Fact(DisplayName = "27 um gasto removido não troca de tipo, e o que virou recorrente pergunta o alcance ao remover")]
+    public async Task TrocarTipoERemover()
+    {
+        await using var host = Host();
+        using var cliente = await Abrir(host);
+        var linha = Gastos(await Cadastrar(cliente, Gasto("Violão", 12000, "2026-12-22")))[0];
+        await Trocar(cliente, linha, "recorrente", 1);
+        var gasto = $"{Pix}/{linha.GetProperty("id").GetGuid()}";
+        Assert.Equal(HttpStatusCode.BadRequest, await Tentar(cliente, gasto + "/remover", null));
+        await Enviar(cliente, gasto + "/remover", new { alcance = "este-e-proximos" });
+        Assert.Equal(HttpStatusCode.Conflict, await Tentar(cliente, Rota(linha, "tipo"), new { tipo = "compra-do-mes", versaoEsperada = 2 }));
+        await Enviar(cliente, gasto + "/restaurar", null);
+        Assert.Equal("Você", await ResponsavelEm(cliente, 2027, 1));
+    }
+
+    private static Task Trocar(HttpClient cliente, JsonElement linha, string tipo, int versaoEsperada) =>
+        Enviar(cliente, Rota(linha, "tipo"), new { tipo, versaoEsperada });
+    private static (string?, string?) Tipo(JsonElement linha) => (Texto(linha, "tipo"), Texto(linha, "repeticao"));
 
     private static Pedido Recorrente(string descricao, long centavos, string data, Guid? responsavel = null) =>
         Gasto(descricao, centavos, data, responsavel) with { tipo = "recorrente", frequencia = "mes" };

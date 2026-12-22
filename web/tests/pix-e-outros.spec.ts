@@ -6,7 +6,7 @@ import { dinheiro } from './grupos';
 interface Pedido { id: string; tipo: string; descricao: string; valorCentavos: number; data: string; responsavelId: string; frequencia?: string }
 interface Partes { primeiroResponsavelId: string; segundoResponsavelId: string; primeiraParteCentavos: number }
 /** `antes` guarda o estado anterior de uma edição de **Este e os próximos**. */
-type Gravado = Pedido & { removido?: boolean; versao?: number; partes?: Partes; antes?: string };
+type Gravado = Pedido & { removido?: boolean; versao?: number; versaoTipo?: number; partes?: Partes; antes?: string };
 
 const nomeDe = (responsavelId: string) => pessoas.find(({ id }) => id === responsavelId)!.nome;
 /** Quanto do gasto cabe à pessoa. Sem pessoa, é o valor inteiro. */
@@ -36,7 +36,7 @@ class Servidor {
     const pixEOutros = doMes.length ? { mes: '2026-12', mesExibicao: 'dezembro', total: soma(linhas), totalVisivel: soma(visiveis),
       quantidadeTotal: linhas.length, quantidadeVisivel: visiveis.length, lancamentos: visiveis.map(item => ({
         id: item.id, descricao: item.descricao, data: item.data.split('-').reverse().join('/'), dia: item.data, tipo: item.frequencia ? 'Recorrente' : 'Compra do mês', repeticao: item.frequencia ?? null, valor: dinheiro(item.valorCentavos),
-        manual: true, versaoTipo: 1, ...(item.partes ? {
+        manual: true, versaoTipo: item.versaoTipo ?? 1, ...(item.partes ? {
           responsavel: `${nomeDe(item.partes.primeiroResponsavelId)} e ${nomeDe(item.partes.segundoResponsavelId)}`, atribuicao: null,
           divisao: { versao: item.versao, categoria: 'Compras do mês', partes: [item.partes.primeiroResponsavelId, item.partes.segundoResponsavelId]
             .map(id => ({ responsavelId: id, nome: nomeDe(id), valor: dinheiro(parteDe(item, id)) })) },
@@ -88,11 +88,16 @@ class Servidor {
       return route.fulfill({ json: this.ler() });
     });
     await page.route('**/api/faturas/aberta/lancamentos/**', route => {
-      const [id, ...acao] = new URL(route.request().url()).pathname.split('/lancamentos/')[1].split('/');
+      const [id, ...acao] = decodeURIComponent(new URL(route.request().url()).pathname).split('/lancamentos/')[1].split('/');
       const pedido = route.request().postDataJSON();
       const item = this.gastos.find(gravado => gravado.id === id)!;
-      expect(pedido.versao).toBe(item.versao ?? 1);
       this.mudancas.push(acao.join('/'));
+      if (acao[0] === 'tipo') {
+        expect(pedido.versaoEsperada).toBe(item.versaoTipo ?? 1);
+        Object.assign(item, { tipo: pedido.tipo, versaoTipo: pedido.versaoEsperada + 1, frequencia: pedido.tipo === 'recorrente' ? 'mes' : undefined });
+        return route.fulfill({ json: { tipo: item.tipo, versao: item.versaoTipo } });
+      }
+      expect(pedido.versao).toBe(item.versao ?? 1);
       const desfaz = acao[1] === 'desfazer';
       const comProximos = desfaz ? item.antes !== undefined : pedido.alcance === 'este-e-proximos';
       if (!desfaz) this.alcances.push(pedido.alcance);
@@ -370,8 +375,7 @@ test('10 a remoção sem resposta avisa e pode ser repetida', async ({ page }) =
   servidor.gastos = [gasto('Streaming', 2500)];
   await servidor.instalar(page);
   await grupo(page).getByRole('button', { name: 'Pix e outros' }).click();
-  // O tipo do gasto só pode ser trocado na S5, e o desfazer do estorno não vale para ele.
-  await expect(linha(page, 'Streaming').locator('.etiqueta')).toHaveText('Compra do mês');
+  // O desfazer do estorno não vale para o gasto.
   await expect(linha(page, 'Streaming').getByRole('button', { name: 'Desfazer' })).toHaveCount(0);
   servidor.intervir = route => route.abort();
   await page.getByRole('button', { name: 'Remover Streaming' }).click();
@@ -450,6 +454,7 @@ test('15 atribuir um gasto na aba leva a parte para a outra pessoa', async ({ pa
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
+const tipoDo = (page: Page, nome: string) => page.getByRole('button', { name: `Tipo de ${nome}:` });
 const alcance = (page: Page, acao: string) => page.getByRole('dialog', { name: acao });
 const opcao = (page: Page, nome: 'Só este' | 'Este e os próximos') => page.getByRole('button', { name: new RegExp('^' + nome) });
 const abrirGrupo = (page: Page) => page.getByRole('button', { name: 'Ver os lançamentos de Pix e outros' }).click();
@@ -478,7 +483,7 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
     await expect(linha(page, 'Aluguel')).toContainText('Vence em 01/12 · todo mês');
     expect(servidor.pedidos).toEqual([{ id: expect.any(String), tipo: 'recorrente', descricao: 'Aluguel', valorCentavos: 180000,
       data: '2026-12-01', responsavelId: voce.id, frequencia: 'mes' }]);
-    await expect(linha(page, 'Aluguel').locator('.etiqueta')).toHaveText('Recorrente');
+    await expect(tipoDo(page, 'Aluguel')).toHaveText('Recorrente');
 
     const remover = page.getByRole('button', { name: 'Remover Aluguel' });
     await remover.click();
@@ -583,4 +588,41 @@ test('21 dividir pergunta o alcance, editar vale só para o mês, e desfazer nã
   await expect(aviso(page)).toContainText('Divisão salva');
   expect(servidor.gastos[0].partes!.primeiraParteCentavos).toBe(100000);
   expect(servidor.alcances).toEqual(['este-e-proximos', 'este-e-proximos', 'este', 'este']);
+});
+
+for (const [largura, altura] of [[1280, 900], [375, 844]])
+  test(`27 em ${largura} px, o menu Tipo liga e para a repetição, e Desfazer volta`, async ({ page }) => {
+    await page.setViewportSize({ width: largura, height: altura });
+    const servidor = new Servidor();
+    servidor.gastos = [gasto('Violão', 12000)];
+    await servidor.instalar(page);
+    await abrirGrupo(page);
+    await tipoDo(page, 'Violão').click();
+    const menu = page.getByRole('menu', { name: 'Tipo de Violão' });
+    await expect(menu).toContainText('Recorrente repete todo mês na mesma data.');
+    await expect(menu).not.toContainText('Vale só');
+    await expect(menu).toBeInViewport({ ratio: 1 });
+    await semRolagemLateral(page);
+    await menu.getByRole('menuitemradio', { name: 'Recorrente' }).click();
+    await expect(aviso(page)).toContainText('Violão agora é recorrente');
+    await expect(linha(page, 'Violão')).toContainText('Vence em 18/12 · todo mês');
+
+    await aviso(page).getByRole('button', { name: 'Desfazer' }).click();
+    await expect(aviso(page)).toContainText('Violão agora é compra do mês');
+    await expect(tipoDo(page, 'Violão')).toHaveText('Compra do mês');
+    await expect(tipoDo(page, 'Violão')).toBeFocused();
+    await expect(linha(page, 'Violão')).not.toContainText('todo mês');
+    expect(servidor.mudancas).toEqual(['tipo', 'tipo']);
+  });
+
+test('27 na aba da pessoa, o gasto que virou recorrente passa a perguntar o alcance', async ({ page }) => {
+  const servidor = new Servidor();
+  servidor.gastos = [gasto('Violão', 12000, gabi)];
+  await servidor.instalar(page, '/?responsavel=' + gabi.id);
+  await faixa(page).getByRole('button', { name: 'Ver os lançamentos de Pix e outros' }).click();
+  await tipoDo(page, 'Violão').click();
+  await page.getByRole('menuitemradio', { name: 'Recorrente' }).click();
+  await expect(tipoDo(page, 'Violão')).toHaveText('Recorrente');
+  await page.getByRole('button', { name: 'Remover Violão' }).click();
+  await expect(opcao(page, 'Só este')).toBeFocused();
 });

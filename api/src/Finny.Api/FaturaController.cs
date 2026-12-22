@@ -140,7 +140,7 @@ public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consulta
                 gravacao.ComProximos),
         };
 
-    /// <summary>Troca o tipo de uma compra avulsa. A resposta só confirma a gravação, e a tela consulta de novo a própria seleção.</summary>
+    /// <summary>Troca o tipo de uma compra avulsa ou de um gasto fora do cartão. A resposta só confirma a gravação, e a tela consulta de novo a própria seleção.</summary>
     [HttpPost("/api/faturas/aberta/lancamentos/{id:guid}/tipo")]
     [ProducesResponseType<TipoConfirmado>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]

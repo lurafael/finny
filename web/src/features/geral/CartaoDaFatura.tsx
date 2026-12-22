@@ -51,8 +51,8 @@ function detalheDe(item: Lancamento) {
 }
 
 /** A compra que aceita a troca tem o menu. Parcela, estorno, encargo e gasto fora do cartão têm só a etiqueta. */
-function TipoDoLancamento({ item, fixo, acoes }: { item: Lancamento; fixo?: boolean; acoes: AcoesDaFatura }) {
-  if (item.versaoTipo != null && !fixo) return <MenuDoTipo item={item} bloqueado={acoes.bloqueado} trocar={acoes.trocarTipo} />;
+function TipoDoLancamento({ item, acoes }: { item: Lancamento; acoes: AcoesDaFatura }) {
+  if (item.versaoTipo != null) return <MenuDoTipo item={item} bloqueado={acoes.bloqueado} trocar={acoes.trocarTipo} />;
   return <span className={'etiqueta ' + corDoTipo(item.tipo)}>{item.tipo}</span>;
 }
 
@@ -126,7 +126,7 @@ function LinhaDoLancamento({ item, cartao, acoes, data }: {
       </div>
       <Valor valor={item.valor} />
       <div className="lanc-campos">
-        <div className="lanc-tipo"><TipoDoLancamento item={item} fixo={cartao.foraDoCartao} acoes={acoes} /></div>
+        <div className="lanc-tipo"><TipoDoLancamento item={item} acoes={acoes} /></div>
         <div className="lanc-resp">
           {item.sugestao
             ? <button className="confirmar-estorno" type="button" disabled={acoes.bloqueado}

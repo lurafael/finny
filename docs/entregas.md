@@ -481,3 +481,16 @@ Implementada em 22/12/2026, criteria 17 a 21 do [plano](../.specs/features/lanca
 **Verificação.** Passaram 345 testes do servidor e 207 da interface com dados fictícios, além da checagem TypeScript e do build da web. No navegador, em 1280 × 900 e 375 × 844, foram conferidas a janela do cadastro e a pergunta do **Remover**. Em 1280 × 900, também encerrar, atribuir com os próximos e desfazer os dois. Com o relógio do servidor adiantado, o aluguel de 31/12/2026 apareceu em 31/01, 28/02 e 31/03, sem repetir ao reler. A API e o SQLite eram temporários, com origem bancária fictícia e sessão simulada.
 
 **Leitura do código.** Comece por `ExecutarAsync` de `ConsultarFaturas`, em [FaturaAberta.cs](../api/src/Finny.Application/FaturaAberta.cs), que grava os meses que faltam antes de ler. A regra das datas está em `Faltam`, em [Recorrencia.cs](../api/src/Finny.Application/Recorrencia.cs), com testes em [PixEOutrosRecorrentesTests.cs](../api/tests/Finny.Tests/PixEOutrosRecorrentesTests.cs). O alcance é gravado em [LeiturasFatura.cs](../api/src/Finny.Infrastructure/LeiturasFatura.cs), por `EditarProximosAsync` e `RemoverGastoAsync`. Na tela, a pergunta está em [AlcanceDoGasto.tsx](../web/src/features/geral/AlcanceDoGasto.tsx), com testes em [pix-e-outros.spec.ts](../web/tests/pix-e-outros.spec.ts).
+
+### S5 · Trocar o tipo do gasto
+
+Implementada em 22/12/2026, criterion 27 do [plano](../.specs/features/lancamentos-manuais/plan.md#s5-trocar-o-tipo-do-gasto-p1). Aguarda o teste do usuário com a fatura real.
+
+- **Menu Tipo.** O gasto usa o mesmo menu das compras de cartão, e o texto diz que **Recorrente** repete todo mês na mesma data. A troca grava na hora e avisa com **Desfazer**.
+- **Recorrente.** Os próximos meses vêm com o responsável e a divisão que o gasto tem no momento da troca.
+- **Compra do mês.** Para a repetição. O mês aberto e os anteriores continuam na lista.
+- **Desfazer a parada.** Devolve a frequência e os próximos como eram. Se o gasto foi atribuído ou dividido com a repetição parada, os próximos seguem o que ficou. Um gasto anual que volta a ser recorrente no mesmo mês continua anual.
+
+**Verificação.** Passaram 350 testes do servidor e 210 da interface com dados fictícios, além da checagem TypeScript e do build da web. O menu foi conferido em capturas do Chrome em 1280 × 900 e 375 × 844, com respostas simuladas. A troca não foi conferida no navegador com a API real.
+
+**Leitura do código.** Comece por `ClassificarAsync` e `RepetirAsync`, em [LeiturasFatura.cs](../api/src/Finny.Infrastructure/LeiturasFatura.cs). A regra da repetição parada está em `RepeticaoParada`, em [PixEOutros.cs](../api/src/Finny.Application/PixEOutros.cs), e os testes do criterion 27 em [PixEOutrosRecorrentesTests.cs](../api/tests/Finny.Tests/PixEOutrosRecorrentesTests.cs). Na tela, veja [MenuDoTipo.tsx](../web/src/features/geral/MenuDoTipo.tsx).

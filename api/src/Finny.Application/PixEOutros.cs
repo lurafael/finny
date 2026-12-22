@@ -56,7 +56,7 @@ public static class PixEOutros
     public static string Aparar(string descricao) => descricao.Trim();
 
     /// <summary>
-    /// O pedido é o mesmo que criou o gasto. O responsável e o tipo só são comparados enquanto ninguém os editou,
+    /// O pedido é o mesmo que criou o gasto. O responsável, o tipo e a frequência só são comparados enquanto ninguém os editou,
     /// porque a edição não desfaz o cadastro.
     /// </summary>
     public static bool EhOMesmo(LeituraPersistida leitura, Ocorrencia gravado, CadastroDeGasto pedido)
@@ -64,9 +64,9 @@ public static class PixEOutros
         var atribuicao = leitura.Atribuicoes.GetValueOrDefault(gravado.Id, Atribuicao.Inicial);
         return gravado.ForaDoCartao && gravado.Cobranca.Descricao == Aparar(pedido.Descricao) &&
             gravado.Cobranca.Centavos == pedido.ValorCentavos && gravado.Cobranca.Data == pedido.Data &&
-            RecorrenciaDe(leitura, gravado)?.Frequencia == pedido.Frequencia &&
             (atribuicao.Versao > VersaoDoCadastro || atribuicao.ResponsavelId == pedido.ResponsavelId) &&
-            (gravado.Classificacao.Versao > VersaoDoCadastro || gravado.Classificacao.Tipo == pedido.Tipo);
+            (gravado.Classificacao.Versao > VersaoDoCadastro || (gravado.Classificacao.Tipo == pedido.Tipo &&
+                RecorrenciaDe(leitura, gravado)?.Frequencia == pedido.Frequencia));
     }
 
     /// <summary>O cadastro já grava o responsável e o tipo. Uma versão maior indica que a ADM os editou depois.</summary>
@@ -79,6 +79,14 @@ public static class PixEOutros
     /// <summary>A recorrência de um gasto que ainda se repete. Nulo nos outros lançamentos.</summary>
     public static Recorrencia? Repeticao(LeituraPersistida leitura, Guid lancamento) =>
         RecorrenciaDe(leitura, leitura.Cobrancas.FirstOrDefault(item => item.Id == lancamento)) is { Repete: true } repeticao ? repeticao : null;
+
+    /// <summary>
+    /// A recorrência que a ADM parou neste gasto, ao trocar o tipo dele para Compra do mês. Ela pode voltar enquanto o gasto
+    /// estiver no mês atual.
+    /// </summary>
+    public static Recorrencia? RepeticaoParada(LeituraPersistida leitura, Guid lancamento) =>
+        leitura.Cobrancas.FirstOrDefault(item => item.Id == lancamento) is { } gasto && RecorrenciaDe(leitura, gasto) is { } parada &&
+        parada.UltimoMes == Recorrencia.MesDe(gasto.Cobranca.Data) ? parada : null;
 
     /// <summary>Os meses de cada recorrência que chegaram e ainda não têm lançamento.</summary>
     public static IEnumerable<(Recorrencia Recorrencia, DateOnly Data)> RepeticoesQueFaltam(LeituraPersistida leitura) =>
