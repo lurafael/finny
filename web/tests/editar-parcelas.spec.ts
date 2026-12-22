@@ -164,8 +164,8 @@ test('PAR-01 o modal pergunta antes de gravar, e cancelar devolve o foco', async
   const servidor = await instalar(page);
   for (const sair of [() => botao(page, 'Cancelar').click(), () => page.keyboard.press('Escape')]) {
     await escolher(page);
-    await expect(page.getByRole('dialog', { name: 'Atribuir a Gabi' })).toContainText('Notebook · Parcela 4/10 de R$ 320,00');
-    await expect(janela(page).getByRole('button')).toHaveText(['Cancelar', 'Só esta parcela', 'Todas as parcelas']);
+    await expect(page.getByRole('dialog', { name: 'Atribuir a Gabi' })).toContainText('NotebookParcela 4/10R$ 320,00');
+    await expect(janela(page).getByRole('button')).toContainText(['Só esta parcela', 'Todas as parcelas', 'Cancelar']);
     await expect(botao(page, 'Só esta parcela')).toBeFocused();
     await sair();
     await expect(janela(page)).toHaveCount(0);

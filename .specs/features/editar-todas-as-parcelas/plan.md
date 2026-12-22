@@ -13,6 +13,7 @@ O usuário pediu para voltar à simplicidade: “Se eu passar pra pessoa um parc
 - **Editar divisão** vale só para a parcela aberta. **Dividir com** e **Desfazer divisão** usam o modal.
 - **Ficam** o **Desfazer** no aviso e as proteções do servidor.
 - **Sem carregamento na linha.** A pedido do usuário, a linha não mostra mais **Salvando…** em nenhuma edição. O modal mostra enquanto grava todas.
+- **Visual do modal.** A pedido do usuário, a compra aparece em destaque e cada alcance é um cartão com ícone e explicação curta. **Cancelar** fica embaixo.
 
 O restante do plano já descreve esta versão. As respostas originais estão em [Answers](#answers). Risco aceito: duas compras iguais, na mesma loja, no mesmo dia e com números de parcela diferentes são editadas juntas. O aviso mostra a contagem e desfaz.
 

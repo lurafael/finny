@@ -185,10 +185,19 @@ tfoot { font-weight: 650; }
 .janela-divisao footer button { height: 44px; padding: 0 18px; border-radius: 8px; font: 600 14px/1 "Inter Variable", Inter, sans-serif; cursor: pointer; }
 .janela-divisao button:focus-visible, .aviso-gravacao button:focus-visible { outline: 2px solid #b39049; outline-offset: 2px; }
 .janela-divisao button:disabled { opacity: .6; cursor: progress; }
-.janela-alcance { width: 500px; }
-.janela-alcance header { padding-bottom: 18px; }
-.janela-alcance header p { overflow-wrap: anywhere; }
-.motivo-alcance { padding: 0 22px 14px; color: #b4342a; }
+.janela-alcance { width: 420px; border-radius: 16px; }
+.janela-alcance .janela-corpo { gap: 10px; padding-bottom: 14px; }
+.janela-alcance .janela-compra { margin-bottom: 6px; }
+.motivo-alcance { padding: 10px 12px; border-radius: 8px; background: #b4342a12; color: #b4342a; }
+.opcao-alcance { display: flex; align-items: center; gap: 14px; padding: 14px; border: 1px solid #d9d9e2; border-radius: 12px; background: #fff; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, background .15s; }
+.opcao-alcance:hover:enabled { border-color: #b39049; background: #c9a55a14; }
+.opcao-alcance svg { box-sizing: border-box; flex: none; width: 42px; height: 42px; padding: 8px; border-radius: 10px; background: #c9a55a2e; fill: none; stroke: #8a6c2f; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.opcao-alcance > span { display: grid; gap: 2px; }
+.opcao-alcance strong { font-weight: 600; font-size: 15px; }
+.opcao-alcance small { margin: 0; color: #666873; font-size: 13px; }
+.janela-alcance .aplicar-divisao, .cancelar-alcance { height: 44px; border-radius: 8px; font: 600 14px/1 "Inter Variable", Inter, sans-serif; cursor: pointer; }
+.cancelar-alcance { border: 0; background: none; color: #666873; }
+.cancelar-alcance:hover:enabled { background: #0e0e100f; color: #0e0e10; }
 .desfazer-divisao { margin-right: auto; border: 0; background: none; color: #b4342a; }
 .aplicar-divisao { min-width: 132px; border: 0; background: #b39049; color: #fff; }
 .aviso { scroll-margin: 16px; }
@@ -253,9 +262,6 @@ tfoot { font-weight: 650; }
   .janela-divisao footer { gap: 8px; }
   .janela-divisao footer button { flex: 1; }
   .janela-divisao footer .desfazer-divisao { flex: 1 0 100%; }
-  .janela-alcance footer { flex-direction: column-reverse; }
-  .janela-alcance footer button { flex: none; align-self: stretch; }
-  .motivo-alcance { padding-inline: 12px; }
   .fatura-titulo:has(.chip-parcial) h2 { min-width: 0; }
 }
 

@@ -60,25 +60,33 @@ export function JanelaDoAlcance({ compra, edicao: { acao, serie, resultado }, bl
       onCancel={evento => { evento.preventDefault(); sair(); }}
       // O Chrome fecha a janela no segundo Escape, mesmo com o cancelamento impedido.
       onClose={() => { if (salvando) janela.current?.showModal(); else sair(); }}>
-      <header>
-        <div>
-          <h2 id={id + '-titulo'}>{acao}</h2>
-          <p id={id + '-compra'}>{compra.descricao} · {compra.tipo} de {compra.valor.formatado}</p>
+      <header><h2 id={id + '-titulo'}>{acao}</h2></header>
+      <div className="janela-corpo">
+        <div className="janela-compra" id={id + '-compra'}>
+          <div><strong>{compra.descricao}</strong><span>{compra.tipo}</span></div>
+          <strong>{compra.valor.formatado}</strong>
         </div>
-      </header>
-      {motivo && <p className="motivo-alcance" role="alert">{motivo}</p>}
-      <footer>
-        <button className="tentar" type="button" disabled={salvando} onClick={sair}>Cancelar</button>
+        {motivo && <p className="motivo-alcance" role="alert">{motivo}</p>}
         {etapa.tipo === 'indeterminada'
           ? <button className="aplicar-divisao" type="button" ref={primeiraAcao} disabled={bloqueado}
               onClick={() => void enviar(etapa.pedido)}>Tentar de novo</button>
           : <>
-            <button className="tentar" type="button" ref={primeiraAcao} disabled={bloqueado || salvando} onClick={soEsta}>Só esta parcela</button>
-            <button className="aplicar-divisao" type="button" disabled={bloqueado || salvando}
+            <button className="opcao-alcance" type="button" ref={primeiraAcao} disabled={bloqueado || salvando} onClick={soEsta}>
+              <Icone desenho="M5 6h14v12H5z M5 10h14" />
+              <span><strong>Só esta parcela</strong><small>As outras ficam como estão</small></span>
+            </button>
+            <button className="opcao-alcance" type="button" disabled={bloqueado || salvando}
               onClick={() => void enviar({ operacaoId: crypto.randomUUID(), versao: versaoDe(compra)!, edicao: serie })}>
-              {salvando ? 'Salvando…' : 'Todas as parcelas'}</button>
+              <Icone desenho="M3 10h14v10H3z M3 14h14 M6 7h14v10 M9 4h14v10" />
+              <span><strong>{salvando ? 'Salvando…' : 'Todas as parcelas'}</strong><small>As que já estão em faturas abertas</small></span>
+            </button>
           </>}
-      </footer>
+        <button className="cancelar-alcance" type="button" disabled={salvando} onClick={sair}>Cancelar</button>
+      </div>
     </dialog>
   );
+}
+
+function Icone({ desenho }: { desenho: string }) {
+  return <svg viewBox="0 0 26 24" aria-hidden="true"><path d={desenho} /></svg>;
 }
