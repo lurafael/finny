@@ -32,7 +32,7 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | **S2b · Detalhar o resumo da pessoa** | Exibir a distribuição no cartão da fatura, **Mais N** com o balão e a faixa com **Parcelados e recorrentes** e **Compras do mês**. |
 | **S3 · Trocar e remover vínculos** | Mover entre responsáveis ou deixar **Sem responsável**, pelo menu ou por arraste. Conferir a persistência e a recuperação de falhas e conflitos. |
 
-O [estado do projeto](../.specs/STATE.md#handoff) indica qual rodada está ativa. A S1 foi aprovada pelo usuário em 22/12/2026. A S2a é a próxima rodada e usa os critérios RESP-08 a RESP-14 já registrados. [Plano e fechamento da S1](../.specs/features/fatura-por-responsavel/plan.md#handoff)
+O [estado do projeto](../.specs/STATE.md#handoff) indica qual rodada está ativa. A S1 foi aprovada pelo usuário em 22/12/2026 e está no PR #9. A S2a é a próxima rodada, com os critérios RESP-08 a RESP-14 e o repasse pronto para aceite. [PR #9](https://github.com/lurafael/finny/pull/9) · [Repasse da S2a](../.specs/features/fatura-por-responsavel/plan.md#repasse-da-s2a) [Plano e fechamento da S1](../.specs/features/fatura-por-responsavel/plan.md#handoff)
 
 ### Últimas parcelas
 
