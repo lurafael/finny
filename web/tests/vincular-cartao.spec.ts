@@ -1,4 +1,4 @@
-import { expect, test, type Page, type Route } from '@playwright/test';
+import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
 import { resumoPessoal } from './resumo-pessoal';
 
 // Os casos levam o número do critério no plano da Spec 07.
@@ -102,14 +102,14 @@ class Servidor {
       const pedido = route.request().postDataJSON();
       this.vinculos.push(pedido);
       const cartao = this.cartao(pedido.cartaoId);
-      const gravar = () => { cartao.dono = pedido.responsavelId; cartao.versao++; };
+      const gravar = () => { cartao.dono = pedido.responsavelId ?? undefined; cartao.versao++; };
       const intervir = this.intervirNoVinculo;
       this.intervirNoVinculo = undefined;
       if (intervir) return intervir(route, gravar);
       if (!this.sessao) return route.fulfill({ status: 401 });
       if (pedido.versaoEsperada !== cartao.versao) return route.fulfill({ status: 409 });
       gravar();
-      return route.fulfill({ json: { cartaoId: cartao.id, responsavelId: cartao.dono, versao: cartao.versao } });
+      return route.fulfill({ json: { cartaoId: cartao.id, responsavelId: cartao.dono ?? null, versao: cartao.versao } });
     });
     await page.route('**/lancamentos/*/atribuicao', route => {
       const cartao = this.cartao(route.request().url().split('/compra-')[1].split('/')[0]);
@@ -153,7 +153,7 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
     await semRolagemLateral(page);
     await page.getByRole('menuitemradio', { name: 'Gabi' }).click();
     await expect(page.locator('.aviso-gravacao')).toContainText('Nubank •• 6120 agora é de Gabi');
-    await expect(coluna(page, 'Gabi').getByRole('group', { name: 'Nubank •• 6120' })).toBeFocused();
+    await expect(coluna(page, 'Gabi').getByRole('button', { name: /^Nubank/ })).toBeFocused();
     await expect(coluna(page, 'Gabi')).toContainText('cobrados em 1 cartão');
     expect(servidor.vinculos).toEqual([{ cartaoId: 'nubank', responsavelId: gabi.id, versaoEsperada: 0 }]);
     await page.reload();
@@ -191,7 +191,7 @@ test('RESP-02 o menu funciona pelo teclado e Escape devolve o foco ao cartão', 
   await page.keyboard.press('Enter');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
-  await expect(coluna(page, 'Gabi').getByRole('group', { name: 'Nubank •• 6120' })).toBeFocused();
+  await expect(coluna(page, 'Gabi').getByRole('button', { name: /^Nubank/ })).toBeFocused();
 });
 
 test('RESP-01 a sessão expirada ao abrir ou ao mover leva à entrada', async ({ page }) => {
@@ -299,4 +299,171 @@ test('RESP-07 a leitura demorada e a falha aparecem, e tentar de novo recupera',
   servidor.lerCatalogo = undefined;
   await page.getByRole('button', { name: 'Tentar de novo' }).click();
   await expect(coluna(page, 'Gabi')).toContainText('Nubank');
+});
+
+const cartaoEm = (area: Locator, nome: string) => area.getByRole('button', { name: new RegExp('^' + nome) });
+const vaga = (page: Page) => page.locator('.vaga');
+
+/** Leva o ponteiro do centro de um elemento ao de outro, sem soltar. */
+async function arrastar(page: Page, origem: Locator, destino: Locator) {
+  const de = (await origem.boundingBox())!;
+  const ate = (await destino.boundingBox())!;
+  await page.mouse.move(de.x + de.width / 2, de.y + de.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(ate.x + ate.width / 2, ate.y + ate.height / 2, { steps: 8 });
+}
+
+function comNubankDeGabi() {
+  const servidor = new Servidor();
+  Object.assign(servidor.cartao('nubank'), { dono: gabi.id, versao: 1 });
+  return servidor;
+}
+
+test('RESP-15 o menu do cartão vinculado marca o responsável atual e troca para outro', async ({ page }) => {
+  const servidor = comNubankDeGabi();
+  await servidor.instalar(page);
+  await cartaoEm(coluna(page, 'Gabi'), 'Nubank').click();
+  await expect(page.getByRole('menuitemradio')).toHaveText(['Você', 'Gabi', 'Mãe', 'Sem responsável']);
+  await expect(page.getByRole('menuitemradio', { checked: true })).toHaveText('Gabi');
+  await page.getByRole('menuitemradio', { name: 'Gabi' }).click();
+  await expect(cartaoEm(coluna(page, 'Gabi'), 'Nubank')).toBeFocused();
+  expect(servidor.vinculos).toHaveLength(0);
+
+  await cartaoEm(coluna(page, 'Gabi'), 'Nubank').click();
+  await page.getByRole('menuitemradio', { name: 'Mãe' }).click();
+  await expect(cartaoEm(coluna(page, 'Mãe'), 'Nubank')).toBeFocused();
+  await expect(coluna(page, 'Gabi')).toContainText('Arraste um cartão para cá.');
+  expect(servidor.vinculos).toEqual([{ cartaoId: 'nubank', responsavelId: mae.id, versaoEsperada: 1 }]);
+});
+
+test('RESP-15 arrastar mostra a vaga no destino e grava o mesmo comando do menu depois de soltar', async ({ page }) => {
+  const servidor = new Servidor();
+  let confirmar = () => {};
+  const espera = new Promise<void>(resolve => { confirmar = resolve; });
+  servidor.intervirNoVinculo = async (route, gravar) => {
+    await espera;
+    gravar();
+    await route.fulfill({ json: { cartaoId: 'nubank', responsavelId: gabi.id, versao: 1 } });
+  };
+  await servidor.instalar(page);
+  await arrastar(page, nubank(page), coluna(page, 'Gabi'));
+  await expect(coluna(page, 'Gabi').locator('.vaga')).toHaveText('Soltar em Gabi');
+  await expect(vaga(page)).toHaveCount(1);
+  await expect(page.locator('.voando')).toContainText('6120');
+  await expect(nubank(page)).toHaveCount(0);
+  expect(servidor.vinculos).toHaveLength(0);
+
+  await page.mouse.up();
+  await expect(vaga(page)).toHaveCount(0);
+  await expect(page.locator('.voando')).toHaveCount(0);
+  // Até a confirmação, o cartão continua onde está salvo.
+  await expect(nubank(page)).toHaveAttribute('aria-disabled', 'true');
+  confirmar();
+  await expect(cartaoEm(coluna(page, 'Gabi'), 'Nubank')).toBeFocused();
+  await expect(page.locator('.aviso-gravacao')).toContainText('Nubank •• 6120 agora é de Gabi');
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  expect(servidor.vinculos).toEqual([{ cartaoId: 'nubank', responsavelId: gabi.id, versaoEsperada: 0 }]);
+});
+
+test('RESP-15 Escape cancela o arraste, e soltar na própria coluna não grava nem abre o menu', async ({ page }) => {
+  const servidor = comNubankDeGabi();
+  Object.assign(servidor.cartao('itau'), { dono: gabi.id, versao: 1 });
+  await servidor.instalar(page);
+  const deGabi = coluna(page, 'Gabi').getByRole('button');
+  await expect(deGabi).toHaveText([/Nubank/, /Itaú/]);
+
+  await arrastar(page, deGabi.first(), coluna(page, 'Mãe'));
+  await expect(coluna(page, 'Mãe').locator('.vaga')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(vaga(page)).toHaveCount(0);
+  await expect(deGabi.first()).toBeFocused();
+  await page.mouse.up();
+
+  await arrastar(page, deGabi.first(), deGabi.last());
+  await expect(coluna(page, 'Gabi').locator('.vaga')).toBeVisible();
+  await page.mouse.up();
+  await expect(vaga(page)).toHaveCount(0);
+  await expect(deGabi).toHaveText([/Nubank/, /Itaú/]);
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  expect(servidor.vinculos).toHaveLength(0);
+});
+
+test.describe('no toque', () => {
+  test.use({ hasTouch: true, viewport: { width: 375, height: 844 } });
+
+  test('RESP-15 em 375 px, os pontinhos arrastam e a página rola até a coluna', async ({ page }) => {
+    const servidor = new Servidor();
+    await servidor.instalar(page);
+    const toque = await page.context().newCDPSession(page);
+    const enviar = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0, y = 0) =>
+      toque.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    const alca = (await nubank(page).locator('.pega').boundingBox())!;
+    const [x, y] = [alca.x + alca.width / 2, alca.y + alca.height / 2];
+    await enviar('touchStart', x, y);
+    await enviar('touchMove', x, y + 20);
+    await enviar('touchMove', x + 40, 820);
+    await expect(coluna(page, 'Mãe').locator('.vaga')).toBeVisible();
+    await semRolagemLateral(page);
+    await enviar('touchEnd');
+    await expect(cartaoEm(coluna(page, 'Mãe'), 'Nubank')).toBeVisible();
+    expect(servidor.vinculos).toEqual([{ cartaoId: 'nubank', responsavelId: mae.id, versaoEsperada: 0 }]);
+  });
+});
+
+for (const gesto of ['menu', 'arraste'])
+  test(`RESP-16 remover o vínculo pelo ${gesto} fecha a aba e abre a Geral`, async ({ page }) => {
+    const servidor = comNubankDeGabi();
+    await servidor.instalar(page, '/');
+    await expect(totais(page).getByRole('table')).toBeVisible();
+    const antes = await totais(page).innerText();
+    await page.getByRole('link', { name: 'Configurações' }).click();
+    const cartao = cartaoEm(coluna(page, 'Gabi'), 'Nubank');
+    if (gesto === 'menu') {
+      await cartao.click();
+      await page.getByRole('menuitemradio', { name: 'Sem responsável' }).click();
+    } else {
+      await arrastar(page, cartao, semResponsavel(page));
+      await expect(vaga(page)).toHaveText('Soltar em Sem responsável');
+      await page.mouse.up();
+    }
+    await expect(nubank(page)).toBeFocused();
+    await expect(page.locator('.aviso-gravacao')).toContainText('Nubank •• 6120 ficou sem responsável');
+    expect(servidor.vinculos).toEqual([{ cartaoId: 'nubank', responsavelId: null, versaoEsperada: 1 }]);
+
+    await page.goto('/?responsavel=' + gabi.id);
+    await expect(page.getByText('Farmácia')).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(abas(page)).toHaveCount(0);
+    expect(await totais(page).innerText()).toBe(antes);
+  });
+
+test('RESP-18 o arraste recusado mantém o cartão, avisa e permite recarregar', async ({ page }) => {
+  const servidor = comNubankDeGabi();
+  servidor.intervirNoVinculo = route => route.fulfill({ status: 500 });
+  await servidor.instalar(page);
+  await arrastar(page, cartaoEm(coluna(page, 'Gabi'), 'Nubank'), coluna(page, 'Mãe'));
+  await page.mouse.up();
+  await expect(page.getByRole('alert')).toContainText('O vínculo continua como estava');
+  await expect(cartaoEm(coluna(page, 'Gabi'), 'Nubank')).toBeVisible();
+
+  Object.assign(servidor.cartao('nubank'), { dono: voce.id, versao: 2 });
+  await page.getByRole('alert').getByRole('button', { name: 'Recarregar' }).click();
+  await expect(cartaoEm(coluna(page, 'Você'), 'Nubank')).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('RESP-18 a remoção com a resposta perdida é resolvida pela releitura, e o conflito mostra o lugar atual', async ({ page }) => {
+  const servidor = comNubankDeGabi();
+  servidor.intervirNoVinculo = async (route, gravar) => { gravar(); await route.abort(); };
+  await servidor.instalar(page);
+  await cartaoEm(coluna(page, 'Gabi'), 'Nubank').click();
+  await page.getByRole('menuitemradio', { name: 'Sem responsável' }).click();
+  await expect(page.locator('.aviso-gravacao')).toContainText('ficou sem responsável');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+
+  Object.assign(servidor.cartao('nubank'), { dono: mae.id, versao: 3 });
+  await arrastar(page, nubank(page), coluna(page, 'Você'));
+  await page.mouse.up();
+  await expect(page.getByRole('alert')).toContainText('O vínculo mudou em outra tela');
+  await expect(cartaoEm(coluna(page, 'Mãe'), 'Nubank')).toBeVisible();
 });

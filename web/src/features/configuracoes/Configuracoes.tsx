@@ -1,34 +1,46 @@
-import { useEffect, useRef } from 'react';
+import { Fragment, useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import type { CartoesConfigurados, CartoesDoResponsavel } from '../../shared/api/configuracoes';
+import type { CartaoConfigurado, CartoesConfigurados, CartoesDoResponsavel } from '../../shared/api/configuracoes';
 import { AvisoDeGravacao } from '../../shared/ui/AvisoDeGravacao';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
-import { FaixaDoCartao, FaixaParaMover, idDaFaixa } from './FaixaDoCartao';
+import { FaixaDoCartao, FaixaNoAr, idDaFaixa, semResponsavel, type Destino } from './FaixaDoCartao';
+import { recebeCartoes, useArraste, type CartaoNoAr } from './useArraste';
 import { useCartoes } from './useCartoes';
 import './configuracoes.css';
+
+const focarCartao = (id: string) => document.getElementById(idDaFaixa(id))?.focus();
 
 /** Os cartões importados e quem costuma pagar cada um. */
 export function Configuracoes() {
   const { catalogo, falhou, movendo, recusa, confirmado, tentarDeNovo, mover, fecharConfirmado } = useCartoes();
+  const { noAr, area, voando, pegar } = useArraste({
+    soltar: (cartao, destino) => void mover(cartao, destinoDe(catalogo!, destino)),
+    terminar: cartao => focarCartao(cartao.id),
+  });
   const aviso = useRef<HTMLElement>(null);
 
   // O cartão muda de lugar na tela, e o foco vai com ele.
   useEffect(() => {
-    if (confirmado) document.getElementById(idDaFaixa(confirmado.cartaoId))?.focus();
+    if (confirmado) focarCartao(confirmado.cartaoId);
   }, [confirmado]);
   useEffect(() => {
     if (recusa) void aviso.current?.scrollIntoView({ block: 'nearest' });
   }, [recusa]);
 
+  const desenhar = (cartao: CartaoConfigurado) => <FaixaDoCartao cartao={cartao}
+    responsaveis={catalogo!.responsaveis.map(coluna => coluna.responsavel)} movendo={movendo === cartao.id}
+    bloqueado={movendo !== undefined} noAr={noAr?.cartao.id === cartao.id} mover={mover} pegar={pegar} />;
+
   return (
-    <main className="largura configuracoes">
+    <main className={'largura configuracoes' + (noAr ? ' arrastando-cartao' : '')} ref={area}>
       <div>
         <h1>Configurações</h1>
-        <p>Clique em um cartão sem responsável e escolha quem costuma pagar.</p>
+        <p>Arraste cada cartão para quem costuma pagar.</p>
       </div>
       {recusa && <section className="aviso aviso-erro" role="alert" ref={aviso}>
         <IconeCanvas nome="aviso" />
         <div><strong>Não deu para mover {recusa.nome}.</strong> {recusa.motivo}</div>
+        <button className="tentar" type="button" onClick={tentarDeNovo}>Recarregar</button>
       </section>}
       {falhou ? (
         <section className="aviso aviso-erro" role="alert">
@@ -43,22 +55,21 @@ export function Configuracoes() {
           <Link className="tentar" to="/">Abrir a Geral</Link>
         </section>
       ) : <>
-        {catalogo.semResponsavel.length > 0 && <section className="sem-dono" aria-label="Sem responsável">
+        {catalogo.semResponsavel.length > 0 && <section className="sem-dono" aria-label="Sem responsável" {...recebeCartoes(null)}>
           <div>
             <h2>Sem responsável</h2>
-            <p>As compras já entram como Você. Clique no cartão e escolha quem costuma pagar.</p>
+            <p>As compras já entram como Você. Arraste o cartão para a coluna de quem costuma pagar.</p>
           </div>
           <div className="sem-dono-cartoes">
-            {catalogo.semResponsavel.map(cartao => <FaixaParaMover key={cartao.id} cartao={cartao}
-              responsaveis={catalogo.responsaveis.map(coluna => coluna.responsavel)} movendo={movendo === cartao.id}
-              bloqueado={movendo !== undefined} mover={responsavel => mover(cartao, responsavel)} />)}
+            <CartoesDaColuna dono={semResponsavel} cartoes={catalogo.semResponsavel} noAr={noAr} desenhar={desenhar} />
           </div>
         </section>}
         <div className="donos">
-          {catalogo.responsaveis.map(coluna => <ColunaDoResponsavel key={coluna.responsavel.id} coluna={coluna} />)}
+          {catalogo.responsaveis.map(coluna => <ColunaDoResponsavel key={coluna.responsavel.id} coluna={coluna} noAr={noAr} desenhar={desenhar} />)}
         </div>
       </>}
       {confirmado && <AvisoDeGravacao key={confirmado.cartaoId} mensagem={confirmado.mensagem} fechar={fecharConfirmado} />}
+      {noAr && <FaixaNoAr cartao={noAr.cartao} origem={noAr.origem} ref={voando} />}
     </main>
   );
 }
@@ -66,18 +77,39 @@ export function Configuracoes() {
 const semCartoes = ({ semResponsavel, responsaveis }: CartoesConfigurados) =>
   !semResponsavel.length && responsaveis.every(coluna => !coluna.cartoes.length);
 
-function ColunaDoResponsavel({ coluna: { responsavel, total, totalParcial, cartoesNaFatura, cartoes } }: { coluna: CartoesDoResponsavel }) {
-  const quantidade = Number(cartoesNaFatura);
+const destinoDe = ({ responsaveis }: CartoesConfigurados, id: string | null): Destino =>
+  responsaveis.find(coluna => coluna.responsavel.id === id)?.responsavel ?? semResponsavel;
+
+interface ArrasteNaColuna { noAr?: CartaoNoAr; desenhar: (cartao: CartaoConfigurado) => ReactNode }
+
+/** Os cartões na ordem do Finny. A vaga ocupa o lugar do cartão arrastado ou o topo da coluna de destino. */
+function CartoesDaColuna({ dono, cartoes, noAr, desenhar }: ArrasteNaColuna & { dono: Destino; cartoes: CartaoConfigurado[] }) {
+  const vaga = noAr?.destino === dono.id && <div className="vaga">Soltar em {dono.nome}</div>;
+  const saiuDaqui = noAr?.cartao.responsavelId === dono.id;
   return (
-    <section className="painel dono" aria-label={`Cartões de ${responsavel.nome}`}>
+    <>
+      {!saiuDaqui && vaga}
+      {cartoes.map(cartao => (
+        <Fragment key={cartao.id}>{noAr?.cartao.id === cartao.id && vaga}{desenhar(cartao)}</Fragment>
+      ))}
+    </>
+  );
+}
+
+function ColunaDoResponsavel({ coluna: { responsavel, total, totalParcial, cartoesNaFatura, cartoes }, noAr, desenhar }:
+  ArrasteNaColuna & { coluna: CartoesDoResponsavel }) {
+  const quantidade = Number(cartoesNaFatura);
+  const vazia = noAr?.destino !== responsavel.id && cartoes.every(cartao => cartao.id === noAr?.cartao.id);
+  return (
+    <section className="painel dono" aria-label={`Cartões de ${responsavel.nome}`} {...recebeCartoes(responsavel.id)}>
       <h2>{responsavel.nome}</h2>
       <div className="dono-total">
         <strong className={total ? undefined : 'dono-indisponivel'}>{total?.formatado ?? 'Total indisponível'}</strong>
         <span>{totalParcial && 'Subtotal parcial · '}cobrados em {quantidade} {quantidade === 1 ? 'cartão' : 'cartões'}</span>
       </div>
       <div className="dono-cartoes">
-        {cartoes.length ? cartoes.map(cartao => <FaixaDoCartao key={cartao.id} cartao={cartao} />)
-          : <p className="sem-cartao">Nenhum cartão vinculado.</p>}
+        <CartoesDaColuna dono={responsavel} cartoes={cartoes} noAr={noAr} desenhar={desenhar} />
+        {vazia && <p className="sem-cartao">Arraste um cartão para cá.</p>}
       </div>
     </section>
   );

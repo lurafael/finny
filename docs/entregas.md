@@ -34,7 +34,7 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | **S2b · Detalhar o resumo da pessoa** | Exibir a distribuição no cartão da fatura, **Mais N** com o balão e a faixa com **Parcelados e recorrentes** e **Compras do mês**. |
 | **S3 · Trocar e remover vínculos** | Mover entre responsáveis ou deixar **Sem responsável**, pelo menu ou por arraste. Conferir a persistência e a recuperação de falhas e conflitos. |
 
-O [estado do projeto](../.specs/STATE.md#handoff) indica qual rodada está ativa. A S1 foi aprovada pelo usuário em 22/12/2026 e integrada à `main` em `427dcfb`. A S2a e a S2b foram testadas e aprovadas pelo usuário em 22/12/2026 e aguardam a publicação do PR. Depois vêm a S3 e o fechamento da Spec 07. [PR #9](https://github.com/lurafael/finny/pull/9) · [Entrega da S2a](#s2a--filtrar-os-cartões) · [Entrega da S2b](#s2b--detalhar-o-resumo-da-pessoa)
+O [estado do projeto](../.specs/STATE.md#handoff) indica qual rodada está ativa. A S1 foi aprovada pelo usuário em 22/12/2026 e integrada à `main` em `427dcfb`. A S2a e a S2b foram testadas e aprovadas pelo usuário em 22/12/2026 e integradas à `main` em `c3ea4bd`. A S3 está implementada em uma branch local e aguarda o teste do usuário. [Entrega da S3](#s3--trocar-e-remover-vínculos) · [PR #9](https://github.com/lurafael/finny/pull/9) · [PR #10](https://github.com/lurafael/finny/pull/10) · [Entrega da S2a](#s2a--filtrar-os-cartões) · [Entrega da S2b](#s2b--detalhar-o-resumo-da-pessoa)
 
 ### Organizar a lista e definir o tipo
 
@@ -219,11 +219,11 @@ A leitura da interface começa em [MenuDoResponsavel.tsx](../web/src/features/ge
 
 Entrega da primeira rodada da [Spec 07](../.specs/features/fatura-por-responsavel/plan.md#s1-vincular-e-conferir-a-fatura-p1). Em **Configurações**, clique em um cartão de **Sem responsável** e escolha a pessoa em **Mover para**. Na **Geral**, a pessoa ganha uma aba em **Visão dos cartões**, com a fatura dos cartões dela. A aba continua aberta depois de recarregar.
 
-Mover um cartão não muda atribuições, divisões nem **Totais** da Geral. Na aba, uma compra dividida aparece inteira, com a parte de cada um em **Totais**. Trocar ou remover um vínculo pela interface fica para a S3.
+Mover um cartão não muda atribuições, divisões nem **Totais** da Geral. Na aba, uma compra dividida aparece inteira, com a parte de cada um em **Totais**. Para trocar ou remover um vínculo, veja a [S3](#s3--trocar-e-remover-vínculos).
 
 A primeira execução cria a tabela `vinculos_cartao` e acrescenta a data de leitura de cada cartão em `ciclos_cartao`, sem mudar lançamentos, atribuições nem divisões. Todos os cartões começam em **Sem responsável**. Um cartão importado antes desta versão ainda não tem data própria, e a aba mostra **Subtotal parcial** até o próximo **Atualizar dados do banco**. Antes de atualizar uma instalação com dados reais, copie `dados/finny.db`.
 
-**Verificação.** Passaram 233 testes do servidor e 114 da interface com dados fictícios, além da checagem TypeScript e do build da web. Em 22/12/2026, a jornada também foi conferida no navegador com o servidor e o SQLite reais e uma origem bancária fictícia, em 1280 × 900 e 375 × 844. O vínculo persistiu ao recarregar e ao reiniciar o servidor, e **Totais** da Geral ficou igual antes e depois, com uma compra dividida. A conferência com a fatura real está pendente. [Revisão independente](../.specs/features/fatura-por-responsavel/review.md)
+**Verificação.** Passaram 233 testes do servidor e 114 da interface com dados fictícios, além da checagem TypeScript e do build da web. Em 22/12/2026, a jornada também foi conferida no navegador com o servidor e o SQLite reais e uma origem bancária fictícia, em 1280 × 900 e 375 × 844. O vínculo persistiu ao recarregar e ao reiniciar o servidor, e **Totais** da Geral ficou igual antes e depois, com uma compra dividida. A conferência com a fatura real está pendente. [Revisão independente](../.specs/features/fatura-por-responsavel/review-s1.md)
 
 A leitura da interface começa em [Configuracoes.tsx](../web/src/features/configuracoes/Configuracoes.tsx) e segue para [Geral.tsx](../web/src/features/geral/Geral.tsx), que abre a aba. A regra principal está em [FaturaAberta.cs](../api/src/Finny.Application/FaturaAberta.cs), que recorta a fatura pelos cartões da pessoa, com [CoberturaDaFatura.cs](../api/src/Finny.Application/CoberturaDaFatura.cs) definindo se o recorte está completo. A gravação fica em [VinculosDeCartao.cs](../api/src/Finny.Infrastructure/VinculosDeCartao.cs). Verifique as regras em [VincularCartaoTests.cs](../api/tests/Finny.Tests/VincularCartaoTests.cs) e a interação em [vincular-cartao.spec.ts](../web/tests/vincular-cartao.spec.ts).
 
@@ -250,3 +250,17 @@ Não há migração. Reinicie o servidor depois de atualizar, porque o resumo de
 **Verificação.** Passaram 252 testes do servidor e 137 da interface com dados fictícios, além da checagem TypeScript e do build da web. Em 22/12/2026, a jornada foi conferida no navegador com a API e o SQLite do Finny e uma origem bancária fictícia, em 1280 × 900 e 375 × 844. Com seis pessoas, a aba Você mostrou R$ 1.306,67 e **Mais 3** com R$ 133,70. O contrato publicado pela API coincide com `web/openapi/finny.json`. A conferência com a fatura real está pendente.
 
 A leitura da interface começa em [ResumoPessoal.tsx](../web/src/features/geral/ResumoPessoal.tsx), usado por [ResumoFatura.tsx](../web/src/features/geral/ResumoFatura.tsx) e [Geral.tsx](../web/src/features/geral/Geral.tsx). A regra principal está em [ResumoPessoal.cs](../api/src/Finny.Application/ResumoPessoal.cs), que ordena as pessoas, reúne o restante e soma as categorias. Verifique as regras em [ResumoPessoalTests.cs](../api/tests/Finny.Tests/ResumoPessoalTests.cs) e a interação em [resumo-pessoal.spec.ts](../web/tests/resumo-pessoal.spec.ts).
+
+### S3 · Trocar e remover vínculos
+
+Entrega da quarta rodada da [Spec 07](../.specs/features/fatura-por-responsavel/plan.md#resultado-da-s3). Em **Configurações**, todo cartão pode mudar de pessoa. Arraste o cartão para outra coluna ou clique nele e escolha em **Mover para**, que marca o responsável atual e oferece **Sem responsável**. No toque, o arraste começa pelos pontinhos, e o resto do cartão continua rolando a página. **Escape** cancela.
+
+O cartão só muda de coluna depois que o Finny confirma a gravação. Se ela falhar ou se o vínculo tiver mudado em outra tela, um aviso explica e oferece **Recarregar**. Remover o vínculo tira o cartão da aba da pessoa e o mantém na **Geral**, com as atribuições e divisões. A aba sem cartões desaparece.
+
+A área **Sem responsável** só aparece quando tem algum cartão, como no canvas. Sem ela na tela, remova o vínculo pelo menu.
+
+Não há migração nem mudança na API.
+
+**Verificação.** Passaram 259 testes do servidor e 145 da interface com dados fictícios, além da checagem TypeScript e do build da web. A tela foi comparada com as capturas em 1280 × 900 e conferida em 375 × 844, com respostas fictícias da API. O arraste foi exercitado com mouse e toque simulados. Falta conferir em um celular e com a fatura real.
+
+A leitura da interface começa em [Configuracoes.tsx](../web/src/features/configuracoes/Configuracoes.tsx). O gesto está em [useArraste.ts](../web/src/features/configuracoes/useArraste.ts), e o menu, em [FaixaDoCartao.tsx](../web/src/features/configuracoes/FaixaDoCartao.tsx). Os dois chamam `mover`, de [useCartoes.ts](../web/src/features/configuracoes/useCartoes.ts), que grava e mostra o que o servidor confirmou. A regra principal, que protege a versão do vínculo, está em [VinculosDeCartao.cs](../api/src/Finny.Infrastructure/VinculosDeCartao.cs). Verifique as regras em [VincularCartaoTests.cs](../api/tests/Finny.Tests/VincularCartaoTests.cs) e a interação em [vincular-cartao.spec.ts](../web/tests/vincular-cartao.spec.ts).
