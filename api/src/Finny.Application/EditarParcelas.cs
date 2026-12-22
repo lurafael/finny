@@ -6,7 +6,7 @@ namespace Finny.Application;
 
 /// <summary>
 /// A ação da ADM sobre todas as parcelas. <c>atribuir</c> usa um responsável já disponível ou o nome de um novo.
-/// <c>dividir</c> usa as duas pessoas, metade para cada. <c>desfazerDivisao</c> não leva outros campos.
+/// <c>dividir</c> usa as duas pessoas, metade para cada.
 /// </summary>
 public sealed record EdicaoDeParcelas(
     [property: JsonRequired] string Acao, Guid? ResponsavelId = null, string? Nome = null,
@@ -14,7 +14,6 @@ public sealed record EdicaoDeParcelas(
 {
     public const string Atribuir = "atribuir";
     public const string Dividir = "dividir";
-    public const string DesfazerDivisao = "desfazerDivisao";
 
     /// <summary>O campo e o motivo da recusa ou nulo quando a edição pode ser planejada.</summary>
     public (string Campo, string Motivo)? Recusar() => Acao switch
@@ -24,7 +23,7 @@ public sealed record EdicaoDeParcelas(
             ("segundoResponsavelId", "Informe as duas pessoas."),
         Dividir when PrimeiroResponsavelId == SegundoResponsavelId =>
             ("segundoResponsavelId", "Escolha duas pessoas diferentes."),
-        Dividir or DesfazerDivisao => null,
+        Dividir => null,
         _ => ("acao", "Escolha uma ação da lista."),
     };
 

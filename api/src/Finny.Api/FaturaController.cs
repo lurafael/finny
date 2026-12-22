@@ -86,6 +86,7 @@ public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consulta
         return await Responder(await leituras.DividirAsync(conta.Id, id, escolha, cancelamento), cancelamento);
     }
 
+    /// <summary>Desfaz a divisão como ela foi feita: só neste lançamento ou nas parcelas divididas junto com ele.</summary>
     [HttpPost("/api/faturas/aberta/lancamentos/{id:guid}/divisao/desfazer")]
     [ProducesResponseType<DivisaoConfirmada>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -102,7 +103,7 @@ public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consulta
         {
             ResultadoDaAtribuicao.NaoEncontrada => NotFound(),
             ResultadoDaAtribuicao.Conflito => Conflict(),
-            _ => new DivisaoConfirmada(gravacao.Versao, await consultar.ExecutarAsync(conta.Id, cancelamento)),
+            _ => new DivisaoConfirmada(gravacao.Versao, gravacao.Quantidade, await consultar.ExecutarAsync(conta.Id, cancelamento)),
         };
 
     /// <summary>Edita todas as parcelas abertas da compra ou nenhuma.</summary>

@@ -23,6 +23,9 @@ class Servidor {
   intervirNoDesfazer?: (route: Route, desfazer: () => void) => Promise<unknown>;
   pedidos: { operacaoId: string; versao: number; edicao: Record<string, unknown> }[] = [];
   individuais: unknown[] = [];
+  desfeitas: unknown[] = [];
+  /** As parcelas foram divididas na mesma operação. */
+  divididasJuntas = false;
   intervir?: (route: Route, gravar: () => void) => Promise<unknown>;
 
   nome(id: string) { return this.pessoas.find(pessoa => pessoa.id === id)!.nome; }
@@ -35,7 +38,6 @@ class Servidor {
   propor(item: Parcela, edicao: any): Parcela {
     const { primeiroResponsavelId: primeiro, segundoResponsavelId: segundo } = edicao;
     if (edicao.acao === 'atribuir') return { ...item, dono: edicao.responsavelId ?? 'nova', partes: undefined };
-    if (edicao.acao === 'desfazerDivisao') return { ...item, partes: undefined };
     return { ...item, partes: { primeiro, segundo, primeira: Math.ceil(item.centavos / 2) } };
   }
 
@@ -80,8 +82,14 @@ class Servidor {
       this.individuais.push(pedido);
       const [p4] = this.parcelas;
       const { primeiroResponsavelId: primeiro, segundoResponsavelId: segundo, primeiraParteCentavos: primeira } = pedido;
-      Object.assign(p4, { versao: p4.versao + 1, partes: route.request().method() === 'DELETE' ? undefined : { primeiro, segundo, primeira } });
-      return route.fulfill({ json: { versaoConfirmada: p4.versao, fatura: this.fatura() } });
+      Object.assign(p4, { versao: p4.versao + 1, partes: { primeiro, segundo, primeira } });
+      return route.fulfill({ json: { versaoConfirmada: p4.versao, quantidade: 1, fatura: this.fatura() } });
+    });
+    await page.route('**/lancamentos/*/divisao/desfazer', route => {
+      this.desfeitas.push(route.request().postDataJSON());
+      const alvos = this.divididasJuntas ? this.parcelas : [this.parcelas[0]];
+      for (const item of alvos) Object.assign(item, { versao: item.versao + 1, partes: undefined });
+      return route.fulfill({ json: { versaoConfirmada: this.parcelas[0].versao, quantidade: alvos.length, fatura: this.fatura() } });
     });
     await page.route('**/lancamentos/*/parcelas', async route => {
       const pedido = route.request().postDataJSON();
@@ -324,17 +332,22 @@ test('PAR-06 PAR-12 Dividir com usa o mesmo modal, e o aviso desfaz todas', asyn
 });
 
 for (const origem of ['menu', 'janela'])
-  test(`PAR-12 Desfazer divisão pelo ${origem} usa o mesmo modal`, async ({ page }) => {
-    const servidor = await comDivisao(page);
-    await controle(page).click();
-    if (origem === 'janela') await page.getByRole('menuitem', { name: 'Editar divisão' }).click();
-    await page.getByRole(origem === 'menu' ? 'menuitem' : 'button', { name: 'Desfazer divisão' }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(1);
-    await botao(page, 'Todas as parcelas').click();
-    await expect(aviso(page)).toContainText('2 parcelas com a divisão desfeita');
-    await expect(controle(page)).toHaveText('Você');
-    expect(servidor.pedidos.map(({ versao, edicao }) => ({ versao, edicao }))).toEqual([{ versao: 1, edicao: { acao: 'desfazerDivisao' } }]);
-  });
+  for (const juntas of [true, false])
+    test(`PAR-12 Desfazer divisão pelo ${origem} não pergunta e desfaz ${juntas ? 'as divididas juntas' : 'só esta'}`, async ({ page }) => {
+      const servidor = await comDivisao(page);
+      servidor.divididasJuntas = juntas;
+      await controle(page).click();
+      if (origem === 'janela') await page.getByRole('menuitem', { name: 'Editar divisão' }).click();
+      await page.getByRole(origem === 'menu' ? 'menuitem' : 'button', { name: 'Desfazer divisão' }).click();
+      await expect(aviso(page)).toContainText(juntas ? 'Divisão desfeita em 2 parcelas' : 'Divisão desfeita. Notebook voltou para Você');
+      await expect(aviso(page).getByRole('button', { name: 'Desfazer' })).toHaveCount(juntas ? 0 : 1);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(controle(page)).toHaveText('Você');
+      await expect(controle(page)).toBeFocused();
+      expect(servidor.desfeitas).toEqual([{ versao: 1, valorDoLancamentoCentavos: 32000 }]);
+      expect(servidor.pedidos).toEqual([]);
+      expect(servidor.parcelas[1].partes === undefined).toBe(juntas);
+    });
 
 test('PAR-06 Editar divisão vale só para a parcela aberta', async ({ page }) => {
   const servidor = await comDivisao(page);

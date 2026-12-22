@@ -82,7 +82,7 @@ class Servidor {
       if (pedido.versao !== compra.versao || pedido.valorDoLancamentoCentavos !== compra.centavos)
         return route.fulfill({ status: 409 });
       gravar();
-      return route.fulfill({ json: { versaoConfirmada: compra.versao, fatura: this.fatura() } });
+      return route.fulfill({ json: { versaoConfirmada: compra.versao, quantidade: 1, fatura: this.fatura() } });
     });
     await page.goto('/');
   }

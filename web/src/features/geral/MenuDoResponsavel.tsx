@@ -4,7 +4,7 @@ import type { Lancamento, PedidoDeParcelas, Responsavel } from '../../shared/api
 import { centavosDe, metade, podeDividir } from './divisao';
 import { JanelaDaDivisao } from './JanelaDaDivisao';
 import { JanelaDoAlcance } from './JanelaDoAlcance';
-import { atribuir, desfazerDivisao, dividirAoMeio, type EdicaoComAlcance } from './parcelas';
+import { atribuir, dividirAoMeio, type EdicaoComAlcance } from './parcelas';
 import type { Edicao } from './useAtribuicoes';
 
 /** Permite devolver o foco à compra a partir de um aviso fora da lista. */
@@ -60,10 +60,9 @@ export function MenuDoResponsavel({ item, cartao, responsaveis, bloqueado, salva
   }
 
   /** Uma compra parcelada passa pela escolha do alcance. As outras são gravadas na hora. */
-  function pedir(edicao: EdicaoComAlcance, compra = item) {
-    if (!compra.parcelamento) return enviar(edicao.individual, compra);
-    definirEmEdicao(undefined);
-    definirRascunho({ edicao, compra });
+  function pedir(edicao: EdicaoComAlcance) {
+    if (!item.parcelamento) return enviar(edicao.individual);
+    definirRascunho({ edicao, compra: item });
     definirAberto('alcance');
   }
 
@@ -116,13 +115,13 @@ export function MenuDoResponsavel({ item, cartao, responsaveis, bloqueado, salva
       </button>
       {aberto === 'menu' && (item.divisao
         ? <OpcoesDaDivisao compra={item} editar={() => { definirAberto(null); definirEmEdicao(item); }}
-            desfazer={() => pedir(desfazerDivisao)} fechar={fechar} sair={() => definirAberto(null)} />
+            desfazer={() => enviar({ tipo: 'desfazer' })} fechar={fechar} sair={() => definirAberto(null)} />
         : <Opcoes rotulo={`Responsável por ${item.descricao}`} responsaveis={responsaveis} atual={atual} selecionar={selecionar}
             dividirCom={podeDividir(item) ? dividirCom : undefined} adicionar={() => definirAberto('cadastro')}
             fechar={fechar} sair={() => definirAberto(null)} />)}
       {emEdicao && <JanelaDaDivisao compra={emEdicao} cartao={cartao} responsaveis={responsaveis} bloqueado={bloqueado}
         aplicar={partes => enviar({ tipo: 'dividir', partes }, emEdicao)}
-        desfazer={() => pedir(desfazerDivisao, emEdicao)} fechar={fechar} />}
+        desfazer={() => enviar({ tipo: 'desfazer' }, emEdicao)} fechar={fechar} />}
       {aberto === 'alcance' && rascunho && <JanelaDoAlcance compra={rascunho.compra} edicao={rascunho.edicao}
         bloqueado={bloqueado} gravarTodas={editarParcelas} soEsta={() => void editarSoEsta(rascunho)}
         recusarNome={motivo => recusarNome(rascunho.edicao.individual, motivo)} reler={reler} fechar={fechar} />}

@@ -155,7 +155,9 @@ A regra principal está em [ConfiguracaoDoLogin.cs](../api/src/Finny.Api/Auth/Co
 
 ## Editar todas as parcelas
 
-Entrega da [Spec 06](../.specs/features/editar-todas-as-parcelas/plan.md). Em uma compra parcelada, atribua, use **Dividir com** ou **Desfazer divisão** no menu da coluna **Responsável**. Um modal pergunta **Só esta parcela**, **Todas as parcelas** ou **Cancelar**, e a escolha grava na hora. **Editar divisão** vale só para a parcela aberta.
+Entrega da [Spec 06](../.specs/features/editar-todas-as-parcelas/plan.md). Em uma compra parcelada, atribua ou use **Dividir com** no menu da coluna **Responsável**. Um modal pergunta **Só esta parcela**, **Todas as parcelas** ou **Cancelar**, e a escolha grava na hora. **Editar divisão** vale só para a parcela aberta.
+
+**Desfazer divisão** não pergunta: se as parcelas foram divididas juntas, voltam juntas. Se a divisão foi feita ou editada só na parcela aberta, volta só ela. O Finny sabe pela versão que cada parcela tinha ao fim da operação, guardada em `operacoes_parcelas_alvos`.
 
 **Todas as parcelas** alcança as parcelas já importadas e em fatura aberta, inclusive de vencimentos seguintes, e substitui o ajuste que elas tiverem. **Dividir com** aplica metade a cada uma. O aviso mostra quantas mudaram, e **Desfazer** devolve cada uma ao que era enquanto nenhuma mudar ou fechar.
 
@@ -163,6 +165,6 @@ Se os dados do banco não permitirem identificar a compra, o modal explica o mot
 
 A primeira execução cria as tabelas `operacoes_parcelas` e `operacoes_parcelas_alvos`, sem mudar lançamentos, atribuições nem divisões. Antes de atualizar uma instalação com dados reais, copie `dados/finny.db`.
 
-**Verificação.** Passaram 214 testes do servidor e 100 da interface com dados fictícios, além do build da web. A conferência com a fatura real está pendente. [Capturas](../.specs/features/editar-todas-as-parcelas/verificacao-visual)
+**Verificação.** Passaram 218 testes do servidor e 102 da interface com dados fictícios, além do build da web. A conferência com a fatura real está pendente. [Capturas](../.specs/features/editar-todas-as-parcelas/verificacao-visual)
 
-A leitura da interface começa em [MenuDoResponsavel.tsx](../web/src/features/geral/MenuDoResponsavel.tsx) e segue para [JanelaDoAlcance.tsx](../web/src/features/geral/JanelaDoAlcance.tsx). A regra principal está em [PlanoDeParcelas.cs](../api/src/Finny.Application/PlanoDeParcelas.cs), que define o que cada parcela recebe e o que recusa a edição, com [SerieDeParcelas.cs](../api/src/Finny.Application/SerieDeParcelas.cs) reunindo as parcelas da compra. A gravação fica em `EditarParcelasAsync` e `DesfazerParcelasAsync` de [LeiturasFatura.cs](../api/src/Finny.Infrastructure/LeiturasFatura.cs). Verifique as regras em [EditarParcelasTests.cs](../api/tests/Finny.Tests/EditarParcelasTests.cs) e [DividirParcelasTests.cs](../api/tests/Finny.Tests/DividirParcelasTests.cs), e a interação em [editar-parcelas.spec.ts](../web/tests/editar-parcelas.spec.ts).
+A leitura da interface começa em [MenuDoResponsavel.tsx](../web/src/features/geral/MenuDoResponsavel.tsx) e segue para [JanelaDoAlcance.tsx](../web/src/features/geral/JanelaDoAlcance.tsx). A regra principal está em [PlanoDeParcelas.cs](../api/src/Finny.Application/PlanoDeParcelas.cs), que define o que cada parcela recebe e o que recusa a edição, com [SerieDeParcelas.cs](../api/src/Finny.Application/SerieDeParcelas.cs) reunindo as parcelas da compra. A gravação fica em `EditarParcelasAsync`, `DesfazerParcelasAsync` e `DesfazerDivisaoAsync` de [LeiturasFatura.cs](../api/src/Finny.Infrastructure/LeiturasFatura.cs). Verifique as regras em [EditarParcelasTests.cs](../api/tests/Finny.Tests/EditarParcelasTests.cs) e [DividirParcelasTests.cs](../api/tests/Finny.Tests/DividirParcelasTests.cs), e a interação em [editar-parcelas.spec.ts](../web/tests/editar-parcelas.spec.ts).

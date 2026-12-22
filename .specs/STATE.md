@@ -65,7 +65,7 @@
 | --- | --- | --- | --- | --- |
 | AD-013 | A edição em série alcança parcelas já importadas e editáveis. Preserva os ciclos fechados e deixa as parcelas ausentes para revisão posterior. | Q1 do [plano](features/editar-todas-as-parcelas/plan.md#answers), “Já importadas e editáveis, com contagem”. | active | 2026-12-21 |
 | AD-014 | A divisão aplica a proporção ao valor próprio de cada parcela. Um ajuste incompatível recusa o lote inteiro. | Q2 e Q3, “Manter a proporção em cada parcela” e “Bloquear diante de ajuste incompatível”. | superseded by AD-016 | 2026-12-21 |
-| AD-015 | O desfazimento do aviso restaura todas as parcelas alteradas se as versões e a elegibilidade ainda coincidirem. Desfazer uma divisão pelo menu segue o alcance escolhido. | Q4, “Pode seguir com essas proteções”. | active | 2026-12-21 |
+| AD-015 | O desfazimento do aviso restaura todas as parcelas alteradas se as versões e a elegibilidade ainda coincidirem. Desfazer uma divisão pelo menu não pergunta e volta as parcelas divididas na mesma operação. | Q4, “Pode seguir com essas proteções”. | active | 2026-12-21 |
 | AD-016 | Um modal único pergunta **Só esta parcela**, **Todas as parcelas** ou **Cancelar**, e a escolha grava na hora. Todas substitui o ajuste de cada parcela. **Dividir com** aplica metade, e **Editar divisão** vale só para a parcela aberta. | [Revisão do plano](features/editar-todas-as-parcelas/plan.md#revisão-de-2026-12-21), “Vamos voltar a simplicidade”. | active | 2026-12-21 |
 
 ## Handoff
@@ -74,7 +74,7 @@
 - **Spec 04**: [Encontrar uma compra](features/encontrar-compra/plan.md) implementada, revisada e integrada à `main` pelo [PR #6](https://github.com/lurafael/finny/pull/6), no commit `366d44b`. O plano registra as correções e a verificação com dados fictícios. A conferência com a fatura real segue pendente.
 - **Spec 05** · Divisão implementada, conferida com a fatura real, revisada e integrada à `main` no commit `77c8c37`. No fechamento, passaram 176 testes do servidor, 83 de interface e o build da web. [Revisão](features/dividir-lancamento/review.md) · [PR #7](https://github.com/lurafael/finny/pull/7)
 - **Feature** · [Spec 06 · Editar todas as parcelas](features/editar-todas-as-parcelas/plan.md).
-- **Spec 06** · Implementada da Geral ao SQLite na branch `docs/spec-06-editar-parcelas` e simplificada para um modal único. Passaram 214 testes do servidor, 100 de interface e o build da web. [Entrega](../docs/entregas.md#editar-todas-as-parcelas)
+- **Spec 06** · Implementada da Geral ao SQLite na branch `docs/spec-06-editar-parcelas` e simplificada para um modal único. Passaram 218 testes do servidor, 102 de interface e o build da web. [Entrega](../docs/entregas.md#editar-todas-as-parcelas)
 - **Next step** · Conferir a Spec 06 com a fatura real, revisar a branch e abrir o PR.
 - **Roadmap**: A Spec 11, **Animar a interface conforme o canvas**, está prevista após a Spec 10. [Sequência de entregas](../docs/entregas.md#sequência-de-specs)
 

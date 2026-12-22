@@ -1836,11 +1836,20 @@
       "DivisaoConfirmada": {
         "required": [
           "versaoConfirmada",
+          "quantidade",
           "fatura"
         ],
         "type": "object",
         "properties": {
           "versaoConfirmada": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "quantidade": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",

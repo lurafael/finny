@@ -1119,6 +1119,8 @@ export interface components {
         DivisaoConfirmada: {
             /** Format: int32 */
             versaoConfirmada: number | string;
+            /** Format: int32 */
+            quantidade: number | string;
             fatura: components["schemas"]["FaturaAberta"];
         };
         DivisaoExibida: {

@@ -23,7 +23,10 @@ public sealed partial class AtribuirCompraApiTests
         Assert.Equal(Decimal(antes.GetProperty("total")), Decimal(fatura.GetProperty("total")));
         Assert.Equal((Você, new Divisao(Ana, Bia, 501, 500)), await EstadoDaSeguinte());
 
-        fatura = await FaturaDepois(cliente, fatura, new { acao = "desfazerDivisao" });
+        // Um pedido só: o Finny sabe que as duas foram divididas juntas.
+        var desfeita = await Confirmada(await Desfazer(cliente, Linha(fatura, "Loja Teste 03/04")));
+        Assert.Equal(2, desfeita.GetProperty("quantidade").GetInt32());
+        fatura = desfeita.GetProperty("fatura");
         Assert.Equal("Ana", Linha(fatura, "Loja Teste 03/04").GetProperty("responsavel").GetString());
         Assert.Equal((Você, null), await EstadoDaSeguinte());
         Assert.Equal(0, await Contar("divisoes_lancamento"));
@@ -41,18 +44,54 @@ public sealed partial class AtribuirCompraApiTests
         var dono = (await EstadoDaSeguinte()).Responsavel;
         var fatura = await FaturaDepois(cliente, await Consultar(cliente), Dividir(Você, Ana));
         Assert.Equal((dono, new Divisao(Você, Ana, 501, 500)), await EstadoDaSeguinte());
-        await FaturaDepois(cliente, fatura, new { acao = "desfazerDivisao" });
+        await Confirmada(await Desfazer(cliente, Linha(fatura, "Loja Teste 03/04")));
         Assert.Equal((dono, null), await EstadoDaSeguinte());
     }
 
-    [Fact(DisplayName = "PAR-07 desfazer a divisão mantém a parcela que já está inteira")]
-    public async Task ManterInteiraAoDesfazer()
+    [Theory(DisplayName = "PAR-12 Desfazer divisão deixa como está a parcela que não veio da mesma operação ou mudou depois")]
+    [InlineData("individuais")]
+    [InlineData("estaEditada")]
+    [InlineData("outraEditada")]
+    [InlineData("outraFechou")]
+    public async Task DesfazerSoADivisaoFeita(string caso)
     {
         await using var host = await HostComSerie();
         using var cliente = host.CreateClient();
-        var (_, fatura) = await Dividir(cliente, Linha(await Consultar(cliente), "Loja Teste 03/04"), Você, Ana, 600);
-        var operacao = await Confirmada(await EditarTodas(cliente, Linha(fatura, "Loja Teste 03/04"), new { acao = "desfazerDivisao" }));
-        Assert.Equal(1, operacao.GetProperty("quantidadeAlterada").GetInt32());
+        await Cadastrar(Bia, "Bia");
+        var fatura = await Consultar(cliente);
+        if (caso == "individuais") await AjustarSeguinte(dividida: true);
+        else fatura = await FaturaDepois(cliente, fatura, Dividir(Você, Ana));
+        if (caso is "individuais" or "estaEditada")
+            (_, fatura) = await Dividir(cliente, Linha(fatura, "Loja Teste 03/04"), Você, Ana, 600);
+        if (caso == "outraEditada")
+            await Executar($"UPDATE atribuicoes_lancamento SET Versao = 2 WHERE LancamentoId = '{Texto(Assert.Single(await Ids("Parcela = 4")))}'");
+        if (caso == "outraFechou")
+        {
+            origem.Ciclos = [Ciclo(Dezembro), Ciclo(Janeiro) with { Aberto = false }];
+            await Importar(cliente);
+        }
+        var seguinte = await EstadoDaSeguinte();
+
+        var desfeita = await Confirmada(await Desfazer(cliente, Linha(fatura, "Loja Teste 03/04")));
+        Assert.Equal(1, desfeita.GetProperty("quantidade").GetInt32());
+        Assert.Equal("Você", Linha(desfeita.GetProperty("fatura"), "Loja Teste 03/04").GetProperty("responsavel").GetString());
+        Assert.NotNull(seguinte.Divisao);
+        Assert.Equal(seguinte, await EstadoDaSeguinte());
+    }
+
+    [Fact(DisplayName = "PAR-12 a falha no meio de Desfazer divisão mantém todas divididas")]
+    public async Task ReverterDivisaoIncompleta()
+    {
+        await using var host = await HostComSerie();
+        using var cliente = host.CreateClient();
+        var fatura = await FaturaDepois(cliente, await Consultar(cliente), Dividir(Você, Ana));
+        await Executar("""
+            CREATE TRIGGER falha BEFORE DELETE ON divisoes_lancamento
+            WHEN (SELECT COUNT(*) FROM divisoes_lancamento) = 1 BEGIN SELECT RAISE(ABORT, 'falha'); END
+            """);
+        using var resposta = await Desfazer(cliente, Linha(fatura, "Loja Teste 03/04"));
+        Assert.Equal(HttpStatusCode.InternalServerError, resposta.StatusCode);
+        Assert.Equal(2, await Contar("divisoes_lancamento"));
     }
 
     [Fact(DisplayName = "PAR-06 uma parcela de R$ 0,01 recusa a divisão da série inteira")]
@@ -77,7 +116,7 @@ public sealed partial class AtribuirCompraApiTests
             (Dividir(Ana, Ana), HttpStatusCode.BadRequest),
             (Dividir(Você, Bia), HttpStatusCode.NotFound),
             (Dividir(Ana, Você), HttpStatusCode.Conflict),
-            (new { acao = "desfazerDivisao" }, HttpStatusCode.Conflict),
+            (new { acao = "desfazerDivisao" }, HttpStatusCode.BadRequest),
         })
         {
             using var resposta = await EditarTodas(cliente, ancora, edicao);
@@ -86,25 +125,25 @@ public sealed partial class AtribuirCompraApiTests
         Assert.Equal(0, await Contar("operacoes_parcelas"));
     }
 
-    [Fact(DisplayName = "PAR-12 desfazer o lote restaura atribuições e divisões, avança as versões e pode ser repetido")]
+    [Fact(DisplayName = "PAR-12 desfazer o lote restaura as atribuições, avança as versões e pode ser repetido")]
     public async Task DesfazerLote()
     {
         await using var host = await HostComSerie();
         using var cliente = host.CreateClient();
         await Cadastrar(Bia, "Bia");
-        var antes = await Atribuir(cliente, Linha(await Consultar(cliente), "Loja Teste 03/04"), Ana);
-        var divisao = await Confirmada(await EditarTodas(cliente, Linha(antes, "Loja Teste 03/04"), Dividir(Ana, Bia)));
+        var atribuicao = await Confirmada(await EditarTodas(cliente, Linha(await Consultar(cliente), "Loja Teste 03/04"), Ana));
         var edicao = await Confirmada(await EditarTodas(cliente,
-            Linha(divisao.GetProperty("fatura"), "Loja Teste 03/04"), new { acao = "desfazerDivisao" }));
+            Linha(atribuicao.GetProperty("fatura"), "Loja Teste 03/04"), Dividir(Ana, Bia)));
 
         var desfeita = await Confirmada(await DesfazerOperacao(cliente, edicao));
         Assert.Equal(("desfeita", 2), (desfeita.GetProperty("estado").GetString(), desfeita.GetProperty("quantidadeAlterada").GetInt32()));
-        Assert.Equal(["Ana 5.00", "Bia 5.00"], Partes(Linha(desfeita.GetProperty("fatura"), "Loja Teste 03/04")));
+        Assert.Equal("Ana", Linha(desfeita.GetProperty("fatura"), "Loja Teste 03/04").GetProperty("responsavel").GetString());
+        Assert.Equal((Ana, null), await EstadoDaSeguinte());
         Assert.Equal(desfeita.GetRawText(), (await Confirmada(await DesfazerOperacao(cliente, edicao))).GetRawText());
 
-        // A divisão gravou versões mais antigas que as atuais, por isso não pode mais ser desfeita pelo aviso.
-        await ConferirMotivo(await DesfazerOperacao(cliente, divisao), "mudou depois");
-        Assert.Equal(2, await Contar("divisoes_lancamento"));
+        // A atribuição gravou versões mais antigas que as atuais, por isso não pode mais ser desfeita pelo aviso.
+        await ConferirMotivo(await DesfazerOperacao(cliente, atribuicao), "mudou depois");
+        Assert.Equal((Ana, null), await EstadoDaSeguinte());
     }
 
     [Fact(DisplayName = "PAR-10 PAR-12 repetir uma confirmação já desfeita devolve o estado sem reaplicar, e o cadastro novo fica")]

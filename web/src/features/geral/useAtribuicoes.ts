@@ -107,14 +107,14 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
     limparAvisos();
     acompanhar(envio, 'salvando');
     try {
-      const { fatura, versaoConfirmada } = await gravar(envio, signal);
+      const { fatura, versaoConfirmada, quantidade } = await gravar(envio, signal);
       if (signal.aborted) return;
       receber(fatura);
       acompanhar(envio);
       const compra = encontrar(fatura, envio.id);
       // Se outra aba já gravou por cima, o aviso falaria de um estado que a tela não mostra.
       if (compra && versaoConfirmada !== undefined && versaoDe(compra) === versaoConfirmada)
-        definirConfirmada(confirmar(envio, compra, versaoConfirmada));
+        definirConfirmada(confirmar(envio, compra, versaoConfirmada, Number(quantidade)));
     } catch (erro) {
       if (signal.aborted) return;
       const recusado = erro instanceof PedidoRecusado ? erro : undefined;
@@ -191,14 +191,16 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
 }
 
 async function gravar({ id, versao, compra, edicao }: Envio, signal: AbortSignal):
-  Promise<{ fatura: Fatura; versaoConfirmada?: Envio['versao'] }> {
+  Promise<{ fatura: Fatura; versaoConfirmada?: Envio['versao']; quantidade?: number | string }> {
   if (edicao.tipo === 'atribuir') return { fatura: await atribuirResponsavel(id, { versao, ...edicao.escolha }, signal) };
   const exibida = { versao, valorDoLancamentoCentavos: centavosDe(compra.valor) };
   return edicao.tipo === 'dividir'
     ? dividirLancamento(id, { ...exibida, ...edicao.partes }, signal) : desfazerDivisao(id, exibida, signal);
 }
 
-function confirmar({ id, compra: anterior, edicao }: Envio, compra: Lancamento, versao: Envio['versao']): GravacaoConfirmada {
+function confirmar({ id, compra: anterior, edicao }: Envio, compra: Lancamento, versao: Envio['versao'], quantidade: number): GravacaoConfirmada {
+  // As parcelas divididas juntas voltam juntas. Dividir só esta de novo não seria o caminho de volta.
+  if (quantidade > 1) return { mensagem: `Divisão desfeita em ${contarParcelas(quantidade)}` };
   const partes = partesDe(anterior);
   const mensagem = edicao.tipo === 'desfazer' ? `Divisão desfeita. ${compra.descricao} voltou para ${compra.responsavel}`
     : partes ? 'Divisão salva' : `${compra.descricao}: dividida com ${compra.divisao?.partes[1].nome}`;

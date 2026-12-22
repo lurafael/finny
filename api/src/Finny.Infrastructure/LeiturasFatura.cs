@@ -143,18 +143,42 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
         var leitura = await LerAsync(conta, cancelamento);
         if (leitura is null || !await ConheceAsync(conta, leitura, lancamento, cancelamento))
             return new(ResultadoDaAtribuicao.NaoEncontrada);
-        var divisao = await banco.Divisoes.SingleOrDefaultAsync(
-            item => item.ContaId == conta.Valor && item.LancamentoId == lancamento, cancelamento);
-        if (divisao is null ||
+        if (!leitura.Divisoes.ContainsKey(lancamento) ||
             !DividirLancamento.PodeGravar(leitura, lancamento, pedido.Versao, pedido.ValorDoLancamentoCentavos))
             return new(ResultadoDaAtribuicao.Conflito);
 
-        banco.Divisoes.Remove(divisao);
-        var atribuicao = await AvancarVersaoAsync(conta, lancamento, cancelamento);
+        var divididas = await DivididasJuntoAsync(conta, leitura, lancamento, pedido.Versao, cancelamento);
+        foreach (var id in divididas.Append(lancamento))
+        {
+            var dono = leitura.Atribuicoes.GetValueOrDefault(id, Atribuicao.Inicial).ResponsavelId;
+            await GravarEstadoAsync(conta, id, new(dono, null), cancelamento);
+        }
         await banco.SaveChangesAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);
-        return new(ResultadoDaAtribuicao.Salva, atribuicao.Versao);
+        return new(ResultadoDaAtribuicao.Salva, pedido.Versao + 1, divididas.Length + 1);
     }
+
+    /// <summary>
+    /// As outras parcelas da operação que dividiu esta. Vazio quando a divisão atual foi feita só nela: a versão
+    /// gravada pela operação deixa de coincidir a cada edição individual.
+    /// </summary>
+    private async Task<Guid[]> DivididasJuntoAsync(ContaId conta, LeituraPersistida leitura, Guid lancamento,
+        int versao, CancellationToken cancelamento)
+    {
+        var alvos = await (
+            from desta in banco.AlvosDeParcelas
+            join operacao in banco.OperacoesDeParcelas
+                on new { desta.ContaId, desta.OperacaoId } equals new { operacao.ContaId, operacao.OperacaoId }
+            join alvo in banco.AlvosDeParcelas
+                on new { desta.ContaId, desta.OperacaoId } equals new { alvo.ContaId, alvo.OperacaoId }
+            where desta.ContaId == conta.Valor && desta.LancamentoId == lancamento && desta.VersaoConfirmada == versao &&
+                operacao.Acao == EdicaoDeParcelas.Dividir && alvo.LancamentoId != lancamento
+            select alvo).AsNoTracking().ToListAsync(cancelamento);
+        return [.. PlanoDeParcelas.ComADivisaoDaOperacao(leitura, alvos.Select(Gravado))];
+    }
+
+    private static AlvoGravado Gravado(AlvoDeParcelasPersistido alvo) =>
+        new(alvo.LancamentoId, alvo.Mes, alvo.Centavos, alvo.VersaoConfirmada);
 
     public async Task<RespostaDeParcelas<GravacaoDeParcelas>> EditarParcelasAsync(ContaId conta, Guid ancora,
         PedidoDeParcelas pedido, bool atualizacaoEmAndamento, CancellationToken cancelamento)
@@ -217,8 +241,7 @@ public sealed class LeiturasFatura(BancoFinny banco) : ILeiturasFatura
         var desfeita = new RespostaDeParcelas<GravacaoDeParcelas>(
             ResultadoDaAtribuicao.Salva, new(EstadoDaOperacao.Desfeita, alvos.Count));
         if (registro.Estado == EstadoDaOperacao.Desfeita) return desfeita;
-        if (PlanoDeParcelas.RecusarDesfazer(leitura, alvos.Select(alvo => new AlvoGravado(
-                alvo.LancamentoId, alvo.Mes, alvo.Centavos, alvo.VersaoConfirmada)), atualizacaoEmAndamento) is { } motivo)
+        if (PlanoDeParcelas.RecusarDesfazer(leitura, alvos.Select(Gravado), atualizacaoEmAndamento) is { } motivo)
             return RespostaDeParcelas<GravacaoDeParcelas>.Conflito(motivo);
 
         foreach (var alvo in alvos)

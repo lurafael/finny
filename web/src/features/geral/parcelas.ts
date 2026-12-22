@@ -29,9 +29,4 @@ export function dividirAoMeio(individual: Edicao & { tipo: 'dividir' }, pessoas:
   };
 }
 
-export const desfazerDivisao: EdicaoComAlcance = {
-  individual: { tipo: 'desfazer' }, serie: { acao: 'desfazerDivisao' }, acao: 'Desfazer divisão',
-  resultado: ['parcela com a divisão desfeita', 'parcelas com a divisão desfeita'],
-};
-
 export const contarParcelas = (quantidade: number) => `${quantidade} ${quantidade === 1 ? 'parcela' : 'parcelas'}`;

@@ -13,11 +13,14 @@ public sealed record EscolhaDeDivisao(
 public sealed record DesfazimentoDaDivisao(
     [property: JsonRequired] int Versao, [property: JsonRequired] long ValorDoLancamentoCentavos);
 
-/// <summary>O desfecho da escrita e a versão que ela confirmou.</summary>
-public sealed record GravacaoDaDivisao(ResultadoDaAtribuicao Resultado, int Versao = 0);
+/// <summary>O desfecho da escrita, a versão que ela confirmou e quantos lançamentos mudaram.</summary>
+public sealed record GravacaoDaDivisao(ResultadoDaAtribuicao Resultado, int Versao = 0, int Quantidade = 1);
 
-/// <summary>A versão é a da própria escrita. A fatura é lida depois e pode trazer uma edição mais nova.</summary>
-public sealed record DivisaoConfirmada(int VersaoConfirmada, FaturaAberta Fatura);
+/// <summary>
+/// A versão é a da própria escrita. A fatura é lida depois e pode trazer uma edição mais nova. <c>Quantidade</c> passa
+/// de um quando o desfazimento alcança as parcelas divididas na mesma operação.
+/// </summary>
+public sealed record DivisaoConfirmada(int VersaoConfirmada, int Quantidade, FaturaAberta Fatura);
 
 public static class DividirLancamento
 {

@@ -78,31 +78,36 @@ public sealed record PlanoDeParcelas(IReadOnlyList<AlvoDaSerie> Alvos, Responsav
         return null;
     }
 
+    /// <summary>
+    /// As parcelas em que <b>Desfazer divisão</b> vale: as que a operação dividiu e continuam como ela as deixou.
+    /// A parcela que mudou ou fechou depois fica como está.
+    /// </summary>
+    public static IEnumerable<Guid> ComADivisaoDaOperacao(LeituraPersistida leitura, IEnumerable<AlvoGravado> alvos)
+    {
+        var cobrancas = leitura.Cobrancas.ToDictionary(item => item.Id);
+        return alvos.Where(alvo => leitura.Divisoes.ContainsKey(alvo.LancamentoId) &&
+                Versao(leitura, alvo.LancamentoId) == alvo.Versao &&
+                cobrancas.TryGetValue(alvo.LancamentoId, out var item) &&
+                SerieDeParcelas.Situar(leitura, item) == SituacaoDaParcela.Editavel)
+            .Select(alvo => alvo.LancamentoId);
+    }
+
     private static EstadoDaParcela Propor(EdicaoDeParcelas edicao, Responsavel? destino, EstadoDaParcela atual, long centavos) =>
-        edicao.Acao switch
-        {
-            EdicaoDeParcelas.Atribuir => new(destino!.Id, null),
+        edicao.Acao == EdicaoDeParcelas.Atribuir ? new(destino!.Id, null)
             // Metade do valor de cada parcela. O centavo ímpar fica com a primeira pessoa.
-            EdicaoDeParcelas.Dividir => atual with
+            : atual with
             {
                 Divisao = new(edicao.PrimeiroResponsavelId!.Value, edicao.SegundoResponsavelId!.Value,
                     centavos - centavos / 2, centavos / 2),
-            },
-            _ => atual with { Divisao = null },
-        };
+            };
 
     /// <summary>A parcela em que a ADM abriu o menu precisa permitir a ação, como na edição individual.</summary>
-    private static bool AceitaAcao(EstadoDaParcela ancora, EdicaoDeParcelas edicao) => edicao.Acao switch
-    {
-        EdicaoDeParcelas.Atribuir => ancora.Divisao is null,
-        EdicaoDeParcelas.Dividir => ancora.Divisao is null && ancora.ResponsavelId == edicao.PrimeiroResponsavelId,
-        _ => ancora.Divisao is not null,
-    };
+    private static bool AceitaAcao(EstadoDaParcela ancora, EdicaoDeParcelas edicao) => ancora.Divisao is null &&
+        (edicao.Acao == EdicaoDeParcelas.Atribuir || ancora.ResponsavelId == edicao.PrimeiroResponsavelId);
 
     private static bool PessoasExistem(LeituraPersistida leitura, EdicaoDeParcelas edicao, Responsavel? destino)
     {
         if (edicao.Acao == EdicaoDeParcelas.Atribuir) return destino is not null;
-        if (edicao.Acao == EdicaoDeParcelas.DesfazerDivisao) return true;
         var pessoas = Pessoas(leitura).Select(item => (Guid?)item.Id).ToHashSet();
         return pessoas.Contains(edicao.PrimeiroResponsavelId) && pessoas.Contains(edicao.SegundoResponsavelId);
     }
