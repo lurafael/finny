@@ -98,12 +98,12 @@ body{margin:0;background:#F2F2F7}
 </div><span class="ds-cap">Cinco ou mais pessoas, balão aberto</span></div>
 </section>
 <section class="card ds-sec" id="ds-cartaodelimite">
-<div class="ds-topo"><div><h3 class="dsp">CartaoDeLimite</h3><p>Barra e alerta só na categoria com limite.</p></div><code>categoria · gasto · limite</code></div>
+<div class="ds-topo"><div><h3 class="dsp">CartaoDeLimite</h3><p>Os dois cartões aparecem sempre nas abas de pessoa. Barra, alerta e valor disponível só na categoria com limite.</p></div><code>categoria · gasto · limite</code></div>
 <div class="ds-ex"><div class="grid2"><section class="card lim-card"><div class="lim-topo">Parcelados e recorrentes<span class="chip c-ok">No limite</span></div><div class="lim-linha"><div><span class="dsp tn lim-valor">R$ 619,80</span><br><span class="mut tn">Atribuídos a você · limite R$ 1.600,00</span></div><div style="text-align: right"><span class="dsp tn" style="font-size: 20px; font-weight: 600; color: #2F7D4F">R$ 980,20</span><br><span class="mut">disponível</span></div></div><div class="bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="39" aria-label="Parcelados e recorrentes: 39% do limite"><div style="width: 39%; background: #2F7D4F"></div></div></section>
 <section class="card lim-card"><div class="lim-topo">Compras do mês<span class="chip c-warn">Quase no limite</span></div><div class="lim-linha"><div><span class="dsp tn lim-valor">R$ 636,90</span><br><span class="mut tn">Atribuídos a você · limite R$ 680,00</span></div><div style="text-align: right"><span class="dsp tn" style="font-size: 20px; font-weight: 600; color: #9A5408">R$ 43,10</span><br><span class="mut">disponível</span></div></div><div class="bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="94" aria-label="Compras do mês: 94% do limite"><div style="width: 94%; background: #D08A1E"></div></div></section>
 </div><span class="ds-cap">No limite e quase no limite</span></div><div class="ds-ex"><div class="grid2"><section class="card lim-card"><div class="lim-topo">Parcelados e recorrentes<span class="chip c-err">Estourou</span></div><div class="lim-linha"><div><span class="dsp tn lim-valor">R$ 619,80</span><br><span class="mut tn">Atribuídos a você · limite R$ 500,00</span></div><div style="text-align: right"><span class="dsp tn" style="font-size: 20px; font-weight: 600; color: #C4352B">R$ 119,80</span><br><span class="mut">acima</span></div></div><div class="bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-label="Parcelados e recorrentes: 124% do limite"><div style="width: 100%; background: #C4352B"></div></div></section>
-<section class="card lim-card"><div class="lim-topo">Compras do mês</div><div class="lim-linha"><div><span class="dsp tn lim-valor">R$ 636,90</span><br><span class="mut">Atribuídos a você · sem limite definido</span></div></div></section>
-</div><span class="ds-cap">Estourou e sem limite definido</span></div>
+<section class="card lim-card"><div class="lim-topo">Compras do mês</div><div class="lim-linha"><div><span class="dsp tn lim-valor">R$ 636,90</span><br><span class="mut">Atribuídos a você</span></div></div></section>
+</div><span class="ds-cap">Estourou e sem limite</span></div>
 </section>
 <section class="card ds-sec" id="ds-tabeladetotais">
 <div class="ds-topo"><div><h3 class="dsp">TabelaDeTotais</h3><p>Fica só na Geral. Só aparecem as colunas que têm valor.</p></div><code>linhas · colunas · rodape</code></div>
@@ -168,7 +168,7 @@ body{margin:0;background:#F2F2F7}
 </section>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":7805}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":7826}}'>
 class Component extends DCLogic {
   renderVals() { return {}; }
 }

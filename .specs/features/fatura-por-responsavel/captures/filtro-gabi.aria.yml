@@ -42,6 +42,7 @@
   - region "Fora do cartão":
     - heading "Fora do cartão" [level=2]
     - text: R$ 60,00 1 lançamento, à parte da fatura
+  - text: Parcelados e recorrentes R$ 50,00 Atribuídos a Gabi Compras do mês R$ 30,00 Atribuídos a Gabi
   - region "Últimas parcelas":
     - heading "Últimas parcelas" [level=2]
     - paragraph: 1 parcela termina em janeiro e sai da fatura de fevereiro
