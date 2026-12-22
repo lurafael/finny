@@ -57,11 +57,11 @@ Referências no canvas: [Geral](../design/finny-canvas/project/Finny-3-Geral.dc.
 
 **Spec 07.2.** Entra depois da 07.1 e antes da Spec 08. O Finny importa só os lançamentos dos cartões, então **Pix e outros** depende do lançamento manual. A spec entrega juntos:
 
-- o cadastro de um gasto fora do cartão, como um Pix;
+- o cadastro de um gasto fora do cartão, como um Pix, uma vez ou repetido na mesma data;
 - a coluna **Pix e outros** na faixa da pessoa, com o botão **Ver** que leva ao grupo;
 - o grupo **Pix e outros** na lista.
 
-O canvas também desenha o lançamento manual em um cartão, o parcelado e o recorrente. O plano, ainda por escrever, define com o usuário quais deles entram nesta spec.
+O gasto segue o mês da própria data, sem relação com o vencimento da fatura (AD-053). O lançamento manual em um cartão, à vista ou parcelado, está no canvas e fica para uma spec própria (AD-052). O [plano](../.specs/features/lancamentos-manuais/plan.md) tem quatro fatias e aguarda aprovação.
 
 Referências no canvas: [Pix](../design/finny-canvas/project/Finny-4c-Lancamento-Pix.dc.html) · [No cartão](../design/finny-canvas/project/Finny-4-Lancamento-Cartao.dc.html) · [Parcelado](../design/finny-canvas/project/Finny-4b-Lancamento-Parcelado.dc.html) · [Recorrente](../design/finny-canvas/project/Finny-4d-Lancamento-Recorrente.dc.html) · [Faixa da pessoa](../design/finny-canvas/project/Finny-3-Sem-Limite.dc.html)
 
