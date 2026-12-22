@@ -30,9 +30,13 @@ internal static class ListaPorBanco
         return cobranca is { Natureza: Natureza.Compra, Parcela: 1 } ? cobranca.DataCompra ?? cobranca.Data : null;
     }
 
-    /// <summary>Os dias mais recentes primeiro e Parcelas no fim. Em cada grupo, o maior valor vem primeiro.</summary>
+    /// <summary>
+    /// As compras primeiro e as parcelas no fim. Nas duas partes, vale a data exibida, da mais recente para a mais antiga.
+    /// Na mesma data, o maior valor vem primeiro. A parcela sem data da compra fica por último.
+    /// </summary>
     public static LinhaDaRevisao[] OrdenarLinhas(IEnumerable<LinhaDaRevisao> linhas) =>
-        [.. linhas.OrderByDescending(linha => linha.Dia ?? DateOnly.MinValue)
+        [.. linhas.OrderByDescending(linha => linha.Dia is not null)
+            .ThenByDescending(linha => linha.Exibida.Dia ?? DateOnly.MinValue)
             .ThenByDescending(linha => linha.Centavos).ThenBy(linha => linha.Exibida.Id)];
 
     /// <summary>

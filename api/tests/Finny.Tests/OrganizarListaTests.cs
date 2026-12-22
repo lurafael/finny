@@ -174,6 +174,22 @@ public sealed class OrganizarListaTests : IDisposable
         Conciliar(fatura);
     }
 
+    [Fact(DisplayName = "ORG-03 as parcelas seguem a data da compra, da mais recente para a mais antiga, e depois o valor")]
+    public async Task OrdenarParcelasPorData()
+    {
+        origem.Cobrancas = [
+            Parcela("Antiga e cara", 3, 9000) with { DataCompra = new(2026, 9, 5) },
+            Parcela("Sem data", 2, 8000) with { DataCompra = null },
+            Parcela("Outubro menor", 2, 1000), Parcela("Outubro maior", 2, 2000),
+            Parcela("Recente e barata", 2, 500) with { DataCompra = new(2026, 11, 20) },
+            Compra("Padaria", 100)];
+        await Importar();
+
+        Assert.Equal(("parcelas", 5, "205.00",
+            "2026-11-20 Recente e barata, 2026-10-08 Outubro maior, 2026-10-08 Outubro menor, 2026-09-05 Antiga e cara,  Sem data"),
+            Partes(await Ler())[^1]);
+    }
+
     [Fact(DisplayName = "ORG-04 sem a data da compra, a primeira parcela usa a da transação, e as seguintes ficam sem data")]
     public async Task UsarDataDaTransacao()
     {
