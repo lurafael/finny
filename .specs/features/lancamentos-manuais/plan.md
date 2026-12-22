@@ -40,7 +40,7 @@ Reutiliza a tabela de lançamentos, a atribuição, a divisão, a busca e a linh
 2. `FaturaController` valida com `PixEOutros` (new) e chama `LeiturasFatura` (exists), que grava o gasto (door 1) e, no recorrente, a repetição (door 3).
 3. `ConsultarFaturas` (exists) pede a `PixEOutros` os recorrentes que faltam até o mês atual, e `LeiturasFatura` os grava uma vez. Depois lê a conta, monta a fatura como hoje e acrescenta o total, a parte de cada pessoa e a lista do mês.
 4. `RevisaoDaFatura` (exists) aplica busca, categoria e origem aos cartões e a **Pix e outros**, com subtotais separados.
-5. `Geral` mostra o card ou a faixa, a coluna em **Totais** e o grupo no fim da lista. Atribuir e dividir usam as rotas atuais.
+5. `Geral` mostra o card ou a faixa, a coluna em **Totais** e o grupo no fim da lista. Atribuir, dividir e trocar o tipo usam as rotas atuais.
 
 ```mermaid
 sequenceDiagram
@@ -69,7 +69,7 @@ sequenceDiagram
 | domain | **Manual** significava só ajuste de estorno. Passa a incluir o gasto fora do cartão. Quem decide por ele hoje: `AtribuirCompra.Aceita`, `ComprasSemVencimento.AceitaResposta`, `SerieDeParcelas`, `EstornosParcelados.Sugerir`, `ConfirmarEstornoAsync`, `DesfazerEstornoAsync`, `GravarCobrancasAsync`, `SubstituirEstornosManuais` e o botão **Desfazer** da linha em `CartaoDaFatura.tsx`. |
 | stored data | Colunas novas em `lancamentos`, sem efeito nas linhas atuais, e uma tabela nova de recorrências. Nada é recalculado. Cópia local do banco antes de migrar, como manda [Dados](../../../docs/dados.md#tipos-e-convenções). |
 | readers | Card na **Geral**, faixa da pessoa, **Totais**, lista, contagens das categorias e busca. Configurações continua só com cartões (criterion 6). |
-| shared code | `AtribuirCompra.Aceita` e `EstaNoRecorte` passam a aceitar o gasto do mês exibido. Chamadores: `DividirLancamento.PodeGravar`, `LeiturasFatura.AtribuirAsync` e `ConsultarFaturas.ExibirLancamento` (criterion 15), `ClassificarCompra.Aceita` e `Encontrar`, que recusam o gasto, e `PlanoDeParcelas` e `SerieDeParcelas.Situar`, que continuam recusando (criterion 16). |
+| shared code | `AtribuirCompra.Aceita` e `EstaNoRecorte` passam a aceitar o gasto do mês exibido. Chamadores: `DividirLancamento.PodeGravar`, `LeiturasFatura.AtribuirAsync` e `ConsultarFaturas.ExibirLancamento` (criterion 15), `ClassificarCompra.Aceita` e `Encontrar` (criterion 27), e `PlanoDeParcelas` e `SerieDeParcelas.Situar`, que continuam recusando (criterion 16). |
 | shared code | `encontrar` em `useAtribuicoes.ts`, usado também por `useTipos.ts` e `Geral.tsx`, e `lancamentosDe` em `ListaDeLancamentos.tsx` procuram só dentro dos cartões. Passam a procurar também em **Pix e outros** (criterion 15). |
 | shared code | `faturaSemLancamentos` em `ResumoFatura.tsx`, usado por `Geral.tsx`, decide pela contagem de **Todos**, que passa a incluir **Pix e outros**. O estilo de fatura zerada passa a olhar só os cartões. A tabela **Totais** só dá lugar à frase quando também não há **Pix e outros** (criterion 7). |
 | shared code | Sem total da fatura, `ConsultarFaturas.Projetar` devolve **Totais** vazio, e `Geral.tsx` troca a tabela por uma frase e não monta `ListaDeLancamentos`. A lista passa a aparecer mesmo assim, com **Novo**, e **Totais** mostra só a coluna **Pix e outros** (criterion 7). |
@@ -81,6 +81,7 @@ erDiagram
     RECORRENCIA ||--o{ LANCAMENTO : "gera um por mês"
     LANCAMENTO ||--o| ATRIBUICAO : "cabe a"
     ATRIBUICAO ||--o| DIVISAO : "reparte"
+    LANCAMENTO ||--o| TIPO : "classifica"
     RESPONSAVEL ||--o{ ATRIBUICAO : "recebe"
     RESPONSAVEL ||--o{ RECORRENCIA : "recebe"
 ```
@@ -90,7 +91,7 @@ New: o lançamento fora do cartão, na mesma entidade (door 1), e a recorrência
 ```mermaid
 stateDiagram-v2
     [*] --> Salvo : Adicionar, ou o mês do recorrente chegou
-    Salvo --> Salvo : atribuir ou dividir
+    Salvo --> Salvo : atribuir, dividir ou trocar o tipo
     Salvo --> Removido : Remover, ou Desfazer no aviso
     Removido --> Salvo : Desfazer a remoção
 ```
@@ -160,7 +161,7 @@ Cada aba mostra quanto de **Pix e outros** é da pessoa, e o gasto pode ser atri
     - Mãe sem gasto → R$ 0,00, sem **Ver**, como na [visão da Mãe](../../../design/finny-canvas/project/Finny-3-Mae.dc.html)
     - o filtro de cartões não muda **Pix e outros**
 15. WHEN a ADM atribui, cria responsável ao digitar, divide, edita ou desfaz a divisão de um gasto THEN o Finny SHALL gravar como em uma compra de cartão e atualizar só **Pix e outros**.
-16. IF um pedido de **Todas as parcelas** ou de troca de tipo chega para um gasto THEN o Finny SHALL recusar com `409` sem gravar. O tipo aparece como etiqueta, sem menu.
+16. IF um pedido de **Todas as parcelas** chega para um gasto THEN o Finny SHALL recusar com `409` sem gravar.
 
 ### S3: Repetir um gasto na mesma data (P1)
 
@@ -194,6 +195,16 @@ A busca e os filtros incluem **Pix e outros**, e **Novo** também cadastra uma p
 25. The Finny SHALL mostrar o menu **Novo**, as janelas, o card, a faixa e o grupo sem rolagem lateral em 1280 × 900 e 375 × 844.
 26. WHILE a primeira leitura não terminou, a **Geral** SHALL esconder **Novo**.
 
+### S5: Trocar o tipo do gasto (P1)
+
+O gasto usa o mesmo menu **Tipo** das compras de cartão. Entra depois da S3, de quem depende.
+
+**Acceptance Criteria**
+
+27. WHEN a ADM troca o tipo de um gasto pelo menu THEN o Finny SHALL gravar na hora e avisar com **Desfazer**, como em uma compra de cartão. **Recorrente** SHALL repetir o gasto todo mês na mesma data, e **Compra do mês** SHALL parar a repetição. O gasto do mês aberto e os meses anteriores continuam como estão.
+    - Pix de 22/12/2026 trocado para **Recorrente** → aparece em 22/01/2027
+    - trocado de volta para **Compra do mês** em janeiro → janeiro continua e fevereiro não vem
+
 ## Out of scope
 
 | Excluded | Why |
@@ -209,12 +220,13 @@ A busca e os filtros incluem **Pix e outros**, e **Novo** também cadastra uma p
 | Assumption | Chosen default | Rationale | Confirmed? |
 | --- | --- | --- | --- |
 | Qual mês de **Pix e outros** a tela mostra | O mês atual, com o nome dele no card e no grupo. | O usuário separou o Pix da fatura, e a tela ainda não navega entre meses. | n |
-| Tipo do gasto | Etiqueta, sem menu. Quem repete é **Recorrente**, e o resto é **Compra do mês**. | Trocar só a etiqueta faria parecer que o gasto passou a repetir. | n |
+| Tipo do gasto | O mesmo menu das compras, com **Compra do mês** e **Recorrente**. | O usuário não quer regra diferente para o Pix. | y |
+| O que a troca de tipo faz com a repetição | **Recorrente** repete todo mês na mesma data, e **Compra do mês** para. | Assim o tipo diz sempre o que o gasto faz, como no cadastro. | n |
 | Responsável e divisão nos próximos meses | Perguntar **Só este** ou **Este e os próximos**. | O usuário pediu o mesmo comportamento dos parcelados. | y |
-| **Adicionar responsável** | Pede só o nome. | Os limites do quadro 1b são de outra jornada (AD-017). | n |
+| **Adicionar responsável** | Pede só o nome. | Os limites de gasto não existem no app e não mudam nesta spec (AD-017). | y |
 | Limites dos campos | Até 100 caracteres, até R$ 999.999,99 e até um ano antes ou depois de hoje. | Pegam erro de digitação. | n |
 
-**Open questions:** open - as quatro linhas com `n` acima, a confirmar junto com a aprovação do plano.
+**Open questions:** open - as três linhas com `n` acima, a confirmar junto com a aprovação do plano.
 
 ## Answers
 
@@ -225,6 +237,8 @@ A busca e os filtros incluem **Pix e outros**, e **Novo** também cadastra uma p
 - Q5 · Gasto de um mês que já passou com outra fatura aberta: "Uma coisa é fatura de cartao, outra é dia de pix, n tem relacao uma coisa com a outra, faz sentido?" - criteria 2, 5 / AD-053.
 - Q6 · Ao remover um recorrente: "Perguntar na hora (Recommended)" - criteria 19, 20 / AD-054.
 - Q7 · Divisão de um mês do recorrente: "se eu divido um mes precisa perguntar igual faz com parcelados po" - criterion 21 / AD-056.
+- Q8 · Tipo do Pix: "nao cara, é compra do mes ou recorrente, n muda nada, pra q regra diferente? ja reaproveita os lançamentos certos" - criterion 27 / AD-057.
+- Q9 · Limites no cadastro de responsável: "nao é pra mudar nada em limite em" - criterion 24 / Assumptions.
 
 ## Differences from the source
 
@@ -234,7 +248,7 @@ A busca e os filtros incluem **Pix e outros**, e **Novo** também cadastra uma p
 | **Pix e outros** no mês do vencimento da tela, sem dizer o mês. | O mês da data do gasto, escrito no card e no grupo. | y - AD-053 |
 | Nenhuma forma de remover depois que o aviso some. | **Remover** na linha e, no recorrente, a pergunta sobre os próximos. | y - AD-054, AD-055 |
 
-A etiqueta do tipo sem menu, o cadastro de responsável só com o nome e o aviso **Não deu para confirmar se foi salvo.** também diferem do canvas. Entram nesta tabela se forem aprovados com o plano.
+O texto do menu do tipo, que no canvas diz **Vale só para este lançamento.** e aqui precisa dizer que **Recorrente** repete todo mês, o cadastro de responsável só com o nome e o aviso **Não deu para confirmar se foi salvo.** também diferem do canvas. Entram nesta tabela se forem aprovados com o plano.
 
 ## Sources
 

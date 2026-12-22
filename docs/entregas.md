@@ -61,7 +61,7 @@ Referências no canvas: [Geral](../design/finny-canvas/project/Finny-3-Geral.dc.
 - a coluna **Pix e outros** na faixa da pessoa, com o botão **Ver** que leva ao grupo;
 - o grupo **Pix e outros** na lista.
 
-O gasto segue o mês da própria data, sem relação com o vencimento da fatura (AD-053). O lançamento manual em um cartão, à vista ou parcelado, está no canvas e fica para uma spec própria (AD-052). O [plano](../.specs/features/lancamentos-manuais/plan.md) tem quatro fatias e aguarda aprovação.
+O gasto segue o mês da própria data, sem relação com o vencimento da fatura (AD-053). O lançamento manual em um cartão, à vista ou parcelado, está no canvas e fica para uma spec própria (AD-052). O [plano](../.specs/features/lancamentos-manuais/plan.md) tem cinco fatias e aguarda aprovação.
 
 Referências no canvas: [Pix](../design/finny-canvas/project/Finny-4c-Lancamento-Pix.dc.html) · [No cartão](../design/finny-canvas/project/Finny-4-Lancamento-Cartao.dc.html) · [Parcelado](../design/finny-canvas/project/Finny-4b-Lancamento-Parcelado.dc.html) · [Recorrente](../design/finny-canvas/project/Finny-4d-Lancamento-Recorrente.dc.html) · [Faixa da pessoa](../design/finny-canvas/project/Finny-3-Sem-Limite.dc.html)
 
