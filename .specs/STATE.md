@@ -123,6 +123,7 @@
 | AD-055 | Cada gasto de **Pix e outros** tem **Remover** na linha, com **Desfazer** no aviso. Para corrigir valor, descrição ou data, a ADM remove e cadastra de novo. | À pergunta “Como corrigir um Pix cadastrado errado?”, o usuário escolheu “Remover na linha”. [Plano](features/lancamentos-manuais/plan.md) | active | 2026-12-22 |
 | AD-056 | Atribuir ou usar **Dividir com** em um gasto recorrente de **Pix e outros** pergunta **Só este** ou **Este e os próximos**, na mesma janela dos parcelados. | O usuário pediu “se eu divido um mes precisa perguntar igual faz com parcelados po”. [Plano](features/lancamentos-manuais/plan.md) | active | 2026-12-22 |
 | AD-057 | O gasto de **Pix e outros** usa o mesmo menu **Tipo** das compras de cartão, com **Compra do mês** e **Recorrente**. | O usuário respondeu “é compra do mes ou recorrente, n muda nada, pra q regra diferente?”. [Plano](features/lancamentos-manuais/plan.md) | active | 2026-12-22 |
+| AD-058 | Na Spec 07.2, o menu **Tipo** do gasto diz que **Recorrente** repete todo mês, **Adicionar responsável** pede só o nome, e o cadastro sem resposta avisa **Não deu para confirmar se foi salvo.** | O usuário aprovou o plano “incluindo as linhas de Assumptions como recomendadas”. [Plano](features/lancamentos-manuais/plan.md#differences-from-the-source) | active | 2026-12-22 |
 
 ## Handoff
 
@@ -140,9 +141,9 @@
 - **Spec 07.1.1** · [Confirmar compras sem vencimento](features/confirmar-sem-vencimento/plan.md), VEN-01 a VEN-10 (AD-044), fechada em 2026-12-22 a pedido do usuário e integrada à `main` pelo [PR #13](https://github.com/lurafael/finny/pull/13), no commit `f89c400`. Inclui os [bancos iguais e o **Criar** ao digitar](../docs/entregas.md#ajuste--bancos-iguais-e-criar-ao-digitar-no-app) (AD-046 e AD-049). Passaram 302 testes do servidor e 183 da interface com dados fictícios, além da checagem TypeScript e do build da web. O teste da pergunta com a fatura real não foi informado. [Entrega](../docs/entregas.md#confirmar-compras-sem-vencimento)
 - **Canvas à frente do app** · A seleção em lote com **Ocultar do total** e a barra branca (AD-047 e AD-048) precisam de plano. **+ Novo** (AD-046) entra com a Spec 07.2.
 - **Caso real das cobranças sem vencimento** · Em 22/12/2026, o banco local tinha três compras assim. No Inter, a parcela 11/12 traz a data da compra original, de janeiro, e pela sequência é da fatura de janeiro de 2027, que está aberta. No Santander, uma parcela 11/12 é de fatura já fechada, e uma compra é de 02/12/2026. A data da cobrança sozinha não serve de corte, porque descartaria a parcela do Inter.
-- **Next step** · Aprovar o [plano da Spec 07.2](features/lancamentos-manuais/plan.md), no branch `docs/spec-07-2-lancamentos-manuais`, com os três pontos em aberto em **Assumptions**. Depois, começar pela S1. Nada foi implementado.
+- **Entrega ativa** · [Spec 07.2 · Lançamentos manuais e Pix e outros](features/lancamentos-manuais/plan.md), aprovada pelo usuário em 2026-12-22, no branch `docs/spec-07-2-lancamentos-manuais`. As fatias seguem a ordem S1, S2, S3, S5 e S4, com um commit local por fatia. [Roteiro](../docs/entregas.md#lançamentos-manuais-e-pix-e-outros)
+- **Next step** · Implementar a S1, cadastrar um gasto e conferir na Geral.
 - **Conferência em celular** · Não foi feita na 07.1. Como na Spec 07, não bloqueia a entrega.
-- **Depois da 07.1** · Spec 07.2, [Lançamentos manuais e Pix e outros](../docs/entregas.md#lançamentos-manuais-e-pix-e-outros), com [plano](features/lancamentos-manuais/plan.md) à espera de aprovação (AD-027 e AD-052 a AD-055).
 - **Roadmap**: A Spec 11, **Animar a interface conforme o canvas**, está prevista após a Spec 10. [Sequência de entregas](../docs/entregas.md#sequência-de-specs)
 
 ## Testing

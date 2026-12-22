@@ -2,7 +2,7 @@
 
 [Índice do Finny](../../../README.md) · [Estado do projeto](../../STATE.md#handoff) · [Roteiro](../../../docs/entregas.md#lançamentos-manuais-e-pix-e-outros)
 
-**Approved**:
+**Approved**: 2026-12-22 - user: "Aprovo o plano em .specs/features/lancamentos-manuais/plan.md, incluindo as linhas de Assumptions como recomendadas."
 **Settled mid-build:** none
 **Review:**
 **Fix pass:**
@@ -219,14 +219,14 @@ O gasto usa o mesmo menu **Tipo** das compras de cartão. Entra depois da S3, de
 
 | Assumption | Chosen default | Rationale | Confirmed? |
 | --- | --- | --- | --- |
-| Qual mês de **Pix e outros** a tela mostra | O mês atual, com o nome dele no card e no grupo. | O usuário separou o Pix da fatura, e a tela ainda não navega entre meses. | n |
+| Qual mês de **Pix e outros** a tela mostra | O mês atual, com o nome dele no card e no grupo. | O usuário separou o Pix da fatura, e a tela ainda não navega entre meses. | y |
 | Tipo do gasto | O mesmo menu das compras, com **Compra do mês** e **Recorrente**. | O usuário não quer regra diferente para o Pix. | y |
-| O que a troca de tipo faz com a repetição | **Recorrente** repete todo mês na mesma data, e **Compra do mês** para. | Assim o tipo diz sempre o que o gasto faz, como no cadastro. | n |
+| O que a troca de tipo faz com a repetição | **Recorrente** repete todo mês na mesma data, e **Compra do mês** para. | Assim o tipo diz sempre o que o gasto faz, como no cadastro. | y |
 | Responsável e divisão nos próximos meses | Perguntar **Só este** ou **Este e os próximos**. | O usuário pediu o mesmo comportamento dos parcelados. | y |
 | **Adicionar responsável** | Pede só o nome. | Os limites de gasto não existem no app e não mudam nesta spec (AD-017). | y |
-| Limites dos campos | Até 100 caracteres, até R$ 999.999,99 e até um ano antes ou depois de hoje. | Pegam erro de digitação. | n |
+| Limites dos campos | Até 100 caracteres, até R$ 999.999,99 e até um ano antes ou depois de hoje. | Pegam erro de digitação. | y |
 
-**Open questions:** open - as três linhas com `n` acima, a confirmar junto com a aprovação do plano.
+**Open questions:** none
 
 ## Answers
 
@@ -247,8 +247,9 @@ O gasto usa o mesmo menu **Tipo** das compras de cartão. Entra depois da S3, de
 | **Onde foi**, com **Cartão** e **Pix e outros**, e os quadros 4 e 4b. | Só o cadastro de **Pix e outros**. | y - AD-052 |
 | **Pix e outros** no mês do vencimento da tela, sem dizer o mês. | O mês da data do gasto, escrito no card e no grupo. | y - AD-053 |
 | Nenhuma forma de remover depois que o aviso some. | **Remover** na linha e, no recorrente, a pergunta sobre os próximos. | y - AD-054, AD-055 |
-
-O texto do menu do tipo, que no canvas diz **Vale só para este lançamento.** e aqui precisa dizer que **Recorrente** repete todo mês, o cadastro de responsável só com o nome e o aviso **Não deu para confirmar se foi salvo.** também diferem do canvas. Entram nesta tabela se forem aprovados com o plano.
+| O menu do tipo diz **Vale só para este lançamento.** | No gasto, o texto diz que **Recorrente** repete todo mês na mesma data. | y - AD-058 |
+| O cadastro de responsável traz os limites de gasto. | Só o nome. | y - AD-058 |
+| Nenhum quadro para a resposta que não chegou no cadastro. | **Não deu para confirmar se foi salvo.**, com os campos travados e **Tentar de novo**. | y - AD-058 |
 
 ## Sources
 
