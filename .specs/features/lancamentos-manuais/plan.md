@@ -102,6 +102,7 @@ stateDiagram-v2
 | `POST /api/pix-e-outros` | `id`, `tipo`, `descricao`, `valorCentavos`, `data`, `frequencia`, `responsavelId` | `FaturaAberta` | `200`, `400`, `401`, `403`, `404`, `409` | ADM com sessão. Sem sessão `401`, sem antifalsificação válida como nas escritas atuais. |
 | `POST /api/pix-e-outros/{id}/remover` | `alcance`: `este` ou `este-e-proximos` | `FaturaAberta` | `200`, `400`, `401`, `403`, `404` | ADM com sessão, como acima. |
 | `POST /api/pix-e-outros/{id}/restaurar` | nada | `FaturaAberta` | `200`, `401`, `403`, `404` | ADM com sessão, como acima. |
+| `POST /api/faturas/aberta/lancamentos/{id}/atribuicao` e `/divisao` | acrescentam `alcance`, obrigatório só no gasto que se repete: `este` ou `este-e-proximos` | como hoje | `200`, `400`, `401`, `403`, `404`, `409` | ADM com sessão, como acima. |
 | `GET /api/faturas/aberta` | acrescenta `origem`: `tudo`, `cartoes` ou `pix-e-outros` | acrescenta `pixEOutros`, com o mês, e a parte de cada pessoa em **Totais** | `200`, `400`, `401`, `404` | ADM com sessão. |
 | `POST /api/responsaveis` | `nome` | `Responsavel` | `200`, `400`, `401`, `403`, `409` | ADM com sessão, como acima. |
 
@@ -111,7 +112,7 @@ stateDiagram-v2
 | --- | --- | --- |
 | 1 · Onde o gasto fica | `lancamentos.ForaDoCartao INTEGER NOT NULL DEFAULT 0`. O gasto grava `ForaDoCartao = 1`, `Manual = 1`, `Conexao = ''`, `Credito = ''`, `Final = NULL`, `Mes = NULL`, `Referencia = 'manual:{id}'` e `Natureza = Compra`. O mês vem de `Data`. | Tabela própria. Atribuição e divisão têm chave estrangeira para `lancamentos`, e seria preciso duplicá-las. Gravar o vencimento ligaria o Pix à fatura, o que o usuário recusou. |
 | 2 · Identidade do cadastro | A tela envia `id` (UUID). Mesmo ID com o mesmo conteúdo devolve `200` sem gravar de novo. Com outro conteúdo, `409`. | ID criado no servidor. Depois de uma resposta perdida, tentar de novo criaria outro gasto. |
-| 3 · Repetição | Tabela `recorrencias` com descrição, valor, primeira data, frequência (`mes` ou `ano`), responsável e último mês, vazio enquanto repete. `lancamentos` ganha `RecorrenciaId` e `RecorrenciaMes` (`AAAA-MM`), com índice único `(ContaId, RecorrenciaId, RecorrenciaMes)`. | Calcular a repetição a cada leitura, sem gravar. O mês não teria registro próprio para receber responsável, divisão ou remoção. |
+| 3 · Repetição | Tabela `recorrencias` com descrição, valor, primeira data, frequência (`mes` ou `ano`), responsável, divisão opcional em duas partes e último mês, vazio enquanto repete. Responsável e divisão são os que valem para os próximos meses. `lancamentos` ganha `RecorrenciaId` e `RecorrenciaMes` (`AAAA-MM`), com índice único `(ContaId, RecorrenciaId, RecorrenciaMes)`. | Calcular a repetição a cada leitura, sem gravar. O mês não teria registro próprio para receber responsável, divisão ou remoção. |
 
 - Nothing else in this change is hard to reverse
 
@@ -168,14 +169,17 @@ A ADM cadastra uma vez, e o gasto aparece todo mês ou todo ano até ela parar.
 **Acceptance Criteria**
 
 17. WHEN a ADM escolhe **Recorrente** THEN a janela SHALL mostrar **Valor de cada vez**, **Próxima data** e **Frequência**, como no [quadro 4d](../../../design/finny-canvas/project/Finny-4d-Lancamento-Recorrente.dc.html). IF a data é de um mês anterior ao atual THEN SHALL recusar com `400`.
-18. WHEN a **Geral** é consultada em um mês da repetição THEN o Finny SHALL mostrar um gasto naquele mês, no mesmo dia, com o valor e o responsável do cadastro, mesmo que o Finny tenha ficado meses sem abrir ou receba duas consultas ao mesmo tempo.
+18. WHEN a **Geral** é consultada em um mês da repetição THEN o Finny SHALL mostrar um gasto naquele mês, no mesmo dia, com o valor do cadastro e o responsável ou a divisão que valem para os próximos (criterion 21), mesmo que o Finny tenha ficado meses sem abrir ou receba duas consultas ao mesmo tempo.
     - todo mês a partir de 27/12/2026 → 27/12, 27/01, 27/02
     - todo mês a partir de 31/01/2027 → 31/01, 28/02, 31/03
     - todo ano a partir de 27/12/2026 → 27/12/2026 e 27/12/2027
     - hoje é 22/12 e a data é 27/12 → já aparece em dezembro e conta no total
 19. WHEN a ADM usa **Remover** em um gasto que se repete THEN o Finny SHALL perguntar **Só este**, **Este e os próximos** ou **Cancelar**. **Este e os próximos** encerra a repetição e não muda os meses anteriores. **Desfazer** devolve o gasto e, se for o caso, a repetição.
 20. IF a ADM removeu **Só este** THEN o Finny SHALL manter o mês sem o gasto nas próximas consultas e trazê-lo de novo no mês seguinte.
-21. WHEN a ADM atribui ou divide um mês de um gasto que se repete THEN a mudança SHALL valer só para aquele mês.
+21. WHEN a ADM atribui ou usa **Dividir com** em um gasto que se repete THEN o Finny SHALL perguntar **Só este**, **Este e os próximos** ou **Cancelar**, na mesma janela dos parcelados, e gravar na hora. Os meses anteriores não mudam. **Desfazer** no aviso volta tudo o que a escolha mudou.
+    - aluguel de R$ 1.000,00 dividido com Gabi em janeiro, **Este e os próximos** → fevereiro já vem com R$ 500,00 para cada
+    - a mesma divisão com **Só este** → fevereiro vem inteiro com o responsável do cadastro
+    - **Editar divisão** vale só para o mês aberto, e **Desfazer divisão** volta também os próximos quando eles foram divididos junto, sem perguntar, como nos parcelados
 
 ### S4: Encontrar o gasto e criar responsável (P2)
 
@@ -206,11 +210,11 @@ A busca e os filtros incluem **Pix e outros**, e **Novo** também cadastra uma p
 | --- | --- | --- | --- |
 | Qual mês de **Pix e outros** a tela mostra | O mês atual, com o nome dele no card e no grupo. | O usuário separou o Pix da fatura, e a tela ainda não navega entre meses. | n |
 | Tipo do gasto | Etiqueta, sem menu. Quem repete é **Recorrente**, e o resto é **Compra do mês**. | Trocar só a etiqueta faria parecer que o gasto passou a repetir. | n |
-| Responsável e divisão nos próximos meses | Cada mês começa inteiro com o responsável do cadastro. | Segue a regra da compra recorrente no cartão: a edição vale para uma ocorrência. | n |
+| Responsável e divisão nos próximos meses | Perguntar **Só este** ou **Este e os próximos**. | O usuário pediu o mesmo comportamento dos parcelados. | y |
 | **Adicionar responsável** | Pede só o nome. | Os limites do quadro 1b são de outra jornada (AD-017). | n |
 | Limites dos campos | Até 100 caracteres, até R$ 999.999,99 e até um ano antes ou depois de hoje. | Pegam erro de digitação. | n |
 
-**Open questions:** open - as cinco linhas acima, a confirmar junto com a aprovação do plano.
+**Open questions:** open - as quatro linhas com `n` acima, a confirmar junto com a aprovação do plano.
 
 ## Answers
 
@@ -220,6 +224,7 @@ A busca e os filtros incluem **Pix e outros**, e **Novo** também cadastra uma p
 - Q4 · Como corrigir um Pix errado: "Remover na linha (Recommended)" - criterion 10 / AD-055.
 - Q5 · Gasto de um mês que já passou com outra fatura aberta: "Uma coisa é fatura de cartao, outra é dia de pix, n tem relacao uma coisa com a outra, faz sentido?" - criteria 2, 5 / AD-053.
 - Q6 · Ao remover um recorrente: "Perguntar na hora (Recommended)" - criteria 19, 20 / AD-054.
+- Q7 · Divisão de um mês do recorrente: "se eu divido um mes precisa perguntar igual faz com parcelados po" - criterion 21 / AD-056.
 
 ## Differences from the source
 
