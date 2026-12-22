@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 interface Linha { id: string; data: string; valor: { decimal: string; formatado: string } }
-interface Cartao { id: string; nome: string; subtotal: Valor | null; subtotalVisivel?: Valor }
+interface Cartao { id: string; nome: string; lancamentos?: unknown[]; subtotal: Valor | null; subtotalVisivel?: Valor }
 type Valor = Linha['valor'];
 
 export const dinheiro = (centavos: number): Valor => ({
@@ -21,13 +21,15 @@ export function agrupar<Item extends Linha>(linhas: Item[]) {
 }
 
 /**
- * Monta `cartoes` e `bancos` a partir de nomes como "Itaú •• 2345". Os bancos seguem a ordem dos cartões recebidos.
+ * Monta `cartoes` e `bancos` a partir de nomes como "Itaú •• 2345". Os bancos seguem a ordem dos cartões recebidos e
+ * deixam fora os cartões sem lançamentos, como no servidor.
  * Com busca, `daVisao` traz também os cartões sem resultado, que contam no total do banco.
  */
 export function emBancos<Item extends Cartao>(recebidos: Item[], daVisao: Cartao[] = recebidos) {
   const cartoes = recebidos.map(cartao => ({ dono: null, ...cartao, banco: cartao.nome.split(' •• ')[0], final: cartao.nome.split(' •• ')[1] }));
-  const bancos = [...new Set(cartoes.map(cartao => cartao.banco))].map(nome => {
-    const doBanco = cartoes.filter(cartao => cartao.banco === nome);
+  const naLista = cartoes.filter(({ subtotal, lancamentos }) => !subtotal || lancamentos?.length !== 0);
+  const bancos = [...new Set(naLista.map(cartao => cartao.banco))].map(nome => {
+    const doBanco = naLista.filter(cartao => cartao.banco === nome);
     const integrais = daVisao.filter(cartao => cartao.nome.startsWith(nome + ' ')).flatMap(cartao => cartao.subtotal ?? []);
     return { nome, total: integrais.length ? somar(integrais) : null, cartaoIds: doBanco.map(cartao => cartao.id),
       totalVisivel: somar(doBanco.flatMap(cartao => cartao.subtotalVisivel ?? cartao.subtotal ?? [])) };

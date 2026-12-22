@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
-import type { Lancamento, PedidoDeParcelas, Responsavel } from '../../shared/api/fatura';
+import type { Cartao, Lancamento, PedidoDeParcelas, Responsavel } from '../../shared/api/fatura';
 import { Marca, Menu, Seta, useAbertura, useCliqueFora } from '../../shared/ui/Menu';
 import { centavosDe, metade, podeDividir } from './divisao';
 import { JanelaDaDivisao } from './JanelaDaDivisao';
@@ -13,7 +13,7 @@ export const idDoControle = (lancamento: string) => 'responsavel-' + lancamento;
 
 interface Props {
   item: Lancamento;
-  cartao: string;
+  cartao: Cartao;
   responsaveis: Responsavel[];
   bloqueado: boolean;
   salvando: boolean;
@@ -39,6 +39,8 @@ export function MenuDoResponsavel({ item, cartao, responsaveis, bloqueado, salva
   const celula = useRef<HTMLDivElement>(null);
   const botao = useRef<HTMLButtonElement>(null);
   const atual = item.atribuicao?.responsavelId;
+  // O destaque mostra a compra inteira de alguém que não responde pelo cartão. Sem responsável, o cartão conta como de Você.
+  const deOutro = !item.divisao && item.responsavel !== (cartao.dono ?? 'Você');
 
   useCliqueFora(celula, aberto === 'menu', () => definirAberto(null));
 
@@ -96,7 +98,7 @@ export function MenuDoResponsavel({ item, cartao, responsaveis, bloqueado, salva
 
   return (
     <div className="responsavel" ref={celula}>
-      <button className="responsavel-botao" type="button" ref={botao} id={idDoControle(item.id)} aria-haspopup="menu" aria-expanded={aberto !== null}
+      <button className={deOutro ? 'responsavel-botao de-outro' : 'responsavel-botao'} type="button" ref={botao} id={idDoControle(item.id)} aria-haspopup="menu" aria-expanded={aberto !== null}
         aria-disabled={bloqueado} aria-label={`Responsável por ${item.descricao}: ${item.responsavel}`}
         onClick={() => {
           if (bloqueado) return;
@@ -113,7 +115,7 @@ export function MenuDoResponsavel({ item, cartao, responsaveis, bloqueado, salva
         : <Opcoes rotulo={`Responsável por ${item.descricao}`} responsaveis={responsaveis} atual={atual} selecionar={selecionar}
             dividirCom={podeDividir(item) ? dividirCom : undefined} adicionar={() => definirAberto('cadastro')}
             fechar={fechar} sair={() => definirAberto(null)} />)}
-      {emEdicao && <JanelaDaDivisao compra={emEdicao} cartao={cartao} responsaveis={responsaveis} bloqueado={bloqueado}
+      {emEdicao && <JanelaDaDivisao compra={emEdicao} cartao={cartao.nome} responsaveis={responsaveis} bloqueado={bloqueado}
         aplicar={partes => enviar({ tipo: 'dividir', partes }, emEdicao)}
         desfazer={() => enviar({ tipo: 'desfazer' }, emEdicao)} fechar={fechar} />}
       {aberto === 'alcance' && rascunho && <JanelaDoAlcance compra={rascunho.compra} edicao={rascunho.edicao}

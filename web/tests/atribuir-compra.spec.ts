@@ -342,7 +342,7 @@ test('ATR-15 no grupo parcelado, a ação fica na linha da parcela', async ({ pa
   await page.getByRole('menuitemradio', { name: 'Ana' }).click();
   await expect(acoes).toHaveText('Ana');
   await expect(page.locator('.item-compra', { hasText: 'Estorno Loja Teste' }).locator('.lanc-resp')).toHaveText('Ana');
-  await expect(page.locator('.compra-agrupada > .lanc-resp')).toHaveText('Ana');
+  await expect(page.locator('.compra-agrupada > .lanc-campos > .lanc-resp')).toHaveText('Ana');
 });
 
 test('ATR-09 em 375 px o menu longo rola sozinho e a página não rola para o lado', async ({ page }) => {

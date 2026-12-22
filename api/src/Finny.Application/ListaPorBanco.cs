@@ -53,12 +53,17 @@ internal static class ListaPorBanco
             .Select(item => item.Cartao)];
     }
 
-    /// <summary>Reúne em painéis os cartões visíveis, já ordenados. Os totais contam também os cartões que a busca escondeu.</summary>
+    /// <summary>
+    /// Reúne em painéis os cartões visíveis, já ordenados. Os totais contam também os cartões que a busca escondeu.
+    /// O cartão sem lançamentos fica fora, e o banco só com cartões assim também. O que o banco não entregou continua na lista.
+    /// </summary>
     public static BancoDaLista[] Agrupar(
         IEnumerable<CartaoDaRevisao> cartoes, IReadOnlyList<(CartaoExibido Cartao, decimal Visivel)> visiveis, Func<decimal, ValorExibido> dinheiro)
     {
-        var integrais = cartoes.ToLookup(cartao => cartao.Exibido.Banco, cartao => cartao.Centavos, Alfabetica);
-        return [.. visiveis.GroupBy(item => item.Cartao.Banco, Alfabetica).Select(banco =>
+        var naLista = cartoes.Where(cartao => !cartao.Vazio).ToArray();
+        var integrais = naLista.ToLookup(cartao => cartao.Exibido.Banco, cartao => cartao.Centavos, Alfabetica);
+        var ids = naLista.Select(cartao => cartao.Exibido.Id).ToHashSet();
+        return [.. visiveis.Where(item => ids.Contains(item.Cartao.Id)).GroupBy(item => item.Cartao.Banco, Alfabetica).Select(banco =>
         {
             var conhecidos = integrais[banco.Key].OfType<decimal>().ToArray();
             return new BancoDaLista(banco.Key, conhecidos.Length == 0 ? null : dinheiro(conhecidos.Sum()),

@@ -24,6 +24,10 @@
 - **Mostrar lançamento** não abria o banco fechado da compra.
 - No celular, o aviso de gravação cobria a última linha da lista.
 
+## Ajuste do layout (AD-033)
+
+A revisão independente do ajuste foi interrompida pelo limite de uso. A revisão foi concluída por quem retomou a entrega, com a leitura do código, os critérios 9 e 19 a 24 e a comparação da tela com as capturas em 1280 e 375 px. Nenhum defeito encontrado. O menu **Compras** / **Parcelas**, citado nos achados ORG-12 e ORG-15 acima, saiu da tela.
+
 ## Falta conferir
 
 A fatura real e um celular.

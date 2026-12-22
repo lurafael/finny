@@ -1,5 +1,6 @@
 import { memo, useEffect, useState } from 'react';
 import type { Banco, Cartao, Fatura } from '../../shared/api/fatura';
+import { Link } from 'react-router';
 import { classeDoBanco } from '../../shared/ui/Banco';
 import { Seta } from '../../shared/ui/Menu';
 import { CartaoDaFatura, Sinal, type AcoesDaFatura } from './CartaoDaFatura';
@@ -11,13 +12,11 @@ interface Escolhas {
   paineis: Record<string, boolean>;
   /** Por banco: o cartão mostrado. */
   cartoes: Record<string, string>;
-  /** Por cartão: Compras ou Parcelas. */
-  partes: Record<string, string>;
-  /** Por cartão: mostra todos os lançamentos da parte. Trocar de cartão ou de parte volta ao começo da lista. */
+  /** Por cartão: mostra todos os lançamentos. Trocar de cartão volta ao começo da lista. */
   completos: Record<string, boolean>;
 }
 
-const INICIAL: Escolhas = { paineis: {}, cartoes: {}, partes: {}, completos: {} };
+const INICIAL: Escolhas = { paineis: {}, cartoes: {}, completos: {} };
 
 /**
  * As escolhas da busca ficam separadas das escolhas da lista integral. Um filtro novo começa do zero, e limpar
@@ -55,11 +54,8 @@ export const ListaPorBanco = memo(function ListaPorBanco({ fatura, acoes, filtro
   useEffect(() => {
     if (!procurado || filtro !== undefined) return;
     for (const cartao of fatura.cartoes) {
-      const linha = cartao.lancamentos.find(item => (item.itens ?? [item]).some(({ id }) => id === procurado));
-      const parte = linha && cartao.partes.find(({ lancamentoIds }) => lancamentoIds.includes(linha.id));
-      if (!parte) continue;
-      escolher({ paineis: { ...escolhas.paineis, [cartao.banco]: true }, cartoes: { ...escolhas.cartoes, [cartao.banco]: cartao.id },
-        partes: { ...escolhas.partes, [cartao.id]: parte.tipo } });
+      if (!cartao.lancamentos.some(item => (item.itens ?? [item]).some(({ id }) => id === procurado))) continue;
+      escolher({ paineis: { ...escolhas.paineis, [cartao.banco]: true }, cartoes: { ...escolhas.cartoes, [cartao.banco]: cartao.id } });
       aoEncontrar();
     }
   }, [procurado, filtro, fatura]);
@@ -80,36 +76,61 @@ function PainelDoBanco({ banco, cartoes, aberto, filtrado, acoes, vencimento, es
   const [inicial] = useState(cartoes[0].id);
   const encontrar = (id?: string) => cartoes.find(cartao => cartao.id === id);
   const atual = encontrar(escolhas.cartoes[banco.nome]) ?? encontrar(inicial) ?? cartoes[0];
-  const recolhido = { ...escolhas.completos, [atual.id]: false };
-  const sinais = sinaisDe(cartoes.flatMap(cartao => cartao.lancamentos), acoes);
+  const mostrarCartao = (id: string) => escolher({ cartoes: { ...escolhas.cartoes, [banco.nome]: id }, completos: { ...escolhas.completos, [atual.id]: false } });
 
   return (
     <section className={'painel banco ' + classeDoBanco(banco.nome)} aria-label={banco.nome}>
       <header className="banco-topo">
-        <h3>
-          <button className="banco-abre" type="button" aria-expanded={aberto}
-            onClick={() => escolher({ paineis: { ...escolhas.paineis, [banco.nome]: !aberto } })}>
-            <span className="icone-cartao" aria-hidden="true" />
-            <span className="banco-titulo">
-              <span className="banco-nome">{banco.nome}</span>
-              {cartoes.some(cartao => cartao.situacao === 'indisponivel') && <span className="sem-responsavel">Não chegou</span>}
-              {sinais.estornos > 0 && <span className="sem-responsavel">{sinais.estornos} a confirmar</span>}
-              {sinais.alteracoes > 0 && <span className="sem-responsavel">Conferir alteração</span>}
-            </span>
-            <TotalDoBanco banco={banco} filtrado={filtrado} />
-            <Seta />
-          </button>
-        </h3>
-        {aberto && <div className="cartoes-do-banco" role="group" aria-label={`Cartões do ${banco.nome}`}>
-          {cartoes.map(cartao => <BotaoDoCartao key={cartao.id} cartao={cartao} atual={cartao === atual} filtrado={filtrado} acoes={acoes}
-            escolher={() => escolher({ cartoes: { ...escolhas.cartoes, [banco.nome]: cartao.id }, completos: recolhido })} />)}
+        {/* O botão do nome cobre o cabeçalho inteiro, e o link de Sem responsável fica por cima dele. */}
+        <div className="banco-cabeca">
+          <span className="icone-cartao" aria-hidden="true" />
+          <div className="banco-quem">
+            <h3>
+              <button className="banco-abre" type="button" aria-expanded={aberto}
+                onClick={() => escolher({ paineis: { ...escolhas.paineis, [banco.nome]: !aberto } })}>
+                <span className="banco-nome">{banco.nome}</span>
+                {cartoes.length === 1 && <> <span className="banco-final">{finalDe(atual)}</span></>}
+              </button>
+            </h3>
+            <p className="banco-dono">{donoEVencimento(atual)}</p>
+          </div>
+          <SelosDoBanco cartoes={cartoes} atual={atual} acoes={acoes} />
+          <TotalDoBanco banco={banco} filtrado={filtrado} />
+          <Seta />
+        </div>
+        {aberto && cartoes.length > 1 && <div className="cartoes-do-banco" role="group" aria-label={`Cartões do ${banco.nome}`}>
+          {cartoes.map(cartao => <AbaDoCartao key={cartao.id} cartao={cartao} atual={cartao === atual} filtrado={filtrado} acoes={acoes}
+            escolher={() => mostrarCartao(cartao.id)} />)}
         </div>}
       </header>
       {aberto && <CartaoDaFatura key={atual.id} cartao={atual} acoes={acoes} filtrado={filtrado} vencimento={vencimento}
-        parteEscolhida={escolhas.partes[atual.id]} completa={escolhas.completos[atual.id] ?? false}
-        escolherParte={parte => escolher({ partes: { ...escolhas.partes, [atual.id]: parte }, completos: recolhido })}
+        completa={escolhas.completos[atual.id] ?? false}
         completar={completa => escolher({ completos: { ...escolhas.completos, [atual.id]: completa } })} />}
     </section>
+  );
+}
+
+const finalDe = ({ final }: Cartao) => final ? `•• ${final}` : 'Sem final';
+
+/** "Seu cartão · vence em 28/12". Sem dono, começa pelo vencimento. */
+function donoEVencimento({ dono, vencimentoExibicao }: Cartao) {
+  const vence = vencimentoExibicao && `ence\u00a0em\u00a0${vencimentoExibicao}`;
+  if (!dono) return vence && 'V' + vence;
+  return [dono === 'Você' ? 'Seu cartão' : `Cartão de ${dono}`, vence && 'v' + vence].filter(Boolean).join(' · ');
+}
+
+/** O que falta resolver em qualquer cartão do banco, e se o cartão mostrado está sem responsável. */
+function SelosDoBanco({ cartoes, atual, acoes }: { cartoes: Cartao[]; atual: Cartao; acoes: AcoesDaFatura }) {
+  const { estornos, alteracoes } = sinaisDe(cartoes.flatMap(cartao => cartao.lancamentos), acoes);
+  const naoChegou = cartoes.some(cartao => cartao.situacao === 'indisponivel');
+  if (!naoChegou && !estornos && !alteracoes && !atual.semResponsavel) return null;
+  return (
+    <div className="banco-selos">
+      {naoChegou && <span className="sem-responsavel">Não chegou</span>}
+      {estornos > 0 && <span className="sem-responsavel">{estornos} a confirmar</span>}
+      {alteracoes > 0 && <span className="sem-responsavel">Conferir alteração</span>}
+      {atual.semResponsavel && <Link className="sem-responsavel" to="/configuracoes" title="Definir em Configurações">Sem responsável</Link>}
+    </div>
   );
 }
 
@@ -121,16 +142,13 @@ function TotalDoBanco({ banco: { total, totalVisivel }, filtrado }: { banco: Ban
   );
 }
 
-function BotaoDoCartao({ cartao, atual, filtrado, acoes, escolher }: {
+function AbaDoCartao({ cartao, atual, filtrado, acoes, escolher }: {
   cartao: Cartao; atual: boolean; filtrado: boolean; acoes: AcoesDaFatura; escolher: () => void;
 }) {
-  const valor = !cartao.subtotal ? 'Não chegou' : !cartao.lancamentos.length ? 'Sem lançamentos'
-    : (filtrado && cartao.subtotalVisivel || cartao.subtotal).formatado;
+  const valor = !cartao.subtotal ? 'Não chegou' : (filtrado && cartao.subtotalVisivel || cartao.subtotal).formatado;
   return (
-    <button className="cartao-botao" type="button" aria-pressed={atual} onClick={escolher}>
-      <strong>{cartao.final ? `•• ${cartao.final}` : 'Sem final'}
-        <Sinal lancamentos={cartao.lancamentos} acoes={acoes} /></strong>
-      <span>{valor}</span>
+    <button className="cartao-aba" type="button" aria-pressed={atual} onClick={escolher}>
+      {finalDe(cartao)} · {valor}<Sinal lancamentos={cartao.lancamentos} acoes={acoes} />
     </button>
   );
 }

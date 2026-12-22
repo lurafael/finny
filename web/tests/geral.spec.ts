@@ -131,9 +131,8 @@ test('EST-12 a compra sem pendência começa fechada e abre no clique', async ({
   await page.route('**/api/faturas/aberta', route => route.fulfill({ json: comCompra({}, false) }));
   await page.goto('/');
   const linha = page.locator('.item-compra', { hasText: 'Estorno Loja Teste' });
-  await expect(page.getByRole('button', { name: /^Parcelas/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Loja Teste', exact: true })).toBeVisible();
   await expect(linha).toHaveCount(0);
-  await page.getByRole('button', { name: /^Parcelas/ }).click();
   await page.getByRole('button', { name: 'Loja Teste', exact: true }).click();
   await expect(linha).toBeVisible();
 });
@@ -187,11 +186,12 @@ test('FAT-15 expõe o motivo da cobertura e o subtotal parcial', async ({ page }
 test('FAT-16 apresenta zero confirmado e lista vazia', async ({ page }) => {
   const zero = { decimal: '0.00', formatado: 'R$ 0,00' };
   await page.route('**/api/faturas/aberta', route => route.fulfill({ json: {
-    ...fatura, total: zero, cartoes: [{ ...fatura.cartoes[0], subtotal: zero, ...agrupar([]) }],
+    ...fatura, total: zero, ...emBancos([{ ...fatura.cartoes[0], subtotal: zero, ...agrupar([]) }]),
   } }));
   await page.goto('/');
   await expect(page.getByRole('region', { name: 'Faturas em aberto' }).getByText('R$ 0,00')).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Banco Exemplo •• 2345' }).getByText('Sem lançamentos neste vencimento.')).toBeVisible();
+  await expect(page.getByRole('status').getByText('Sem lançamentos neste vencimento')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Banco Exemplo' })).toHaveCount(0);
 });
 
 const falha = {

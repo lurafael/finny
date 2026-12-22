@@ -78,6 +78,8 @@ export function ListaDeLancamentos({ integral, responsavelId, acoes, contexto, a
       {/* A lista só se esconde na falha, para lembrar o que estava aberto quando a busca for limpa. */}
       <div className="lista-cartoes" aria-busy={situacao === 'consultando'} hidden={situacao === 'falha'}>
         <ListaPorBanco fatura={exibida} acoes={acoesDaLista} filtro={filtro} procurado={procurado} aoEncontrar={() => definirProcurado(undefined)} />
+        {!filtro && !exibida.bancos?.length && <div className="revisao-vazia" role="status"><div>
+          <strong>Sem lançamentos neste vencimento</strong><p>Os lançamentos aparecem aqui quando chegarem do banco.</p></div></div>}
       </div>
     </section>
   );

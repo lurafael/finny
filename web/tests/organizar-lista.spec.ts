@@ -9,11 +9,12 @@ const linha = (id: string, descricao: string, data: string, tipo: string, centav
   id, descricao, data, tipo, centavos, valor: dinheiro(centavos), responsavel: 'Você', atribuicao: null, divisao: null, ...extra });
 type Linha = ReturnType<typeof linha> & { sugestao?: boolean; itens?: Linha[] };
 
-/** Itaú com quatro cartões (dois dias e compra agrupada, lista longa, vazio e indisponível) e Nubank com um. */
+/** Itaú com três cartões na lista (dois dias e parcela, lista longa e indisponível) e um vazio, que não aparece. Nubank com um. */
 class Servidor {
   confirmado = false;
   dono = voce;
   falhar = false;
+  semDono?: string;
 
   linhas(): Record<string, Linha[]> {
     const compra = 'Compra 08/10/2026';
@@ -43,9 +44,9 @@ class Servidor {
     const daVisao = integral.map(([nome, linhas]) => {
       const visiveis = linhas.filter(item => item.descricao.toLowerCase().includes(busca.toLowerCase()));
       const chegou = !nome.endsWith('0000');
-      return { id: nome, nome, dono: nome.startsWith('Nubank') ? 'Gabi' : 'Você', bandeira: 'Mastercard', subtotal: chegou ? soma(linhas) : null, subtotalVisivel: soma(visiveis),
+      return { id: nome, nome, dono: nome === this.semDono ? null : nome.startsWith('Nubank') ? 'Gabi' : 'Você', bandeira: 'Mastercard', subtotal: chegou ? soma(linhas) : null, subtotalVisivel: soma(visiveis),
         quantidadeTotal: linhas.length, quantidadeVisivel: visiveis.length, situacao: chegou ? 'completa' : 'indisponivel', vencimentoExibicao: '28/12',
-        semResponsavel: false, ...agrupar(visiveis) };
+        semResponsavel: nome === this.semDono, ...agrupar(visiveis) };
     });
     const cartoes = daVisao.filter(cartao => !busca || cartao.lancamentos.length);
     const todas = integral.flatMap(([, linhas]) => linhas);
@@ -81,7 +82,7 @@ const soma = (linhas: { centavos: number }[]) => dinheiro(linhas.reduce((total, 
 const banco = (page: Page, nome: string) => page.locator('.painel.banco').filter({ has: page.locator('.banco-nome', { hasText: nome }) });
 const abre = (page: Page, nome: string) => banco(page, nome).locator('.banco-abre');
 const cartao = (page: Page, final: string) => page.getByRole('button', { name: `•• ${final}` });
-const parte = (page: Page, nome: string) => page.getByRole('button', { name: new RegExp(`^${nome}( Estorno a confirmar)? \\d`) });
+const cabecalho = (page: Page, nome: string) => banco(page, nome).locator('.banco-cabeca');
 const nomes = (page: Page) => page.locator('.lancs > .lanc > .lanc-nome > .lancamento-nome');
 const busca = (page: Page) => page.getByRole('searchbox');
 const semRolagemLateral = async (page: Page) =>
@@ -94,32 +95,28 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
     await expect(page.locator('.banco-total')).toHaveText(['R$ 779,90', 'R$ 275,00']);
     await expect(abre(page, 'Itaú')).toHaveAttribute('aria-expanded', 'true');
     await expect(abre(page, 'Nubank')).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.locator('.cartao-botao')).toHaveText(['•• 2345R$ 589,90', '•• 1111R$ 190,00', '•• 9999Sem lançamentos', '•• 0000Não chegou']);
+    await expect(page.locator('.cartao-aba')).toHaveText(['•• 2345 · R$ 589,90', '•• 1111 · R$ 190,00', '•• 0000 · Não chegou']);
     await expect(cartao(page, '2345')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('.cartao-dono')).toContainText('Seu cartão · vence em 28/12');
+    await expect(page.locator('.banco-dono')).toHaveText(['Seu cartão · vence em 28/12', 'Cartão de Gabi · vence em 28/12']);
+    // O final aparece ao lado do nome só quando o banco tem um cartão.
+    await expect(page.locator('.banco-final')).toHaveText(['•• 5530']);
 
     // A data aparece uma vez por dia. O leitor de tela recebe a data em todas as linhas.
-    await expect(parte(page, 'Compras')).toHaveText('Compras 3 · R$ 269,90');
-    await expect(nomes(page)).toHaveText(['Restaurante da Praça', 'Plano de celular', 'Academia']);
-    await expect(page.locator('.data b')).toHaveText(['19', '10']);
-    await expect(page.locator('.data').last()).toHaveText('10 de dezembro de 2026');
+    await expect(nomes(page)).toHaveText(['Restaurante da Praça', 'Plano de celular', 'Academia', 'Notebook']);
+    await expect(page.locator('.data b')).toHaveText(['19', '10', '5']);
+    await expect(page.locator('.data').nth(2)).toHaveText('10 de dezembro de 2026');
+    // A parcela fica no fim e mostra a data da compra, com o ano quando ela tem um ano ou mais.
+    await expect(page.locator('.data').last()).toContainText('5set 25');
     await semRolagemLateral(page);
 
-    // A parcela mostra a data da compra, com o ano quando ela tem um ano ou mais.
-    await parte(page, 'Parcelas').click();
-    await expect(nomes(page)).toHaveText(['Notebook']);
-    await expect(page.locator('.data')).toContainText('5set 25');
-
-    await cartao(page, '9999').click();
-    await expect(page.getByText('Sem lançamentos neste vencimento.')).toBeVisible();
     await cartao(page, '0000').click();
     await expect(page.getByText('Os lançamentos deste cartão ainda não chegaram.')).toBeVisible();
-    await expect(parte(page, 'Compras')).toHaveCount(0);
 
     // O teclado abre e fecha o banco.
     await abre(page, 'Nubank').focus();
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('region', { name: 'Nubank •• 5530' })).toContainText('Cartão de Gabi');
+    await expect(page.getByRole('region', { name: 'Nubank •• 5530' })).toContainText('Livraria');
+    await expect(banco(page, 'Nubank').locator('.cartao-aba')).toHaveCount(0);
     await abre(page, 'Itaú').press('Space');
     await expect(cartao(page, '2345')).toHaveCount(0);
     await semRolagemLateral(page);
@@ -155,7 +152,7 @@ test('ORG-13 repetir uma busca reabre o banco que tinha sido fechado nela', asyn
   await expect(nomes(page)).toHaveText(['Academia']);
   await abre(page, 'Itaú').click();
   await busca(page).fill('');
-  await expect(nomes(page)).toHaveCount(3);
+  await expect(nomes(page)).toHaveCount(4);
   await busca(page).fill('academia');
   await expect(nomes(page)).toHaveText(['Academia']);
 });
@@ -169,12 +166,13 @@ test('ORG-13 a busca abre os bancos com resultado sem corte, e limpar restaura o
   await expect(abre(page, 'Itaú')).toHaveAttribute('aria-expanded', 'true');
   await expect(nomes(page)).toHaveCount(19);
   await expect(page.locator('.banco-total')).toHaveText(['R$ 190,00de R$ 779,90']);
-  await expect(page.locator('.cartao-botao')).toHaveText(['•• 1111R$ 190,00']);
+  await expect(page.locator('.cartao-aba')).toHaveCount(0);
+  await expect(page.locator('.banco-final')).toHaveText(['•• 1111']);
 
-  // Uma busca nova escolhe o cartão e a parte que têm resultado.
+  // Uma busca nova escolhe o cartão que tem resultado.
   await busca(page).fill('notebook');
   await expect(nomes(page)).toHaveText(['Notebook']);
-  await expect(cartao(page, '2345')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.banco-final')).toHaveText(['•• 2345']);
   await busca(page).fill('inexistente');
   await expect(page.getByText('Nenhum lançamento encontrado')).toBeVisible();
   await expect(page.locator('.banco')).toHaveCount(0);
@@ -204,7 +202,7 @@ for (const [largura, altura] of [[1280, 600], [375, 700]])
     await cartao(page, '1111').click();
     await page.getByRole('button', { name: 'Mostrar mais 11' }).click();
     await nomes(page).nth(15).evaluate(item => item.scrollIntoView({ block: 'center' }));
-    await expect.poll(async () => Math.round((await abre(page, 'Itaú').boundingBox())!.y)).toBe(0);
+    await expect.poll(async () => Math.round((await banco(page, 'Itaú').locator('.banco-topo').boundingBox())!.y)).toBe(0);
     await expect(cartao(page, '2345')).toBeInViewport({ ratio: 1 });
     await cartao(page, '2345').click();
     await expect(nomes(page).first()).toHaveText('Restaurante da Praça');
@@ -212,26 +210,45 @@ for (const [largura, altura] of [[1280, 600], [375, 700]])
 
 test('ORG-07 ORG-15 o estorno a confirmar é sinalizado no banco fechado e aparece antes do corte', async ({ page }) => {
   await new Servidor().instalar(page);
-  await expect(abre(page, 'Nubank')).toContainText('1 a confirmar');
-  await expect(abre(page, 'Itaú')).not.toContainText('a confirmar');
+  await expect(cabecalho(page, 'Nubank')).toContainText('1 a confirmar');
+  await expect(cabecalho(page, 'Itaú')).not.toContainText('a confirmar');
   await abre(page, 'Itaú').click();
   await abre(page, 'Nubank').click();
-  await expect(cartao(page, '5530').getByRole('img', { name: 'Estorno a confirmar' })).toBeVisible();
 
-  await expect(page.locator('.parte-botao', { hasText: 'Parcelas' }).getByRole('img', { name: 'Estorno a confirmar' })).toBeVisible();
-
-  // A compra pendente é a nona linha da parte Parcelas, que já abre escolhida.
-  await expect(parte(page, 'Parcelas')).toHaveAttribute('aria-pressed', 'true');
+  // A compra pendente é a décima linha. Ela aparece mesmo depois das 8 primeiras.
   await expect(nomes(page)).toHaveCount(9);
+  await expect(page.getByRole('button', { name: 'Mostrar mais 1' })).toBeVisible();
   const loja = page.getByRole('button', { name: 'Loja Exemplo', exact: true });
   await expect(loja).toHaveAttribute('aria-expanded', 'true');
   await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
-  await expect(parte(page, 'Parcelas')).toHaveText('Parcelas 9 · R$ 210,00');
-  await expect(abre(page, 'Nubank')).not.toContainText('a confirmar');
+  await expect(page.locator('.banco-total').last()).toHaveText('R$ 260,00');
+  await expect(cabecalho(page, 'Nubank')).not.toContainText('a confirmar');
   await page.getByRole('button', { name: 'Desfazer' }).click();
-  await expect(parte(page, 'Parcelas')).toHaveText('Parcelas 9 · R$ 225,00');
+  await expect(page.locator('.banco-total').last()).toHaveText('R$ 275,00');
   await loja.click();
   await expect(nomes(page)).toHaveCount(9);
+});
+
+test('ORG-10 o selo Sem responsável acompanha a aba, e o link não fecha o banco', async ({ page }) => {
+  const servidor = new Servidor();
+  servidor.semDono = 'Itaú •• 1111';
+  await servidor.instalar(page);
+  const selo = page.getByRole('link', { name: 'Sem responsável' });
+  await expect(selo).toHaveCount(0);
+  await cartao(page, '1111').click();
+  await expect(banco(page, 'Itaú').locator('.banco-dono')).toHaveText('Vence em 28/12');
+  await selo.click();
+  await expect(page).toHaveURL(/configuracoes$/);
+});
+
+test('ORG-11 o responsável fica em destaque só quando a compra não é do dono do cartão', async ({ page }) => {
+  await new Servidor().instalar(page);
+  const responsavel = page.getByRole('button', { name: /^Responsável por Restaurante/ });
+  await expect(responsavel).not.toHaveClass(/de-outro/);
+  await responsavel.click();
+  await page.getByRole('menuitemradio', { name: 'Gabi', exact: true }).click();
+  await expect(responsavel).toHaveText('Gabi');
+  await expect(responsavel).toHaveClass(/de-outro/);
 });
 
 test('ORG-15 uma gravação com falha é sinalizada depois de fechar o banco', async ({ page }) => {
@@ -244,7 +261,7 @@ test('ORG-15 uma gravação com falha é sinalizada depois de fechar o banco', a
   await cartao(page, '1111').click();
   await expect(cartao(page, '2345').getByRole('img', { name: 'Conferir alteração' })).toBeVisible();
   await abre(page, 'Itaú').click();
-  await expect(abre(page, 'Itaú')).toContainText('Conferir alteração');
+  await expect(cabecalho(page, 'Itaú')).toContainText('Conferir alteração');
   await abre(page, 'Itaú').click();
   await cartao(page, '2345').click();
   await expect(page.getByText('Não deu para salvar.')).toBeVisible();

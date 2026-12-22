@@ -18,7 +18,7 @@ export function MenuDoTipo({ item, bloqueado, trocar }: {
   item: Lancamento; bloqueado: boolean; trocar: (compra: Lancamento, tipo: Tipo) => void;
 }) {
   const [aberto, definirAberto] = useState(false);
-  const area = useRef<HTMLSpanElement>(null);
+  const area = useRef<HTMLDivElement>(null);
   const botao = useRef<HTMLButtonElement>(null);
   const atual = tipoDe(item);
 
@@ -40,10 +40,10 @@ export function MenuDoTipo({ item, bloqueado, trocar }: {
   }
 
   return (
-    <span className="tipo-da-compra" ref={area}>
+    <div className="tipo-da-compra" ref={area}>
       <button className="tipo-botao" type="button" ref={botao} id={idDoTipo(item.id)} aria-haspopup="menu" aria-expanded={aberto}
         aria-disabled={bloqueado} aria-label={`Tipo de ${item.descricao}: ${item.tipo}`}
-        onClick={() => { if (!bloqueado) definirAberto(!aberto); }}>{item.tipo}<Seta /></button>
+        onClick={() => { if (!bloqueado) definirAberto(!aberto); }}><span>{item.tipo}</span><Seta /></button>
       {aberto && <Menu rotulo={`Tipo de ${item.descricao}`} fechar={fechar} sair={() => definirAberto(false)}>
         {(Object.keys(NOMES_DOS_TIPOS) as Tipo[]).map(tipo => (
           <button key={tipo} className="menu-opcao" type="button" role="menuitemradio" tabIndex={-1} aria-checked={tipo === atual}
@@ -51,6 +51,6 @@ export function MenuDoTipo({ item, bloqueado, trocar }: {
         ))}
         <p className="alcance-do-tipo">Vale só para esta compra.</p>
       </Menu>}
-    </span>
+    </div>
   );
 }

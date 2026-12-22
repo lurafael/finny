@@ -43,7 +43,7 @@ O [estado do projeto](../.specs/STATE.md#handoff) indica qual rodada está ativa
 - **Cartões.** Ficam agrupados por banco, com o maior total primeiro. Em cada banco, o maior subtotal vem primeiro. No empate, **Você** vem primeiro e **Sem responsável**, por último. Cartões sem lançamentos não aparecem na lista (AD-033).
 - **Dias.** Cada cartão separa os lançamentos por dia, do mais recente ao mais antigo, com a data, o dia da semana e o total do dia. Dentro do dia, o maior valor vem primeiro. Com busca ou categoria, o total soma o que está visível.
 - **Parcelas.** A primeira parcela fica no dia da compra. As seguintes ficam em **Parcelas**, no fim do cartão, com a data da compra na linha.
-- **Lista por banco.** Aprovada no chat em 22/12/2026 (AD-031). Cada banco abre e fecha e mostra um cartão por vez, em abas claras quando há mais de um. As compras vêm primeiro e as parcelas no fim, a data aparece em destaque e a lista começa com 8 lançamentos. O ajuste da AD-033 já está no canvas e ainda não foi implementado no código. O total do dia sai da tela. [Critérios](../.specs/features/organizar-e-classificar-fatura/plan.md#s1b-lista-por-banco-p1)
+- **Lista por banco.** Aprovada no chat em 22/12/2026 (AD-031). Cada banco abre e fecha e mostra um cartão por vez, em abas claras quando há mais de um. As compras vêm primeiro e as parcelas no fim, a data aparece em destaque e a lista começa com 8 lançamentos. O ajuste da AD-033 está no canvas e [no código](#ajuste--layout-da-lista-por-banco). O total do dia sai da tela. [Critérios](../.specs/features/organizar-e-classificar-fatura/plan.md#s1b-lista-por-banco-p1)
 - **Tipo.** Um botão em coluna própria, antes do responsável, troca entre **Compra do mês** e **Recorrente** e salva na hora para a compra selecionada. Parcela, estorno e encargo mantêm seus tipos. Filtros, **Totais** e a faixa de gastos acompanham a troca.
 
 O plano separa a organização da lista e a edição do tipo em duas fatias. Se o banco omitir a data original da compra, a primeira parcela fica no dia da transação (AD-028). O plano foi aprovado em 22/12/2026. As fatias estão implementadas e aguardam o teste do usuário. [S1](#s1--organizar-a-lista) · [S1b](#s1b--lista-por-banco) · [S2](#s2--editar-o-tipo-da-compra) · [Plano da Spec 07.1](../.specs/features/organizar-e-classificar-fatura/plan.md)
@@ -280,7 +280,7 @@ A S1b substituiu a tabela e os cabeçalhos por dia. A ordem continua valendo e e
 
 ### S1b · Lista por banco
 
-Nova apresentação da lista da [Spec 07.1](../.specs/features/organizar-e-classificar-fatura/plan.md#resultado-da-s1b). Cada banco é um painel que abre e fecha, com os cartões como botões e a lista de um cartão por vez. **Compras** e **Parcelas** ficam separadas, a data aparece em destaque e a lista começa com 8 lançamentos. O banco e seus cartões ficam presos no alto durante a rolagem. A busca abre os bancos com resultado, e limpar volta ao que estava aberto. Um estorno a confirmar ou uma gravação com problema é sinalizado no banco e no cartão fechados.
+Nova apresentação da lista da [Spec 07.1](../.specs/features/organizar-e-classificar-fatura/plan.md#resultado-da-s1b). Cada banco é um painel que abre e fecha, com os cartões em abas e a lista de um cartão por vez. As compras vêm primeiro e as parcelas no fim, a data aparece em destaque e a lista começa com 8 lançamentos. O banco e seus cartões ficam presos no alto durante a rolagem. A busca abre os bancos com resultado, e limpar volta ao que estava aberto. Um estorno a confirmar ou uma gravação com problema é sinalizado no banco e no cartão fechados.
 
 Não há migração. Na API, `partes`, `bancos` e `dia` substituem os grupos por dia.
 
@@ -288,13 +288,29 @@ A leitura da interface começa em [ListaPorBanco.tsx](../web/src/features/geral/
 
 ### S2 · Editar o tipo da compra
 
-A ADM troca uma compra avulsa entre **Compra do mês** e **Recorrente** no menu abaixo do nome. A troca salva na hora, vale só para aquela compra e pode ser desfeita no aviso. Filtros, **Totais** e a faixa de gastos acompanham. Valor, responsável, divisão e o dado do banco não mudam. [Resultado](../.specs/features/organizar-e-classificar-fatura/plan.md#resultado-da-s2)
+A ADM troca uma compra avulsa entre **Compra do mês** e **Recorrente** no menu da coluna do tipo. A troca salva na hora, vale só para aquela compra e pode ser desfeita no aviso. Filtros, **Totais** e a faixa de gastos acompanham. Valor, responsável, divisão e o dado do banco não mudam. [Resultado](../.specs/features/organizar-e-classificar-fatura/plan.md#resultado-da-s2)
 
 A migração cria a tabela `tipos_lancamento` ao iniciar o Finny. As compras existentes abrem como **Compra do mês**.
 
 **Verificação da S1b e da S2.** Passaram 280 testes do servidor e 167 da interface com dados fictícios, além da checagem TypeScript e do build da web. A tela foi conferida em 1280 × 900 e 375 × 844. Falta conferir com a fatura real e em um celular. [Revisão independente](../.specs/features/organizar-e-classificar-fatura/review.md)
 
 A leitura da interface começa em [MenuDoTipo.tsx](../web/src/features/geral/MenuDoTipo.tsx). A gravação e a confirmação estão em [useTipos.ts](../web/src/features/geral/useTipos.ts). A regra principal, que decide qual compra aceita a troca e quando ela vale, está em [ClassificarCompra.cs](../api/src/Finny.Application/ClassificarCompra.cs). Verifique as regras em [ClassificarCompraTests.cs](../api/tests/Finny.Tests/ClassificarCompraTests.cs) e a interação em [classificar-compra.spec.ts](../web/tests/classificar-compra.spec.ts).
+
+### Ajuste · Layout da lista por banco
+
+A lista segue o layout aprovado depois do teste do usuário (AD-033).
+
+- Cada cartão é uma aba clara com o final e o subtotal. O banco com um só cartão mostra o final ao lado do nome.
+- O dono e o vencimento ficam embaixo do nome do banco e acompanham a aba.
+- As compras e as parcelas ficam em uma lista única, com as parcelas no fim.
+- O tipo e o responsável têm colunas próprias. Em 375 px, ficam lado a lado embaixo do nome.
+- O cartão sem lançamentos sai da lista. O que o banco não entregou continua como **Não chegou**.
+
+Não há migração.
+
+**Verificação.** Passaram 285 testes do servidor e 169 da interface com dados fictícios, além da checagem TypeScript e do build da web. A tela foi comparada com as capturas do canvas em 1280 e 375 px. Falta conferir com a fatura real e em um celular. [Revisão](../.specs/features/organizar-e-classificar-fatura/review.md#ajuste-do-layout-ad-033)
+
+A leitura começa em [ListaPorBanco.tsx](../web/src/features/geral/ListaPorBanco.tsx) e segue para [CartaoDaFatura.tsx](../web/src/features/geral/CartaoDaFatura.tsx). A regra que tira o cartão vazio da lista está no método `Agrupar`, de [ListaPorBanco.cs](../api/src/Finny.Application/ListaPorBanco.cs). Verifique em [OrganizarListaTests.cs](../api/tests/Finny.Tests/OrganizarListaTests.cs), nos testes `EsconderCartaoVazio` e `ListaSemBancos`.
 
 ### Correção · Cartão vazio na Geral
 

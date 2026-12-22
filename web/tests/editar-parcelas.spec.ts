@@ -131,7 +131,6 @@ class Servidor {
       return this.responder(route, id);
     });
     await page.goto('/');
-    await page.getByRole('button', { name: /^Parcelas \d/ }).click();
   }
 
   responder(route: Route, operacaoId: string) {
@@ -192,7 +191,6 @@ test('PAR-02 Só esta parcela usa a edição individual, e a compra avulsa não 
   await expect(controle(page)).toHaveText('Gabi');
   expect(servidor.individuais).toEqual([{ versao: 0, responsavelId: gabi.id }]);
   expect(servidor.parcelas[1].dono).toBe(voce.id);
-  await page.getByRole('button', { name: /^Compras \d/ }).click();
   await controle(page, 'Mercado').click();
   await page.getByRole('menuitemradio', { name: 'Gabi' }).click();
   await expect.poll(() => servidor.individuais.length).toBe(2);

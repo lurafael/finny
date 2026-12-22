@@ -201,27 +201,27 @@ ORG-01 a ORG-08 implementados. Aguarda o teste do usuário. [Entrega e verifica�
 
 ORG-09 a ORG-15 implementados, com o canvas atualizado antes. [Entrega e verificação](../../../docs/entregas.md#s1b--lista-por-banco)
 
-- Um lançamento sinalizado escolhe a parte que abre primeiro e aparece mesmo depois do 8º. Ele continua à vista depois de resolvido, para a ADM ver o resultado.
-- **Mostrar lançamento** abre o banco, o cartão e a parte da compra que o filtro escondia.
+- Um lançamento sinalizado aparece mesmo depois do 8º. Ele continua à vista depois de resolvido, para a ADM ver o resultado.
+- **Mostrar lançamento** abre o banco e o cartão da compra que o filtro escondia.
 - A data mostra o ano quando a compra tem um ano ou mais.
 
 ## Resultado da S2
 
 TIPO-01 a TIPO-09 implementados. [Entrega e verificação](../../../docs/entregas.md#s2--editar-o-tipo-da-compra)
 
-- O menu fica abaixo do nome da compra, como no quadro 2s.
+- O menu fica em coluna própria, antes do responsável. Em 375 px, os dois ficam lado a lado embaixo do nome (AD-033).
 - Sem resposta do servidor, a tela lê a fatura aberta sem filtros. Se ainda não der para saber, oferece **Conferir tipo** e **Repetir troca**.
 
 ## Correções no teste do usuário
 
 - **Cartão vazio mostrado como “Não chegou” (ORG-10), 2026-12-22.** Na Geral, uma cobrança pendente de um cartão tirava o zero confirmado dos outros cartões da mesma conta de crédito. Agora cada cartão considera só as pendências que o afetam, como já ocorria nas abas. Uma pendência sem final continua afetando a conta inteira. [Correção e verificação](../../../docs/entregas.md#correção--cartão-vazio-na-geral)
 - **Pendente de decisão.** Quando uma cobrança pendente antiga deixa de contar. As de meses anteriores ainda deixam a Geral parcial.
-- **Layout ajustado da lista (AD-033), aprovado em 2026-12-22 e levado ao canvas. Falta implementar.** Os critérios 9 e 19 a 22 descrevem o resultado esperado, e as capturas já mostram a versão nova.
+- **Layout ajustado da lista (AD-033), aprovado em 2026-12-22 e levado ao canvas. Implementado.** Os critérios 9 e 19 a 22 descrevem o resultado, e as capturas mostram o canvas. [Entrega e verificação](../../../docs/entregas.md#ajuste--layout-da-lista-por-banco)
   - Linha em 1280 px: data, nome, valor, **Tipo** e **Responsável**. A compra editável tem botão no tipo. Parcela, estorno e encargo têm só etiqueta.
   - Linha em 375 px: nome e valor em cima, tipo e responsável lado a lado embaixo.
   - O dono e o vencimento do cartão ficam embaixo do nome do banco e acompanham a aba escolhida.
   - O cartão vazio continua no filtro de cartões e em **Configurações**. Se nenhum cartão tiver lançamentos, vale o estado vazio do quadro 3h.
-  - No código, a mudança começa em `ListaPorBanco.tsx`, `CartaoDaFatura.tsx` e `MenuDoTipo.tsx`. A ordem continua em `ListaPorBanco.cs`. Revisar os testes de `organizar-lista.spec.ts` e `classificar-compra.spec.ts`.
+  - O responsável fica em destaque quando a compra inteira é de alguém que não é o dono do cartão.
 
 ## Sources
 

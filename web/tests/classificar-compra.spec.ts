@@ -73,6 +73,7 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
     const servidor = new Servidor();
     await servidor.instalar(page);
     await expect(page.getByRole('button', { name: /^Tipo de/ })).toHaveCount(2);
+    await expect(page.locator('.lanc-tipo').last()).toHaveText('Encargo');
 
     await tipo(page).focus();
     await page.keyboard.press('Enter');
@@ -149,7 +150,7 @@ test('TIPO-08 a falha conserva o tipo, e tentar de novo repete a mesma versão',
   await escolher(page);
   await expect(erro(page)).toContainText('Não deu para mudar Academia para Recorrente.');
   await expect(tipo(page)).toHaveText('Compra do mês');
-  await expect(page.locator('.banco-abre')).toContainText('Conferir alteração');
+  await expect(page.locator('.banco-cabeca')).toContainText('Conferir alteração');
   servidor.intervir = undefined;
   await erro(page).getByRole('button', { name: 'Tentar de novo' }).click();
   await expect(gravado(page)).toContainText('Academia agora é recorrente');

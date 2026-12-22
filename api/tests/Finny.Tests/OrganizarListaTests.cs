@@ -204,7 +204,7 @@ public sealed class OrganizarListaTests : IDisposable
         Assert.Equal(Partes(pendente), Partes(await Ler()));
     }
 
-    [Fact(DisplayName = "ORG-07 o cartão vazio e o indisponível ficam sem partes e conservam o estado")]
+    [Fact(DisplayName = "ORG-07 ORG-10 o cartão vazio e o indisponível conservam o estado, e só o indisponível aparece na lista")]
     public async Task PreservarCartaoSemLinhas()
     {
         origem.Ciclos = [Ciclo("Inter", "3456"), Ciclo("Itaú", "2345")];
@@ -214,7 +214,7 @@ public sealed class OrganizarListaTests : IDisposable
         Assert.All(fatura.GetProperty("cartoes").EnumerateArray(), cartao => Assert.Empty(cartao.GetProperty("partes").EnumerateArray()));
         Assert.Equal("0.00", Decimal(Cartao(fatura, "Inter •• 3456").GetProperty("subtotal")));
         Assert.Equal(JsonValueKind.Null, Cartao(fatura, "Itaú •• 2345").GetProperty("subtotal").ValueKind);
-        Assert.Equal([("Inter", "0.00", "0.00", "3456"), ("Itaú", null, "0.00", "2345")], Bancos(fatura));
+        Assert.Equal([("Itaú", null, "0.00", "2345")], Bancos(fatura));
     }
 
     [Fact(DisplayName = "ORG-09 ORG-13 reúne os cartões por banco, e a busca conserva o total integral ao lado do visível")]
@@ -225,11 +225,32 @@ public sealed class OrganizarListaTests : IDisposable
         await Importar();
         await Vincular("Itaú", "0002", Você);
         var fatura = await Ler();
-        Assert.Equal([("Itaú", "70.00", "70.00", "0003, 0002, 0004"), ("Inter", "50.00", "50.00", "0001")], Bancos(fatura));
+        Assert.Equal([("Itaú", "70.00", "70.00", "0003, 0002"), ("Inter", "50.00", "50.00", "0001")], Bancos(fatura));
         Assert.Equal("Você", Cartao(fatura, "Itaú •• 0002").GetProperty("dono").GetString());
         Assert.Equal(JsonValueKind.Null, Cartao(fatura, "Itaú •• 0003").GetProperty("dono").ValueKind);
         Assert.Equal([("Itaú", "70.00", "40.00", "0003")], Bancos(await Ler("?busca=padaria")));
         Assert.Empty(Bancos(await Ler("?busca=inexistente")));
+    }
+
+    [Fact(DisplayName = "ORG-10 no mesmo banco, o cartão vazio sai da lista e não vira o total do cartão que não chegou")]
+    public async Task EsconderCartaoVazio()
+    {
+        origem.Ciclos = [Ciclo("Inter", "0001"), Ciclo("Itaú", "0002") with { Instituicao = "Inter" }];
+        origem.Falhar = "Itaú";
+        await Importar();
+        var fatura = await Ler();
+        Assert.Equal([("Inter", null, "0.00", "0002")], Bancos(fatura));
+        Assert.Equal(2, fatura.GetProperty("cartoesDaVisao").GetArrayLength());
+    }
+
+    [Fact(DisplayName = "ORG-10 sem lançamentos em nenhum cartão, a lista fica sem bancos")]
+    public async Task ListaSemBancos()
+    {
+        origem.Ciclos = [Ciclo("Inter", "0001"), Ciclo("Itaú", "0002")];
+        await Importar();
+        var fatura = await Ler();
+        Assert.Empty(Bancos(fatura));
+        Assert.Equal("0.00", Decimal(fatura.GetProperty("total")));
     }
 
     /// <summary>Cada linha está em uma só parte, na ordem da lista, e os totais das partes e dos bancos somam o da revisão.</summary>
