@@ -17,11 +17,28 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | 04 · [Encontrar uma compra](#encontrar-uma-compra) | Buscar por nome ou valor, combinar a busca com uma categoria e conferir o subtotal dos resultados. |
 | 05 · [Dividir um lançamento](#dividir-um-lançamento) | Dividir o valor de um lançamento entre duas pessoas, conferir **Totais**, editar e desfazer a divisão. |
 | 06 · [Editar todas as parcelas](../.specs/features/editar-todas-as-parcelas/plan.md) | Ao atribuir ou dividir uma compra parcelada, escolher **Só esta parcela** ou **Todas as parcelas** em um modal e desfazer a edição de todas. |
-| 07 · Ver a fatura por pessoa | Vincular um cartão a um responsável em **Configurações**. Na Geral, conferir os cartões vinculados e reconciliar o valor que cabe à pessoa com **Totais**, inclusive em compras de outros cartões. |
+| 07 · [Ver a fatura por pessoa](../.specs/features/fatura-por-responsavel/plan.md) | Vincular e conferir um cartão, filtrar os cartões da aba ativa e depois trocar ou remover vínculos pelo menu ou por arraste. |
 | 08 · Conferir uma fatura fechada | Selecionar um vencimento e comparar o valor oficial com os lançamentos persistidos do mesmo ciclo. |
 | 09 · Compartilhar por responsável para leitura | A conta ADM concede e revoga a leitura por responsável. Com uma segunda conta, confira os cartões vinculados, os valores atribuídos em outras faturas e o bloqueio após a revogação. |
 | 10 · Delegar a revisão por responsável | A conta ADM concede a edição dos cartões de um responsável e verifica que a pessoa pode atribuir ou dividir lançamentos no recorte concedido. |
 | 11 · Animar a interface conforme o canvas | Conferir as animações e transições de elementos, menus, botões, campos, carregamento, janelas, painel lateral e avisos nas telas entregues. Com a redução de movimento ativa no sistema, as telas funcionam sem animação. [Folha de estilo do canvas](../design/finny-canvas/project/finny.css) |
+
+### Sequência da Spec 07
+
+| Rodada | Resultado verificável |
+| --- | --- |
+| **S1 · Vincular e conferir** | Usar **Mover para** em **Configurações**, encontrar o cartão na aba da pessoa e recarregar para confirmar o vínculo. A distribuição financeira salva continua igual. |
+| **S2a · Filtrar os cartões** | Selecionar cartões da aba ativa e conferir o resumo, a distribuição dos valores e a lista para a seleção. |
+| **S2b · Detalhar o resumo da pessoa** | Exibir a distribuição no cartão da fatura, **Mais N** com o balão e a faixa com **Parcelados e recorrentes** e **Compras do mês**. |
+| **S3 · Trocar e remover vínculos** | Mover entre responsáveis ou deixar **Sem responsável**, pelo menu ou por arraste. Conferir a persistência e a recuperação de falhas e conflitos. |
+
+O [estado do projeto](../.specs/STATE.md#handoff) indica qual rodada está ativa. A S1 foi aprovada pelo usuário em 22/12/2026. A S2a é a próxima rodada e usa os critérios RESP-08 a RESP-14 já registrados. [Plano e fechamento da S1](../.specs/features/fatura-por-responsavel/plan.md#handoff)
+
+### Últimas parcelas
+
+Retomar no planejamento de vencimentos da Spec 08 e definir ali a entrega do bloco **Últimas parcelas**. O canvas mostra o vencimento em que as próximas compras parceladas terminam, a soma das parcelas que saem da fatura seguinte e uma lista com lançamento, cartão e valor.
+
+Quando o Finny tiver a última parcela importada, usar o vencimento e o valor dela. Quando houver somente o número, o total de parcelas e o valor da cobrança atual, tratar o vencimento e o valor futuro como estimativas. O valor da última parcela pode ser diferente. O bloco está fora da Spec 07. [Referência no canvas](../design/finny-canvas/project/Finny-3-Dois-Limites.dc.html)
 
 ## Primeira spec
 
@@ -168,3 +185,17 @@ A primeira execução cria as tabelas `operacoes_parcelas` e `operacoes_parcelas
 **Verificação.** Passaram 218 testes do servidor e 102 da interface com dados fictícios, além do build da web. Em 21/12/2026, em uma compra real com cinco parcelas em aberto, **Dividir com** em todas, o **Desfazer** do aviso e **Desfazer divisão** alcançaram as cinco. Atribuir todas a outra pessoa e desfazer pelo aviso também. [Capturas](../.specs/features/editar-todas-as-parcelas/verificacao-visual)
 
 A leitura da interface começa em [MenuDoResponsavel.tsx](../web/src/features/geral/MenuDoResponsavel.tsx) e segue para [JanelaDoAlcance.tsx](../web/src/features/geral/JanelaDoAlcance.tsx). A regra principal está em [PlanoDeParcelas.cs](../api/src/Finny.Application/PlanoDeParcelas.cs), que define o que cada parcela recebe e o que recusa a edição, com [SerieDeParcelas.cs](../api/src/Finny.Application/SerieDeParcelas.cs) reunindo as parcelas da compra. A gravação fica em `EditarParcelasAsync`, `DesfazerParcelasAsync` e `DesfazerDivisaoAsync` de [LeiturasFatura.cs](../api/src/Finny.Infrastructure/LeiturasFatura.cs). Verifique as regras em [EditarParcelasTests.cs](../api/tests/Finny.Tests/EditarParcelasTests.cs) e [DividirParcelasTests.cs](../api/tests/Finny.Tests/DividirParcelasTests.cs), e a interação em [editar-parcelas.spec.ts](../web/tests/editar-parcelas.spec.ts).
+
+## Ver a fatura por pessoa
+
+### S1 · Vincular e conferir
+
+Entrega da primeira rodada da [Spec 07](../.specs/features/fatura-por-responsavel/plan.md#s1-vincular-e-conferir-a-fatura-p1). Em **Configurações**, clique em um cartão de **Sem responsável** e escolha a pessoa em **Mover para**. Na **Geral**, a pessoa ganha uma aba em **Visão dos cartões**, com a fatura dos cartões dela. A aba continua aberta depois de recarregar.
+
+Mover um cartão não muda atribuições, divisões nem **Totais** da Geral. Na aba, uma compra dividida aparece inteira, com a parte de cada um em **Totais**. Trocar ou remover um vínculo pela interface fica para a S3.
+
+A primeira execução cria a tabela `vinculos_cartao` e acrescenta a data de leitura de cada cartão em `ciclos_cartao`, sem mudar lançamentos, atribuições nem divisões. Todos os cartões começam em **Sem responsável**. Um cartão importado antes desta versão ainda não tem data própria, e a aba mostra **Subtotal parcial** até o próximo **Atualizar dados do banco**. Antes de atualizar uma instalação com dados reais, copie `dados/finny.db`.
+
+**Verificação.** Passaram 233 testes do servidor e 114 da interface com dados fictícios, além da checagem TypeScript e do build da web. Em 22/12/2026, a jornada também foi conferida no navegador com o servidor e o SQLite reais e uma origem bancária fictícia, em 1280 × 900 e 375 × 844. O vínculo persistiu ao recarregar e ao reiniciar o servidor, e **Totais** da Geral ficou igual antes e depois, com uma compra dividida. A conferência com a fatura real está pendente. [Revisão independente](../.specs/features/fatura-por-responsavel/review.md)
+
+A leitura da interface começa em [Configuracoes.tsx](../web/src/features/configuracoes/Configuracoes.tsx) e segue para [Geral.tsx](../web/src/features/geral/Geral.tsx), que abre a aba. A regra principal está em [FaturaAberta.cs](../api/src/Finny.Application/FaturaAberta.cs), que recorta a fatura pelos cartões da pessoa, com [CoberturaDaFatura.cs](../api/src/Finny.Application/CoberturaDaFatura.cs) definindo se o recorte está completo. A gravação fica em [VinculosDeCartao.cs](../api/src/Finny.Infrastructure/VinculosDeCartao.cs). Verifique as regras em [VincularCartaoTests.cs](../api/tests/Finny.Tests/VincularCartaoTests.cs) e a interação em [vincular-cartao.spec.ts](../web/tests/vincular-cartao.spec.ts).

@@ -1,6 +1,6 @@
 # Instruções do Finny
 
-Ao iniciar ou retomar qualquer tarefa no Finny, leia o [README.md](README.md) da raiz. Use o índice para identificar a etapa atual e abra os documentos aplicáveis à tarefa antes de propor mudanças.
+Ao iniciar ou retomar qualquer tarefa no Finny, leia o [README.md](README.md) da raiz e o [estado do projeto](.specs/STATE.md#handoff). Use o índice e o repasse para identificar a etapa atual, o recorte combinado e os documentos aplicáveis.
 
 Registre as decisões no documento da etapa ou da feature correspondente. Atualize o índice do README ao acrescentar uma etapa, publicar uma spec ou mudar a referência de um documento.
 
@@ -11,10 +11,10 @@ Use a [organização do frontend](docs/arquitetura.md#organização-do-frontend)
 ## Fluxo de trabalho
 
 1. **Selecionar a funcionalidade.** O usuário indica o que quer ver funcionando.
-2. **Combinar o recorte.** Defina a jornada e os critérios de aceite. Aprove com o usuário as decisões que precisarem de alinhamento e registre o combinado na documentação aplicável.
-3. **Desenvolver e verificar.** Concentre as alterações na jornada combinada, rode as verificações pertinentes e registre a entrega em [entregas](docs/entregas.md).
+2. **Combinar e registrar o recorte.** Defina a jornada e os critérios de aceite. Aprove com o usuário as decisões que precisarem de alinhamento. Antes de começar a implementar uma spec ou fatia, registre no [estado do projeto](.specs/STATE.md#handoff) qual é a entrega ativa e aponte para o plano e o roteiro. A sequência completa fica no roteiro e os critérios ficam no plano.
+3. **Desenvolver e verificar.** Concentre as alterações na jornada combinada, rode as verificações pertinentes e registre a entrega em [entregas](docs/entregas.md). Atualize o repasse com o resultado, as verificações, o que ainda falta e o próximo passo. Ao chegar a uma pausa combinada, mantenha a próxima fatia registrada para retomar quando o usuário liberar.
 
-O canvas pertence ao fluxo de design. Use os quadros aprovados como referência e proponha mudanças ao usuário antes de editá-los.
+O canvas pertence ao fluxo de design. Dentro do recorte combinado, o quadro aprovado mais recente define a interface e suas interações. Confira os quadros aplicáveis antes de implementar. Se as capturas ou a documentação estiverem desatualizadas, alinhe as referências ao canvas e registre a diferença antes de codar o trecho afetado. Se o ajuste alterar o escopo ou uma regra de produto combinada, confirme a decisão com o usuário e registre-a no plano. Proponha mudanças ao usuário antes de editar o canvas.
 
 O [piloto](../piloto-pluggy) é a referência de comportamento da integração e do resumo. Consulte o código dele sem alterá-lo.
 

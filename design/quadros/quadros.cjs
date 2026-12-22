@@ -54,9 +54,10 @@ module.exports = [
       ['Finny-3d-Fatura-Fechada', '3d · Novembro fechado, valor oficial', D.novembroFechado()]
     ], [
       ['Finny-3-Dois-Limites', '3 · Visão Você, dois limites', dezembro({ visao: 'v' })],
+      ['Finny-3-Mais-Pessoas', '3 · Visão Você, seis pessoas e balão aberto', D.comMaisPessoas({ menu: { q: 'resto', id: 'resto' } })],
       ['Finny-3-Um-Limite', '3 · Visão Gabi, um limite', dezembro({ visao: 'g', limites: { ...D.LIMITES, g: { fixos: 20000 } } })],
       ['Finny-3-Sem-Limite', '3 · Visão Gabi, sem limite', dezembro({ visao: 'g' })],
-      ['Finny-3-Mae', '3 · Visão Mãe, nada fora do cartão', dezembro({ visao: 'm' })],
+      ['Finny-3-Mae', '3 · Visão Mãe, nada em Pix e outros', dezembro({ visao: 'm' })],
       ['Finny-3-Geral-Parcial', '3 · Recorte de cartões', dezembro({ recorte: ['nu6120', 'sa4021', 'c69012'] })]
     ], [
       ['Finny-3-Geral-Incompleta', '3 · Leitura parcial, faltam cartões', D.semResposta(dezembro(), ['sa4021', 'in3456'])],
@@ -111,8 +112,8 @@ module.exports = [
     [
       ['Finny-4-Lancamento-Cartao', '4 · Cartão, compra do mês', adicionando({ desc: 'Feira do livro', valor: '42,00' }), JANELA],
       ['Finny-4b-Lancamento-Parcelado', '4b · Cartão, parcelado', adicionando({ t: 'parc', desc: 'Cadeira de escritório', valor: '150,00', cartao: 'nu5530' }), JANELA],
-      ['Finny-4c-Lancamento-Pix', '4c · Fora do cartão, gasto por Pix', adicionando({ onde: 'fora', desc: 'Presente de aniversário', valor: '90,00' }), JANELA],
-      ['Finny-4d-Lancamento-Recorrente', '4d · Fora do cartão, recorrente', adicionando({ onde: 'fora', t: 'rec', desc: 'Aula de violão', valor: '120,00', data: '27/12/2026' }), JANELA],
+      ['Finny-4c-Lancamento-Pix', '4c · Pix e outros, gasto por Pix', adicionando({ onde: 'fora', desc: 'Presente de aniversário', valor: '90,00' }), JANELA],
+      ['Finny-4d-Lancamento-Recorrente', '4d · Pix e outros, recorrente', adicionando({ onde: 'fora', t: 'rec', desc: 'Aula de violão', valor: '120,00', data: '27/12/2026' }), JANELA],
       ['Finny-4e-Lancamento-Invalido', '4e · Valor inválido, Adicionar bloqueado', adicionando({ desc: 'Feira do livro', valor: '0,00', tocado: true }), JANELA],
       ['Finny-4f-Salvando', '4f · Salvando', adicionando({ desc: 'Feira do livro', valor: '42,00', salvando: true }), JANELA],
       ['Finny-4g-Adicionado', '4g · De volta à lista, lançamento inserido', feiraAdicionada()]

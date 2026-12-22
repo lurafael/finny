@@ -22,7 +22,7 @@ type EscolhaDeResponsavel = components['schemas']['EscolhaDeResponsavel'];
 const PRAZO_DA_RESPOSTA = 20_000;
 
 /** Desiste de esperar depois do prazo. O servidor ainda pode concluir a operação. */
-async function comPrazo<Resposta = Fatura>(signal: AbortSignal, chamar: (signal: AbortSignal) => Promise<Response>) {
+export async function comPrazo<Resposta = Fatura>(signal: AbortSignal, chamar: (signal: AbortSignal) => Promise<Response>) {
   const prazo = new AbortController();
   const espera = setTimeout(() => prazo.abort(), PRAZO_DA_RESPOSTA);
   try {
@@ -32,10 +32,10 @@ async function comPrazo<Resposta = Fatura>(signal: AbortSignal, chamar: (signal:
   }
 }
 
-/** Sem critérios, traz a fatura integral. Com critérios, só a lista muda. */
-export function consultarFatura(signal: AbortSignal, criterios?: Criterios) {
-  const parametros = criterios ? '?' + new URLSearchParams({ ...criterios }) : '';
-  return comPrazo(signal, limite => requisitar('/api/faturas/aberta' + parametros, { signal: limite }));
+/** Sem `responsavelId`, traz a fatura da Geral. Com critérios, só a lista muda. */
+export function consultarFatura(signal: AbortSignal, { responsavelId, criterios }: { responsavelId?: string; criterios?: Criterios } = {}) {
+  const parametros = new URLSearchParams({ ...criterios, ...(responsavelId && { responsavelId }) }).toString();
+  return comPrazo(signal, limite => requisitar('/api/faturas/aberta' + (parametros && '?' + parametros), { signal: limite }));
 }
 
 export async function atualizarFatura(signal: AbortSignal) {

@@ -41,7 +41,7 @@
    "x": 0,
    "y": 0,
    "w": 1280,
-   "h": 3000,
+   "h": 3095,
    "title": "Fundamentos",
    "expand": "fill",
    "is_interactive": true
@@ -61,7 +61,7 @@
    "x": 2720,
    "y": 0,
    "w": 1280,
-   "h": 5923,
+   "h": 7980,
    "title": "Componentes da Geral",
    "expand": "fill",
    "is_interactive": true
@@ -151,44 +151,54 @@
    "x": 0,
    "y": 3532,
    "w": 1280,
-   "h": 2565,
+   "h": 2526,
    "title": "3 · Visão Você, dois limites",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-3-Mais-Pessoas.dc.html": {
+   "page": "g",
+   "x": 1360,
+   "y": 3532,
+   "w": 1280,
+   "h": 2526,
+   "title": "3 · Visão Você, seis pessoas e balão aberto",
    "expand": "fill",
    "is_interactive": true
   },
   "Finny-3-Um-Limite.dc.html": {
    "page": "g",
-   "x": 1360,
+   "x": 2720,
    "y": 3532,
    "w": 1280,
-   "h": 1658,
+   "h": 1657,
    "title": "3 · Visão Gabi, um limite",
    "expand": "fill",
    "is_interactive": true
   },
   "Finny-3-Sem-Limite.dc.html": {
    "page": "g",
-   "x": 2720,
+   "x": 4080,
    "y": 3532,
    "w": 1280,
-   "h": 1464,
+   "h": 1611,
    "title": "3 · Visão Gabi, sem limite",
    "expand": "fill",
    "is_interactive": true
   },
   "Finny-3-Mae.dc.html": {
    "page": "g",
-   "x": 4080,
+   "x": 5440,
    "y": 3532,
    "w": 1280,
-   "h": 1082,
-   "title": "3 · Visão Mãe, nada fora do cartão",
+   "h": 1185,
+   "title": "3 · Visão Mãe, nada em Pix e outros",
    "expand": "fill",
    "is_interactive": true
   },
   "Finny-3-Geral-Parcial.dc.html": {
    "page": "g",
-   "x": 5440,
+   "x": 6800,
    "y": 3532,
    "w": 1280,
    "h": 2734,
@@ -562,7 +572,7 @@
    "y": 0,
    "w": 1280,
    "h": 938,
-   "title": "4c · Fora do cartão, gasto por Pix",
+   "title": "4c · Pix e outros, gasto por Pix",
    "expand": "fill",
    "is_interactive": true
   },
@@ -572,7 +582,7 @@
    "y": 0,
    "w": 1280,
    "h": 938,
-   "title": "4d · Fora do cartão, recorrente",
+   "title": "4d · Pix e outros, recorrente",
    "expand": "fill",
    "is_interactive": true
   },
@@ -680,6 +690,7 @@
   "Finny-3c-Mes-Escolhido.dc.html",
   "Finny-3d-Fatura-Fechada.dc.html",
   "Finny-3-Dois-Limites.dc.html",
+  "Finny-3-Mais-Pessoas.dc.html",
   "Finny-3-Um-Limite.dc.html",
   "Finny-3-Sem-Limite.dc.html",
   "Finny-3-Mae.dc.html",
@@ -751,7 +762,7 @@
   },
   "nL": {
    "page": "g",
-   "x": 6800,
+   "x": 8160,
    "y": 3532,
    "w": 320,
    "text": "Decidir: os limites contam só os cartões da visão ou tudo o que foi atribuído à pessoa?"

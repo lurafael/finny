@@ -1,6 +1,7 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
 import type { Lancamento, PedidoDeParcelas, Responsavel } from '../../shared/api/fatura';
+import { Menu, useAbertura, useCliqueFora } from '../../shared/ui/Menu';
 import { centavosDe, metade, podeDividir } from './divisao';
 import { JanelaDaDivisao } from './JanelaDaDivisao';
 import { JanelaDoAlcance } from './JanelaDoAlcance';
@@ -39,14 +40,7 @@ export function MenuDoResponsavel({ item, cartao, responsaveis, bloqueado, salva
   const botao = useRef<HTMLButtonElement>(null);
   const atual = item.atribuicao?.responsavelId;
 
-  useEffect(() => {
-    if (aberto !== 'menu') return;
-    const aoClicarFora = (evento: PointerEvent) => {
-      if (!celula.current?.contains(evento.target as Node)) definirAberto(null);
-    };
-    document.addEventListener('pointerdown', aoClicarFora);
-    return () => document.removeEventListener('pointerdown', aoClicarFora);
-  }, [aberto]);
+  useCliqueFora(celula, aberto === 'menu', () => definirAberto(null));
 
   function fechar() {
     // Atrás da janela aberta, o botão não recebe foco. Ela precisa sair da tela antes.
@@ -126,38 +120,6 @@ export function MenuDoResponsavel({ item, cartao, responsaveis, bloqueado, salva
         bloqueado={bloqueado} gravarTodas={editarParcelas} soEsta={() => void editarSoEsta(rascunho)}
         recusarNome={motivo => recusarNome(rascunho.edicao.individual, motivo)} reler={reler} fechar={fechar} />}
       {aberto === 'cadastro' && <Cadastro inicial={recusado?.nome} recusa={recusado?.motivo} salvando={salvando} bloqueado={bloqueado} cadastrar={cadastrar} cancelar={fechar} />}
-    </div>
-  );
-}
-
-/** O menu com a navegação por teclado. O foco começa na escolha atual ou na primeira ação. */
-function Menu({ rotulo, fechar, sair, children }: {
-  rotulo: string; fechar: () => void; sair: () => void; children: ReactNode;
-}) {
-  const menu = useAbertura();
-
-  useEffect(() => {
-    const itens = menu.current!;
-    (itens.querySelector<HTMLElement>('[aria-checked="true"]') ?? itens.querySelector<HTMLElement>('[role^="menuitem"]'))?.focus();
-  }, [menu]);
-
-  function navegar(evento: KeyboardEvent) {
-    const itens = [...menu.current!.querySelectorAll<HTMLElement>('[role^="menuitem"]')];
-    const posicao = itens.indexOf(document.activeElement as HTMLElement);
-    const destinos: Record<string, number> = {
-      ArrowDown: (posicao + 1) % itens.length, ArrowUp: (posicao - 1 + itens.length) % itens.length,
-      Home: 0, End: itens.length - 1,
-    };
-    if (evento.key === 'Escape') fechar();
-    else if (evento.key === 'Tab') return sair();
-    else if (evento.key in destinos) itens[destinos[evento.key]].focus();
-    else return;
-    evento.preventDefault();
-  }
-
-  return (
-    <div className="menu-responsavel" role="menu" aria-label={rotulo} ref={menu} onKeyDown={navegar}>
-      {children}
     </div>
   );
 }
@@ -250,18 +212,6 @@ function Cadastro({ inicial, recusa, salvando, bloqueado, cadastrar, cancelar }:
       </form>
     </div>
   );
-}
-
-/** Abre para cima quando não cabe abaixo da linha. */
-function useAbertura() {
-  const elemento = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const caixa = elemento.current!;
-    const linha = caixa.parentElement!.getBoundingClientRect();
-    const altura = caixa.offsetHeight + 20;
-    caixa.classList.toggle('acima', linha.bottom + altura > innerHeight && linha.top > altura);
-  }, []);
-  return elemento;
 }
 
 const Seta = () => <svg className="icone-menu" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>;

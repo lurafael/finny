@@ -29,6 +29,8 @@ Para usar uma tela, clique no ▷ ao lado do nome dela.
 | [quadros](quadros) | Gerador dos quadros. Comece por [quadros.cjs](quadros/quadros.cjs), a lista de telas. A folha de estilo está em [design-system.cjs](quadros/design-system.cjs). |
 | [serve-preview.mjs](serve-preview.mjs) | Abre os quadros no navegador, em `http://127.0.0.1:4192`. |
 
+As capturas das specs registram estados de conferência. Se houver uma versão aprovada mais recente do quadro no canvas online, ela é a referência da interface para a rodada ativa. Atualize as referências afetadas no plano conforme o [fluxo do projeto](../AGENTS.md#fluxo-de-trabalho).
+
 ## Como mudar uma tela
 
 1. Edite o `finny.js`, o `finny.css` ou os arquivos de `quadros`. O HTML dos quadros é gerado, então mudança feita à mão nele se perde.

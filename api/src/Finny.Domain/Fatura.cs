@@ -6,7 +6,8 @@ public enum Natureza { Compra, Encargo, Estorno, Pagamento }
 
 public sealed record CicloBancario(
     string Conexao, string Credito, string Instituicao, string? Final, string? Bandeira, string Mes,
-    DateOnly? Vencimento, bool Aberto = true, bool DadosConfirmados = false);
+    DateOnly? Vencimento, bool Aberto = true, bool DadosConfirmados = false,
+    DateTimeOffset? UltimaLeituraUtil = null, DateTimeOffset? UltimaLeituraConfirmada = null);
 
 public sealed record CobrancaBancaria(
     string Conexao, string Credito, string Referencia, string? IdentificadorInstituicao,

@@ -15,10 +15,10 @@ const temFiltro = ({ busca, categoria }: Criterios) => busca.trim() !== '' || ca
 
 /**
  * Consulta a lista com os critérios da ADM. Um critério novo cancela a consulta anterior, e uma leitura integral
- * nova, que chega ao atualizar ou editar, repete a consulta atual.
+ * nova, que chega ao atualizar ou editar, repete a consulta atual. Com `responsavelId`, tudo vale para a aba dele.
  */
 export function useRevisao(integral: Fatura, contexto: RefObject<AbortController | undefined>,
-  aoConsultar: (fatura: Fatura | undefined) => void, aoReler: (fatura: Fatura) => void) {
+  aoConsultar: (fatura: Fatura | undefined) => void, aoReler: (fatura: Fatura) => void, responsavelId?: string) {
   const [criterios, definirCriterios] = useState(SEM_FILTRO);
   const [resultado, definirResultado] = useState<Resultado>();
   const [situacao, definirSituacao] = useState<'pronta' | 'consultando' | 'falha'>('pronta');
@@ -39,7 +39,7 @@ export function useRevisao(integral: Fatura, contexto: RefObject<AbortController
     consulta.current = atual;
     const signal = AbortSignal.any([tela.signal, atual.signal]);
     try {
-      const fatura = await consultarFatura(signal, procurados);
+      const fatura = await consultarFatura(signal, { responsavelId, criterios: procurados });
       if (signal.aborted) return;
       definirResultado({ fatura, criterios: procurados, integral });
       definirSituacao('pronta');
@@ -69,7 +69,7 @@ export function useRevisao(integral: Fatura, contexto: RefObject<AbortController
     const atual = new AbortController();
     consulta.current = atual;
     const signal = AbortSignal.any([tela.signal, atual.signal]);
-    const fatura = await consultarFatura(signal).catch(() => undefined);
+    const fatura = await consultarFatura(signal, { responsavelId }).catch(() => undefined);
     if (fatura && !signal.aborted) aoReler(fatura);
   }
 

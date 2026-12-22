@@ -69,7 +69,7 @@ Na Spec 06, a série é resolvida a cada leitura, sem tabela própria. `operacoe
 | Entrega | Modelo lógico de referência |
 | --- | --- |
 | Revisão de lançamentos | `responsaveis` pertence à conta Finny e identifica pessoas ou grupos. A conta tem **Você** como responsável inicial das compras. A atribuição vincula o ID interno do lançamento ao responsável. Uma divisão registra duas partes ordenadas, com responsáveis distintos e centavos, e guarda a atribuição anterior para permitir desfazer. |
-| Configurações | O vínculo liga cartão e responsável da mesma conta Finny. O vínculo pode estar ausente enquanto um cartão novo aguarda configuração. As compras desse cartão começam com **Você**. |
+| Configurações | O vínculo liga cartão e responsável da mesma conta Finny. O vínculo pode estar ausente enquanto um cartão novo aguarda configuração. As compras desse cartão começam com **Você**. Desde a S1 da Spec 07, a tabela `vinculos_cartao` guarda o vínculo e sua versão por conexão, crédito e final, e ele continua valendo quando o vencimento muda. `ciclos_cartao` guarda a data da última leitura de cada cartão. |
 | Compartilhamento | A identidade de usuário e o responsável financeiro são entidades distintas. A concessão de acesso liga usuário e responsável no escopo da conta Finny, com capacidade de leitura ou edição. Um responsável pode existir sem usuário associado. |
 
 A validação de uma divisão exige duas partes positivas que somem o valor do lançamento. A alteração e suas duas partes formam uma única gravação. A importação aplica a atualização bancária sobre a cobrança identificada e preserva a edição financeira quando o valor permanece igual.

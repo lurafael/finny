@@ -1,34 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import type { Lancamento } from '../../shared/api/fatura';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
 import { centavosDe, reais } from './divisao';
-import type { DesfazimentoPendente, Envio, GravacaoConfirmada, Lote } from './useAtribuicoes';
-
-const DURACAO_DO_AVISO = 9_000;
-
-/** A gravação confirmada, com a volta ao estado anterior. O tempo para enquanto a pessoa está no aviso. */
-export function AvisoDeGravacao({ confirmada, podeDesfazer, bloqueado, desfazer, fechar }: {
-  confirmada: GravacaoConfirmada; podeDesfazer: boolean; bloqueado: boolean;
-  desfazer: (confirmada: GravacaoConfirmada) => void; fechar: () => void;
-}) {
-  const [pausado, definirPausado] = useState(false);
-  useEffect(() => {
-    if (pausado) return;
-    const espera = setTimeout(fechar, DURACAO_DO_AVISO);
-    return () => clearTimeout(espera);
-    // `fechar` muda a cada renderização, e reiniciar a contagem por isso prolongaria o aviso.
-  }, [pausado]);
-
-  return (
-    <div className="aviso-gravacao" role="status" onPointerEnter={() => definirPausado(true)} onPointerLeave={() => definirPausado(false)}
-      onFocus={() => definirPausado(true)} onBlur={() => definirPausado(false)}>
-      <span className="gravado" aria-hidden="true">
-        <svg className="icone-canvas" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" /></svg></span>
-      <span>{confirmada.mensagem}</span>
-      {podeDesfazer && <button type="button" disabled={bloqueado} onClick={() => desfazer(confirmada)}>Desfazer</button>}
-    </div>
-  );
-}
+import type { DesfazimentoPendente, Envio, Lote } from './useAtribuicoes';
 
 /** O lote continua como estava ou o resultado não chegou. */
 export function FalhaDoDesfazimento({ desfazimento: { lote, motivo }, bloqueado, repetir }: {

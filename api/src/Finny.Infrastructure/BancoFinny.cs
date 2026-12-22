@@ -16,6 +16,7 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
     internal DbSet<DivisaoPersistida> Divisoes => Set<DivisaoPersistida>();
     internal DbSet<OperacaoDeParcelasPersistida> OperacoesDeParcelas => Set<OperacaoDeParcelasPersistida>();
     internal DbSet<AlvoDeParcelasPersistido> AlvosDeParcelas => Set<AlvoDeParcelasPersistido>();
+    internal DbSet<VinculoPersistido> Vinculos => Set<VinculoPersistido>();
     internal DbSet<SessaoPersistida> Sessoes => Set<SessaoPersistida>();
 
     protected override void OnModelCreating(ModelBuilder modelo)
@@ -60,6 +61,22 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
         modelo.Entity<AlvoDeParcelasPersistido>().HasOne<CobrancaPersistida>().WithMany()
             .HasForeignKey(item => new { item.ContaId, item.LancamentoId })
             .HasPrincipalKey(item => new { item.ContaId, item.Id }).OnDelete(DeleteBehavior.Restrict);
+        modelo.Entity<VinculoPersistido>(vinculo =>
+        {
+            vinculo.ToTable("vinculos_cartao").HasKey("ContaId", "Conexao", "Credito", "FinalNormalizado");
+            vinculo.Property(item => item.ContaId).HasColumnName("conta_id");
+            vinculo.Property(item => item.Conexao).HasColumnName("conexao");
+            vinculo.Property(item => item.Credito).HasColumnName("credito");
+            vinculo.Property(item => item.FinalNormalizado).HasColumnName("final_normalizado");
+            vinculo.Property(item => item.Vinculado).HasColumnName("vinculado");
+            vinculo.Property(item => item.ResponsavelId).HasColumnName("responsavel_id");
+            vinculo.Property(item => item.Versao).HasColumnName("versao");
+            vinculo.HasOne<ContaPersistida>().WithMany().HasForeignKey(item => item.ContaId).OnDelete(DeleteBehavior.Restrict);
+            vinculo.HasOne<ResponsavelPersistido>().WithMany()
+                .HasForeignKey(item => new { item.ContaId, item.ResponsavelId }).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelo.Entity<CicloPersistido>().Property(item => item.UltimaLeituraUtil).HasColumnName("ultima_leitura_util");
+        modelo.Entity<CicloPersistido>().Property(item => item.UltimaLeituraConfirmada).HasColumnName("ultima_leitura_confirmada");
         modelo.Entity<SessaoPersistida>().ToTable("sessoes").HasKey(item => item.Chave);
         modelo.Entity<SessaoPersistida>().HasIndex(item => item.ExpiraEm);
         modelo.Entity<CicloPersistido>().HasOne<ContaPersistida>().WithMany().HasForeignKey(item => item.ContaId);
@@ -89,9 +106,31 @@ internal sealed class CicloPersistido
     public DateOnly? Vencimento { get; set; }
     public bool Aberto { get; set; } = true;
     public bool DadosConfirmados { get; set; }
+    /// <summary>Em milissegundos UTC. Avança quando a tentativa traz cobranças do cartão ou confirma a fatura vazia.</summary>
+    public long? UltimaLeituraUtil { get; set; }
+    /// <summary>Em milissegundos UTC. Avança quando a tentativa traz o ciclo e a origem responde por completo.</summary>
+    public long? UltimaLeituraConfirmada { get; set; }
 
     public CicloBancario ParaDominio() =>
-        new(Conexao, Credito, Instituicao, Final, Bandeira, Mes, Vencimento, Aberto, DadosConfirmados);
+        new(Conexao, Credito, Instituicao, Final, Bandeira, Mes, Vencimento, Aberto, DadosConfirmados,
+            Instante(UltimaLeituraUtil), Instante(UltimaLeituraConfirmada));
+
+    private static DateTimeOffset? Instante(long? milissegundos) =>
+        milissegundos is { } valor ? DateTimeOffset.FromUnixTimeMilliseconds(valor) : null;
+}
+
+internal sealed class VinculoPersistido
+{
+    public Guid ContaId { get; set; }
+    public string Conexao { get; set; } = "";
+    public string Credito { get; set; } = "";
+    public string FinalNormalizado { get; set; } = "";
+    public bool Vinculado { get; set; }
+    /// <summary>Em um cartão vinculado, nulo indica Você, como na atribuição.</summary>
+    public Guid? ResponsavelId { get; set; }
+    public int Versao { get; set; }
+
+    public VinculoDoCartao ParaDominio() => new(Vinculado ? ResponsavelId ?? Responsavel.Voce.Id : null, Versao);
 }
 
 internal static class DesfechoDoAjuste

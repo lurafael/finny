@@ -93,7 +93,7 @@ function conferirLancamento(m) {
 const D = {
   cartao: 'M3 6h18v12H3z M3 10h18 M7 15h4', cadeado: 'M6 10V8a6 6 0 0 1 12 0v2 M5 10h14v10H5z', cal: 'M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4', atualizar: 'M20 11a8 8 0 0 0-14.9-3 M4 4v4h4 M4 13a8 8 0 0 0 14.9 3 M20 20v-4h-4',
   copiar: 'M9 9h11v11H9z M5 15H4V4h11v1', aviso: 'M12 3l10 18H2z M12 10v4 M12 17.5v.5', mais: 'M12 5v14 M5 12h14', busca: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14 M20 20l-4-4',
-  filtro: 'M4 6h16 M7 12h10 M10 18h4', fechar: 'M6 6l12 12 M18 6L6 18', ok: 'M5 12l5 5 9-10', chev: 'M6 9l6 6 6-6', antes: 'M15 6l-6 6 6 6', depois: 'M9 6l6 6-6 6', info: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M12 11v5 M12 8v.5',
+  filtro: 'M4 6h16 M7 12h10 M10 18h4', fechar: 'M6 6l12 12 M18 6L6 18', ok: 'M5 12l5 5 9-10', chev: 'M6 9l6 6 6-6', desce: 'M12 5v14 M6 13l6 6 6-6', antes: 'M15 6l-6 6 6 6', depois: 'M9 6l6 6-6 6', info: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M12 11v5 M12 8v.5',
   lapis: 'M4 20l1-4L16 5l3 3L8 19z M14 7l3 3', olho: 'M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6', carteira: 'M4 7h15v12H4z M4 7l11-3v3 M15 13h4', erro: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M15 9l-6 6 M9 9l6 6',
   config: 'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6', pessoa: 'M10 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8 M3 20c0-4 3-6 7-6 1.5 0 2.8.3 4 .9 M18 14v6 M15 17h6'
 };
@@ -145,12 +145,14 @@ function navegacao(s) {
   }).join('')}${s.conta ? '' : calendario(s)}</div></div><div class="resumo-filtro resumo-filtro-visao"><span class="resumo-filtro-label" id="rot-visao">Visão dos cartões</span><div class="resumo-abas" role="group" aria-labelledby="rot-visao">${[{ id: 'geral', n: 'Geral' }].concat(donos).map(p => botao('btn sm', 'visao', { v: p.id, k: 'visao-' + p.id }, esc(p.n), s.visao === p.id ? ' aria-current="true"' : '')).join('')}${recorte}</div></div></div>`;
 }
 
+/* Na visão de uma pessoa, o cartão da fatura mostra só o essencial: título, hora da leitura, valor e quanto é de cada um. */
 function blocos(s) {
+  const focada = s.visao !== 'geral';
   const f = daFatura(s), fora = deFora(s), cards = cartoesVisiveis(s), faltam = cards.filter(c => c.falhou), total = soma(f, l => l.v);
   const parcial = faltam.length > 0, nada = parcial && faltam.length === cards.length, recorte = cartoesDaVisao(s).length !== cards.length;
   const prev = s.situacao === 'prevista', fechada = s.situacao === 'fechada', oficial = soma(cards, c => c.oficial || 0);
   const comLanc = new Set(f.map(l => l.c)).size;
-  const titulo = (prev ? 'Faturas previstas' : fechada ? 'Faturas fechadas' : 'Faturas em aberto') + (s.visao === 'geral' ? '' : pessoa(s, s.visao) === 'Você' ? ' · seus cartões' : ' · cartões de ' + pessoa(s, s.visao));
+  const titulo = prev ? 'Faturas previstas' : fechada ? 'Faturas fechadas' : 'Faturas em aberto';
   const chip = nada ? '' : parcial ? '<span class="chip">Subtotal parcial</span>' : recorte ? '<span class="chip">Recorte de cartões</span>' : '';
   const sinc = s.leitura === 'atualizando' ? giro + 'Atualizando dados do banco…' : nada ? 'Última tentativa ' + s.hora : (fechada ? 'Lidos do banco ' : 'Dados do banco: ') + s.hora;
   const daVisao = soma(s.lancs.filter(l => l.c && cartoesDaVisao(s).some(c => c.id === l.c && !c.falhou)), l => l.v);
@@ -160,8 +162,28 @@ function blocos(s) {
     : fechada ? `${reais(total)} detalhados em ${lancs(f.length)}`
     : prev ? `${lancs(f.length)} · pode mudar até o fechamento` : `${lancs(f.length)} em ${comLanc} de ${plural(cards.length, 'cartão', 'cartões')}`;
   const atualizar = s.conta || prev ? '' : botao('btn hghost ib', 'atualizar', { k: 'atualizar' }, ic('atualizar'), ` aria-label="Atualizar dados do banco" title="Atualizar dados do banco"${at('disabled', s.leitura === 'atualizando')}`);
-  const blocoFora = !s.lancs.some(l => !l.c) ? '' : `<section class="card bloco" aria-label="Fora do cartão"><div class="bl-topo"><h2>Fora do cartão</h2></div><span class="dsp tn bl-valor">${reais(soma(fora, l => l.v))}</span><div class="bl-pe"><span>${fora.length ? `${prev ? plural(fora.length, 'recorrente previsto', 'recorrentes previstos') : lancs(fora.length)}, à parte da fatura` : 'Nada atribuído a ' + pessoa(s, s.visao) + ' neste vencimento'}</span></div></section>`;
-  return `<div class="blocos${blocoFora ? '' : ' um'}"><section class="hero bloco" aria-label="${titulo}"><div class="bl-topo"><h2>${titulo}</h2>${chip}<div class="bl-dados"><p class="bl-sinc" role="status">${sinc}${atualizar}</p><span>${pe}</span></div></div><div class="bl-pe"><span class="dsp tn bl-valor${nada ? ' bl-texto' : ''}">${nada ? 'Total indisponível' : reais(fechada ? oficial : total)}</span>${nada ? '' : botao('btn gold', 'copiar', { k: 'copiar' }, ic('copiar') + 'Copiar resumo', ' title="Copia a fatura, os totais e o que ficou fora do cartão"')}</div></section>${blocoFora}</div>`;
+  const leitura = focada && !nada && s.leitura !== 'atualizando' ? `<span class="tn" title="${sinc}"><span class="vis">${sinc}</span><span aria-hidden="true">${s.hora}</span></span>` : sinc;
+  const detalhe = !focada ? pe : recorte ? reais(daVisao) + ' em todos os cartões' : '';
+  const blocoFora = focada || !s.lancs.some(l => !l.c) ? '' : `<section class="card bloco" aria-label="Pix e outros"><div class="bl-topo"><h2>Pix e outros</h2></div><span class="dsp tn bl-valor">${reais(soma(fora, l => l.v))}</span><div class="bl-pe"><span>${fora.length ? `${prev ? plural(fora.length, 'recorrente previsto', 'recorrentes previstos') : lancs(fora.length)}, à parte da fatura` : 'Nada atribuído a ' + pessoa(s, s.visao) + ' neste vencimento'}</span></div></section>`;
+  return `<div class="blocos${blocoFora ? '' : ' um'}"><section class="hero bloco${focada ? ' da-pessoa' : ''}" aria-label="${titulo}"><div class="bl-topo"><h2>${titulo}</h2>${chip}<div class="bl-dados"><p class="bl-sinc" role="status">${leitura}${atualizar}</p>${detalhe ? `<span>${detalhe}</span>` : ''}</div></div><div class="bl-pe"><span class="dsp tn bl-valor${nada ? ' bl-texto' : ''}">${nada ? 'Total indisponível' : reais(fechada ? oficial : total)}</span>${nada ? '' : botao('btn gold', 'copiar', { k: 'copiar' }, ic('copiar') + 'Copiar resumo', ' title="Copia a fatura, os totais e Pix e outros"')}</div>${focada ? totaisNoCartao(s) : ''}</section>${blocoFora}</div>`;
+}
+
+/* Quanto é de cada um, dentro do cartão da fatura. Primeiro a pessoa da visão, depois do maior valor para o menor.
+   Cabem quatro colunas. Com mais gente, a última soma o resto e abre um balão com o ponteiro ou com um toque. */
+const COLUNAS_NO_CARTAO = 4;
+function totaisNoCartao(s) {
+  const t = totais(s).filter(x => x.total).sort((a, b) => (b.id === s.visao) - (a.id === s.visao) || b.total - a.total);
+  const falta = s.situacao === 'fechada' ? soma(cartoesVisiveis(s), c => c.oficial || 0) - soma(t, x => x.total) : 0;
+  if (falta) t.push({ n: 'Sem detalhamento', total: falta });
+  if (t.length < 2) return '';
+  const visiveis = t.length <= COLUNAS_NO_CARTAO ? t : t.slice(0, COLUNAS_NO_CARTAO - 1), resto = t.slice(visiveis.length);
+  const coluna = x => `<div><dt>${esc(x.n)}</dt><dd class="tn">${reais(x.total)}</dd></div>`;
+  return `<div class="totais-no-cartao" id="totais" role="group" aria-label="Totais"><dl class="c${Math.min(t.length, COLUNAS_NO_CARTAO)}">${visiveis.map(coluna).join('')}${resto.length ? totaisDoResto(s, resto) : ''}</dl></div>`;
+}
+function totaisDoResto(s, resto) {
+  const aberto = !!(s.menu && s.menu.q === 'resto'), total = reais(soma(resto, x => x.total));
+  const abrir = botao('resto-botao', 'menu', { q: 'resto', id: 'resto', k: 'resto' }, `Mais ${resto.length}${ic('chev', 'chev')}`, ` aria-expanded="${aberto}" aria-controls="balao-resto" aria-label="Mais ${plural(resto.length, 'pessoa', 'pessoas')}: ${total}"`);
+  return `<div class="resto${aberto ? ' aberto' : ''}"><dt>${abrir}</dt><dd class="tn">${total}</dd><dd class="balao" id="balao-resto"><ul>${resto.map(x => `<li><span>${esc(x.n)}</span><strong class="tn">${reais(x.total)}</strong></li>`).join('')}</ul></dd></div>`;
 }
 
 const alerta = (cls, texto, acao = '', papel = 'status') => `<div class="alert a-${cls}" role="${papel}">${ic(cls === 'info' ? 'info' : cls === 'ok' ? 'ok' : 'aviso')}<span class="grow">${texto}</span>${acao}</div>`;
@@ -175,10 +197,10 @@ function avisos(s) {
     x.push(nada ? alerta('err', `${b('Não deu para carregar a fatura de ' + mesDe(s) + '.')} O banco não respondeu. Isso não quer dizer fatura zerada. As edições que você já salvou continuam guardadas.`, tentar, 'alert')
       : alerta('warn', `${b('Faltam lançamentos de ' + lista(faltam.map(nomeCartao)) + '.')} O banco não entregou ${faltam.length === 1 ? 'esse cartão' : 'esses cartões'}. O que já chegou continua na lista, com suas edições.`, tentar, 'alert'));
   }
-  if (todos.length !== cards.length) x.push(alerta('info', `${b(`Você está vendo ${cards.length} de ${todos.length} cartões.`)} ${lista(todos.filter(c => !cards.includes(c)).map(nomeCartao))} ${todos.length - cards.length === 1 ? 'ficou' : 'ficaram'} fora do recorte. A lista e Totais usam só os cartões marcados.`, botao('btn line sm', 'todos-cartoes', { k: 'voltar-todos' }, 'Mostrar todos os cartões')));
+  if (todos.length !== cards.length) x.push(alerta('info', `${b(`Você está vendo ${cards.length} de ${todos.length} cartões.`)} ${lista(todos.filter(c => !cards.includes(c)).map(nomeCartao))} ${todos.length - cards.length === 1 ? 'ficou' : 'ficaram'} fora do recorte. ${s.visao === 'geral' ? 'A lista e Totais' : 'Os valores e a lista'} usam só os cartões marcados.`, botao('btn line sm', 'todos-cartoes', { k: 'voltar-todos' }, 'Mostrar todos os cartões')));
   if (novo && !s.conta && !faltam.length) x.push(alerta('warn', `${b('Cartão novo: ' + nomeCartao(novo) + '.')} As compras dele já entram como ${b('Você')}. Falta dizer quem é o responsável pelo cartão.`, `<a class="btn line sm" href="${CONFIG}">Definir em Configurações</a>`));
   if (s.conta) { const ed = cards.filter(c => c.perm === 'edita'); x.push(alerta('info', `${b(plural(s.cards.length, 'cartão compartilhado', 'cartões compartilhados') + ' por ' + s.conta.dono + '.')} ${ed.length ? `Você pode ajustar os lançamentos de ${lista(ed.map(nomeCartao))}. ${ed.length < cards.length ? 'O resto é somente leitura.' : ''}` : 'Seu acesso é somente leitura: dá para consultar e filtrar, sem alterar.'}`)); }
-  if (s.situacao === 'prevista') {
+  if (s.situacao === 'prevista' && s.visao === 'geral') {
     const fim = daFatura(s).filter(l => l.t === 'parc' && l.p.split('/')[0] === l.p.split('/')[1]), prox = MESES[Number(s.mes.slice(5)) % 12];
     x.push(alerta('info', fim.length ? `${b(plural(fim.length, 'última parcela', 'últimas parcelas') + ':')} ${lista(fim.map(l => l.d))}. ${reais(soma(fim, l => l.v))} ${fim.length === 1 ? 'sai' : 'saem'} da fatura de ${prox}.` : `Nenhuma parcela termina em ${mesDe(s)}.`));
   }
@@ -190,28 +212,45 @@ function avisos(s) {
   return x.join('');
 }
 
-function limites(s) {
-  const lim = s.limites[s.visao];
-  if (!lim) return '';
-  const eu = totais(s).find(t => t.id === s.visao) || { fixos: 0, mes: 0 };
-  return `<div class="grid2">${[['fixos', 'Parcelados e recorrentes'], ['mes', 'Compras do mês']].map(([k, r]) => {
-    const v = eu[k], l = lim[k], de = `Atribuídos a ${pessoa(s, s.visao) === 'Você' ? 'você' : pessoa(s, s.visao)}`;
-    if (!l) return `<section class="card lim-card"><div class="lim-topo">${r}</div><div class="lim-linha"><div><span class="dsp tn lim-valor">${reais(v)}</span><br><span class="mut">${de} · sem limite definido</span></div></div></section>`;
-    const pct = Math.round(v / l * 100), [cor, txt, cls, rot] = v > l ? ['#C4352B', '#C4352B', 'c-err', 'Estourou'] : pct >= 90 ? ['#D08A1E', '#9A5408', 'c-warn', 'Quase no limite'] : ['#2F7D4F', '#2F7D4F', 'c-ok', 'No limite'];
-    return `<section class="card lim-card"><div class="lim-topo">${r}<span class="chip ${cls}">${rot}</span></div><div class="lim-linha"><div><span class="dsp tn lim-valor">${reais(v)}</span><br><span class="mut tn">${de} · limite ${reais(l)}</span></div><div style="text-align: right"><span class="dsp tn" style="font-size: 20px; font-weight: 600; color: ${txt}">${reais(Math.abs(l - v))}</span><br><span class="mut">${v > l ? 'acima' : 'disponível'}</span></div></div><div class="bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, pct)}" aria-label="${r}: ${pct}% do limite"><div style="width: ${Math.min(100, pct)}%; background: ${cor}"></div></div></section>`;
-  }).join('')}</div>`;
+/* Os gastos da pessoa em uma faixa só. Barra e valor disponível aparecem na categoria que tem limite. */
+function gastos(s) {
+  if (s.visao === 'geral') return '';
+  const lim = s.limites[s.visao] || {}, fora = deFora(s), temFora = s.lancs.some(l => !l.c);
+  const eu = totais(s).find(t => t.id === s.visao) || { fixos: 0, mes: 0, fora: 0 };
+  const coluna = (nome, valor, aoLado = '', limite = '') => `<div class="gasto"><div class="gasto-topo"><h2>${nome}</h2>${aoLado}</div><span class="dsp tn gasto-valor">${reais(valor)}</span>${limite}</div>`;
+  const categoria = (nome, valor, limite) => limite ? coluna(nome, valor, ...usoDoLimite(nome, valor, limite)) : coluna(nome, valor);
+  const ver = fora.length ? botao('ver', 'ver-pix', { k: 'ver-pix' }, 'Ver' + ic('desce'), ' aria-label="Ver os lançamentos de Pix e outros"') : '';
+  return `<section class="card gastos" aria-label="Gastos de ${pessoa(s, s.visao)}">${categoria('Parcelados e recorrentes', eu.fixos, lim.fixos)}${categoria('Compras do mês', eu.mes, lim.mes)}${temFora ? coluna('Pix e outros', eu.fora, ver) : ''}</section>`;
+}
+/* Etiqueta só no alerta, barra e quanto sobra. */
+function usoDoLimite(nome, valor, limite) {
+  const pct = Math.round(valor / limite * 100), cheia = Math.min(100, pct), passou = valor > limite;
+  const [estado, etiqueta] = passou ? ['estourou', '<span class="chip c-err">Estourou</span>'] : pct >= 90 ? ['quase', '<span class="chip c-warn">Quase no limite</span>'] : ['dentro', ''];
+  return [etiqueta, `<div class="bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${cheia}" aria-label="${nome}: ${pct}% do limite"><div style="width: ${cheia}%"></div></div><p class="gasto-limite ${estado} tn"><strong>${reais(Math.abs(limite - valor))} ${passou ? 'acima' : 'disponível'}</strong><span>de ${reais(limite)}</span></p>`];
 }
 
 function quadroTotais(s) {
   const t = totais(s), cards = cartoesVisiveis(s), parcial = cards.some(c => c.falhou), nada = parcial && cards.every(c => c.falhou), recorte = cards.length !== cartoesDaVisao(s).length;
   const fechada = s.situacao === 'fechada', falta = fechada ? soma(cards, c => c.oficial || 0) - soma(t, x => x.total) : 0;
-  const cols = [['fixos', 'Parcelados e recorrentes'], ['mes', 'Compras do mês'], ['outros', 'Estornos e encargos']].filter(([k]) => t.some(x => x[k])).concat(nada ? [] : [['total', 'Total das faturas']], t.some(x => x.fora) ? [['fora', 'Fora do cartão']] : []);
+  const cols = [['fixos', 'Parcelados e recorrentes'], ['mes', 'Compras do mês'], ['outros', 'Estornos e encargos']].filter(([k]) => t.some(x => x[k])).concat(nada ? [] : [['total', 'Total das faturas']], t.some(x => x.fora) ? [['fora', 'Pix e outros']] : []);
   const cel = (k, r, v) => `<td role="cell" class="valor${k === 'fora' ? ' col-fora' : ''}${v < 0 ? ' neg' : ''}${v || k === 'total' ? '' : ' nada'}" data-r="${r}">${v ? (k === 'total' || k === 'fora' ? `<strong>${reais(v)}</strong>` : reais(v)) : k === 'total' ? reais(0) : '—'}</td>`;
   const rodape = nada ? 'Total' : parcial ? 'Subtotal parcial' : recorte ? 'Total do recorte' : fechada ? 'Total oficial' : 'Total';
   const semBase = 'Sem lançamentos recebidos, não dá para calcular quanto cabe a cada um nas faturas.';
   const corpo = t.length ? `${nada ? `<p class="resumo-vazio mut">${semBase}</p>` : ''}<table class="resumo-tabela empilha" role="table" aria-label="Totais por responsável"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Responsável</th>${cols.map(([k, r]) => `<th role="columnheader" scope="col" class="valor${k === 'fora' ? ' col-fora' : ''}">${r}</th>`).join('')}</tr></thead><tbody role="rowgroup">${t.map(x => `<tr role="row" data-k="tot-${x.id}"><th role="rowheader" scope="row">${esc(x.n)}</th>${cols.map(([k, r]) => cel(k, r, x[k])).join('')}</tr>`).join('')}</tbody><tfoot role="rowgroup">${falta ? `<tr role="row"><th role="rowheader" scope="row">Sem detalhamento</th>${cols.map(([k, r]) => cel(k, r, k === 'total' ? falta : 0)).join('')}</tr>` : ''}<tr role="row"><th role="rowheader" scope="row">${rodape}</th>${cols.map(([k, r]) => cel(k, r, soma(t, x => x[k]) + (k === 'total' ? falta : 0))).join('')}</tr></tfoot></table>`
     : `<p class="resumo-vazio mut">${parcial ? semBase : 'Nenhum lançamento neste vencimento. Total de R$ 0,00.'}</p>`;
   return `<section class="card resumo-secao" id="totais" aria-label="Totais"><div class="row resumo-titulo"><h2 class="dsp grow">Totais</h2>${s.situacao === 'prevista' ? '<span class="chip">Previsão</span>' : ''}</div>${corpo}</section>`;
+}
+
+/* Visão de uma pessoa: o vencimento mais próximo, a partir do que está na tela, em que alguma parcela dos cartões marcados termina. */
+function ultimasParcelas(s) {
+  const ids = cartoesVisiveis(s).filter(c => !c.falhou).map(c => c.id);
+  const parcelados = s.lancs.filter(l => l.t === 'parc' && ids.includes(l.c)).map(l => { const [n, de] = l.p.split('/').map(Number); return { l, de, faltam: de - n }; });
+  if (s.situacao === 'fechada' || !parcelados.length) return '';
+  const faltam = Math.min(...parcelados.map(x => x.faltam)), fim = parcelados.filter(x => x.faltam === faltam).sort((a, b) => b.l.v - a.l.v);
+  const mesEm = n => { const i = Number(s.mes.slice(5)) - 1 + n; return MESES[i % 12] + (n > 11 ? ' de ' + (Number(s.mes.slice(0, 4)) + Math.floor(i / 12)) : ''); };
+  const mes = mesEm(faltam), frase = `${plural(fim.length, 'parcela termina', 'parcelas terminam')} em ${mes} e ${fim.length === 1 ? 'sai' : 'saem'} da fatura de ${mesEm(faltam + 1)}`;
+  const linha = ({ l, de }) => { const c = cartao(s, l.c); return `<tr><th scope="row"><strong>${esc(l.d)}</strong><span class="mut">Parcela ${de}/${de}</span></th><td><span class="row"><span class="mini-b b-${c.b}"></span><span class="tn">${nomeCartao(c)}</span></span></td><td class="valor">${reais(l.v)}</td></tr>`; };
+  return `<section class="card resumo-secao" aria-label="Últimas parcelas"><div class="ultimas-topo"><div class="grow"><h2 class="dsp">Últimas parcelas</h2><p class="mut">${frase}</p></div><span class="dsp tn ultimas-total">${reais(soma(fim, x => x.l.v))}</span></div><table class="resumo-tabela ultimas" aria-label="Últimas parcelas de ${mes}"><thead><tr><th scope="col">Lançamento</th><th scope="col">Cartão</th><th scope="col" class="valor">Valor</th></tr></thead><tbody>${fim.map(linha).join('')}</tbody></table></section>`;
 }
 
 /* Em compra parcelada, a pessoa escolhe o alcance antes de salvar. */
@@ -269,13 +308,13 @@ function ajustarEstorno(s, d, falta) {
 function linhaLancamento(s, l) {
   if (l.itens) return compraAgrupada(s, l);
   const edita = podeEditar(s, l), aberta = s.aberta === l.id, c = l.c && cartao(s, l.c), ultima = l.p && l.p.split('/')[0] === l.p.split('/')[1];
-  const det = !aberta ? '' : `<tr role="row" class="aberta detalhe" data-k="det-${l.id}"><td role="cell" colspan="4"><dl class="perde"><dt>Cartão</dt><dd>${c ? nomeCartao(c) : 'Fora do cartão'}</dd><dt>${l.t === 'parc' ? 'Parcela' : 'Data'}</dt><dd class="tn">${esc(l.t === 'parc' ? l.p + ' · ' + l.info : l.q)}</dd><dt>Vencimento</dt><dd>${mesDe(s)} de ${s.mes.slice(0, 4)}</dd><dt>Valor por responsável</dt><dd class="tn">${l.r.map(([p, v]) => esc(pessoa(s, p)) + ' ' + reais(v)).join(' · ')}</dd><dt>Atribuição</dt><dd>${l.ed ? l.t === 'parc' ? 'Edição salva no Finny para ' + (l.alcance === 'todas' ? 'todas as parcelas.' : 'só esta parcela.') : 'Edição salva no Finny. Vale só para esta compra.' : s.conta ? 'Inicial' : 'Inicial. Toda compra começa com Você.'}</dd></dl>${botao('btn line sm', 'abrir', { id: l.id, k: 'fechar-' + l.id }, 'Fechar detalhe')}</td></tr>`;
+  const det = !aberta ? '' : `<tr role="row" class="aberta detalhe" data-k="det-${l.id}"><td role="cell" colspan="4"><dl class="perde"><dt>Cartão</dt><dd>${c ? nomeCartao(c) : 'Pix e outros'}</dd><dt>${l.t === 'parc' ? 'Parcela' : 'Data'}</dt><dd class="tn">${esc(l.t === 'parc' ? l.p + ' · ' + l.info : l.q)}</dd><dt>Vencimento</dt><dd>${mesDe(s)} de ${s.mes.slice(0, 4)}</dd><dt>Valor por responsável</dt><dd class="tn">${l.r.map(([p, v]) => esc(pessoa(s, p)) + ' ' + reais(v)).join(' · ')}</dd><dt>Atribuição</dt><dd>${l.ed ? l.t === 'parc' ? 'Edição salva no Finny para ' + (l.alcance === 'todas' ? 'todas as parcelas.' : 'só esta parcela.') : 'Edição salva no Finny. Vale só para esta compra.' : s.conta ? 'Inicial' : 'Inicial. Toda compra começa com Você.'}</dd></dl>${botao('btn line sm', 'abrir', { id: l.id, k: 'fechar-' + l.id }, 'Fechar detalhe')}</td></tr>`;
   return `<tr role="row" data-k="l-${l.id}" class="${aberta ? 'aberta' : l.novo ? 'recem' : ''}"><td role="cell" class="c-nome"><div class="row lancamento-celula">${edita ? `<label class="cb-area"><input class="cb" type="checkbox" data-muda="sel" data-id="${l.id}" data-k="sel-${l.id}"${at('checked', s.sel.includes(l.id))} aria-label="Selecionar ${esc(l.d)}"></label>` : ''}<div class="grow"><button class="lancamento-nome" type="button" data-acao="abrir" data-id="${l.id}" data-k="nome-${l.id}" aria-expanded="${aberta}">${esc(l.d)}</button>${l.manual ? ' <span class="chip chip-mini">Manual</span>' : ''}${ultima ? ' <span class="chip chip-mini c-gold">Última parcela</span>' : ''}<div class="mut lancamento-info tn">${esc(meta(l))}</div>${pergunta(l)}</div></div></td><td role="cell" class="num tn c-valor${l.v < 0 ? ' neg' : ''}">${reais(l.v)}</td><td role="cell" class="c-tipo">${celulaTipo(s, l)}</td><td role="cell" class="c-resp">${celulaResponsavel(s, l)}</td></tr>${det}`;
 }
 const linhaAusente = a => `<tr role="row" class="ausente" data-k="aus-${a.id}"><td role="cell" class="c-nome"><div class="row lancamento-celula"><div class="grow"><span class="lancamento-nome">${esc(a.d)}</span><div class="mut lancamento-info">${esc(a.info)}</div>${pergunta(a)}</div></div></td><td role="cell" class="num c-valor">—</td><td role="cell" class="c-tipo"><span class="chip">Recorrente</span></td><td role="cell" class="c-resp mut">Não entra na soma</td></tr>`;
 
 function grupo(s, c, todas) {
-  const f = filtrando(s), ls = todas.filter(l => passa(s, l)), id = c ? c.id : 'fora', nome = c ? nomeCartao(c) : 'Fora do cartão';
+  const f = filtrando(s), ls = todas.filter(l => passa(s, l)), id = c ? c.id : 'fora', nome = c ? nomeCartao(c) : 'Pix e outros';
   if (f && !ls.length) return '';
   const aus = c && !f ? s.ausentes.filter(a => a.c === c.id) : [];
   const total = soma(todas, l => l.v), vis = soma(ls, l => l.v), ed = ls.filter(l => podeEditar(s, l)), marc = ed.filter(l => s.sel.includes(l.id)).length;
@@ -296,11 +335,11 @@ function ferramentas(s) {
   const ed = vis.filter(l => podeEditar(s, l)), marc = ed.filter(l => s.sel.includes(l.id));
   const naFatura = vis.filter(l => l.c), fora = vis.filter(l => !l.c), lote = !!(s.menu && s.menu.q === 'lote');
   const barra = marc.length ? `<div class="lote" role="region" aria-label="Ações da seleção"><span class="grow" role="status">${b(plural(marc.length, 'selecionado', 'selecionados'))} · <span class="tn">${reais(soma(marc, l => l.v))}</span></span><div class="quem">${botao('btn dark sm', 'menu', { q: 'lote', id: 'lote', k: 'lote' }, 'Atribuir a' + ic('chev', 'chev'), ` aria-haspopup="menu" aria-expanded="${lote}"`)}${lote ? menuLote(s, marc) : ''}</div>${botao('btn ghost sm', 'limpar-selecao', { k: 'limpar-selecao' }, 'Limpar seleção')}</div>` : '';
-  const conta = `${b(`${vis.length} de ${lancs(todos.length)}`)}${naFatura.length ? ` · subtotal visível na fatura ${b(`<span class="tn">${reais(soma(naFatura, l => l.v))}</span>`)}` : ''}${fora.length ? ` · fora do cartão ${b(`<span class="tn">${reais(soma(fora, l => l.v))}</span>`)}` : ''}`;
+  const conta = `${b(`${vis.length} de ${lancs(todos.length)}`)}${naFatura.length ? ` · subtotal visível na fatura ${b(`<span class="tn">${reais(soma(naFatura, l => l.v))}</span>`)}` : ''}${fora.length ? ` · Pix e outros ${b(`<span class="tn">${reais(soma(fora, l => l.v))}</span>`)}` : ''}`;
   const resumo = f && vis.length ? `<div class="filtro-estado" role="status"><span class="grow">Mostrando ${conta}</span>${botao('btn line sm', 'limpar-filtros', { k: 'limpar-filtros' }, 'Limpar filtros')}</div>` : '';
   const podeAdicionar = !s.conta && s.situacao === 'aberta' && s.cards.length > 0;
   return `<div class="revisao-topo"><h2 class="vis" id="lancamentos" tabindex="-1">Lançamentos</h2><div class="tabs" role="group" aria-label="Categoria">${CATEGORIAS.map(([v, r]) => botao('tab', 'categoria', { v, k: 'cat-' + v }, `<span>${r}</span><span class="conta tn">${v === 'todos' ? todos.length : todos.filter(l => categoria(l) === v).length}</span>`, ` aria-pressed="${s.cat === v}"`)).join('')}</div>${podeAdicionar ? botao('btn line', 'lancar', { k: 'lancar' }, ic('mais') + 'Adicionar lançamento') : ''}</div>
-<div class="filtros"><div class="busca">${ic('busca', 'ic bandeira')}<input class="inp" type="search" id="busca" data-k="busca" data-muda="busca" placeholder="Buscar por valor ou lançamento" aria-label="Buscar por valor ou lançamento" value="${esc(s.busca)}"></div>${temFora ? `<div class="revisao-escopo-opcoes" role="group" aria-label="Origem">${[['tudo', 'Tudo'], ['cartoes', 'Cartões'], ['fora', 'Fora do cartão']].map(([v, r]) => botao('btn sm', 'origem', { v, k: 'origem-' + v }, r, ` aria-pressed="${s.origem === v}"`)).join('')}</div>` : ''}${ed.length ? `<label class="marcar"><input class="cb" type="checkbox" data-muda="sel-tudo" data-k="sel-tudo"${at('checked', marc.length === ed.length)}${marc.length && marc.length < ed.length ? ' data-meio="1"' : ''}>Selecionar ${f ? 'visíveis' : 'todos'}</label>` : ''}</div>${resumo}${barra}`;
+<div class="filtros"><div class="busca">${ic('busca', 'ic bandeira')}<input class="inp" type="search" id="busca" data-k="busca" data-muda="busca" placeholder="Buscar por valor ou lançamento" aria-label="Buscar por valor ou lançamento" value="${esc(s.busca)}"></div>${temFora ? `<div class="revisao-escopo-opcoes" role="group" aria-label="Origem">${[['tudo', 'Tudo'], ['cartoes', 'Cartões'], ['fora', 'Pix e outros']].map(([v, r]) => botao('btn sm', 'origem', { v, k: 'origem-' + v }, r, ` aria-pressed="${s.origem === v}"`)).join('')}</div>` : ''}${ed.length ? `<label class="marcar"><input class="cb" type="checkbox" data-muda="sel-tudo" data-k="sel-tudo"${at('checked', marc.length === ed.length)}${marc.length && marc.length < ed.length ? ' data-meio="1"' : ''}>Selecionar ${f ? 'visíveis' : 'todos'}</label>` : ''}</div>${resumo}${barra}`;
 }
 
 function lancamentos(s) {
@@ -323,7 +362,7 @@ const falhaSalvar = m => m.falhou ? alerta('err', `${b('Não foi salvo.')} O que
 function janelaDividir(s) {
   const m = s.modal, l = s.lancs.find(x => x.id === m.id), c = l.c && cartao(s, l.c), r = conferirDivisao(m, l.v), erroAtual = r.erroValor || r.erroPessoa;
   const op = s.pessoas.map(p => [p.id, p.n]), destino = CATEGORIAS.find(x => x[0] === categoria(l))[1];
-  return janela('Editar divisão', 'A compra continua no cartão em que foi cobrada.', `${falhaSalvar(m)}<div class="row dialog-lancamento${c ? ' b-' + c.b : ''}">${c ? '<span class="mini-b"></span>' : ''}<div class="grow"><strong style="font-weight: 600">${esc(l.d)}</strong><div class="mut" style="font-size: 13px">${c ? nomeCartao(c) : 'Fora do cartão'} · ${TIPOS[l.t]}${l.p ? ' ' + l.p : ''}</div></div><strong class="dsp tn" style="font-size: 20px; font-weight: 600">${reais(l.v)}</strong></div>
+  return janela('Editar divisão', 'A compra continua no cartão em que foi cobrada.', `${falhaSalvar(m)}<div class="row dialog-lancamento${c ? ' b-' + c.b : ''}">${c ? '<span class="mini-b"></span>' : ''}<div class="grow"><strong style="font-weight: 600">${esc(l.d)}</strong><div class="mut" style="font-size: 13px">${c ? nomeCartao(c) : 'Pix e outros'} · ${TIPOS[l.t]}${l.p ? ' ' + l.p : ''}</div></div><strong class="dsp tn" style="font-size: 20px; font-weight: 600">${reais(l.v)}</strong></div>
 <div class="partes par"><div><div class="fld"><label class="lab" for="pa">Uma parte com</label>${escolha('pa', op, m.a, { muda: 'div-a' })}</div><div class="fld"><label class="lab" for="p0">Valor</label><div class="money"><span>R$</span><input id="p0" data-k="p0" data-muda="div-valor" class="inp tn" inputmode="decimal" autocomplete="off" value="${esc(m.va)}"${invalido('erro-parte', r.erroValor)}></div></div></div><div><div class="fld"><label class="lab" for="pb">Outra parte com</label>${escolha('pb', op, m.b, { muda: 'div-b' }, invalido('erro-parte', r.erroPessoa))}</div><div class="fld"><label class="lab" for="p1">Valor restante</label><div class="money"><span>R$</span><input id="p1" class="inp tn" value="${r.b === null ? '' : campo(r.b)}" readonly="" style="background: #F7F7FA"></div></div></div></div>${erro('erro-parte', erroAtual)}
 ${l.t === 'parc' ? `<fieldset class="fld segmento"><legend class="lab">Aplicar em</legend><div>${ALCANCES.map(([v, t]) => `<label><input class="vis" type="radio" name="div-alcance" data-muda="div-alcance" data-k="div-alcance-${v}" value="${v}"${at('checked', v === m.alcance)}>${t}</label>`).join('')}</div></fieldset>` : ''}
 <div class="row dica-divisao"><span class="mut">As duas partes entram em ${destino}.</span>${botao('btn line sm', 'metade', { k: 'metade' }, 'Metade para cada')}</div>`,
@@ -336,7 +375,7 @@ function janelaLancar(s) {
   const txt = (id, rot, extra = '', er = '') => `<div class="fld"><label class="lab" for="${id}">${rot}</label><input id="${id}" data-k="${id}" data-muda="lan-${id}" class="inp tn" autocomplete="off" value="${esc(m[id])}"${extra}${invalido('erro-' + id, er)}>${erro('erro-' + id, er)}</div>`;
   const [eValor, eDesc, eQtd] = m.tocado ? [r.erroValor, r.erroDesc, r.erroQtd] : [];
   const conta = parc && r.ok ? `<p class="conta-parcelas tn" role="status">${r.valor !== r.parcela ? `1ª parcela de ${b(reais(r.valor))} e ${m.qtd - 1} de ${b(reais(r.parcela))}` : `${m.qtd} parcelas de ${b(reais(r.parcela))}`} · compra de ${b(reais(r.total))}. Em ${m.venc === 'jan' ? 'janeiro' : 'dezembro'} entra só a parcela 1/${esc(m.qtd)}.</p>` : '';
-  return janela('Adicionar lançamento', 'Para o que ainda não chegou do banco ou ficou fora do cartão.', `${falhaSalvar(m)}${seg('onde', 'Onde foi', [['cartao', 'Cartão'], ['fora', 'Fora do cartão']], m.onde)}${seg('t', 'Tipo', fora ? [['mes', 'Gasto por Pix'], ['rec', 'Recorrente']] : [['mes', 'Compra do mês'], ['parc', 'Parcelado'], ['rec', 'Recorrente']], m.t)}
+  return janela('Adicionar lançamento', 'Para o que ainda não chegou do banco ou foi pago sem cartão.', `${falhaSalvar(m)}${seg('onde', 'Onde foi', [['cartao', 'Cartão'], ['fora', 'Pix e outros']], m.onde)}${seg('t', 'Tipo', fora ? [['mes', 'Gasto por Pix'], ['rec', 'Recorrente']] : [['mes', 'Compra do mês'], ['parc', 'Parcelado'], ['rec', 'Recorrente']], m.t)}
 <div class="partes"><div class="desc-valor">${txt('desc', 'Descrição', '', eDesc)}<div class="fld"><label class="lab" for="valor">${parc ? (m.base === 'total' ? 'Valor da compra' : 'Valor da parcela') : rec ? 'Valor de cada vez' : 'Valor'}</label><div class="money"><span>R$</span><input id="valor" data-k="valor" data-muda="lan-valor" class="inp tn" inputmode="decimal" autocomplete="off" value="${esc(m.valor)}"${invalido('erro-valor', eValor)}></div>${erro('erro-valor', eValor)}</div></div></div>
 ${parc ? `<div class="partes"><div>${seg('base', 'O valor digitado é', [['parcela', 'Por parcela'], ['total', 'Da compra']], m.base)}${txt('qtd', 'Quantidade de parcelas', ' inputmode="numeric"', eQtd)}</div></div>${conta}` : ''}
 ${fora ? `<div class="partes"><div>${txt('data', rec ? 'Próxima data' : 'Data do gasto', ' inputmode="numeric"')}${rec ? `<div class="fld"><label class="lab" for="freq">Frequência</label>${escolha('freq', [['mes', 'Todo mês'], ['ano', 'Todo ano']], m.freq, { muda: 'lan-freq' })}</div>` : ''}</div></div>` : `<div class="partes"><div><div class="fld"><label class="lab" for="cartao">Cartão</label>${escolha('cartao', s.cards.map(c => [c.id, nomeCartao(c)]), m.cartao, { muda: 'lan-cartao' })}</div><div class="fld"><label class="lab" for="venc">Vencimento da fatura</label>${escolha('venc', [['dez', 'dezembro de 2026'], ['jan', 'janeiro de 2027']], m.venc, { muda: 'lan-venc' })}</div></div></div>`}
@@ -449,12 +488,12 @@ const JANELAS = { dividir: janelaDividir, lancar: janelaLancar, dono: gavetaDono
 function tela(s) {
   if (s.login) return telaLogin(s);
   const corpo = s.tela === 'config' ? `<section class="col config">${telaConfig(s)}</section>`
-    : `<div class="col resumo-relatorio"><h1 class="vis">Geral</h1>${s.leitura === 'primeira' ? primeiraLeitura() : navegacao(s) + blocos(s) + avisos(s) + limites(s) + quadroTotais(s) + lancamentos(s)}</div>`;
+    : `<div class="col resumo-relatorio"><h1 class="vis">Geral</h1>${s.leitura === 'primeira' ? primeiraLeitura() : navegacao(s) + blocos(s) + avisos(s) + gastos(s) + (s.visao === 'geral' ? quadroTotais(s) : ultimasParcelas(s)) + lancamentos(s)}</div>`;
   return `${cabecalho(s)}<main id="conteudo" class="grow"${at('inert', s.modal)}><div class="wrap">${corpo}</div></main><div class="janela">${s.modal ? JANELAS[s.modal.q](s) : ''}</div><div role="status">${s.toast ? `<div class="toast"><span class="ok-dot">${ic('ok')}</span><span>${esc(s.toast.t)}</span>${s.toast.volta ? botao('btn hghost sm', 'voltar-edicao', { k: 'voltar-edicao' }, 'Desfazer') : ''}</div>` : ''}</div>${s.arrasto ? faixaNoAr(s, cartao(s, s.arrasto.id), s.arrasto) : ''}`;
 }
 
 const foto = s => JSON.stringify({ lancs: s.lancs, pessoas: s.pessoas, cards: s.cards, limites: s.limites, ausentes: s.ausentes, usuarios: s.usuarios, acessos: s.acessos });
-const Finny = { completar, tela, foto, totais, daFatura, reais, centavos, conferirDivisao, conferirLancamento, partes: { ICONES: D, ic, marca, alerta, b, botao, giro, dados, cabecalho, calendario, navegacao, blocos, limites, quadroTotais, ferramentas, grupo, linhaLancamento, linhaAusente, menuResponsavel, celulaResponsavel, celulaTipo, janelaDividir, janelaLancar, janelaExcluir, gavetaDono, faixaCartao, menuMover, faixaNoAr, vaga, acessoDaColuna, colunaResponsavel, semResponsavel, avatar, osso, decisao, escolha, erro, AVISOS_LOGIN, botaoGoogle, blocoEntrada, pilhaDeCartoes, semCartoes } };
+const Finny = { completar, tela, foto, totais, daFatura, reais, centavos, conferirDivisao, conferirLancamento, partes: { ICONES: D, ic, marca, alerta, b, botao, giro, dados, cabecalho, calendario, navegacao, blocos, gastos, quadroTotais, ultimasParcelas, ferramentas, grupo, linhaLancamento, linhaAusente, menuResponsavel, celulaResponsavel, celulaTipo, janelaDividir, janelaLancar, janelaExcluir, gavetaDono, faixaCartao, menuMover, faixaNoAr, vaga, acessoDaColuna, colunaResponsavel, semResponsavel, avatar, osso, decisao, escolha, erro, AVISOS_LOGIN, botaoGoogle, blocoEntrada, pilhaDeCartoes, semCartoes } };
 if (typeof module !== 'undefined' && module.exports) { module.exports = Finny; return; }
 
 /* ---------- Ações (só no navegador) ---------- */
@@ -553,10 +592,33 @@ function pedirAlcance(s, raiz, d, parcelada) {
 }
 const noAlcance = (l, d) => l.t === 'parc' ? (d.alcance === 'todas' ? ', todas as parcelas' : `, parcela ${l.p}`) : '';
 
+/* Rola até o grupo e, quando chega, acende a borda e as linhas em ouro. */
+function irAte(grupo) {
+  if (!grupo) return;
+  const fundo = document.documentElement.scrollHeight - innerHeight;
+  const destino = Math.max(0, Math.min(fundo, scrollY + grupo.getBoundingClientRect().top - 16));
+  let chegou = false;
+  const destacar = () => {
+    if (chegou) return;
+    chegou = true;
+    grupo.focus({ preventScroll: true });
+    grupo.animate([{ boxShadow: '0 0 0 0 rgba(181,146,74,0)' }, { boxShadow: '0 0 0 4px rgba(181,146,74,.55)', offset: .25 }, { boxShadow: '0 0 0 0 rgba(181,146,74,0)' }], { duration: 1600, easing: 'ease-out' });
+    grupo.querySelectorAll('tbody tr').forEach((linha, i) => linha.animate([{ backgroundColor: '#F6EBCF' }, { backgroundColor: 'transparent' }], { duration: 1400, delay: i * 90, easing: 'ease-out' }));
+  };
+  if (Math.abs(destino - scrollY) < 2) { destacar(); return; }
+  addEventListener('scrollend', destacar, { once: true });
+  setTimeout(destacar, 1200);
+  scrollTo({ top: destino, behavior: calmo() ? 'auto' : 'smooth' });
+}
+
 const ACOES = {
   visao(s, d) { s.visao = d.v; s.recorte = []; s.sel = []; s.menu = null; if (s.origem === 'fora' && !deFora(s).length) s.origem = 'tudo'; },
   categoria(s, d) { s.cat = d.v; },
   origem(s, d) { s.origem = d.v; },
+  'ver-pix'(s, d, raiz) {
+    if (!deFora(s).some(l => passa(s, l))) Object.assign(s, filtroVazio);
+    depois(() => irAte(raiz.querySelector('#fora')));
+  },
   'todos-cartoes'(s) { s.recorte = []; s.menu = null; return 'cartoes'; },
   'limpar-filtros'(s) { Object.assign(s, filtroVazio); return 'busca'; },
   'limpar-selecao'(s) { s.sel = []; return 'sel-tudo'; },
@@ -622,7 +684,7 @@ const ACOES = {
   'tentar-salvar'(s, d, raiz) { const p = s.pendente; editar(raiz, p.t, e => dar(achar(e, p.id), p.r), 'resp-' + p.id); },
   copiar(s, d, raiz) {
     const t = totais(s), cards = cartoesVisiveis(s), parcial = cards.length < s.cards.length || cards.some(c => c.falhou);
-    const txt = [`Finny · ${mesDe(s)} de ${s.mes.slice(0, 4)}`, `Fatura: ${reais(soma(t, x => x.total))}${parcial ? ' (parcial)' : ''}`].concat(t.map(x => `${x.n}: ${reais(x.total)}${x.fora ? ` + ${reais(x.fora)} fora do cartão` : ''}`)).join('\n');
+    const txt = [`Finny · ${mesDe(s)} de ${s.mes.slice(0, 4)}`, `Fatura: ${reais(soma(t, x => x.total))}${parcial ? ' (parcial)' : ''}`].concat(t.map(x => `${x.n}: ${reais(x.total)}${x.fora ? ` + ${reais(x.fora)} em Pix e outros` : ''}`)).join('\n');
     const fim = r => { avisar(raiz, r); desenhar(raiz); };
     if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => fim('Resumo copiado'), () => fim('O navegador não deixou copiar'));
     else fim('O navegador não deixou copiar');
@@ -637,7 +699,7 @@ const ACOES = {
     if (!r.ok) return;
     m.salvando = true; m.falhou = false;
     const id = 'n' + Date.now(), nome = m.desc.trim(), fora = m.onde === 'fora', parc = !fora && m.t === 'parc', dia = m.data.slice(0, 5), outroMes = !fora && m.venc === 'jan';
-    setTimeout(() => editar(raiz, outroMes ? `${nome} entrou na fatura de janeiro` : `${nome} adicionado em ${fora ? 'Fora do cartão' : nomeCartao(cartao(s, m.cartao))}`, e => {
+    setTimeout(() => editar(raiz, outroMes ? `${nome} entrou na fatura de janeiro` : `${nome} adicionado em ${fora ? 'Pix e outros' : nomeCartao(cartao(s, m.cartao))}`, e => {
       e.modal = null;
       if (outroMes) return;
       e.lancs.forEach(l => { delete l.novo; });
@@ -722,7 +784,7 @@ document.addEventListener('click', e => {
     const k = ACOES[el.dataset.acao](s, el.dataset, raiz, e);
     desenhar(raiz);
     if (typeof k === 'string') focar(raiz, k);
-  } else if ((s.menu || s.cal || s.digitando) && !e.target.closest('.quem-menu, .cal-pop, .acesso')) { s.menu = s.cal = s.digitando = null; desenhar(raiz); }
+  } else if ((s.menu || s.cal || s.digitando) && !e.target.closest('.quem-menu, .cal-pop, .acesso, .balao')) { s.menu = s.cal = s.digitando = null; desenhar(raiz); }
 });
 function mudou(e) {
   const el = e.target, raiz = raizDe(el);

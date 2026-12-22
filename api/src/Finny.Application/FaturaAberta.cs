@@ -35,7 +35,7 @@ public sealed record LeituraPersistida(
     IReadOnlyList<Ocorrencia> Cobrancas, IReadOnlyList<CoberturaBancaria> Cobertura,
     bool HouveDadosNaTentativa, DateTimeOffset? UltimaTentativa,
     IReadOnlyList<Responsavel> Responsaveis, IReadOnlyDictionary<Guid, Atribuicao> Atribuicoes,
-    IReadOnlyDictionary<Guid, Divisao> Divisoes);
+    IReadOnlyDictionary<Guid, Divisao> Divisoes, IReadOnlyDictionary<ChaveDoCartao, VinculoDoCartao> Vinculos);
 
 public sealed record ValorExibido([property: JsonPropertyName("decimal")] string Decimal, string Formatado);
 public sealed record CoberturaExibida(string Origem, string Situacao, string? Motivo);
@@ -61,6 +61,9 @@ public sealed record ContagemDaCategoria(string Chave, string Nome, int Quantida
 /// <summary>O que a lista mostra. <c>QuantidadeTotal</c> e <c>Categorias</c> são da fatura integral.</summary>
 public sealed record RevisaoExibida(
     int QuantidadeTotal, int QuantidadeVisivel, IReadOnlyList<ContagemDaCategoria> Categorias, ValorExibido SubtotalVisivel);
+/// <summary>
+/// A fatura integral ou a de uma aba. <c>Abas</c> traz quem tem cartão neste vencimento, e <c>AbaAtiva</c> fica nula na Geral.
+/// </summary>
 public sealed record FaturaAberta(
     string Situacao, string? Vencimento, string? VencimentoExibicao, DateTimeOffset? UltimaLeituraUtil,
     string? UltimaLeituraExibicao, IReadOnlyList<CoberturaExibida> Cobertura,
@@ -68,11 +71,11 @@ public sealed record FaturaAberta(
     string? CoberturaExibicao = null, string? UltimaTentativaExibicao = null,
     IReadOnlyList<CategoriaExibida>? Categorias = null,
     IReadOnlyList<Responsavel>? Responsaveis = null, IReadOnlyList<TotalDoResponsavel>? TotaisPorResponsavel = null,
-    RevisaoExibida? Revisao = null);
+    RevisaoExibida? Revisao = null, IReadOnlyList<Responsavel>? Abas = null, Guid? AbaAtiva = null);
 
 public sealed class ConsultarFaturas(ILeiturasFatura leituras)
 {
-    private static readonly CultureInfo Portugues = CultureInfo.GetCultureInfo("pt-BR");
+    private static readonly CultureInfo Portugues = Exibicao.Portugues;
 
     /// <summary>A fatura integral, com a lista completa.</summary>
     public Task<FaturaAberta> ExecutarAsync(ContaId conta, CancellationToken cancelamento) =>
@@ -82,69 +85,82 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
     public async Task<FaturaAberta> ExecutarAsync(ContaId conta, CriteriosDaRevisao criterios, CancellationToken cancelamento)
     {
         var leitura = await leituras.ConsultarAsync(conta, cancelamento);
-        if (leitura is null)
-            return new("primeiraLeitura", null, null, null, null, [], null, []);
+        return leitura is null ? new("primeiraLeitura", null, null, null, null, [], null, []) : Projetar(leitura, null, criterios);
+    }
 
+    /// <summary>
+    /// A fatura só com os cartões vinculados ao responsável ou nulo quando ele não tem cartão neste vencimento.
+    /// </summary>
+    public async Task<FaturaAberta?> ExecutarAsync(
+        ContaId conta, Guid responsavel, CriteriosDaRevisao criterios, CancellationToken cancelamento)
+    {
+        var leitura = await leituras.ConsultarAsync(conta, cancelamento);
+        return leitura is null || !Abas(leitura).Any(aba => aba.Id == responsavel) ? null : Projetar(leitura, responsavel, criterios);
+    }
+
+    private static FaturaAberta Projetar(LeituraPersistida leitura, Guid? aba, CriteriosDaRevisao criterios)
+    {
         var mes = MesAberto(leitura);
-        var ciclos = leitura.Ciclos.Where(ciclo => ciclo.Aberto && ciclo.Mes == mes)
-            .OrderBy(ciclo => ciclo.Instituicao, StringComparer.Create(Portugues, ignoreCase: true))
-            .ThenBy(ciclo => ciclo.Final, StringComparer.Ordinal).ToArray();
-        var recorte = LancamentosDoRecorte(leitura).ToArray();
-        var distribuicao = new DistribuicaoPorResponsavel(leitura, recorte);
-        var itens = recorte.ToLookup(item => (item.Cobranca.Conexao, item.Cobranca.Credito, item.Cobranca.Final));
-        var pendentes = leitura.Cobrancas.Where(item => item.MotivoPendente is not null &&
-            item.Cobranca.Natureza != Natureza.Pagamento && (item.Cobranca.Mes is null || item.Cobranca.Mes == mes))
-            .ToLookup(item => (item.Cobranca.Conexao, item.Cobranca.Credito));
-        var origens = leitura.Cobertura.ToLookup(origem => (origem.Conexao, origem.Credito));
-        var cobertura = leitura.Cobertura.Select(origem => new CoberturaExibida(origem.Nome,
-            origem.Completa ? "completa" : "indisponivel", origem.Motivo)).ToList();
-        foreach (var grupo in pendentes)
-        {
-            var nome = origens[(grupo.Key.Conexao, grupo.Key.Credito)].FirstOrDefault()?.Nome ??
-                ciclos.FirstOrDefault(ciclo => ciclo.Conexao == grupo.Key.Conexao && ciclo.Credito == grupo.Key.Credito)?.Instituicao ?? "Pluggy";
-            foreach (var tipo in grupo.Select(item => item.MotivoPendente).Distinct())
-                cobertura.Add(new(nome, "parcial", tipo == "identidade"
-                    ? "Há cobranças aguardando conciliação." : "Há cobranças aguardando confirmação do vencimento."));
-        }
+        var ciclos = CiclosAbertos(leitura).Where(ciclo => aba is null || DonoDoCartao(leitura, ciclo) == aba).ToArray();
+        var fatura = LancamentosDoRecorte(leitura).ToArray();
+        // A distribuição parte da fatura inteira, para uma compra ter as mesmas partes na Geral e nas abas.
+        var distribuicao = new DistribuicaoPorResponsavel(leitura, fatura);
+        var chaves = ciclos.Select(ChaveDoCartao.De).ToHashSet();
+        var recorte = fatura.Where(item => chaves.Contains(ChaveDoCartao.De(item.Cobranca))).ToArray();
+        var itens = recorte.ToLookup(item => ChaveDoCartao.De(item.Cobranca));
+        var cobertura = aba is null ? CoberturaDaFatura.Integral(leitura, mes, ciclos, itens)
+            : CoberturaDaFatura.DosCartoes(leitura, mes, ciclos, itens);
 
-        var cartoes = new List<CartaoDaRevisao>(ciclos.Length);
-        var temValor = false;
-        foreach (var ciclo in ciclos)
+        var cartoes = ciclos.Select(ciclo =>
         {
-            var linhas = itens[(ciclo.Conexao, ciclo.Credito, ciclo.Final)];
-            var origensDoCartao = origens[(ciclo.Conexao, ciclo.Credito)];
-            var temPendencia = pendentes[(ciclo.Conexao, ciclo.Credito)].Any();
-            var problemas = temPendencia ||
-                origens[(ciclo.Conexao, null)].Any(origem => !origem.Completa) ||
-                !origensDoCartao.Any(origem => origem.Completa);
-            if (!origensDoCartao.Any() && !cobertura.Any(origem => origem.Origem == ciclo.Instituicao && origem.Situacao != "completa"))
-                cobertura.Add(new(ciclo.Instituicao, "indisponivel", "A origem não retornou os dados da conta de crédito."));
-            var valorConhecido = linhas.Any() || (ciclo.DadosConfirmados && !temPendencia);
-            var subtotal = linhas.Sum(item => (decimal)item.Cobranca.Centavos);
-            temValor |= valorConhecido;
+            var chave = ChaveDoCartao.De(ciclo);
+            var estado = cobertura.Cartoes[chave];
             var emConferencia = leitura.Cobrancas.Where(item => item.Manual && item.MotivoPendente is not null &&
-                item.Cobranca.Mes == mes && item.Cobranca.Conexao == ciclo.Conexao &&
-                item.Cobranca.Credito == ciclo.Credito && item.Cobranca.Final == ciclo.Final);
-            cartoes.Add(PrepararCartao(ciclo, linhas, emConferencia, distribuicao, valorConhecido ? Dinheiro(subtotal) : null,
-                problemas ? valorConhecido ? "parcial" : "indisponivel" : "completa"));
-        }
+                item.Cobranca.Mes == mes && ChaveDoCartao.De(item.Cobranca) == chave);
+            return PrepararCartao(ciclo, itens[chave], emConferencia, distribuicao,
+                estado.ValorConhecido ? Dinheiro(itens[chave].Sum(item => (decimal)item.Cobranca.Centavos)) : null,
+                estado.Situacao, DonoDoCartao(leitura, ciclo) is null);
+        }).ToArray();
 
+        var temValor = cobertura.Cartoes.Values.Any(cartao => cartao.ValorConhecido);
         var total = temValor ? Dinheiro(recorte.Sum(item => (decimal)item.Cobranca.Centavos)) : null;
-        var situacao = total is null ? "indisponivel"
-            : !leitura.HouveDadosNaTentativa && leitura.UltimaLeituraUtil is not null ? "falhaComDados"
-            : cobertura.Any(origem => origem.Situacao != "completa") ? "parcial" : "completa";
+        var situacao = cobertura.Situar(temValor);
         var exibicao = mes is null ? null : DateOnly.ParseExact(mes + "-01", "yyyy-MM-dd")
             .ToString("MMMM 'de' yyyy", Portugues);
-        var instante = leitura.UltimaLeituraUtil;
+        var instante = cobertura.UltimaLeituraUtil;
         var responsaveis = Ordenar(leitura.Responsaveis.Append(Responsavel.Voce));
         var totais = total is null ? [] : TotalizarPorResponsavel(recorte, distribuicao);
         var (revisao, visiveis) = RevisaoDaFatura.Projetar(cartoes, criterios, Dinheiro);
         return new(situacao, mes,
             exibicao is null ? null : Portugues.TextInfo.ToTitleCase(exibicao).Replace(" De ", " de "),
-            instante, ExibirInstante(instante), cobertura.Distinct().ToArray(), total, visiveis,
+            instante, ExibirInstante(instante), cobertura.Origens, total, visiveis,
             ExibirCobertura(situacao, recorte.Length, [.. cartoes.Select(cartao => cartao.Exibido)]), ExibirInstante(leitura.UltimaTentativa),
-            TotalizarCategorias(totais), responsaveis, [.. totais.Select(ExibirTotal)], revisao);
+            TotalizarCategorias(totais), responsaveis, [.. totais.Select(ExibirTotal)], revisao, Abas(leitura), aba);
     }
+
+    /// <summary>Os responsáveis com pelo menos um cartão vinculado no vencimento aberto.</summary>
+    private static Responsavel[] Abas(LeituraPersistida leitura)
+    {
+        var donos = CiclosAbertos(leitura).Select(ciclo => DonoDoCartao(leitura, ciclo)).ToHashSet();
+        return Ordenar(leitura.Responsaveis.Append(Responsavel.Voce).Where(responsavel => donos.Contains(responsavel.Id)));
+    }
+
+    private static Guid? DonoDoCartao(LeituraPersistida leitura, CicloBancario ciclo) =>
+        leitura.Vinculos.GetValueOrDefault(ChaveDoCartao.De(ciclo))?.ResponsavelId;
+
+    /// <summary>Os cartões do vencimento aberto, na ordem em que aparecem na Geral.</summary>
+    public static CicloBancario[] CiclosAbertos(LeituraPersistida leitura)
+    {
+        var mes = MesAberto(leitura);
+        return OrdenarCiclos(leitura.Ciclos.Where(ciclo => ciclo.Aberto && ciclo.Mes == mes));
+    }
+
+    public static CicloBancario[] OrdenarCiclos(IEnumerable<CicloBancario> ciclos) =>
+        [.. ciclos.OrderBy(ciclo => ciclo.Instituicao, StringComparer.Create(Portugues, ignoreCase: true))
+            .ThenBy(ciclo => ciclo.Final, StringComparer.Ordinal)];
+
+    public static string NomeDoCartao(CicloBancario ciclo) =>
+        ciclo.Final is null ? ciclo.Instituicao + " · Sem final" : ciclo.Instituicao + " •• " + ciclo.Final;
 
     public static string? MesAberto(LeituraPersistida leitura) =>
         leitura.Ciclos.Where(ciclo => ciclo.Aberto).Select(ciclo => ciclo.Mes).Order(StringComparer.Ordinal).FirstOrDefault();
@@ -172,16 +188,15 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
 
     private static CartaoDaRevisao PrepararCartao(
         CicloBancario ciclo, IEnumerable<Ocorrencia> cobrancas, IEnumerable<Ocorrencia> emConferencia,
-        DistribuicaoPorResponsavel distribuicao, ValorExibido? subtotal, string situacao)
+        DistribuicaoPorResponsavel distribuicao, ValorExibido? subtotal, string situacao, bool semResponsavel)
     {
         var linhas = EstornosParcelados.Organizar(OrdenarLancamentos(cobrancas))
             .Select(bloco => new LinhaDaRevisao(bloco.Agrupado
                 ? ExibirCompra(bloco, distribuicao) : ExibirLancamento(bloco.Itens[0], distribuicao), bloco.Itens))
             .Concat(emConferencia.Select(item => new LinhaDaRevisao(ExibirLancamento(item, distribuicao), [item]))).ToArray();
-        var nome = ciclo.Final is null ? ciclo.Instituicao + " · Sem final" : ciclo.Instituicao + " •• " + ciclo.Final;
-        return new(new($"{ciclo.Conexao}/{ciclo.Credito}/{ciclo.Final}", nome, ciclo.Bandeira,
+        return new(new(ChaveDoCartao.De(ciclo).Id, NomeDoCartao(ciclo), ciclo.Bandeira,
             subtotal, situacao,
-            ciclo.Vencimento?.ToString("dd/MM/yyyy", Portugues), [.. linhas.Select(linha => linha.Exibida)]), linhas);
+            ciclo.Vencimento?.ToString("dd/MM/yyyy", Portugues), [.. linhas.Select(linha => linha.Exibida)], semResponsavel), linhas);
     }
 
     private static LancamentoExibido ExibirCompra(EstornosParcelados.Bloco bloco, DistribuicaoPorResponsavel distribuicao)
@@ -258,7 +273,7 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
         [.. partes.SelectMany(parte => parte.Categorias).GroupBy(item => item.Categoria)
             .Select(categoria => new CategoriaExibida(categoria.Key, Dinheiro(categoria.Sum(item => item.Centavos))))];
 
-    private static Responsavel[] Ordenar(IEnumerable<Responsavel> responsaveis) =>
+    public static Responsavel[] Ordenar(IEnumerable<Responsavel> responsaveis) =>
         [.. responsaveis.OrderBy(item => item != Responsavel.Voce)
             .ThenBy(item => item.Nome, StringComparer.Create(Portugues, ignoreCase: true)).ThenBy(item => item.Id)];
 
@@ -275,12 +290,7 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
     private static string? ExibirInstante(DateTimeOffset? instante) =>
         instante?.ToOffset(TimeSpan.FromHours(-3)).ToString("dd/MM/yyyy 'às' HH:mm", Portugues);
 
-    private static ValorExibido Dinheiro(decimal centavos)
-    {
-        var valor = centavos / 100m;
-        return new(valor.ToString("F2", CultureInfo.InvariantCulture),
-            valor.ToString("C2", Portugues).Replace('\u00a0', ' '));
-    }
+    private static ValorExibido Dinheiro(decimal centavos) => Exibicao.Dinheiro(centavos);
 }
 
 public sealed class ImportarCobrancas(

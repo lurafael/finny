@@ -5,15 +5,17 @@ import { CartaoDaFatura, contar, type AcoesDaFatura } from './CartaoDaFatura';
 import { useRevisao } from './useRevisao';
 
 /** Os lançamentos por cartão, com a busca e as categorias. Digitar atualiza só os controles. */
-export function ListaDeLancamentos({ integral, acoes, contexto, aoConsultar, aoReler }: {
+export function ListaDeLancamentos({ integral, responsavelId, acoes, contexto, aoConsultar, aoReler }: {
+  /** A leitura sem busca nem categoria, da Geral ou da aba. */
   integral: Fatura;
+  responsavelId?: string;
   acoes: AcoesDaFatura;
   contexto: RefObject<AbortController | undefined>;
   aoConsultar: (fatura: Fatura | undefined) => void;
   aoReler: (fatura: Fatura) => void;
 }) {
   const { criterios, situacao, resultado, desatualizada, digitar, escolherCategoria, limpar, repetir } =
-    useRevisao(integral, contexto, aoConsultar, aoReler);
+    useRevisao(integral, contexto, aoConsultar, aoReler, responsavelId);
   const campo = useRef<HTMLInputElement>(null);
   const { cartoes, revisao } = resultado?.fatura ?? integral;
   const filtro = resultado && `${resultado.criterios.categoria}:${resultado.criterios.busca}`;

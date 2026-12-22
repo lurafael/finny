@@ -1,0 +1,277 @@
+- banner:
+  - strong: Finny
+  - navigation "Principal":
+    - link "Geral":
+      - /url: Finny-3-Geral.dc.html
+    - link "Configurações":
+      - /url: Finny-1-Cartoes.dc.html
+  - status: Edições salvas no Finny
+- main:
+  - heading "Geral" [level=1]
+  - text: Vencimento Dezembro
+  - link "Janeiro":
+    - /url: Finny-3b-Proxima-Fatura.dc.html
+  - link "Fevereiro":
+    - /url: Finny-3b-Fevereiro.dc.html
+  - button "Escolher outro vencimento"
+  - text: Visão dos cartões
+  - group "Visão dos cartões":
+    - button "Geral"
+    - button "Você"
+    - button "Gabi"
+    - button "Mãe"
+    - button "Todos os cartões"
+  - region "Faturas em aberto":
+    - heading "Faturas em aberto" [level=2]
+    - status:
+      - text: "Dados do banco: hoje às 14:02"
+      - button "Atualizar dados do banco"
+    - text: R$ 1.306,67
+    - button "Copiar resumo"
+    - group "Totais":
+      - term: Você
+      - definition: R$ 928,47
+      - term: Adilson
+      - definition: R$ 180,00
+      - term: João
+      - definition: R$ 64,50
+      - term:
+        - 'button "Mais 3 pessoas: R$ 133,70" [expanded]': Mais 3
+      - definition: R$ 133,70
+      - definition:
+        - list:
+          - listitem:
+            - text: Mãe
+            - strong: R$ 48,70
+          - listitem:
+            - text: Ana
+            - strong: R$ 45,00
+          - listitem:
+            - text: Gabi
+            - strong: R$ 40,00
+  - region "Gastos de Você":
+    - heading "Parcelados e recorrentes" [level=2]
+    - text: R$ 574,80
+    - 'meter "Parcelados e recorrentes: 36% do limite"'
+    - paragraph:
+      - strong: R$ 1.025,20 disponível
+      - text: de R$ 1.600,00
+    - heading "Compras do mês" [level=2]
+    - text: R$ 392,40
+    - 'meter "Compras do mês: 25% do limite"'
+    - paragraph:
+      - strong: R$ 1.207,60 disponível
+      - text: de R$ 1.600,00
+    - heading "Pix e outros" [level=2]
+    - button "Ver os lançamentos de Pix e outros": Ver
+    - text: R$ 25,00
+  - region "Últimas parcelas":
+    - heading "Últimas parcelas" [level=2]
+    - paragraph: 1 parcela termina em janeiro e sai da fatura de fevereiro
+    - text: R$ 149,90
+    - table "Últimas parcelas de janeiro":
+      - rowgroup:
+        - row "Lançamento Cartão Valor":
+          - columnheader "Lançamento"
+          - columnheader "Cartão"
+          - columnheader "Valor"
+      - rowgroup:
+        - row "Curso online Parcela 12/12 Santander •• 4021 R$ 149,90":
+          - rowheader "Curso online Parcela 12/12":
+            - strong: Curso online
+            - text: Parcela 12/12
+          - cell "Santander •• 4021"
+          - cell "R$ 149,90"
+  - region "Lançamentos":
+    - heading "Lançamentos" [level=2]
+    - group "Categoria":
+      - button "Todos 12" [pressed]
+      - button "Parcelados e recorrentes 5"
+      - button "Compras do mês 5"
+      - button "Estornos e encargos 2"
+    - button "Adicionar lançamento"
+    - searchbox "Buscar por valor ou lançamento"
+    - group "Origem":
+      - button "Tudo" [pressed]
+      - button "Cartões"
+      - button "Pix e outros"
+    - checkbox "Selecionar todos"
+    - text: Selecionar todos
+    - region "Itaú •• 2345":
+      - checkbox "Selecionar todos de Itaú •• 2345"
+      - heading "Itaú •• 2345 Mastercard" [level=3]:
+        - text: Itaú •• 2345
+        - img "Mastercard"
+      - text: Seu cartão · 4 lançamentos Subtotal
+      - strong: R$ 334,40
+      - table "Lançamentos de Itaú •• 2345":
+        - rowgroup:
+          - row "Lançamento Valor Tipo Responsável":
+            - columnheader "Lançamento"
+            - columnheader "Valor"
+            - columnheader "Tipo"
+            - columnheader "Responsável"
+        - rowgroup:
+          - 'row "Selecionar Restaurante da Praça Restaurante da Praça Manual 19/12 R$ 80,00 Tipo de Restaurante da Praça: Compra do mês Responsável por Restaurante da Praça: Você"':
+            - cell "Selecionar Restaurante da Praça Restaurante da Praça Manual 19/12":
+              - checkbox "Selecionar Restaurante da Praça"
+              - button "Restaurante da Praça"
+              - text: Manual 19/12
+            - cell "R$ 80,00"
+            - 'cell "Tipo de Restaurante da Praça: Compra do mês"':
+              - 'button "Tipo de Restaurante da Praça: Compra do mês"': Compra do mês
+            - 'cell "Responsável por Restaurante da Praça: Você"':
+              - 'button "Responsável por Restaurante da Praça: Você"': Você
+          - 'row "Selecionar Livraria Central Livraria Central 18/12 R$ 64,50 Tipo de Livraria Central: Compra do mês Responsável por Livraria Central: João"':
+            - cell "Selecionar Livraria Central Livraria Central 18/12":
+              - checkbox "Selecionar Livraria Central"
+              - button "Livraria Central"
+              - text: 18/12
+            - cell "R$ 64,50"
+            - 'cell "Tipo de Livraria Central: Compra do mês"':
+              - 'button "Tipo de Livraria Central: Compra do mês"': Compra do mês
+            - 'cell "Responsável por Livraria Central: João"':
+              - 'button "Responsável por Livraria Central: João"': João
+          - 'row "Selecionar Plano de celular Plano de celular 10/12 R$ 100,00 Tipo de Plano de celular: Recorrente Responsável por Plano de celular: Você e Gabi"':
+            - cell "Selecionar Plano de celular Plano de celular 10/12":
+              - checkbox "Selecionar Plano de celular"
+              - button "Plano de celular"
+              - text: 10/12
+            - cell "R$ 100,00"
+            - 'cell "Tipo de Plano de celular: Recorrente"':
+              - 'button "Tipo de Plano de celular: Recorrente"': Recorrente
+            - 'cell "Responsável por Plano de celular: Você e Gabi"':
+              - 'button "Responsável por Plano de celular: Você e Gabi"': Você e Gabi
+          - 'row "Selecionar Academia Academia 05/12 R$ 89,90 Tipo de Academia: Recorrente Responsável por Academia: Você e Ana"':
+            - cell "Selecionar Academia Academia 05/12":
+              - checkbox "Selecionar Academia"
+              - button "Academia"
+              - text: 05/12
+            - cell "R$ 89,90"
+            - 'cell "Tipo de Academia: Recorrente"':
+              - 'button "Tipo de Academia: Recorrente"': Recorrente
+            - 'cell "Responsável por Academia: Você e Ana"':
+              - 'button "Responsável por Academia: Você e Ana"': Você e Ana
+    - region "Nubank •• 5530":
+      - checkbox "Selecionar todos de Nubank •• 5530"
+      - heading "Nubank •• 5530 Mastercard" [level=3]:
+        - text: Nubank •• 5530
+        - img "Mastercard"
+      - text: Seu cartão · 4 lançamentos Subtotal
+      - strong: R$ 686,97
+      - table "Lançamentos de Nubank •• 5530":
+        - rowgroup:
+          - row "Lançamento Valor Tipo Responsável":
+            - columnheader "Lançamento"
+            - columnheader "Valor"
+            - columnheader "Tipo"
+            - columnheader "Responsável"
+        - rowgroup:
+          - 'row "Selecionar Mercado da Vila Mercado da Vila 17/12 R$ 312,40 Tipo de Mercado da Vila: Compra do mês Responsável por Mercado da Vila: Você"':
+            - cell "Selecionar Mercado da Vila Mercado da Vila 17/12":
+              - checkbox "Selecionar Mercado da Vila"
+              - button "Mercado da Vila"
+              - text: 17/12
+            - cell "R$ 312,40"
+            - 'cell "Tipo de Mercado da Vila: Compra do mês"':
+              - 'button "Tipo de Mercado da Vila: Compra do mês"': Compra do mês
+            - 'cell "Responsável por Mercado da Vila: Você"':
+              - 'button "Responsável por Mercado da Vila: Você"': Você
+          - 'row "Selecionar Farmácia Popular Farmácia Popular 14/12 R$ 48,70 Tipo de Farmácia Popular: Compra do mês Responsável por Farmácia Popular: Mãe"':
+            - cell "Selecionar Farmácia Popular Farmácia Popular 14/12":
+              - checkbox "Selecionar Farmácia Popular"
+              - button "Farmácia Popular"
+              - text: 14/12
+            - cell "R$ 48,70"
+            - 'cell "Tipo de Farmácia Popular: Compra do mês"':
+              - 'button "Tipo de Farmácia Popular: Compra do mês"': Compra do mês
+            - 'cell "Responsável por Farmácia Popular: Mãe"':
+              - 'button "Responsável por Farmácia Popular: Mãe"': Mãe
+          - 'row "Selecionar Notebook Notebook Compra 05/09/2026 R$ 320,00 Parcela 4/10 Responsável por Notebook: Você"':
+            - cell "Selecionar Notebook Notebook Compra 05/09/2026":
+              - checkbox "Selecionar Notebook"
+              - button "Notebook"
+              - text: Compra 05/09/2026
+            - cell "R$ 320,00"
+            - cell "Parcela 4/10"
+            - 'cell "Responsável por Notebook: Você"':
+              - 'button "Responsável por Notebook: Você"': Você
+          - 'row "Selecionar IOF de compra internacional IOF de compra internacional 07/12 R$ 5,87 Encargo Responsável por IOF de compra internacional: Você"':
+            - cell "Selecionar IOF de compra internacional IOF de compra internacional 07/12":
+              - checkbox "Selecionar IOF de compra internacional"
+              - button "IOF de compra internacional"
+              - text: 07/12
+            - cell "R$ 5,87"
+            - cell "Encargo"
+            - 'cell "Responsável por IOF de compra internacional: Você"':
+              - 'button "Responsável por IOF de compra internacional: Você"': Você
+    - region "Santander •• 4021":
+      - checkbox "Selecionar todos de Santander •• 4021"
+      - heading "Santander •• 4021 VISA" [level=3]
+      - text: Seu cartão · 3 lançamentos Subtotal
+      - strong: R$ 285,30
+      - table "Lançamentos de Santander •• 4021":
+        - rowgroup:
+          - row "Lançamento Valor Tipo Responsável":
+            - columnheader "Lançamento"
+            - columnheader "Valor"
+            - columnheader "Tipo"
+            - columnheader "Responsável"
+        - rowgroup:
+          - 'row "Selecionar Posto Avenida Posto Avenida 12/12 R$ 180,00 Tipo de Posto Avenida: Compra do mês Responsável por Posto Avenida: Adilson"':
+            - cell "Selecionar Posto Avenida Posto Avenida 12/12":
+              - checkbox "Selecionar Posto Avenida"
+              - button "Posto Avenida"
+              - text: 12/12
+            - cell "R$ 180,00"
+            - 'cell "Tipo de Posto Avenida: Compra do mês"':
+              - 'button "Tipo de Posto Avenida: Compra do mês"': Compra do mês
+            - 'cell "Responsável por Posto Avenida: Adilson"':
+              - 'button "Responsável por Posto Avenida: Adilson"': Adilson
+          - 'row "Selecionar Curso online Curso online Compra 02/02/2026 R$ 149,90 Parcela 11/12 Responsável por Curso online: Você"':
+            - cell "Selecionar Curso online Curso online Compra 02/02/2026":
+              - checkbox "Selecionar Curso online"
+              - button "Curso online"
+              - text: Compra 02/02/2026
+            - cell "R$ 149,90"
+            - cell "Parcela 11/12"
+            - 'cell "Responsável por Curso online: Você"':
+              - 'button "Responsável por Curso online: Você"': Você
+          - 'row "Selecionar Estorno Loja Online Estorno Loja Online 11/12 -R$ 44,60 Estorno Responsável por Estorno Loja Online: Você"':
+            - cell "Selecionar Estorno Loja Online Estorno Loja Online 11/12":
+              - checkbox "Selecionar Estorno Loja Online"
+              - button "Estorno Loja Online"
+              - text: 11/12
+            - cell "-R$ 44,60"
+            - cell "Estorno"
+            - 'cell "Responsável por Estorno Loja Online: Você"':
+              - 'button "Responsável por Estorno Loja Online: Você"': Você
+    - region "C6 •• 9012":
+      - heading "C6 •• 9012 elo" [level=3]
+      - text: Seu cartão · 0 lançamentos Subtotal
+      - strong: R$ 0,00
+      - paragraph: Sem lançamentos neste vencimento.
+    - region "Pix e outros":
+      - checkbox "Selecionar todos de Pix e outros"
+      - heading "Pix e outros" [level=3]
+      - text: À parte da fatura · 1 lançamento Subtotal
+      - strong: R$ 25,00
+      - table "Lançamentos de Pix e outros":
+        - rowgroup:
+          - row "Lançamento Valor Tipo Responsável":
+            - columnheader "Lançamento"
+            - columnheader "Valor"
+            - columnheader "Tipo"
+            - columnheader "Responsável"
+        - rowgroup:
+          - 'row "Selecionar Streaming no cartão do Rafael Streaming no cartão do Rafael Manual Sua parte · vence em 28/12 R$ 25,00 Tipo de Streaming no cartão do Rafael: Recorrente Responsável por Streaming no cartão do Rafael: Você"':
+            - cell "Selecionar Streaming no cartão do Rafael Streaming no cartão do Rafael Manual Sua parte · vence em 28/12":
+              - checkbox "Selecionar Streaming no cartão do Rafael"
+              - button "Streaming no cartão do Rafael"
+              - text: Manual Sua parte · vence em 28/12
+            - cell "R$ 25,00"
+            - 'cell "Tipo de Streaming no cartão do Rafael: Recorrente"':
+              - 'button "Tipo de Streaming no cartão do Rafael: Recorrente"': Recorrente
+            - 'cell "Responsável por Streaming no cartão do Rafael: Você"':
+              - 'button "Responsável por Streaming no cartão do Rafael: Você"': Você
+- status

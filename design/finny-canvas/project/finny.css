@@ -111,7 +111,6 @@ body{margin:0;background:var(--cor-nevoa)}
 .radio:checked::after{content:'';width:10px;height:10px;border-radius:999px;background:var(--cor-preto);animation:f-check-in .2s cubic-bezier(.2,.8,.2,1) both}
 .radio:focus-visible{outline:none;box-shadow:0 0 0 4px rgba(201,165,90,.35)}
 .hero{background:var(--cor-preto);color:var(--cor-superficie);border-radius:var(--radius);padding:36px 40px;display:flex;justify-content:space-between;align-items:flex-end;gap:32px;position:relative;overflow:hidden}
-.hero::after{content:'';position:absolute;right:-120px;top:-160px;width:420px;height:420px;border-radius:999px;background:radial-gradient(circle,rgba(201,165,90,.22),rgba(201,165,90,0) 65%);pointer-events:none}
 .cardsec{background:var(--cor-superficie);border:1px solid var(--cor-linha);border-radius:var(--radius);overflow:visible;animation:f-in .34s cubic-bezier(.2,.8,.2,1) both}
 .sechead{display:flex;align-items:center;gap:14px;padding:14px 20px 14px 18px}
 .tbsec{border-top:1px solid #F0F0F3;animation:f-fade .2s ease both}
@@ -152,7 +151,6 @@ body.f{min-height:100vh;display:flex;flex-direction:column}
 .lancamento-nome{font-weight:600;line-height:1.35}
 .tb td.neg{color:var(--cor-sucesso)}
 .bandeira{position:absolute;left:14px;top:13px;color:#8E8E93}
-.lim-card{padding:22px 24px;display:flex;flex-direction:column;gap:16px}
 .cat{display:flex;flex-direction:column;gap:8px;padding:12px 0;border-top:1px solid #F0F0F3}
 .vazio{padding:48px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
 .vis{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -167,7 +165,6 @@ main#conteudo:has(.menu){position:relative;z-index:21}
 .hero{overflow:clip}
 /* Revisão e resumo */
 .resumo-relatorio{gap:16px}
-.resumo-relatorio .hero::after{content:none}
 .resumo-relatorio .hero{padding:22px 24px}
 .resumo-navegacao{display:flex;align-items:flex-end;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--cor-linha-forte)}
 .resumo-filtro{min-width:0;display:grid;gap:6px}
@@ -243,9 +240,6 @@ a.btn{text-decoration:none}
 .resumo-filtro-mes [aria-current]{background:var(--cor-superficie);border-color:var(--cor-linha-forte);color:#2A2211;box-shadow:0 1px 2px rgba(14,14,16,.06)}
 .resumo-filtro-visao [aria-current]{color:#533B0B}
 .resumo-filtro-visao [aria-current]::after{content:'';position:absolute;bottom:2px;left:10px;right:10px;height:2px;background:var(--cor-ouro)}
-.lim-valor{font-size:30px;font-weight:600;line-height:1.1}
-.lim-linha{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;font-size:13px}
-.lim-topo{display:flex;justify-content:space-between;align-items:center;min-height:24px;font-weight:600}
 .origem{display:block;margin-top:2px;font-size:12px;color:var(--cor-cinza)}
 .toast .ok-dot{flex:none}
 .resumo-tabela .neg{color:var(--cor-sucesso)}
@@ -541,3 +535,52 @@ button.lancamento-nome{position:relative}button.lancamento-nome::after{content:"
 .vazio p{margin:0;max-width:460px;overflow-wrap:anywhere}.vazio-acoes{margin-top:8px;flex-wrap:wrap;justify-content:center}
 @media(max-width:900px){.resumo-relatorio .entrada{align-items:stretch}.entrada-acao{width:100%;max-width:360px}}
 @media(max-width:560px){.resumo-relatorio .entrada{min-height:min(480px,70vh);padding:24px 20px}.entrada-acao{max-width:none}}
+
+/* Visão de uma pessoa: cartão da fatura com quanto é de cada um, e Últimas parcelas */
+.hero.da-pessoa{overflow:visible}
+.hero.da-pessoa .bl-topo{align-items:center;flex-wrap:nowrap}
+.hero.da-pessoa .bl-dados{flex-basis:auto;justify-items:end;text-align:right}
+.hero.da-pessoa .bl-valor{margin-top:14px}
+.totais-no-cartao{margin-top:22px;padding-top:18px;border-top:1px solid rgba(255,255,255,.16)}
+.totais-no-cartao dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 20px;margin:0}
+.totais-no-cartao dl.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.totais-no-cartao dt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:1.4;color:rgba(255,255,255,.72)}
+.totais-no-cartao dd{margin:2px 0 0;font-size:17px;font-weight:600;line-height:1.3;white-space:nowrap}
+.resto{position:relative}.totais-no-cartao .resto dt{overflow:visible}
+.resto-botao{display:inline-flex;align-items:center;gap:4px;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer}
+.resto-botao::after{content:'';position:absolute;inset:-8px -10px;border-radius:var(--radius)}
+.resto-botao .chev{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;transition:transform .15s ease}
+.resto.aberto .chev{transform:rotate(180deg)}
+.resto-botao:focus-visible{outline:none}.resto-botao:focus-visible::after{outline:2px solid var(--cor-ouro)}
+.totais-no-cartao .balao{display:none;position:absolute;z-index:20;top:100%;right:0;width:232px;margin:0;padding-top:10px;font-size:14px;font-weight:400;white-space:normal}
+.balao ul{list-style:none;margin:0;padding:6px 16px;background:var(--cor-cinza-escuro);color:var(--cor-superficie);border:1px solid rgba(255,255,255,.16);border-radius:var(--radius);box-shadow:0 14px 36px rgba(14,14,16,.28)}
+.balao li{display:flex;justify-content:space-between;gap:16px;padding:9px 0}.balao li+li{border-top:1px solid rgba(255,255,255,.12)}
+.balao li span{min-width:0;overflow-wrap:anywhere;color:rgba(255,255,255,.8)}.balao li strong{font-weight:600;white-space:nowrap}
+.totais-no-cartao .resto.aberto .balao{display:block}
+@media(hover:hover){.resto:hover .resto-botao::after{background:rgba(255,255,255,.08)}.totais-no-cartao .resto:hover .balao{display:block}}
+.ultimas-topo{display:flex;align-items:center;gap:16px;padding:18px}.ultimas-topo h2{margin:0;font-size:20px;font-weight:600;line-height:1.3}.ultimas-topo p{margin:4px 0 0;font-size:14px}
+.resumo-tabela.ultimas{font-size:14px}.ultimas thead th{font-size:12px}.ultimas thead th:nth-child(1){width:50%}.ultimas thead th:nth-child(2){width:28%}
+.ultimas tbody :is(th,td){vertical-align:middle}.ultimas strong{display:block;font-weight:600;line-height:1.35;overflow-wrap:anywhere}.ultimas .mut{display:block;font-size:13px}.ultimas .row{gap:10px}
+@media(max-width:560px){.hero.da-pessoa .bl-topo{flex-wrap:wrap}.hero.da-pessoa .bl-topo>.chip{order:3}.totais-no-cartao dl{gap:12px}.totais-no-cartao dl.c4{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}.totais-no-cartao dd{font-size:15px}.ultimas-topo{align-items:flex-start;flex-direction:column}.ultimas .mini-b{display:none}.resumo-tabela.ultimas :is(th,td){padding-inline:10px}}
+/* Faixa de gastos da pessoa. O Ver desce até Pix e outros na lista. */
+.gastos{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.gasto{padding:18px 24px}
+.gasto+.gasto{border-left:1px solid var(--cor-linha)}
+.gasto-topo{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:26px}
+.gasto-topo h2{margin:0;font-size:15px;font-weight:600}
+.gasto-valor{display:block;margin-top:4px;font-size:26px;font-weight:600;line-height:1.2}
+.gasto .bar{height:6px;margin:12px 0 8px}
+.gasto .bar>div{background:#2F7D4F}
+.gasto .bar:has(+.quase)>div{background:#D08A1E}
+.gasto .bar:has(+.estourou)>div{background:#C4352B}
+.gasto-limite{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;margin:0;font-size:13px;color:var(--cor-cinza)}
+.gasto-limite strong{font-weight:600;color:#2F7D4F}
+.gasto-limite.quase strong{color:#9A5408}
+.gasto-limite.estourou strong{color:#C4352B}
+.ver{display:inline-flex;align-items:center;gap:4px;margin:-4px -8px -4px 0;padding:4px 8px;border:0;border-radius:var(--radius);background:none;color:var(--cor-ouro-texto);font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background-color .15s}
+.ver:hover{background:var(--cor-ouro-fundo)}
+.ver .ic{width:15px;height:15px;animation:f-desce 1s ease-in-out .8s 3}
+.ver:is(:hover,:focus-visible) .ic{animation:f-desce .8s ease-in-out infinite}
+@keyframes f-desce{50%{transform:translateY(4px)}}
+@media(max-width:760px){.gastos{grid-auto-flow:row}.gasto{padding:16px}.gasto+.gasto{border-left:0;border-top:1px solid var(--cor-linha)}.ver{min-height:36px}}
+.ultimas-total{font-size:30px;font-weight:600;line-height:1.1}

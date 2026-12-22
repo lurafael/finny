@@ -46,8 +46,11 @@ export interface DesfazimentoPendente { lote: Lote; motivo?: string }
 
 type Acompanhamentos = Record<string, Acompanhamento | undefined>;
 
-/** Grava atribuições e divisões e descobre o estado confirmado quando a resposta não basta. */
-export function useAtribuicoes(contexto: RefObject<AbortController | undefined>, exibir: (fatura: Fatura) => void) {
+/**
+ * Grava atribuições e divisões e descobre o estado confirmado quando a resposta não basta. As respostas trazem a fatura
+ * da Geral. `exibir` devolve uma promessa quando a tela precisa de outra consulta para mostrar o resultado.
+ */
+export function useAtribuicoes(contexto: RefObject<AbortController | undefined>, exibir: (fatura: Fatura) => void | Promise<void>) {
   const [acompanhamentos, definirAcompanhamentos] = useState<Acompanhamentos>({});
   const [saiuDaFatura, definirSaiuDaFatura] = useState(false);
   const [confirmada, definirConfirmada] = useState<GravacaoConfirmada>();
@@ -84,15 +87,17 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
   }
 
   function receber(fatura: Fatura) {
-    exibir(fatura);
     reavaliar(fatura);
+    return exibir(fatura);
   }
 
   async function consultarEstado(envio: Envio, signal: AbortSignal, erro?: PedidoRecusado) {
     try {
       const fatura = await consultarFatura(signal);
       if (signal.aborted) return;
-      receber(fatura);
+      const consulta = receber(fatura);
+      if (consulta) await consulta;
+      if (signal.aborted) return;
       concluir(envio, fatura, erro);
     } catch {
       if (!signal.aborted) acompanhar(envio, 'indeterminada');
@@ -109,7 +114,9 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
     try {
       const { fatura, versaoConfirmada, quantidade } = await gravar(envio, signal);
       if (signal.aborted) return;
-      receber(fatura);
+      const consulta = receber(fatura);
+      if (consulta) await consulta;
+      if (signal.aborted) return;
       acompanhar(envio);
       const compra = encontrar(fatura, envio.id);
       // Se outra aba já gravou por cima, o aviso falaria de um estado que a tela não mostra.
@@ -138,7 +145,9 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
     try {
       const { fatura, quantidadeAlterada, estado, operacaoId } = await gravarParcelas(id, pedido, signal);
       if (signal.aborted) return;
-      receber(fatura);
+      const consulta = receber(fatura);
+      if (consulta) await consulta;
+      if (signal.aborted) return;
       const quantidade = Number(quantidadeAlterada);
       // Uma repetição pode encontrar o lote já desfeito em outra aba.
       definirConfirmada(estado === 'desfeita' ? { mensagem: 'Esta edição já foi desfeita' }
@@ -157,7 +166,9 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
     try {
       const { fatura, quantidadeAlterada } = await desfazerParcelas(lote.operacao, signal);
       if (signal.aborted) return;
-      receber(fatura);
+      const consulta = receber(fatura);
+      if (consulta) await consulta;
+      if (signal.aborted) return;
       definirConfirmada({ mensagem: `Edição desfeita em ${contarParcelas(Number(quantidadeAlterada))}` });
     } catch (erro) {
       if (signal.aborted) return;
@@ -174,7 +185,7 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
     const signal = contexto.current?.signal;
     if (!signal) return;
     const fatura = await consultarFatura(signal).catch(() => undefined);
-    if (fatura && !signal.aborted) receber(fatura);
+    if (fatura && !signal.aborted) await receber(fatura);
   }
 
   async function conferir(envio: Envio) {

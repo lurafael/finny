@@ -10,12 +10,9 @@ O Finny calcula os totais sobre os lançamentos do vencimento e as edições sal
 
 ## Fatura por responsável
 
-Cada responsável precisa poder conferir duas coisas no mesmo vencimento. A [Spec 07](entregas.md#sequência-de-specs) entrega essa consulta para a conta ADM.
+A [Spec 07](../.specs/features/fatura-por-responsavel/plan.md) entrega a consulta de cartões por responsável para a conta ADM. Em **Visão dos cartões**, cada pessoa com pelo menos um cartão vinculado na fatura em aberto tem uma aba. **Todos os cartões** mostra os cartões da aba e permite refinar a seleção. O resumo, **Totais** e a lista usam os cartões selecionados. A entrega começa pelo vínculo e pela conferência da fatura. [Sequência da Spec 07](entregas.md#sequência-da-spec-07)
 
-- **Cartões vinculados.** O vínculo em **Configurações** determina quais cartões aparecem e quais faturas a pessoa pode conferir nesse recorte.
-- **Valor a pagar.** A coluna **Responsável** determina o valor atribuído à pessoa, inclusive em cartão vinculado a outra pessoa. A lista mostra descrição, data, cartão de origem com final mascarado, responsável do cartão quando conhecido e valor atribuído. A soma das partes da pessoa nos cartões deve bater com a linha dela em **Totais** na Geral para o mesmo vencimento e a mesma cobertura.
-
-Por exemplo, se uma compra de R$ 100 no cartão do Rafael foi dividida e R$ 40 ficaram com a Gabi, o recorte do valor a pagar da Gabi mostra R$ 40 e identifica o cartão de origem. Se houver gastos **Fora do cartão**, o subtotal deles é exibido à parte do subtotal das faturas.
+O vínculo em **Configurações** determina em qual aba o cartão aparece. A coluna **Responsável** determina quanto cabe a cada pessoa. Se uma compra de R$ 100 em um cartão de Você foi dividida e R$ 40 ficaram com Gabi, a compra continua no cartão de Você e os R$ 40 entram na linha da Gabi em **Totais** na Geral com todos os cartões. Mover o cartão mantém as partes da compra.
 
 ## Atribuição e divisão
 
@@ -29,6 +26,6 @@ Por exemplo, se uma compra de R$ 100 no cartão do Rafael foi dividida e R$ 40 f
 
 A proposta usa os quadros de cartões do canvas como base para **Configurações**. Ali o administrador vincula um responsável ao cartão. Na etapa compartilhada, é também onde ele define quem pode acessá-lo.
 
-No acesso compartilhado, só a conta ADM concede e revoga permissões. A concessão é por responsável. Na Spec 09, a pessoa autorizada pode consultar os cartões vinculados ao responsável e conferir os valores que lhe foram atribuídos em outros cartões. Nesse segundo caso, a consulta expõe apenas os dados da sua parte descritos acima. A fatura completa e as demais compras do cartão continuam no escopo de quem tem acesso a ele.
+No acesso compartilhado, só a conta ADM concede e revoga permissões. A concessão é por responsável. Na Spec 09, a pessoa autorizada pode consultar os cartões vinculados ao responsável e conferir os valores que lhe foram atribuídos em outros cartões. A consulta desse segundo recorte expõe descrição, data e valor da parte atribuída. Também identifica o cartão de origem pelo nome, final mascarado e responsável conhecido. A fatura completa e as demais compras do cartão continuam no escopo de quem tem acesso a ele.
 
 O responsável financeiro pode existir antes de receber uma conta de acesso. A forma de convite, o efeito de mover um cartão entre responsáveis e as ações de edição delegada serão definidos nas specs de compartilhamento.
