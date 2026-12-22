@@ -1,4 +1,5 @@
 verified_sha: 67aedfdad73a58c8a69c3ba273bbdea3b05de64a
+fix_pass_sha: f7e57a70447d113ec467184e504a2e0d267d15a0
 
 # Revisão independente · Spec 07 completa
 
