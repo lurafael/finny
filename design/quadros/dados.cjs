@@ -39,7 +39,7 @@ const LANCAMENTOS = [
   lancamento('praca', 'it2345', 'Restaurante da Praça', '19/12', 8000, 'mes', { manual: true }),
   lancamento('livraria', 'it2345', 'Livraria Central', '18/12', 6450, 'mes'),
   lancamento('plano', 'it2345', 'Plano de celular', '10/12', 10000, 'rec', comGabi(6000, 4000)),
-  lancamento('academia', 'it2345', 'Academia', '05/12', 8990, 'rec'),
+  lancamento('academia', 'it2345', 'Academia', '10/12', 8990, 'rec'),
   lancamento('mercado', 'nu5530', 'Mercado da Vila', '17/12', 31240, 'mes'),
   lancamento('farmacia', 'nu5530', 'Farmácia Popular', '14/12', 4870, 'mes', atribuida('m', 4870)),
   lancamento('notebook', 'nu5530', 'Notebook', '05/09/2026', 32000, 'parc', parcela('4/10', 320000)),

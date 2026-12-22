@@ -82,6 +82,7 @@ module.exports = [
     ], [
       ['Finny-2f-Menu-Pessoa', '2f · Menu aberto, dividir com alguém', dezembro(menuDe('academia'))],
       ['Finny-2g-Menu-Dividida', '2g · Menu aberto, compra dividida', dezembro(menuDe('plano'))],
+      ['Finny-2s-Menu-Tipo', '2s · Menu aberto, compra do mês ou recorrente', dezembro({ menu: { q: 'tipo', id: 'livraria' } })],
       ['Finny-2b-Dividir', '2b · Editar divisão', dezembro(dividindo('plano', '60,00', 'uma')), JANELA],
       ['Finny-2e-Valor-Invalido', '2e · Valor inválido na divisão', dezembro(dividindo('plano', '120,00', 'uma')), JANELA],
       ['Finny-2o-Divisao-Aplicada', '2o · Divisão salva', divisaoAplicada],

@@ -18,6 +18,7 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | 05 · [Dividir um lançamento](#dividir-um-lançamento) | Dividir o valor de um lançamento entre duas pessoas, conferir **Totais**, editar e desfazer a divisão. |
 | 06 · [Editar todas as parcelas](../.specs/features/editar-todas-as-parcelas/plan.md) | Ao atribuir ou dividir uma compra parcelada, escolher **Só esta parcela** ou **Todas as parcelas** em um modal e desfazer a edição de todas. |
 | 07 · [Ver a fatura por pessoa](../.specs/features/fatura-por-responsavel/plan.md) | Vincular e conferir um cartão, filtrar os cartões da aba ativa e depois trocar ou remover vínculos pelo menu ou por arraste. |
+| 07.1 · [Organizar a lista e definir o tipo](#organizar-a-lista-e-definir-o-tipo) | Conferir os lançamentos por dia, na ordem combinada, e marcar uma compra como **Recorrente** ou **Compra do mês**. Entra depois da S3 e deixa o Finny pronto para o uso na fatura em aberto. |
 | 08 · Conferir uma fatura fechada | Selecionar um vencimento e comparar o valor oficial com os lançamentos persistidos do mesmo ciclo. |
 | 09 · Compartilhar por responsável para leitura | A conta ADM concede e revoga a leitura por responsável. Com uma segunda conta, confira os cartões vinculados, os valores atribuídos em outras faturas e o bloqueio após a revogação. |
 | 10 · Delegar a revisão por responsável | A conta ADM concede a edição dos cartões de um responsável e verifica que a pessoa pode atribuir ou dividir lançamentos no recorte concedido. |
@@ -33,6 +34,19 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | **S3 · Trocar e remover vínculos** | Mover entre responsáveis ou deixar **Sem responsável**, pelo menu ou por arraste. Conferir a persistência e a recuperação de falhas e conflitos. |
 
 O [estado do projeto](../.specs/STATE.md#handoff) indica qual rodada está ativa. A S1 foi aprovada pelo usuário em 22/12/2026 e está no PR #9. A S2a é a próxima rodada, com os critérios RESP-08 a RESP-14 e o repasse pronto para aceite. [PR #9](https://github.com/lurafael/finny/pull/9) · [Repasse da S2a](../.specs/features/fatura-por-responsavel/plan.md#repasse-da-s2a) [Plano e fechamento da S1](../.specs/features/fatura-por-responsavel/plan.md#handoff)
+
+### Organizar a lista e definir o tipo
+
+Spec 07.1, intermediária, prevista para depois da S3 da Spec 07. O canvas foi atualizado em 22/12/2026. Falta escrever o plano, com os critérios de aceite, e implementar.
+
+- **Cartões.** Seguem por banco e, no mesmo banco, por responsável do cartão. **Você** vem primeiro e **Sem responsável**, por último.
+- **Dias.** Cada cartão separa os lançamentos por dia, do mais recente ao mais antigo, com a data, o dia da semana e o total do dia. Dentro do dia, o maior valor vem primeiro. Com busca ou categoria, o total soma o que está visível.
+- **Parcelas.** A primeira parcela fica no dia da compra. As seguintes ficam em **Parcelas**, no fim do cartão, com a data da compra na linha.
+- **Tipo.** O menu troca entre **Compra do mês** e **Recorrente** e salva na hora. A escolha vale para a cobrança e para as próximas da mesma loja no mesmo cartão. Parcela, estorno e encargo não têm menu. As categorias e **Totais** acompanham a troca.
+
+No plano, definir como o Finny reconhece a mesma loja quando a descrição do banco varia e se a troca alcança cobranças já importadas.
+
+Referências no canvas: [Geral](../design/finny-canvas/project/Finny-3-Geral.dc.html) · [Menu do tipo](../design/finny-canvas/project/Finny-2s-Menu-Tipo.dc.html) · [Folha da lista](../design/finny-canvas/project/Finny-DS-Lista.dc.html)
 
 ### Últimas parcelas
 

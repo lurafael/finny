@@ -70,6 +70,7 @@ const TEXTOS = [
   ['Subtítulo', '20/24 · 600 · Inter Tight', 'dsp', 'font-size: 20px; line-height: 1.2; font-weight: 600', 'Totais'],
   ['Corpo', '15/22 · 400 · Inter', '', 'font-size: 15px', 'As compras já entram como Você.'],
   ['Item', '14/19 · 600 · Inter', '', 'font-size: 14px; font-weight: 600', 'Plano de celular'],
+  ['Dia', '15/18 · 600 · Inter Tight', 'dsp', 'font-size: 15px; line-height: 1.2; font-weight: 600', '18 de dezembro'],
   ['Rótulo', '13/16 · 500 · Inter', '', 'font-size: 13px; font-weight: 500', 'Quem acessa estes cartões'],
   ['Apoio', '12/16 · 500 · Inter', 'mut', 'font-size: 12px; font-weight: 500', '7 de 18 lançamentos']
 ];
@@ -141,13 +142,19 @@ const gastosDe = extra => P.gastos(estado({ visao: 'v', ...extra }));
 secao(G, 'FaixaDeGastos', 'Fica nas abas de pessoa, sempre com as três colunas. Barra e valor disponível só na categoria com limite. A etiqueta aparece só no alerta. Ver rola até Pix e outros na lista, que acende em ouro.', 'categorias · gasto · limite', amostra(gastosDe({ limites: {} }), 'Sem limite') + amostra(gastosDe(), 'Dentro do limite') + amostra(gastosDe({ limites: { v: { fixos: 50000, mes: 68000 } } }), 'Estourou e quase no limite'));
 secao(G, 'TabelaDeTotais', 'Fica só na Geral. Só aparecem as colunas que têm valor.', 'linhas · colunas · rodape', amostra(P.quadroTotais(geral)));
 secao(G, 'UltimasParcelas', 'Fica nas abas de pessoa. Mostra o próximo vencimento em que alguma parcela dos cartões marcados termina. Some quando não há compra parcelada.', 'parcelas · termina · saiDe', amostra(P.ultimasParcelas(estado({ visao: 'v' }))));
-secao(G, 'BarraDeRevisao', 'A barra em ouro só aparece quando há compras marcadas na lista. Serve para atribuir várias a uma pessoa de uma vez.', 'categoria · busca · origem · selecao', amostra(`<div class="col" style="gap: 20px">${P.ferramentas(estado({ cat: 'fixos', sel: ['plano', 'academia'] }))}</div>`));
-secao(G, 'GrupoDoCartao', 'Um cartão, o subtotal e os lançamentos dele.', 'cartao · lancamentos · permissao', [[geral, 'nu6120', 'Cartão novo, ainda sem responsável'], [geral, 'c69012', 'Sem lançamentos'], [Finny.completar(D.semResposta(D.dezembro(), ['sa4021'])), 'sa4021', 'O banco não entregou'], [Finny.completar(D.contaCompartilhada('Gabi', { it1234: 'le' }, [{ id: 'v', n: 'Bruno' }, { id: 'g', n: 'Gabi (você)' }])), 'it1234', 'Somente leitura: texto no lugar dos seletores']].map(([s, id, legenda]) => amostra(grupo(s, id), legenda)).join(''));
+/* ---------- Lista de lançamentos ---------- */
+const T = 'Lista de lançamentos';
+secao(T, 'BarraDeRevisao', 'A barra em ouro só aparece quando há compras marcadas na lista. Serve para atribuir várias a uma pessoa de uma vez.', 'categoria · busca · origem · selecao', amostra(`<div class="col" style="gap: 20px">${P.ferramentas(estado({ cat: 'fixos', sel: ['plano', 'academia'] }))}</div>`));
+secao(T, 'GrupoDoCartao', 'Um cartão, o subtotal e os lançamentos separados por dia. Os cartões seguem por banco e, no mesmo banco, por responsável: Você primeiro e Sem responsável por último.', 'cartao · dias · permissao', [[geral, 'it2345', 'No mesmo dia, o maior valor vem primeiro'], [geral, 'nu5530', 'Do dia mais recente ao mais antigo, com as parcelas no fim'], [geral, 'nu6120', 'Cartão novo, ainda sem responsável'], [geral, 'c69012', 'Sem lançamentos'], [Finny.completar(D.semResposta(D.dezembro(), ['sa4021'])), 'sa4021', 'O banco não entregou'], [Finny.completar(D.contaCompartilhada('Gabi', { it1234: 'le' }, [{ id: 'v', n: 'Bruno' }, { id: 'g', n: 'Gabi (você)' }])), 'it1234', 'Somente leitura: texto no lugar dos seletores']].map(([s, id, legenda]) => amostra(grupo(s, id), legenda)).join(''));
 const tabela = linhas => `<div class="cardsec"><table class="tb tbsec" role="table" aria-label="Exemplos de lançamento"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" style="width: 43%">Lançamento</th><th role="columnheader" scope="col" style="width: 15%; text-align: right">Valor</th><th role="columnheader" scope="col" style="width: 19%">Tipo</th><th role="columnheader" scope="col" style="width: 23%">Responsável</th></tr></thead><tbody role="rowgroup">${linhas}</tbody></table></div>`;
 const linha = (s, id) => P.linhaLancamento(s, lancamento(s, id));
-secao(G, 'LinhaDoLancamento', 'O destaque em ouro aparece quando a compra é de alguém que não é o responsável pelo cartão.', 'lancamento · selecionado · aberto · editavel', amostra(tabela([linha(geral, 'livraria'), linha(geral, 'plano'), linha(geral, 'farmacia'), linha(geral, 'notebook'), linha(geral, 'estorno'), linha(geral, 'praca'), linha(janeiro, 'aurorast'), P.linhaAusente(janeiro.ausentes[0])].join('')), 'Inteira, dividida, de outra pessoa, parcelada, estorno, manual, com sugestão e lembrete') + amostra(tabela(linha(estado({ aberta: 'mercado' }), 'mercado')), 'Aberta, com detalhe'));
+const dia = (titulo, apoio, total) => `<div class="cardsec"><table class="tb tbsec" role="table" aria-label="Exemplo de cabeçalho"><tbody role="rowgroup">${P.cabecalhoDoDia(titulo, apoio, total)}</tbody></table></div>`;
+secao(T, 'CabecalhoDoDia', 'Abre cada dia da lista com a data, o dia da semana e o total. Dentro do dia, o maior valor vem primeiro. Com busca ou filtro, o total soma só o que está visível. Da segunda parcela em diante, a compra fica em Parcelas.', 'titulo · apoio · total', grade(3, amostra(dia('18 de dezembro', 'sexta-feira', 37690), 'Dia'), amostra(dia('Parcelas', 'de compras anteriores', 32000), 'Parcelas'), amostra(dia('Ainda não chegou', 'fora da soma'), 'Sem total')));
+secao(T, 'LinhaDoLancamento', 'A data fica no cabeçalho do dia. O destaque em ouro aparece quando a compra é de alguém que não é o responsável pelo cartão.', 'lancamento · selecionado · aberto · editavel', amostra(tabela([linha(geral, 'livraria'), linha(geral, 'plano'), linha(geral, 'farmacia'), linha(geral, 'notebook'), linha(geral, 'estorno'), linha(geral, 'praca'), linha(janeiro, 'aurorast'), P.linhaAusente(janeiro.ausentes[0])].join('')), 'Inteira, dividida, de outra pessoa, parcelada, estorno, manual, com sugestão e lembrete') + amostra(tabela(linha(estado({ aberta: 'mercado' }), 'mercado')), 'Aberta, com detalhe'));
 const menuDaCompra = (id, passo) => { const s = estado({ menu: { q: 'resp', id, passo } }); return P.menuResponsavel(s, lancamento(s, id)); };
-secao(G, 'MenuDoResponsavel', 'Escolher uma pessoa ou dividir. Dividir separa em duas metades e já salva.', 'responsaveis · partes · parcela', grade(3, amostra(menuDaCompra('academia'), 'Compra inteira'), amostra(menuDaCompra('plano'), 'Compra dividida'), amostra(menuDaCompra('notebook', { acao: 'dividir', v: 'g' }), 'Parcelada: pergunta o alcance')));
+const menuDoTipo = id => recortar(P.celulaTipo(estado({ menu: { q: 'tipo', id } }), lancamento(geral, id)), '<div class="quem-menu"');
+secao(T, 'MenuDoTipo', 'Troca entre compra do mês e recorrente, e já salva. A escolha vale para esta cobrança e para as próximas da mesma loja no mesmo cartão. Parcela, estorno e encargo não têm menu.', 'tipo · aoEscolher', grade(3, amostra(menuDoTipo('livraria'), 'Compra do mês'), amostra(menuDoTipo('academia'), 'Recorrente')));
+secao(T, 'MenuDoResponsavel', 'Escolher uma pessoa ou dividir. Dividir separa em duas metades e já salva.', 'responsaveis · partes · parcela', grade(3, amostra(menuDaCompra('academia'), 'Compra inteira'), amostra(menuDaCompra('plano'), 'Compra dividida'), amostra(menuDaCompra('notebook', { acao: 'dividir', v: 'g' }), 'Parcelada: pergunta o alcance')));
 /* ---------- Janelas e Configurações ---------- */
 const J = 'Janelas e Configurações';
 const divisao = (id, valor, extra) => recortar(P.janelaDividir(estado({ modal: { q: 'dividir', id, a: 'v', b: 'g', va: valor, alcance: 'uma', ...extra } })), '<div class="dialog"');
@@ -184,7 +191,7 @@ const FOCO = 'box-shadow:0 0 0 3px #F2F2F7,0 0 0 5px #B39049';
 const css = `
 .ds{min-height:100vh;padding:64px 64px 80px;display:flex;flex-direction:column;gap:32px}
 .ds-grupo{margin:0;font-size:40px;font-weight:600;line-height:1.15}
-.ds-indice{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px;padding:24px 28px}
+.ds-indice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;padding:24px 28px}
 .ds-indice strong{display:block;margin-bottom:8px}
 .ds-indice a{display:inline-block;margin:0 14px 6px 0;font-size:13px;color:#4A4A50;text-decoration:none}.ds-indice a:hover{color:#0E0E10;text-decoration:underline}
 .ds-sec{padding:28px;display:flex;flex-direction:column;gap:24px;min-width:0;scroll-margin-top:16px}
@@ -223,6 +230,7 @@ const QUADROS = [
   { grupo: F, arquivo: 'Main' },
   { grupo: B, arquivo: 'Finny-DS-Base' },
   { grupo: G, arquivo: 'Finny-DS-Geral' },
+  { grupo: T, arquivo: 'Finny-DS-Lista' },
   { grupo: J, arquivo: 'Finny-DS-Janelas-E-Configuracoes' },
   { grupo: L, arquivo: 'Finny-DS-Login' }
 ];

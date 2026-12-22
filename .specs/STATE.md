@@ -81,6 +81,12 @@
 | AD-023 | A Spec 07 entrega a faixa pessoal de **Parcelados e recorrentes** e **Compras do mês** pelos valores atribuídos nos cartões selecionados. Limites e **Pix e outros** ficam para suas jornadas. **Últimas parcelas** volta ao planejamento de vencimentos, com distinção entre valores confirmados e estimados. | À proposta de entregar a faixa de duas colunas agora e adiar esses pontos, o usuário respondeu “ok siga como vc falou mas registre em algum lugar pra n esquecermos”. [Últimas parcelas](../docs/entregas.md#últimas-parcelas) | active | 2026-12-22 |
 | AD-024 | A próxima rodada da Spec 07 entrega somente a S1 e termina com validação da jornada de vínculo. O canvas aprovado mais recente prevalece como referência visual e de interação dentro da fatia. | O usuário aceitou o repasse por fatia e pediu “que o fluxo siga certinho sabendo sempre o proximo passo sem perder nada” e “o canva tem prioridade pq acabei de ajustar ele la”. [Sequência e retomada](../docs/entregas.md#sequência-da-spec-07) | active | 2026-12-22 |
 
+### Spec 07.1 · Organizar a lista e definir o tipo
+
+| ID | Decision | Rationale | Status | Date |
+| --- | --- | --- | --- | --- |
+| AD-025 | Depois da S3, uma spec intermediária ordena os cartões por banco e responsável, separa os lançamentos por dia com o maior valor primeiro e permite trocar entre **Compra do mês** e **Recorrente**. A escolha do tipo vale também para as próximas cobranças da mesma loja no mesmo cartão. Até lá, a S2a, a S2b e a S3 mantêm a ordenação e a lista atuais do Finny, mesmo com o canvas já atualizado. | O usuário pediu a spec intermediária para começar a usar o Finny, viu a prévia e a regra do recorrente no chat e respondeu “Aplica no canva e nao esquece por favor de padronizar na folha de estilos”. [Recorte](../docs/entregas.md#organizar-a-lista-e-definir-o-tipo) | active | 2026-12-22 |
+
 ## Handoff
 
 - **Spec 03**: [Atribuir uma compra](features/atribuir-compra/spec.md) implementada e verificada. Integrada à `main` pelo [PR #5](https://github.com/lurafael/finny/pull/5).
@@ -92,6 +98,7 @@
 - **Pendente na S1** · Conferir com a fatura real. Copiar `dados/finny.db` antes da primeira execução, que aplica a migração, e usar **Atualizar dados do banco** para datar a leitura de cada cartão. [Diferenças em relação ao quadro](features/fatura-por-responsavel/plan.md#resultado-da-s1)
 - **Entrega em planejamento** · S2a, filtrar os cartões da aba ativa (RESP-08 a RESP-14). Documentação pronta na branch local `docs/spec-07-s2a-filtro-de-cartoes`, baseada no PR da S1. [Repasse da S2a](features/fatura-por-responsavel/plan.md#repasse-da-s2a)
 - **Next step** · Aprovar o plano da S2a. Depois, implementar a projeção da seleção e conferir na Geral e nas abas pessoais. S2b segue para a apresentação pessoal de **Totais**, **Mais N** e da faixa de gastos. [Sequência da Spec 07](../docs/entregas.md#sequência-da-spec-07)
+- **Depois da Spec 07** · Spec 07.1, [organizar a lista e definir o tipo](../docs/entregas.md#organizar-a-lista-e-definir-o-tipo). Canvas e folha de estilo prontos. Falta o plano.
 - **Roadmap**: A Spec 11, **Animar a interface conforme o canvas**, está prevista após a Spec 10. [Sequência de entregas](../docs/entregas.md#sequência-de-specs)
 
 ## Testing
