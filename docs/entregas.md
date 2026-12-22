@@ -21,6 +21,7 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | 07.1 · [Organizar e classificar a fatura](#organizar-a-lista-e-definir-o-tipo) | Conferir os lançamentos por dia, na ordem combinada, e marcar uma compra como **Recorrente** ou **Compra do mês**. Entra após o fechamento da Spec 07 e antes da Spec 08. |
 | 07.1.1 · [Confirmar compras sem vencimento](#confirmar-compras-sem-vencimento) | Dizer se uma compra que o banco enviou sem vencimento é da fatura em aberto, conferir o total e desfazer. Entra após a 07.1 e antes da 07.2. |
 | 07.2 · [Lançamentos manuais e Pix e outros](#lançamentos-manuais-e-pix-e-outros) | Cadastrar um gasto fora do cartão e conferi-lo na coluna **Pix e outros** da faixa da pessoa e no grupo da lista. Entra após a 07.1 e antes da Spec 08. |
+| 07.3 · [Fatura certa quando a Pluggy falha](#fatura-certa-quando-a-pluggy-falha) | Ver no Santander as parcelas que continuam em janeiro, cada compra na fatura certa e o painel de compras sem vencimento vazio. Entra após a 07.2 e antes da Spec 08. |
 | 08 · Conferir uma fatura fechada | Selecionar um vencimento e comparar o valor oficial com os lançamentos persistidos do mesmo ciclo. |
 | 09 · Compartilhar por responsável para leitura | A conta ADM concede e revoga a leitura por responsável. Com uma segunda conta, confira os cartões vinculados, os valores atribuídos em outras faturas e o bloqueio após a revogação. |
 | 10 · Delegar a revisão por responsável | A conta ADM concede a edição dos cartões de um responsável e verifica que a pessoa pode atribuir ou dividir lançamentos no recorte concedido. |
@@ -64,6 +65,16 @@ Referências no canvas: [Geral](../design/finny-canvas/project/Finny-3-Geral.dc.
 O gasto segue o mês da própria data, sem relação com o vencimento da fatura (AD-053). O lançamento manual em um cartão, à vista ou parcelado, está no canvas e fica para uma spec própria (AD-052). O [plano](../.specs/features/lancamentos-manuais/plan.md) tem cinco fatias e foi aprovado em 22/12/2026.
 
 Referências no canvas: [Pix](../design/finny-canvas/project/Finny-4c-Lancamento-Pix.dc.html) · [No cartão](../design/finny-canvas/project/Finny-4-Lancamento-Cartao.dc.html) · [Parcelado](../design/finny-canvas/project/Finny-4b-Lancamento-Parcelado.dc.html) · [Recorrente](../design/finny-canvas/project/Finny-4d-Lancamento-Recorrente.dc.html) · [Faixa da pessoa](../design/finny-canvas/project/Finny-3-Sem-Limite.dc.html)
+
+### Fatura certa quando a Pluggy falha
+
+**Spec 07.3.** Entra depois da 07.2 e antes da Spec 08. A Pluggy pode enviar uma compra sem a fatura ou omitir uma parcela, e o Finny depende dela para montar a fatura em aberto. A spec muda só o servidor, sem etiqueta nem aviso novo na tela (AD-059 e AD-060):
+
+- **S1** põe cada compra na fatura certa, pela previsão confiável do banco, pela sequência das parcelas ou pela data de fechamento;
+- **S2** completa as parcelas que continuam e que o banco ainda não enviou;
+- **S3** confere a fatura fechada com o total do banco e confirma ou descarta o que foi calculado.
+
+O [plano](../.specs/features/fatura-certa-sem-pluggy/plan.md) foi aprovado em 22/12/2026. A implementação começa depois da 07.2.
 
 ### Últimas parcelas
 
