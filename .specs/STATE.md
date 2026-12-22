@@ -74,8 +74,8 @@
 - **Spec 04**: [Encontrar uma compra](features/encontrar-compra/plan.md) implementada, revisada e integrada à `main` pelo [PR #6](https://github.com/lurafael/finny/pull/6), no commit `366d44b`. O plano registra as correções e a verificação com dados fictícios. A conferência com a fatura real segue pendente.
 - **Spec 05** · Divisão implementada, conferida com a fatura real, revisada e integrada à `main` no commit `77c8c37`. No fechamento, passaram 176 testes do servidor, 83 de interface e o build da web. [Revisão](features/dividir-lancamento/review.md) · [PR #7](https://github.com/lurafael/finny/pull/7)
 - **Feature** · [Spec 06 · Editar todas as parcelas](features/editar-todas-as-parcelas/plan.md).
-- **Spec 06** · Implementada da Geral ao SQLite na branch `docs/spec-06-editar-parcelas` e simplificada para um modal único. Passaram 218 testes do servidor, 102 de interface e o build da web. [Entrega](../docs/entregas.md#editar-todas-as-parcelas)
-- **Next step** · Conferir a Spec 06 com a fatura real, revisar a branch e abrir o PR.
+- **Spec 06** · Implementada da Geral ao SQLite na branch `docs/spec-06-editar-parcelas` e simplificada para um modal único. Passaram 218 testes do servidor, 102 de interface e o build da web. Atribuir todas, dividir todas e desfazer foram conferidos com a fatura real. [Entrega](../docs/entregas.md#editar-todas-as-parcelas)
+- **Next step** · Enviar a branch da Spec 06, abrir o PR e integrar à `main`.
 - **Roadmap**: A Spec 11, **Animar a interface conforme o canvas**, está prevista após a Spec 10. [Sequência de entregas](../docs/entregas.md#sequência-de-specs)
 
 ## Testing

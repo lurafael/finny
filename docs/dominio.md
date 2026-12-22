@@ -16,5 +16,5 @@
 
 - A divisão guarda duas partes positivas, em centavos, para responsáveis distintos. A soma é igual ao valor original.
 - Editar a atribuição muda a distribuição do valor. A cobrança mantém sua identidade, cartão e vínculo com a fatura. A importação pode atualizar os dados bancários do mesmo lançamento.
-- Cada parcela tem identidade e atribuição próprias. Na revisão de uma compra parcelada, a pessoa escolhe se a atribuição, a divisão ao meio ou o desfazimento dela vale só para a parcela selecionada ou para todas as parcelas da mesma compra. Editar os valores de uma divisão vale só para a parcela aberta. Cada divisão precisa somar o valor da respectiva parcela.
+- Cada parcela tem identidade e atribuição próprias. Na revisão de uma compra parcelada, a pessoa escolhe se a atribuição ou a divisão ao meio vale só para a parcela selecionada ou para todas as parcelas da mesma compra. Desfazer a divisão volta as parcelas que foram divididas juntas. Editar os valores de uma divisão vale só para a parcela aberta. Cada divisão precisa somar o valor da respectiva parcela.
 - A data da compra e o vencimento são independentes. Estornos reduzem o total, encargos o aumentam e pagamentos de fatura ficam fora do cálculo de gastos.

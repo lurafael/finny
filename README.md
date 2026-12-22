@@ -2,7 +2,7 @@
 
 O Finny reúne a fatura de cartão, os totais por responsável e a revisão dos lançamentos na tela inicial. A Pluggy abastece os lançamentos. O resumo reflete o que está salvo no Finny.
 
-A fatura em aberto, o login com Google, a atribuição de compras, a busca e a divisão de um lançamento estão integrados à `main`. A divisão foi conferida com a fatura real. A conferência da busca com a fatura real segue pendente. A edição de todas as parcelas está implementada na branch da Spec 06 e aguarda a conferência com a fatura real. [Divisão · PR #7](https://github.com/lurafael/finny/pull/7) · [Andamento](.specs/STATE.md#handoff)
+A fatura em aberto, o login com Google, a atribuição de compras, a busca e a divisão de um lançamento estão integrados à `main`. A divisão foi conferida com a fatura real. A conferência da busca com a fatura real segue pendente. A edição de todas as parcelas está pronta na branch da Spec 06, conferida com a fatura real. [Divisão · PR #7](https://github.com/lurafael/finny/pull/7) · [Andamento](.specs/STATE.md#handoff)
 
 | Documento | Conteúdo |
 | --- | --- |
@@ -19,4 +19,4 @@ A fatura em aberto, o login com Google, a atribuição de compras, a busca e a d
 | [Atribuir uma compra](.specs/features/atribuir-compra/spec.md) | Spec 03. Requisitos, [design](.specs/features/atribuir-compra/design.md) e [plano de implementação](.specs/features/atribuir-compra/tasks.md). |
 | [Encontrar uma compra](.specs/features/encontrar-compra/plan.md) | Spec 04. Plano aprovado e verificação da busca por nome ou valor, categorias com contagem e subtotal visível. |
 | [Dividir um lançamento](.specs/features/dividir-lancamento/plan.md) | Spec 05. Plano, decisões e verificação da divisão entre duas pessoas, com edição, desfazimento e conferência em **Totais**. |
-| [Editar todas as parcelas](.specs/features/editar-todas-as-parcelas/plan.md) | Spec 06. Modal que aplica a edição a uma ou a todas as parcelas e desfazimento. |
+| [Editar todas as parcelas](.specs/features/editar-todas-as-parcelas/plan.md) | Spec 06. Plano, revisão e critérios do modal que aplica a edição a uma ou a todas as parcelas e do desfazimento. |

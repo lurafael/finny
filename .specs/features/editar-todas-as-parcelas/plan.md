@@ -49,7 +49,7 @@ Reaproveitar a revisão da Geral, as validações das Specs 03 e 05 e a projeç�
 ```mermaid
 sequenceDiagram
     participant U as useAtribuicoes
-    participant J as MenuDoResponsavel / JanelaDoAlcance
+    participant J as MenuDoResponsavel / JanelaDoAlcance / JanelaDaDivisao
     participant F as FaturaController
     participant E as Caso de uso de edição de parcelas
     participant L as LeiturasFatura
@@ -105,8 +105,9 @@ stateDiagram-v2
 | `GET /api/faturas/aberta` | Critérios atuais. | Campos atuais e número/total opcionais na ocorrência parcelada. | `200`, `400`, `401`, `403` | ADM |
 | `POST /api/faturas/aberta/lancamentos/{id}/parcelas` | UUID da operação, versão da parcela aberta e a ação com os campos da escolha. | ID da operação, situação da confirmação ou do desfazimento, quantidade alterada e Geral atual. | `200`, `400`, `401`, `403`, `404`, `409` | ADM |
 | `POST /api/faturas/aberta/operacoes-de-parcelas/{id}/desfazer` | ID da operação confirmada no caminho. | Resultado do desfazimento e Geral atual. | `200`, `401`, `403`, `404`, `409` | ADM |
+| `POST /api/faturas/aberta/lancamentos/{id}/divisao/desfazer` | Rota da Spec 05, com a versão e o valor da parcela aberta. | Versão confirmada, quantidade de parcelas que voltaram e Geral atual. | `200`, `400`, `401`, `403`, `404`, `409` | ADM |
 
-Usar Problem Details para dados inválidos e conflitos, com o motivo mostrado no modal. Usar `404` para recurso ausente no escopo da conta. Preservar códigos e payloads das rotas individuais.
+Usar Problem Details para dados inválidos e conflitos, com o motivo mostrado no modal. Usar `404` para recurso ausente no escopo da conta. Preservar os códigos e os pedidos das rotas individuais. As respostas de dividir e de desfazer a divisão ganham `quantidade`.
 
 ## Landing
 
