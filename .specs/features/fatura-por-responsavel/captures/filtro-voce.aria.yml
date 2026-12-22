@@ -31,13 +31,20 @@
       - checkbox "C6 •• 9012" [checked]
       - text: C6 •• 9012
       - button "Mostrar todos os cartões" [disabled]
-  - region "Faturas em aberto · seus cartões":
-    - heading "Faturas em aberto · seus cartões" [level=2]
+  - region "Faturas em aberto":
+    - heading "Faturas em aberto" [level=2]
     - status:
       - text: "Dados do banco: hoje às 14:02"
       - button "Atualizar dados do banco"
-    - text: 11 lançamentos em 3 de 4 cartões R$ 1.306,67
+    - text: R$ 1.306,67
     - button "Copiar resumo"
+    - group "Totais":
+      - term: Você
+      - definition: R$ 1.217,97
+      - term: Mãe
+      - definition: R$ 48,70
+      - term: Gabi
+      - definition: R$ 40,00
   - region "Fora do cartão":
     - heading "Fora do cartão" [level=2]
     - text: R$ 25,00 1 lançamento, à parte da fatura
@@ -45,53 +52,23 @@
   - 'meter "Parcelados e recorrentes: 39% do limite"'
   - text: Compras do mês No limite R$ 636,90 Atribuídos a você · limite R$ 1.600,00 R$ 963,10 disponível
   - 'meter "Compras do mês: 40% do limite"'
-  - region "Totais":
-    - heading "Totais" [level=2]
-    - table "Totais por responsável":
+  - region "Últimas parcelas":
+    - heading "Últimas parcelas" [level=2]
+    - paragraph: 1 parcela termina em janeiro e sai da fatura de fevereiro
+    - text: R$ 149,90
+    - table "Últimas parcelas de janeiro":
       - rowgroup:
-        - row "Responsável Parcelados e recorrentes Compras do mês Estornos e encargos Total das faturas Fora do cartão":
-          - columnheader "Responsável"
-          - columnheader "Parcelados e recorrentes"
-          - columnheader "Compras do mês"
-          - columnheader "Estornos e encargos"
-          - columnheader "Total das faturas"
-          - columnheader "Fora do cartão"
+        - row "Lançamento Cartão Valor":
+          - columnheader "Lançamento"
+          - columnheader "Cartão"
+          - columnheader "Valor"
       - rowgroup:
-        - row "Você R$ 619,80 R$ 636,90 -R$ 38,73 R$ 1.217,97 R$ 25,00":
-          - rowheader "Você"
-          - cell "R$ 619,80"
-          - cell "R$ 636,90"
-          - cell "-R$ 38,73"
-          - cell "R$ 1.217,97":
-            - strong: R$ 1.217,97
-          - cell "R$ 25,00":
-            - strong: R$ 25,00
-        - row "Gabi R$ 40,00 — — R$ 40,00 —":
-          - rowheader "Gabi"
-          - cell "R$ 40,00"
-          - cell "—"
-          - cell "—"
-          - cell "R$ 40,00":
-            - strong: R$ 40,00
-          - cell "—"
-        - row "Mãe — R$ 48,70 — R$ 48,70 —":
-          - rowheader "Mãe"
-          - cell "—"
-          - cell "R$ 48,70"
-          - cell "—"
-          - cell "R$ 48,70":
-            - strong: R$ 48,70
-          - cell "—"
-      - rowgroup:
-        - row "Total R$ 659,80 R$ 685,60 -R$ 38,73 R$ 1.306,67 R$ 25,00":
-          - rowheader "Total"
-          - cell "R$ 659,80"
-          - cell "R$ 685,60"
-          - cell "-R$ 38,73"
-          - cell "R$ 1.306,67":
-            - strong: R$ 1.306,67
-          - cell "R$ 25,00":
-            - strong: R$ 25,00
+        - row "Curso online Parcela 12/12 Santander •• 4021 R$ 149,90":
+          - rowheader "Curso online Parcela 12/12":
+            - strong: Curso online
+            - text: Parcela 12/12
+          - cell "Santander •• 4021"
+          - cell "R$ 149,90"
   - region "Lançamentos":
     - heading "Lançamentos" [level=2]
     - group "Categoria":

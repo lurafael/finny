@@ -8,7 +8,7 @@
 
 Na Geral, a ADM vê a fatura agrupada por cartão e a distribuição por responsável em **Totais**. Para conferir só os cartões de uma pessoa, precisa localizar cada cartão na lista. Também não há uma tela para registrar o vínculo entre cartão e responsável.
 
-A ADM pode mover um cartão em **Configurações**, abrir a aba da pessoa em **Visão dos cartões** e escolher quais cartões entram na fatura exibida, como no canvas. **Totais** mostra a distribuição dos lançamentos do recorte ativo. Por exemplo, uma parte atribuída à Gabi em um cartão de Você continua em **Totais** na **Geral** com todos os cartões selecionados.
+A ADM pode mover um cartão em **Configurações**, abrir a aba da pessoa em **Visão dos cartões** e escolher quais cartões entram na fatura exibida, como no canvas. **Totais** mostra a distribuição dos lançamentos do recorte ativo. Na **Geral**, aparece na tabela. Na aba de uma pessoa, aparece dentro do cartão da fatura, logo abaixo do valor. Por exemplo, uma parte atribuída à Gabi em um cartão de Você continua em **Totais** na **Geral** com todos os cartões selecionados.
 
 ## Must never
 
@@ -138,6 +138,8 @@ A ADM começa pela jornada completa, do menu **Mover para** à fatura do cartão
 
 O seletor refina os cartões da aba ativa e aplica o mesmo recorte aos valores e à lista.
 
+**Totais na aba de uma pessoa.** O cartão da fatura mostra o título, a data da leitura, o valor e quanto é de cada um. A pessoa da aba vem primeiro e as demais seguem do maior valor para o menor. Até quatro pessoas aparecem direto. Com cinco ou mais, ficam as três primeiras e **Mais N**, com a soma das outras. Um balão mostra cada uma ao passar o ponteiro, clicar, tocar ou usar o teclado, e **Escape** fecha. A divisão some quando tudo é de uma pessoa só. Em largura estreita, quatro colunas viram duas por linha. A tabela **Totais** fica só na **Geral**. [Seis pessoas, balão aberto](captures/resumo-mais-pessoas.png)
+
 **Acceptance Criteria**
 
 8. WHEN a ADM clicar em **Todos os cartões** THEN o Finny SHALL mostrar apenas os cartões da aba ativa, todos marcados inicialmente, conforme [Você](captures/filtro-voce.png) e [Gabi](captures/filtro-gabi.png). O controle fica indisponível com zero ou um cartão. **RESP-08**
@@ -184,7 +186,7 @@ A ADM move cartões entre responsáveis com o menu ou por arraste e consegue se 
 
 Os dados de exemplo ficam nas capturas e nas fixtures de teste. O Finny em uso lê os dados persistidos da conta. Aplicar a mesma composição em 1280 × 900 e conferir a jornada também em 375 × 844, usando o empilhamento e a rolagem já adotados na Geral. Os novos menus devem ficar acessíveis sem rolagem horizontal da página em largura estreita.
 
-**Open questions:** none - decisões de escopo registradas abaixo.
+**Open questions:** definir em qual spec entra **Últimas parcelas**, que o canvas mostra nas abas de pessoa. O bloco traz o próximo vencimento em que alguma parcela dos cartões marcados termina, com a soma e uma tabela de lançamento, cartão e valor. O cálculo usa o número da parcela e o valor já importados. Até a decisão, fica fora desta entrega.
 
 ## Answers
 
@@ -193,6 +195,7 @@ Os dados de exemplo ficam nas capturas e nas fixtures de teste. O Finny em uso l
 - Q3 · Manter a spec em três fatias e preparar a entrega para outro modelo: "ta, pode ser. ja ajeita isso ai, deixa a branch criada ja no padrao q vinhamos fazendo e faz toda documentação pra deixar pronta pra um modelo mais barato fazer a parte operacional. Siga a tlc q vc quiser mas siga meticulosamente, até o fim da documentação só." - criteria S1, S2, S3 / Handoff.
 - Q4 · Limitar os controles do canvas à jornada de vínculo e consulta: "Confirmo o recorte" - AD-017 / Out of scope.
 - Q5 · Menu primeiro, arraste entre responsáveis na terceira fatia: "Confirmo menu primeiro e arrastar entre responsáveis depois" - criteria RESP-02, RESP-15, RESP-16 / AD-018.
+- Q6 · Totais e Últimas parcelas nas abas de pessoa, com a **Geral** mantida: "o geral é mais pra ter uma noção do todo", "Vamos de A" e, sobre o balão, "achei bom mas quero q seja preto" - criteria RESP-09, RESP-10 / AD-021.
 
 ## Differences from the source
 
@@ -201,14 +204,16 @@ Os dados de exemplo ficam nas capturas e nas fixtures de teste. O Finny em uso l
 | Calendário, Dezembro/Janeiro/Fevereiro, **Copiar resumo**, limites, **Fora do cartão**, lançamento manual, seleção em lote. | Fatura em aberto e o controle de cartões da Spec 07. Os controles de outras jornadas ficam fora da entrega. | y - AD-017 |
 | Em Configurações, **Novo responsável**, nome, limites, e-mail, convite e permissões. | Colunas dos responsáveis já cadastrados, cartões e comandos de vínculo. | y - AD-017 |
 | Arrastar cartões entre colunas e posicionar a faixa dentro da coluna. | **Mover para** desde S1 e arraste entre responsáveis na S3. O Finny mantém a ordenação dos cartões dentro de cada coluna. | y - AD-018 |
+| **Últimas parcelas** nas abas de pessoa. | Fora desta entrega até a decisão registrada em Assumptions. | pendente |
 
 ## Sources
 
-- [Canvas local · Fatura da Gabi](../../../design/finny-canvas/project/Finny-3-Sem-Limite.dc.html) - binding - abas **Visão dos cartões**, menu e resumo do recorte. Conferido em 21/12/2026.
+- [Canvas local · Fatura da Gabi](../../../design/finny-canvas/project/Finny-3-Sem-Limite.dc.html) - binding - abas **Visão dos cartões**, menu, resumo do recorte e **Totais** no cartão da fatura. Conferido em 22/12/2026.
 - [Canvas local · Configurações](../../../design/finny-canvas/project/Finny-1-Cartoes.dc.html) - binding - colunas e movimento de cartão. Conferido em 21/12/2026.
 - ![Você · Todos os cartões](captures/filtro-voce.png) - binding - filtro aberto na aba **Você**. [ARIA](captures/filtro-voce.aria.yml)
 - ![Gabi · Todos os cartões](captures/filtro-gabi.png) - binding - filtro aberto na aba **Gabi**. [ARIA](captures/filtro-gabi.aria.yml)
 - ![Gabi · 1 de 2 cartões](captures/filtro-gabi-inter.png) - binding - seleção de um cartão e total do recorte. [ARIA](captures/filtro-gabi-inter.aria.yml)
+- ![Você · seis pessoas](captures/resumo-mais-pessoas.png) - binding - **Totais** no cartão da fatura com **Mais N** e o balão aberto. [ARIA](captures/resumo-mais-pessoas.aria.yml)
 - ![Configurações · Mover para](captures/configuracoes-mover-cartao.png) - binding - mover um cartão sem responsável. [ARIA](captures/configuracoes-mover-cartao.aria.yml)
 - ![Configurações · Arrastar para Gabi](captures/configuracoes-arrastar-cartao.png) - binding - indicação da coluna de destino durante o arraste. [ARIA](captures/configuracoes-arrastar-cartao.aria.yml)
 

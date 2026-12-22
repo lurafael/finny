@@ -134,9 +134,13 @@ secao(G, 'Cabecalho', 'Duas áreas e a situação das edições.', 'area · situ
 secao(G, 'FiltrosDaGeral', 'Vencimento, visão e cartões mudam o recorte da página inteira.', 'vencimento · visao · cartoes', amostra(P.navegacao(geral)) + grade(3, amostra(recortar(P.calendario(estado({ cal: { ano: 2026 } })), '<div class="cal-pop"'), 'Calendario')));
 const comLimite = Finny.completar(D.novembroFechado());
 secao(G, 'ResumoDaFatura', 'O total da fatura e, à parte, o que ficou fora do cartão.', 'situacao · total · lidoEm · foraDoCartao', amostra(P.blocos(geral), 'Em aberto') + amostra(P.blocos(comLimite), 'Fechada') + amostra(P.blocos(Finny.completar(D.semResposta(D.dezembro()))), 'Banco não respondeu'));
+const daPessoa = extra => P.blocos(estado({ visao: 'v', ...extra }));
+secao(G, 'ResumoDaPessoa', 'A fatura na aba de uma pessoa, com quanto é de cada um. Até quatro pessoas aparecem direto. Com cinco ou mais, a última coluna soma o resto. A divisão some quando tudo é de uma pessoa só.', 'total · lidoEm · partes · foraDoCartao', amostra(daPessoa(), 'Até quatro pessoas') + amostra(daPessoa({ visao: 'g', recorte: ['it1234'] }), 'Recorte de cartões') + amostra(P.blocos(Finny.completar(D.semResposta(D.dezembro({ visao: 'v' }), ['it2345']))), 'O banco não entregou um cartão'));
+secao(G, 'BalaoDeTotais', 'Abre ao passar o ponteiro, clicar ou tocar em Mais. Clicado, fica aberto até clicar fora ou usar Esc. É escuro porque continua o cartão da fatura.', 'partes · aberto', amostra(P.blocos(Finny.completar(D.comMaisPessoas({ menu: { q: 'resto', id: 'resto' } }))), 'Cinco ou mais pessoas, balão aberto'));
 const limite = l => P.limites(estado({ visao: 'v', limites: { v: l } }));
 secao(G, 'CartaoDeLimite', 'Barra e alerta só na categoria com limite.', 'categoria · gasto · limite', amostra(limite({ fixos: 160000, mes: 68000 }), 'No limite e quase no limite') + amostra(limite({ fixos: 50000, mes: 0 }), 'Estourou e sem limite definido'));
-secao(G, 'TabelaDeTotais', 'Só aparecem as colunas que têm valor.', 'linhas · colunas · rodape', amostra(P.quadroTotais(geral)));
+secao(G, 'TabelaDeTotais', 'Fica só na Geral. Só aparecem as colunas que têm valor.', 'linhas · colunas · rodape', amostra(P.quadroTotais(geral)));
+secao(G, 'UltimasParcelas', 'Fica nas abas de pessoa. Mostra o próximo vencimento em que alguma parcela dos cartões marcados termina. Some quando não há compra parcelada.', 'parcelas · termina · saiDe', amostra(P.ultimasParcelas(estado({ visao: 'v' }))));
 secao(G, 'BarraDeRevisao', 'A barra em ouro só aparece quando há compras marcadas na lista. Serve para atribuir várias a uma pessoa de uma vez.', 'categoria · busca · origem · selecao', amostra(`<div class="col" style="gap: 20px">${P.ferramentas(estado({ cat: 'fixos', sel: ['plano', 'academia'] }))}</div>`));
 secao(G, 'GrupoDoCartao', 'Um cartão, o subtotal e os lançamentos dele.', 'cartao · lancamentos · permissao', [[geral, 'nu6120', 'Cartão novo, ainda sem responsável'], [geral, 'c69012', 'Sem lançamentos'], [Finny.completar(D.semResposta(D.dezembro(), ['sa4021'])), 'sa4021', 'O banco não entregou'], [Finny.completar(D.contaCompartilhada('Gabi', { it1234: 'le' }, [{ id: 'v', n: 'Bruno' }, { id: 'g', n: 'Gabi (você)' }])), 'it1234', 'Somente leitura: texto no lugar dos seletores']].map(([s, id, legenda]) => amostra(grupo(s, id), legenda)).join(''));
 const tabela = linhas => `<div class="cardsec"><table class="tb tbsec" role="table" aria-label="Exemplos de lançamento"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" style="width: 43%">Lançamento</th><th role="columnheader" scope="col" style="width: 15%; text-align: right">Valor</th><th role="columnheader" scope="col" style="width: 19%">Tipo</th><th role="columnheader" scope="col" style="width: 23%">Responsável</th></tr></thead><tbody role="rowgroup">${linhas}</tbody></table></div>`;
@@ -199,6 +203,7 @@ const css = `
 .ds-matriz{border-collapse:collapse;width:100%;font-size:13px}.ds-matriz th{padding:0 12px 12px 0;text-align:left;font-weight:500;color:#6E6E73;white-space:nowrap}.ds-matriz td{padding:0 12px 14px 0}
 .ds-escuro{display:inline-block;padding:10px;border-radius:8px;background:#0E0E10;width:fit-content}
 .ds .quem-menu,.ds .cal-pop{position:static;width:100%}
+.ds .ds-ex:has(.resto.aberto){padding-bottom:130px}
 .ds .faixa-caixa .quem-menu,.ds .sugestoes{margin-top:6px}
 .ds .toast,.ds .drawer{position:static;transform:none;animation:none;width:fit-content;max-width:100%}
 .ds .drawer{width:100%;border:1px solid #E7E7EC;border-radius:8px;box-shadow:none}

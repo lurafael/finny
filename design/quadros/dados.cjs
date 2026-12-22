@@ -63,6 +63,13 @@ function alterar(estado, id, mudanca) {
   Object.assign(estado.lancs.find(l => l.id === id), copiar(mudanca));
   return estado;
 }
+/* Seis pessoas nos cartões de Você. O total da fatura é o mesmo de dezembro(). */
+function comMaisPessoas(extra = {}) {
+  const estado = dezembro({ visao: 'v', pessoas: [['v', 'Você'], ['g', 'Gabi'], ['m', 'Mãe'], ['a', 'Adilson'], ['j', 'João'], ['n', 'Ana']].map(([id, n]) => ({ id, n })), ...extra });
+  alterar(estado, 'posto', atribuida('a', 18000));
+  alterar(estado, 'livraria', atribuida('j', 6450));
+  return alterar(estado, 'academia', { r: [['v', 4490], ['n', 4500]], ed: true, antes: 'v' });
+}
 /* Edição recém-salva: o aviso com Desfazer guarda o estado anterior. */
 const comAviso = (estado, anterior, texto) =>
   ({ ...estado, salvo: 'às 14:20', toast: { t: texto, volta: Finny.foto(Finny.completar(anterior)) } });
@@ -159,7 +166,7 @@ const adicionando = campos => dezembro({ modal: {
 
 const login = (campos = {}) => ({ login: campos });
 
-module.exports = {
+module.exports = { comMaisPessoas,
   copiar, lancamento, atribuida, comGabi, LIMITES, dezembro, alterar, comAviso, previsao,
   novembroFechado, janeiroAberto, semResposta, configuracoes, contaCompartilhada, adicionando, comPendente, login
 };

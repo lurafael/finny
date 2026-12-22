@@ -27,45 +27,20 @@
       - checkbox "Inter •• 3456" [checked] [disabled]
       - text: Inter •• 3456
       - button "Mostrar todos os cartões"
-  - region "Faturas em aberto · cartões de Gabi":
-    - heading "Faturas em aberto · cartões de Gabi" [level=2]
+  - region "Faturas em aberto":
+    - heading "Faturas em aberto" [level=2]
     - text: Recorte de cartões
     - status:
       - text: "Dados do banco: hoje às 14:02"
       - button "Atualizar dados do banco"
-    - text: 1 lançamento em 1 cartão R$ 110,00 em todos os cartões R$ 30,00
+    - text: R$ 110,00 em todos os cartões R$ 30,00
     - button "Copiar resumo"
   - region "Fora do cartão":
     - heading "Fora do cartão" [level=2]
     - text: R$ 60,00 1 lançamento, à parte da fatura
   - status:
-    - text: Você está vendo 1 de 2 cartões. Itaú •• 1234 ficou fora do recorte. A lista e Totais usam só os cartões marcados.
+    - text: Você está vendo 1 de 2 cartões. Itaú •• 1234 ficou fora do recorte. Os valores e a lista usam só os cartões marcados.
     - button "Mostrar todos os cartões"
-  - region "Totais":
-    - heading "Totais" [level=2]
-    - table "Totais por responsável":
-      - rowgroup:
-        - row "Responsável Compras do mês Total das faturas Fora do cartão":
-          - columnheader "Responsável"
-          - columnheader "Compras do mês"
-          - columnheader "Total das faturas"
-          - columnheader "Fora do cartão"
-      - rowgroup:
-        - row "Gabi R$ 30,00 R$ 30,00 R$ 60,00":
-          - rowheader "Gabi"
-          - cell "R$ 30,00"
-          - cell "R$ 30,00":
-            - strong: R$ 30,00
-          - cell "R$ 60,00":
-            - strong: R$ 60,00
-      - rowgroup:
-        - row "Total do recorte R$ 30,00 R$ 30,00 R$ 60,00":
-          - rowheader "Total do recorte"
-          - cell "R$ 30,00"
-          - cell "R$ 30,00":
-            - strong: R$ 30,00
-          - cell "R$ 60,00":
-            - strong: R$ 60,00
   - region "Lançamentos":
     - heading "Lançamentos" [level=2]
     - group "Categoria":

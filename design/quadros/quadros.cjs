@@ -54,6 +54,7 @@ module.exports = [
       ['Finny-3d-Fatura-Fechada', '3d · Novembro fechado, valor oficial', D.novembroFechado()]
     ], [
       ['Finny-3-Dois-Limites', '3 · Visão Você, dois limites', dezembro({ visao: 'v' })],
+      ['Finny-3-Mais-Pessoas', '3 · Visão Você, seis pessoas e balão aberto', D.comMaisPessoas({ menu: { q: 'resto', id: 'resto' } })],
       ['Finny-3-Um-Limite', '3 · Visão Gabi, um limite', dezembro({ visao: 'g', limites: { ...D.LIMITES, g: { fixos: 20000 } } })],
       ['Finny-3-Sem-Limite', '3 · Visão Gabi, sem limite', dezembro({ visao: 'g' })],
       ['Finny-3-Mae', '3 · Visão Mãe, nada fora do cartão', dezembro({ visao: 'm' })],

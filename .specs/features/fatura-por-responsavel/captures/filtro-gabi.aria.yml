@@ -27,51 +27,38 @@
       - checkbox "Inter •• 3456" [checked]
       - text: Inter •• 3456
       - button "Mostrar todos os cartões" [disabled]
-  - region "Faturas em aberto · cartões de Gabi":
-    - heading "Faturas em aberto · cartões de Gabi" [level=2]
+  - region "Faturas em aberto":
+    - heading "Faturas em aberto" [level=2]
     - status:
       - text: "Dados do banco: hoje às 14:02"
       - button "Atualizar dados do banco"
-    - text: 2 lançamentos em 2 de 2 cartões R$ 110,00
+    - text: R$ 110,00
     - button "Copiar resumo"
+    - group "Totais":
+      - term: Gabi
+      - definition: R$ 80,00
+      - term: Você
+      - definition: R$ 30,00
   - region "Fora do cartão":
     - heading "Fora do cartão" [level=2]
     - text: R$ 60,00 1 lançamento, à parte da fatura
-  - region "Totais":
-    - heading "Totais" [level=2]
-    - table "Totais por responsável":
+  - region "Últimas parcelas":
+    - heading "Últimas parcelas" [level=2]
+    - paragraph: 1 parcela termina em janeiro e sai da fatura de fevereiro
+    - text: R$ 80,00
+    - table "Últimas parcelas de janeiro":
       - rowgroup:
-        - row "Responsável Parcelados e recorrentes Compras do mês Total das faturas Fora do cartão":
-          - columnheader "Responsável"
-          - columnheader "Parcelados e recorrentes"
-          - columnheader "Compras do mês"
-          - columnheader "Total das faturas"
-          - columnheader "Fora do cartão"
+        - row "Lançamento Cartão Valor":
+          - columnheader "Lançamento"
+          - columnheader "Cartão"
+          - columnheader "Valor"
       - rowgroup:
-        - row "Você R$ 30,00 — R$ 30,00 —":
-          - rowheader "Você"
-          - cell "R$ 30,00"
-          - cell "—"
-          - cell "R$ 30,00":
-            - strong: R$ 30,00
-          - cell "—"
-        - row "Gabi R$ 50,00 R$ 30,00 R$ 80,00 R$ 60,00":
-          - rowheader "Gabi"
-          - cell "R$ 50,00"
-          - cell "R$ 30,00"
-          - cell "R$ 80,00":
-            - strong: R$ 80,00
-          - cell "R$ 60,00":
-            - strong: R$ 60,00
-      - rowgroup:
-        - row "Total R$ 80,00 R$ 30,00 R$ 110,00 R$ 60,00":
-          - rowheader "Total"
+        - row "Fone de ouvido Parcela 3/3 Itaú •• 1234 R$ 80,00":
+          - rowheader "Fone de ouvido Parcela 3/3":
+            - strong: Fone de ouvido
+            - text: Parcela 3/3
+          - cell "Itaú •• 1234"
           - cell "R$ 80,00"
-          - cell "R$ 30,00"
-          - cell "R$ 110,00":
-            - strong: R$ 110,00
-          - cell "R$ 60,00":
-            - strong: R$ 60,00
   - region "Lançamentos":
     - heading "Lançamentos" [level=2]
     - group "Categoria":
