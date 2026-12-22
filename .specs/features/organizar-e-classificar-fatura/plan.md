@@ -212,6 +212,12 @@ TIPO-01 a TIPO-09 implementados. [Entrega e verificação](../../../docs/entrega
 - O menu fica abaixo do nome da compra, como no quadro 2s.
 - Sem resposta do servidor, a tela lê a fatura aberta sem filtros. Se ainda não der para saber, oferece **Conferir tipo** e **Repetir troca**.
 
+## Correções no teste do usuário
+
+- **Cartão vazio mostrado como “Não chegou” (ORG-10), 2026-12-22.** Na Geral, uma cobrança pendente de um cartão tirava o zero confirmado dos outros cartões da mesma conta de crédito. Agora cada cartão considera só as pendências que o afetam, como já ocorria nas abas. Uma pendência sem final continua afetando a conta inteira. [Correção e verificação](../../../docs/entregas.md#correção--cartão-vazio-na-geral)
+- **Pendente de decisão.** Quando uma cobrança pendente antiga deixa de contar. As de meses anteriores ainda deixam a Geral parcial.
+- **Layout da lista, em ajuste.** O usuário pediu para tirar o cartão preto e o menu **Compras / Parcelas**, usar abas claras para os cartões e devolver o tipo ao padrão original do canvas.
+
 ## Sources
 
 - Pedido da Spec 07.1 - binding - duas fatias, preservação do design e documentação antes da implementação.

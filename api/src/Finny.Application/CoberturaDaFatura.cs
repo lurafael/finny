@@ -16,14 +16,17 @@ internal sealed record CoberturaDaFatura(IReadOnlyList<CoberturaExibida> Origens
         : !HouveDadosNaTentativa && UltimaLeituraUtil is not null ? "falhaComDados"
         : Origens.Any(origem => origem.Situacao != "completa") ? "parcial" : "completa";
 
-    /// <summary>A cobertura da Geral considera todas as origens e a última leitura da conta.</summary>
+    /// <summary>
+    /// A cobertura da Geral considera todas as origens e a última leitura da conta. Uma pendência avisa pela origem inteira,
+    /// mas só muda o estado dos cartões que ela afeta.
+    /// </summary>
     public static CoberturaDaFatura Integral(LeituraPersistida leitura, string? mes, IReadOnlyList<CicloBancario> ciclos,
         ILookup<ChaveDoCartao, Ocorrencia> linhas)
     {
-        var pendentes = CobrancasPendentes.DoVencimento(leitura.Cobrancas, mes).ToLookup(item => (item.Cobranca.Conexao, item.Cobranca.Credito));
+        var pendentes = CobrancasPendentes.DoVencimento(leitura.Cobrancas, mes).ToArray();
         var origens = leitura.Cobertura.ToLookup(origem => (origem.Conexao, origem.Credito));
         var exibidas = leitura.Cobertura.Select(Exibir).ToList();
-        foreach (var grupo in pendentes)
+        foreach (var grupo in pendentes.GroupBy(item => (item.Cobranca.Conexao, item.Cobranca.Credito)))
         {
             var nome = origens[(grupo.Key.Conexao, grupo.Key.Credito)].FirstOrDefault()?.Nome ??
                 ciclos.FirstOrDefault(ciclo => ciclo.Conexao == grupo.Key.Conexao && ciclo.Credito == grupo.Key.Credito)?.Instituicao ?? "Pluggy";
@@ -35,7 +38,7 @@ internal sealed record CoberturaDaFatura(IReadOnlyList<CoberturaExibida> Origens
         {
             var chave = ChaveDoCartao.De(ciclo);
             var origensDoCartao = origens[(ciclo.Conexao, ciclo.Credito)];
-            var temPendencia = pendentes[(ciclo.Conexao, ciclo.Credito)].Any();
+            var temPendencia = pendentes.Any(item => CobrancasPendentes.Afeta(item, chave));
             if (!origensDoCartao.Any() && !exibidas.Any(origem => origem.Origem == ciclo.Instituicao && origem.Situacao != "completa"))
                 exibidas.Add(SemRetorno(ciclo));
             cartoes[chave] = new(linhas[chave].Any() || (ciclo.DadosConfirmados && !temPendencia),

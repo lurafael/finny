@@ -295,3 +295,11 @@ A migração cria a tabela `tipos_lancamento` ao iniciar o Finny. As compras exi
 **Verificação da S1b e da S2.** Passaram 280 testes do servidor e 167 da interface com dados fictícios, além da checagem TypeScript e do build da web. A tela foi conferida em 1280 × 900 e 375 × 844. Falta conferir com a fatura real e em um celular. [Revisão independente](../.specs/features/organizar-e-classificar-fatura/review.md)
 
 A leitura da interface começa em [MenuDoTipo.tsx](../web/src/features/geral/MenuDoTipo.tsx). A gravação e a confirmação estão em [useTipos.ts](../web/src/features/geral/useTipos.ts). A regra principal, que decide qual compra aceita a troca e quando ela vale, está em [ClassificarCompra.cs](../api/src/Finny.Application/ClassificarCompra.cs). Verifique as regras em [ClassificarCompraTests.cs](../api/tests/Finny.Tests/ClassificarCompraTests.cs) e a interação em [classificar-compra.spec.ts](../web/tests/classificar-compra.spec.ts).
+
+### Correção · Cartão vazio na Geral
+
+Na Geral e em **Configurações**, um cartão sem lançamentos e com leitura confirmada mostra R$ 0,00 e **Sem lançamentos**, mesmo que outro cartão da mesma conta de crédito tenha uma cobrança pendente. Antes ele aparecia como **Não chegou**. O aviso da origem e a situação parcial da fatura continuam. Não há migração.
+
+**Verificação.** Os testes novos falham sem a correção e passam com ela. Passaram 283 testes do servidor e 167 da interface com dados fictícios, além do build da web. Nenhuma expectativa antiga mudou, e o bloqueio do Windows à `Finny.Api.dll` não ocorreu. Falta conferir com a fatura real.
+
+A regra está no método `Integral`, de [CoberturaDaFatura.cs](../api/src/Finny.Application/CoberturaDaFatura.cs), que usa `CobrancasPendentes.Afeta`. Verifique em [FiltrarCartoesTests.cs](../api/tests/Finny.Tests/FiltrarCartoesTests.cs), nos testes `IsolarPendenciaNaContaDeCredito` e `PendenciaSemFinal`.

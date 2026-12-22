@@ -15,6 +15,7 @@ namespace Finny.Tests;
 public sealed class FiltrarCartoesTests : IDisposable
 {
     private const string Itau = "item/itau/1234";
+    private const string ItauVazio = "item/itau/5678";
     private const string Inter = "item/inter/3456";
     private const string Nubank = "item/nubank/6120";
     private const string Geral = "/api/faturas/aberta";
@@ -206,6 +207,40 @@ public sealed class FiltrarCartoesTests : IDisposable
         Assert.Equal("parcial", Resumo(await Ler(Rota(Gabi))).Item1);
     }
 
+    [Theory(DisplayName = "ORG-10 a pendência de um cartão não tira o zero confirmado do cartão vazio da mesma conta")]
+    [InlineData(8000L, "parcial", "80.00")]
+    [InlineData(null, "indisponivel", null)]
+    public async Task IsolarPendenciaNaContaDeCredito(long? itau, string situacao, string? subtotal)
+    {
+        (origem.Itau, origem.PendenciaNoItau, origem.VazioNoItau) = (itau, true, true);
+        await Preparar();
+        await Vincular(ItauVazio, Gabi);
+
+        foreach (var visao in new[] { await Ler(Geral), await Ler(Rota(Gabi)) })
+        {
+            Assert.Equal("parcial", Resumo(visao).Item1);
+            Assert.Equal(("completa", "0.00"), Cartao(visao, ItauVazio));
+            Assert.Equal((situacao, subtotal), Cartao(visao, Itau));
+        }
+        Assert.Contains((await Ler(Geral)).GetProperty("cobertura").EnumerateArray(), aviso =>
+            aviso.GetProperty("origem").GetString() == "Itaú" && aviso.GetProperty("situacao").GetString() == "parcial");
+        Assert.Equal("0.00", await SubtotalEmConfiguracoes(ItauVazio));
+    }
+
+    [Fact(DisplayName = "ORG-10 a pendência sem final afeta todos os cartões da conta de crédito")]
+    public async Task PendenciaSemFinal()
+    {
+        (origem.PendenciaNoItau, origem.VazioNoItau, origem.FinalDaPendencia) = (true, true, null);
+        await Preparar();
+        await Vincular(ItauVazio, Gabi);
+
+        foreach (var visao in new[] { await Ler(Geral), await Ler(Rota(Gabi)) })
+        {
+            Assert.Equal(("indisponivel", null), Cartao(visao, ItauVazio));
+            Assert.Equal(("parcial", "80.00"), Cartao(visao, Itau));
+        }
+    }
+
     [Fact(DisplayName = "RESP-12 a busca e a categoria filtram a lista do recorte sem mudar o resumo nem Totais")]
     public async Task BuscarNoRecorte()
     {
@@ -244,10 +279,15 @@ public sealed class FiltrarCartoesTests : IDisposable
         }
         foreach (var (cartao, dono) in new[] { (Itau, Gabi), (Inter, Gabi), (Nubank, Você) })
         {
-            using var resposta = await cliente.PostAsJsonAsync("/api/configuracoes/cartoes/vinculo",
-                new { cartaoId = cartao, responsavelId = dono, versaoEsperada = 0 });
-            Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+            await Vincular(cartao, dono);
         }
+    }
+
+    private async Task Vincular(string cartao, Guid dono)
+    {
+        using var resposta = await cliente.PostAsJsonAsync("/api/configuracoes/cartoes/vinculo",
+            new { cartaoId = cartao, responsavelId = dono, versaoEsperada = 0 });
+        Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
     }
 
     private async Task Importar()
@@ -262,6 +302,12 @@ public sealed class FiltrarCartoesTests : IDisposable
     private static (string, bool)[] CartoesDaVisao(JsonElement fatura) => [.. fatura.GetProperty("cartoesDaVisao").EnumerateArray()
         .Select(cartao => (cartao.GetProperty("nome").GetString()!, cartao.GetProperty("selecionado").GetBoolean()))];
     private static (string?, string?) Resumo(JsonElement fatura) => (fatura.GetProperty("situacao").GetString(), Decimal(fatura.GetProperty("total")));
+    private static (string?, string?) Cartao(JsonElement fatura, string id) => fatura.GetProperty("cartoes").EnumerateArray()
+        .Where(cartao => cartao.GetProperty("id").GetString() == id)
+        .Select(cartao => (cartao.GetProperty("situacao").GetString(), Decimal(cartao.GetProperty("subtotal")))).Single();
+    private async Task<string?> SubtotalEmConfiguracoes(string id) => Decimal((await Ler("/api/configuracoes/cartoes"))
+        .GetProperty("responsaveis").EnumerateArray().SelectMany(item => item.GetProperty("cartoes").EnumerateArray())
+        .Single(cartao => cartao.GetProperty("id").GetString() == id).GetProperty("subtotal"));
     private static (string?, string?) ResumoDaVisao(JsonElement fatura) =>
         (fatura.GetProperty("situacaoDaVisao").GetString(), Decimal(fatura.GetProperty("totalDaVisao")));
     private static string? Data(JsonElement fatura) => fatura.GetProperty("ultimaLeituraExibicao").GetString();
@@ -298,10 +344,15 @@ public sealed class FiltrarCartoesTests : IDisposable
         public bool EstornarParcela { get; set; }
         /// <summary>Acrescenta ao Itaú uma cobrança sem vencimento conhecido.</summary>
         public bool PendenciaNoItau { get; set; }
+        /// <summary>O cartão da cobrança pendente. Nulo quando o banco não informa o final.</summary>
+        public string? FinalDaPendencia { get; set; } = "1234";
+        /// <summary>Acrescenta à conta de crédito do Itaú um segundo cartão, sem lançamentos.</summary>
+        public bool VazioNoItau { get; set; }
 
         public Task<LeituraBancaria> LerAsync(CancellationToken cancelamento)
         {
             CicloBancario[] ciclos = [Ciclo("itau", "Itaú", "1234"), Ciclo("inter", "Inter", "3456"), Ciclo("nubank", "Nubank", "6120")];
+            if (VazioNoItau) ciclos = [.. ciclos, Ciclo("itau", "Itaú", "5678")];
             var cobrancas = new List<CobrancaBancaria> { Compra("inter", "3456", "Padaria do Bairro", 3000), Compra("nubank", "6120", "Papelaria Aurora", 7200) };
             if (Itau is { } centavos) cobrancas.Add(Compra("itau", "1234", "Plano de celular", centavos));
             if (EstornarParcela)
@@ -310,8 +361,8 @@ public sealed class FiltrarCartoesTests : IDisposable
                 cobrancas.Add(parcela);
                 cobrancas.Add(parcela with { Referencia = "credito", Centavos = -5000, Natureza = Natureza.Estorno });
             }
-            if (PendenciaNoItau) cobrancas.Add(Compra("itau", "1234", "Sem vencimento", 900) with { Mes = null });
-            CoberturaBancaria[] cobertura = [.. ciclos.Select(ciclo => new CoberturaBancaria("item", ciclo.Credito, ciclo.Instituicao,
+            if (PendenciaNoItau) cobrancas.Add(Compra("itau", "1234", "Sem vencimento", 900) with { Mes = null, Final = FinalDaPendencia });
+            CoberturaBancaria[] cobertura = [.. ciclos.DistinctBy(ciclo => ciclo.Credito).Select(ciclo => new CoberturaBancaria("item", ciclo.Credito, ciclo.Instituicao,
                 ciclo.Credito != Falhar, ciclo.Credito == Falhar ? "Sem resposta." : null))];
             return Task.FromResult(new LeituraBancaria([.. ciclos.Where(item => item.Credito != Omitir)],
                 [.. cobrancas.Where(item => item.Credito != Omitir && item.Credito != Falhar)], [.. cobertura.Where(item => item.Credito != Omitir)]));
