@@ -166,6 +166,7 @@
 | AD-083 | A tela não mostra diferença para o valor oficial do banco. O usuário compara as faturas todo mês, e o que não bater se corrige no servidor. | “n achei legal e nao faz sentido essa divergencia, precisamos tratar no backend... Divergencia n podemos aceitar”. [Plano](features/faturas-e-meses/plan.md) | active | 2026-12-23 |
 | AD-084 | **Últimas parcelas** é uma linha que abre, na aba da pessoa, entre a faixa de gastos e os bancos. Ela diz quanto aliviam as duas próximas faturas. | “Ultimas parcelas queria abaixo dos cards mas antes dos bancos”, “meu obj é saber quanto a fatura atual, proxima alivia” e, entre os visuais, “gostei da B”. [Plano](features/faturas-e-meses/plan.md) | active | 2026-12-23 |
 | AD-085 | A Spec 08 passa à frente das Specs 09 e 10, com a virada da fatura no lugar da conferência com o valor oficial. A 11 continua por último. | “o certo é fazer a 8 ja com esses pontos de virada de fatura q falamos”. Revê a ordem da AD-074. | active | 2026-12-23 |
+| AD-086 | A fatura fechada aceita as mesmas ações da aberta, incluindo ocultar e mexer em estornos, sem bloqueio nem aviso extra. | À sugestão de bloquear essas duas ações, o usuário respondeu “N vamos bloquear nada, eu que me viro com as consequencias”. [Plano](features/faturas-e-meses/plan.md) | active | 2026-12-23 |
 
 ## Handoff
 

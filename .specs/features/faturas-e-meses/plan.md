@@ -175,7 +175,8 @@ A ADM divide e atribui compras no mês que está vendo, seja o fechado, seja o p
 16. WHEN a ADM escolhe **Todas as parcelas** em uma compra de fatura fechada THEN o Finny SHALL mudar a parcela escolhida e as que estão em faturas abertas. Em uma compra de fatura aberta, as parcelas de faturas fechadas SHALL ficar como estão (AD-013).
    - parcela 3/5 fechada, 4/5 e 5/5 abertas, 2/5 fechada antes → muda 3, 4 e 5
 17. WHEN a ADM desfaz uma edição depois que a fatura fechou THEN o Finny SHALL restaurar o estado anterior, se a compra não mudou e o mês ainda pode ser aberto.
-18. WHILE a fatura do lançamento está fechada o Finny SHALL recusar **Ocultar do total**, a confirmação de estorno e o desfazimento dela, com 409, e a tela SHALL NOT oferecer essas ações. **Mostrar** continua disponível. As perguntas das compras sem vencimento aparecem só no mês inicial.
+18. WHILE a fatura do lançamento está fechada o Finny SHALL aceitar as mesmas ações da aberta, incluindo **Ocultar do total**, **Mostrar**, confirmar estorno e desfazê-lo, sem bloqueio nem aviso extra (AD-086). As perguntas das compras sem vencimento aparecem só no mês inicial.
+   - compra de R$ 50,00 ocultada em dezembro já fechado → o total de dezembro cai R$ 50,00
 19. **Pix e outros** SHALL mostrar e somar os gastos com data no mês da tela. O dia da fatura não muda o mês do gasto (AD-053).
    - Pix de 28/12 → na tela **Dezembro**, mesmo em janeiro; Pix de 02/01 → na tela **Janeiro**, mesmo com faturas de dezembro abertas
    - recorrente todo dia 10 → em dezembro, o de 10/12; em janeiro, o de 10/01, criado quando janeiro chega, como hoje
@@ -230,15 +231,14 @@ As três fatias saem juntas para a `main`. O reconhecimento dos pagamentos em qu
 
 | Assumption | Chosen default | Rationale | Confirmed? |
 | --- | --- | --- | --- |
-| Pix em cada mês | A tela mostra o Pix com data naquele mês | O total da aba soma o Pix (AD-080). Sem isso, dezembro aberto em janeiro somaria o Pix de janeiro | n |
-| **Todas as parcelas** a partir de uma fatura fechada | Muda a escolhida e as abertas | Mantém as outras fechadas como foram pagas | n |
-| O que a fatura fechada aceita | Atribuir, dividir e trocar o tipo. Sem ocultar nem mexer em estornos | Essas duas ações mudam o valor de uma conta que já fechou | n |
-| Pix recorrente mudado em um mês passado | **Este e os próximos** muda também os meses já criados, e **Compra do mês** os retira | O nome da opção promete os próximos, e a seleção em lote já age assim | n |
-| Data no topo | **vence em janeiro** no topo e o dia em cada cartão | Os bancos vencem em dias diferentes: 02, 05 e 07 | n |
+| Pix em cada mês | A tela mostra o Pix com data naquele mês | O total da aba soma o Pix (AD-080). Sem isso, dezembro aberto em janeiro somaria o Pix de janeiro | y |
+| **Todas as parcelas** a partir de uma fatura fechada | Muda a escolhida e as abertas | Mantém as outras fechadas como foram pagas | y |
+| O que a fatura fechada aceita | Tudo o que a aberta aceita | O usuário não quer bloqueio e assume o efeito no total | y |
+| Pix recorrente mudado em um mês passado | **Este e os próximos** muda também os meses já criados, e **Compra do mês** os retira | O nome da opção promete os próximos, e a seleção em lote já age assim | y |
+| Data no topo | **vence em janeiro** no topo e o dia em cada cartão | Os bancos vencem em dias diferentes: 02, 05 e 07 | y |
 
 **Open questions:**
 
-- blocks: as cinco linhas `n` acima, cada uma com o padrão como recomendação.
 - blocks: o que nunca pode acontecer, com a tabela **Must never** como recomendação.
 
 ## Answers
@@ -253,6 +253,12 @@ As três fatias saem juntas para a `main`. O reconhecimento dos pagamentos em qu
 - Lugar das últimas parcelas: "Ultimas parcelas queria abaixo dos cards mas antes dos bancos" - criterion 21 / AD-084.
 - Para que servem: "meu obj é saber quanto a fatura atual, proxima alivia" - criteria 21, 23.
 - Visual: "gostei da B, monta uma spec 8 atualizada" - criteria 21, 22 / AD-084.
+
+- Virada: "enquanto a fatura n fecha continuamos lançando em dezembro, quando fecha, rodamos alguma consolidação (n sei se ja tem) pra alterar as datas e as compras passarem pra janeiro" - criterion 9. A consolidação já existe: cada atualização dos dados refaz o mês das compras em `MesDaFatura.Decidir`.
+- Todas as parcelas a partir da fechada: "Isso é obvio kkkk" - criterion 16.
+- Fatura fechada: "N vamos bloquear nada, eu que me viro com as consequencias" - criterion 18 / AD-086.
+- Pix recorrente em mês passado: "o 3 acho q é isos msm" - criterion 19.
+- Nome do mês, setas, **Fechada** e **Últimas parcelas**, com **Dezembro · vence em janeiro**: "1 - OK 2 - OK 3 - OK 4 - OK" - criteria 1, 4, 7, 21.
 
 ## Differences from the source
 
