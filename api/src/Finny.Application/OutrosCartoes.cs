@@ -35,6 +35,8 @@ internal static class OutrosCartoes
             .Cartoes.Values.All(cartao => cartao.Completo);
         var nomes = ciclos.ToDictionary(ChaveDoCartao.De, ConsultarFaturas.NomeDoCartao);
 
+        // O gasto oculto não soma nada, então não basta para afirmar um valor.
+        var temPixNoTotal = gastos.Any(gasto => gasto.Itens.Any(item => !item.OcultaDoTotal));
         var total = linhas.Sum(linha => linha.Centavos);
         var visivel = visiveis.Sum(linha => linha.Centavos);
         var doPix = PixEOutros.Somar(gastos, pessoa, distribuicao);
@@ -42,7 +44,7 @@ internal static class OutrosCartoes
         return new(
             mes is null ? null : DateOnly.ParseExact(mes + "-01", "yyyy-MM-dd").ToString("MMMM", Exibicao.Portugues),
             linhas.Count > 0 || leituraCompleta ? Exibicao.Dinheiro(total) : null, Exibicao.Dinheiro(visivel),
-            linhas.Count > 0 || gastos.Count > 0 || leituraCompleta ? Exibicao.Dinheiro(total + doPix) : null,
+            linhas.Count > 0 || temPixNoTotal || leituraCompleta ? Exibicao.Dinheiro(total + doPix) : null,
             Exibicao.Dinheiro(visivel + visiveisDoPix),
             linhas.Count, visiveis.Length, [.. visiveis.Select(linha => Exibir(linha, nomes))],
             ListaPorBanco.Separar(visiveis.Select(linha => (linha, linha.Centavos)), Exibicao.Dinheiro));

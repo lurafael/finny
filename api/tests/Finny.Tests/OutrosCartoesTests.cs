@@ -98,6 +98,17 @@ public sealed class OutrosCartoesTests
         Assert.Equal(("0.00", "0.00"), Totais());
     }
 
+    [Fact(DisplayName = "6 um Pix oculto não faz a coluna afirmar R$ 0,00 com um cartão sem leitura")]
+    public void NaoAfirmarZeroComPixOculto()
+    {
+        falharam.Add("nubank");
+        Pix("Presente", 5000, Mãe);
+        Ocultar(cobrancas[^1]);
+        Assert.Equal((null, null), Totais());
+        falharam.Clear();
+        Assert.Equal(("0.00", "0.00"), Totais());
+    }
+
     [Fact(DisplayName = "8 a parte nos próprios cartões mais a parte em outros é igual à linha da pessoa em Totais da Geral")]
     public void ConferirComGeral()
     {

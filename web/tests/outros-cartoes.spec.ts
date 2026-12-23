@@ -80,7 +80,11 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
     await expect(linha(page, 'Mercado do Bairro').locator('.lancamento-info strong')).toHaveCSS('font-weight', '600');
     await expect(linha(page, 'Mercado do Bairro').locator('.lanc-valor')).toHaveText('R$ 60,00');
     await expect(linha(page, 'Mercado do Bairro').locator('.data')).toContainText('12');
-    await expect(linha(page, 'Mercado do Bairro').locator('.lanc-campos')).toHaveText(/Compra do mês\s*Você e Mãe/);
+    await expect(linha(page, 'Mercado do Bairro').locator('.lanc-campos')).toContainText(/Compra do mês\s*Você e Mãe/);
+    await expect(linha(page, 'Mercado do Bairro').locator('.nome-curto')).toBeVisible({ visible: largura < 700 });
+    const [nome, lista] = await Promise.all([linha(page, 'Mercado do Bairro').locator('.lancamento-nome').boundingBox(), linha(page, 'Mercado do Bairro').boundingBox()]);
+    expect(Math.round(nome!.x - lista!.x)).toBe(largura < 700 ? 54 : 82);
+    if (largura > 700) expect(Math.abs(lista!.height - 80)).toBeLessThanOrEqual(1);
     await expect(linha(page, 'Padaria').locator('.lancamento-info')).toHaveText(['Nubank · Final 5530']);
     await expect(linha(page, 'Padaria').locator('.lanc-valor')).toHaveText('R$ 48,70');
     const [tipo, responsavel] = await Promise.all(['.etiqueta', '.lanc-resp'].map(parte => linha(page, 'Loja Azul').locator(parte).boundingBox()));
