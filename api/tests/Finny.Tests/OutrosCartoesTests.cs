@@ -140,13 +140,67 @@ public sealed class OutrosCartoesTests
         Assert.Equal(["Mercado"], Nomes(fatura));
     }
 
-    [Fact(DisplayName = "16 a compra oculta do total fica fora do valor e das linhas")]
+    [Theory(DisplayName = "14 a busca encontra o nome, a parte e o valor da compra, e o total não muda")]
+    [InlineData("60", "Mercado do Bairro", "60.00")]
+    [InlineData("120", "Mercado do Bairro", "60.00")]
+    [InlineData("farm", "Farmácia Popular", "48.70")]
+    [InlineData("48,70", "Farmácia Popular", "48.70")]
+    [InlineData("33", "", "0.00")]
+    public void Buscar(string busca, string encontrada, string visivel)
+    {
+        Dividir(Comprar("Mercado do Bairro", 12000), 6000);
+        Atribuir(Comprar("Farmácia Popular", 4870), Mãe);
+        Atribuir(Comprar("Sapataria", 3300, "inter"), Gabi);
+        var fatura = Consultar(criterios: new(busca, null));
+        Assert.Equal(encontrada, string.Join(", ", Nomes(fatura)));
+        var outros = fatura.OutrosCartoes!;
+        Assert.Equal(("108.70", visivel, visivel), (outros.Total!.Decimal, outros.TotalVisivel.Decimal, outros.TotalVisivelComPix.Decimal));
+        Assert.Equal((2, encontrada == "" ? 0 : 1), (fatura.Revisao!.QuantidadeTotal, fatura.Revisao.QuantidadeVisivel));
+        Assert.Equal("0.00", fatura.Revisao.SubtotalVisivel.Decimal);
+    }
+
+    [Fact(DisplayName = "14 a categoria filtra e conta as linhas, e a compra com estorno entra nas duas categorias dela")]
+    public void Classificar()
+    {
+        Dividir(Comprar("Mercado", 12000), 6000);
+        Estornar(Dividir(Comprar("Loja 1/2", 2000, parcelas: 2), 1000));
+        Atribuir(Comprar("IOF", 587, "c6", natureza: Natureza.Encargo), Mãe);
+        Comprar("No Itaú", 1000, "itau");
+        Assert.Equal([1, 2, 2], Consultar().Revisao!.Categorias.Select(item => item.Quantidade));
+        Assert.Equal(["Mercado"], Nomes(Consultar(criterios: new(null, CategoriaDaFatura.ComprasDoMes))));
+        Assert.Equal(["Loja"], Nomes(Consultar(criterios: new(null, CategoriaDaFatura.Parcelados))));
+        var estornos = Consultar(criterios: new(null, CategoriaDaFatura.EstornosEEncargos));
+        Assert.Equal(["IOF", "Loja"], Nomes(estornos).Order());
+        Assert.Equal("5.87", estornos.OutrosCartoes!.TotalVisivel.Decimal);
+    }
+
+    [Fact(DisplayName = "15 a origem separa o que é dos cartões da pessoa, e o subtotal da fatura não mistura os dois")]
+    public void EscolherOrigem()
+    {
+        Dividir(Comprar("Mercado", 12000), 6000);
+        Comprar("No Itaú", 1000, "itau");
+        Pix("Presente", 5000, Mãe);
+        var foraDaFatura = Consultar(criterios: new(null, null, OrigemDaLista.PixEOutros));
+        Assert.Equal(["Mercado"], Nomes(foraDaFatura));
+        Assert.Equal((0, "110.00", "0.00"), (foraDaFatura.Cartoes.Count,
+            foraDaFatura.OutrosCartoes!.TotalVisivelComPix.Decimal, foraDaFatura.Revisao!.SubtotalVisivel.Decimal));
+        var cartoes = Consultar(criterios: new(null, null, OrigemDaLista.Cartoes));
+        Assert.Empty(Nomes(cartoes));
+        Assert.Equal((1, "0.00", "10.00"), (cartoes.Cartoes.Count,
+            cartoes.OutrosCartoes!.TotalVisivelComPix.Decimal, cartoes.Revisao!.SubtotalVisivel.Decimal));
+        Assert.Equal((3, 1, 1), (cartoes.Revisao.QuantidadeTotal, cartoes.Revisao.QuantidadeVisivel, cartoes.OutrosCartoes.QuantidadeTotal));
+    }
+
+    [Fact(DisplayName = "16 a compra oculta do total fica fora do valor, das linhas e das contagens, inclusive em Ocultos")]
     public void OmitirOculta()
     {
         Atribuir(Ocultar(Comprar("Oculta", 9000)), Mãe);
         Dividir(Comprar("À vista", 12000), 6000);
         Assert.Equal(["À vista"], Nomes(Consultar()));
         Assert.Equal(("60.00", "60.00"), Totais());
+        var revisao = Consultar().Revisao!;
+        Assert.Equal((1, null, false), (revisao.QuantidadeTotal, revisao.Ocultos, revisao.Categorias.Any(item => item.Chave == "ocultos")));
+        Assert.Empty(Nomes(Consultar(criterios: new(null, CategoriaDaFatura.Ocultos))));
     }
 
     [Fact(DisplayName = "17 mudar a atribuição ou o vínculo do cartão muda a consulta seguinte")]

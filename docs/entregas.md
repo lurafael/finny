@@ -97,13 +97,13 @@ O Inter envia alguns pagamentos da fatura com a descrição **PAGTO DEBITO AUTOM
 
 ### Outros cartões e Pix na aba da pessoa
 
-**Spec 07.5.** Documentada em 23/12/2026, com o visual aprovado pelo usuário. O [plano](../.specs/features/outros-cartoes-e-pix/plan.md) aguarda aprovação, e nada foi implementado. Hoje a aba soma só os cartões vinculados à pessoa, então a parte dela em uma compra do cartão de outra pessoa aparece na **Geral** e falta na aba.
+**Spec 07.5.** Visual e [plano](../.specs/features/outros-cartoes-e-pix/plan.md) aprovados pelo usuário em 23/12/2026. S1 e S2 [implementadas](#outros-cartões-e-pix) no mesmo dia. Antes, a aba somava só os cartões vinculados à pessoa, então a parte dela em uma compra do cartão de outra pessoa aparecia na **Geral** e faltava na aba.
 
 - **Faixa.** Na aba da pessoa, **Pix e outros** vira **Outros cartões e Pix** e soma o que é dela em outros cartões e no Pix (AD-075).
 - **Lista.** O grupo separa **Em outros cartões**, com o mês da fatura, de **Pix e outros**, com o mês do gasto. A linha mostra o valor da compra e o cartão, e a coluna **Valor** mostra só a parte da pessoa (AD-076).
 - **O que não muda.** O cartão preto continua com a fatura dos cartões da pessoa. A **Geral** continua com **Pix e outros** e com os mesmos valores.
 
-A sequência é atualizar o canvas, entregar a S1, com o valor e a lista, e a S2, com busca, origem e seleção. Referência: [Aba da Mãe](../.specs/features/outros-cartoes-e-pix/captures/aba-da-mae.png)
+A S1 entrega o valor e a lista, e a S2, a busca, a origem e a seleção. Referência: [Aba da Mãe](../.specs/features/outros-cartoes-e-pix/captures/aba-da-mae.png)
 
 ### Últimas parcelas
 
@@ -681,3 +681,18 @@ Pedido do usuário em 23/12/2026. Muda o servidor e a interface, sem migração 
 **Verificação.** Passaram 477 testes do servidor e 229 da interface com dados fictícios, além da checagem TypeScript e do build da web. A aparência foi conferida em 1280 × 900 e 375 × 844. Falta a conferência com a fatura real.
 
 **Leitura do código.** Comece por `Pertence`, em [RevisaoDaFatura.cs](../api/src/Finny.Application/RevisaoDaFatura.cs), que é a regra principal. Na tela, veja `selecionavel`, em [SelecaoEmLote.tsx](../web/src/features/geral/SelecaoEmLote.tsx). Os testes estão em [SelecaoEmLoteApiTests.cs](../api/tests/Finny.Tests/SelecaoEmLoteApiTests.cs) e [selecao-em-lote.spec.ts](../web/tests/selecao-em-lote.spec.ts).
+
+## Outros cartões e Pix
+
+**Spec 07.5.** S1 e S2 implementadas em 23/12/2026, no servidor e na interface, sem migração. [Plano](../.specs/features/outros-cartoes-e-pix/plan.md)
+
+- **Coluna.** A aba de cada pessoa mostra **Outros cartões e Pix**, com a parte dela em cartões de outras pessoas ou sem responsável, somada ao Pix. A **Geral** não mudou.
+- **Lista.** O grupo separa **Em outros cartões**, da fatura em aberto, de **Pix e outros**, do mês atual. Cada linha mostra a parte da pessoa, o valor da compra quando ele é diferente e o cartão.
+- **Só consulta.** Para mudar uma compra de outro cartão, a ADM vai à **Geral** ou à aba de quem tem o cartão (AD-077).
+- **Busca.** Encontra o nome, a parte e o valor da compra. As contagens e a origem incluem as linhas novas, e o valor da coluna não muda.
+- **Oculto do total.** A compra oculta em outro cartão não aparece na aba.
+- **Canvas.** Os quadros das abas mostram o grupo novo na cópia local. O envio ao canvas online aguarda o usuário.
+
+**Verificação.** Passaram 496 testes do servidor e 246 da interface com dados fictícios, além da checagem TypeScript e do pacote da web. O contrato gerado pelo servidor é igual a `web/openapi/finny.json`. A jornada foi feita no navegador com a API e o SQLite do Finny e um banco fictício, em 1280 × 900 e 375 × 844. A linha da Mãe na **Geral** e a parte dela na aba mostraram R$ 158,55. Falta a conferência com a fatura real.
+
+**Leitura do código.** Comece por `Linhas` e `Projetar`, em [OutrosCartoes.cs](../api/src/Finny.Application/OutrosCartoes.cs), chamados por `ConsultarFaturas.Projetar`. A regra principal é que a parte nos próprios cartões, somada à parte em outros, seja igual à linha da pessoa na **Geral**. Ela é verificada em `ConferirComGeral`, em [OutrosCartoesTests.cs](../api/tests/Finny.Tests/OutrosCartoesTests.cs). Na tela, veja [OutrosCartoes.tsx](../web/src/features/geral/OutrosCartoes.tsx) e [outros-cartoes.spec.ts](../web/tests/outros-cartoes.spec.ts).

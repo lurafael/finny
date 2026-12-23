@@ -213,9 +213,10 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
         var instante = cobertura.UltimaLeituraUtil;
         var gastos = PixEOutros.Linhas(leitura, aba, distribuicao);
         var pixEOutros = PixEOutros.Projetar(leitura, aba, gastos, criterios, distribuicao);
-        var outrosCartoes = aba is { } dono ? OutrosCartoes.Projetar(leitura, dono, itens, gastos, criterios, distribuicao) : null;
+        var partes = aba is { } dono ? OutrosCartoes.Linhas(leitura, dono, itens, distribuicao) : [];
+        var outrosCartoes = aba is { } daAba ? OutrosCartoes.Projetar(leitura, daAba, itens, partes, gastos, criterios, distribuicao) : null;
         var totais = total is null ? [] : TotalizarPorResponsavel(recorte, distribuicao);
-        var (revisao, visiveis, bancos) = RevisaoDaFatura.Projetar(cartoes, gastos, criterios, Dinheiro);
+        var (revisao, visiveis, bancos) = RevisaoDaFatura.Projetar(cartoes, [.. gastos, .. partes], criterios, Dinheiro);
         return new(situacao, mes,
             exibicao is null ? null : Portugues.TextInfo.ToTitleCase(exibicao).Replace(" De ", " de "),
             instante, ExibirInstante(instante), cobertura.Origens, total, visiveis,

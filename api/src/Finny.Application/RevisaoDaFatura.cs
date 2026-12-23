@@ -22,7 +22,10 @@ public sealed record CategoriaDaFatura(string Chave, string Nome)
             : item.Cobranca.TotalParcelas > 1 || ClassificarCompra.EhRecorrente(item) ? Parcelados : ComprasDoMes;
 }
 
-/// <summary>De onde vem o que a lista mostra: dos cartões, de <see cref="PixEOutros"/> ou dos dois.</summary>
+/// <summary>
+/// De onde vem o que a lista mostra: dos cartões da visão, do que fica à parte da fatura ou dos dois. Na aba de uma pessoa,
+/// <c>pix-e-outros</c> reúne <see cref="PixEOutros"/> e <see cref="OutrosCartoes"/>.
+/// </summary>
 public static class OrigemDaLista
 {
     public const string Tudo = "tudo";
@@ -68,8 +71,8 @@ public sealed class CriteriosDaRevisao
     private static CategoriaDaFatura? Encontrar(string? categoria) =>
         CategoriaDaFatura.Todas.Append(CategoriaDaFatura.Ocultos).FirstOrDefault(item => item.Chave == categoria);
 
-    /// <summary>A origem escolhida inclui os cartões ou, com <paramref name="foraDoCartao"/>, os gastos de Pix e outros.</summary>
-    public bool Mostra(bool foraDoCartao) => origem == OrigemDaLista.Tudo || (origem == OrigemDaLista.PixEOutros) == foraDoCartao;
+    /// <summary>A origem escolhida inclui os cartões da visão ou, com <paramref name="foraDaFatura"/>, o que fica à parte da fatura dela.</summary>
+    public bool Mostra(bool foraDaFatura) => origem == OrigemDaLista.Tudo || (origem == OrigemDaLista.PixEOutros) == foraDaFatura;
 
     public bool CorrespondeADescricao(string descricao) => TextoBancario.Normalizar(descricao).Contains(texto, StringComparison.Ordinal);
 
@@ -114,13 +117,20 @@ internal sealed record LinhaDaRevisao(LancamentoExibido Exibida, IReadOnlyList<O
     /// </summary>
     public Ocorrencia[] Correspondentes(CriteriosDaRevisao criterios)
     {
-        if (!criterios.Mostra(Itens[0].ForaDoCartao)) return [];
+        if (!criterios.Mostra(ParteDaPessoa is not null || Itens[0].ForaDoCartao)) return [];
+        if (ParteDaPessoa is not null) return CorrespondeSemDetalhes(criterios) ? [.. Itens] : [];
         var elegiveis = Itens.Where(item => criterios.Categoria is not { } categoria || Pertence(item, categoria));
         return [.. criterios.TemBusca && !CorrespondeInteira(criterios)
             ? elegiveis.Where(item => criterios.CorrespondeADescricao(item.Cobranca.Descricao) ||
                 (!item.Sugestao && criterios.CorrespondeAoValor(item.Cobranca.Centavos)))
             : elegiveis];
     }
+
+    /// <summary>A linha de outro cartão não abre os detalhes. A busca olha só o que ela mostra: o nome, a parte e o valor da compra.</summary>
+    private bool CorrespondeSemDetalhes(CriteriosDaRevisao criterios) =>
+        (criterios.Categoria is not { } categoria || TemCategoria(categoria)) &&
+        (!criterios.TemBusca || criterios.CorrespondeADescricao(Exibida.Descricao) ||
+            criterios.CorrespondeAoValor(Centavos) || criterios.CorrespondeAoValor(Somar(Itens)));
 
     /// <summary>O que foi encontrado está nos detalhes do grupo, e não na linha que o resume.</summary>
     public bool EncontradaNosDetalhes(CriteriosDaRevisao criterios) => Exibida.Itens is not null &&
@@ -154,23 +164,23 @@ internal sealed record CartaoDaRevisao(CartaoExibido Exibido, IReadOnlyList<Linh
 }
 
 /// <summary>
-/// Escolhe as linhas visíveis dos cartões. Os valores integrais passam sem alteração. As contagens incluem os gastos de
-/// <see cref="PixEOutros"/>, e o subtotal é só da fatura.
+/// Escolhe as linhas visíveis dos cartões. Os valores integrais passam sem alteração. As contagens incluem o que fica à
+/// parte da fatura, e o subtotal é só dela.
 /// </summary>
 internal static class RevisaoDaFatura
 {
     public static (RevisaoExibida Revisao, CartaoExibido[] Cartoes, BancoDaLista[] Bancos) Projetar(
-        IReadOnlyList<CartaoDaRevisao> cartoes, IReadOnlyList<LinhaDaRevisao> gastos, CriteriosDaRevisao criterios, Func<decimal, ValorExibido> dinheiro)
+        IReadOnlyList<CartaoDaRevisao> cartoes, IReadOnlyList<LinhaDaRevisao> foraDaFatura, CriteriosDaRevisao criterios, Func<decimal, ValorExibido> dinheiro)
     {
-        var linhas = cartoes.SelectMany(cartao => cartao.Linhas).Concat(gastos).ToArray();
-        var visiveis = gastos.Count(gasto => gasto.Correspondentes(criterios).Length > 0);
+        var linhas = cartoes.SelectMany(cartao => cartao.Linhas).Concat(foraDaFatura).ToArray();
+        var visiveis = foraDaFatura.Count(linha => linha.Correspondentes(criterios).Length > 0);
         var subtotal = 0m;
         var projetados = new List<(CartaoExibido Cartao, decimal Visivel)>(cartoes.Count);
         foreach (var cartao in cartoes)
         {
             var encontradas = cartao.Linhas.Select(linha => (Linha: linha, Itens: linha.Correspondentes(criterios)))
                 .Where(item => item.Itens.Length > 0).ToArray();
-            if (!criterios.Mostra(foraDoCartao: false) || (criterios.Ativos && encontradas.Length == 0)) continue;
+            if (!criterios.Mostra(foraDaFatura: false) || (criterios.Ativos && encontradas.Length == 0)) continue;
 
             var valores = encontradas.Select(item => (item.Linha, Visivel: LinhaDaRevisao.Somar(item.Itens))).ToArray();
             var subtotalDoCartao = valores.Sum(item => item.Visivel);

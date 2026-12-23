@@ -1,12 +1,13 @@
 import type { Fatura } from '../../shared/api/fatura';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
+import { quantosForaDaFatura } from './gastos';
 import { selecaoDe } from './recorte';
 import { TotaisNoCartao } from './ResumoPessoal';
 
-/** A lista pode estar filtrada, por isso a contagem integral decide. Ela inclui Pix e outros, que não faz parte da fatura. */
+/** A lista pode estar filtrada, por isso a contagem integral decide. Ela inclui o que fica à parte da fatura. */
 export function faturaSemLancamentos(fatura: Fatura) {
   return fatura.situacao === 'completa' && fatura.total?.decimal === '0.00'
-    && (fatura.revisao ? Number(fatura.revisao.quantidadeTotal) === Number(fatura.pixEOutros?.quantidadeTotal ?? 0)
+    && (fatura.revisao ? Number(fatura.revisao.quantidadeTotal) === quantosForaDaFatura(fatura)
       : fatura.cartoes?.every(cartao => !cartao.lancamentos?.length));
 }
 

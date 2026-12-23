@@ -6,7 +6,7 @@ import { contar, type AcoesDaFatura } from './CartaoDaFatura';
 import { ListaPorBanco } from './ListaPorBanco';
 import { useSelecaoEmLote, BarraDaSelecao, Marcar } from './SelecaoEmLote';
 import { Novo } from './Novo';
-import { lancamentosDe, nomeDoGrupo, PIX_E_OUTROS, temGastos, temGastosVisiveis, type AlvoDoPix } from './gastos';
+import { lancamentosDe, nomeDoGrupo, temGastos, temGastosVisiveis, type AlvoDoPix } from './gastos';
 import { selecaoDe } from './recorte';
 import { OCULTOS, temFiltro, useRevisao } from './useRevisao';
 
@@ -160,13 +160,14 @@ function alteracaoOculta(integral: Fatura, visivel: Fatura | undefined, { acompa
   return undefined;
 }
 
-/** Quanto a lista mostra. O subtotal da fatura e o de Pix e outros ficam separados, e cada um só aparece com lançamentos à vista. */
+/** Quanto a lista mostra. O subtotal da fatura e o do que fica à parte dela ficam separados, e cada um só aparece com lançamentos à vista. */
 function Situacao({ consultando, fatura, criterios: { busca, categoria, origem }, limpar }: {
   consultando: boolean; fatura: Fatura; criterios: Criterios; limpar: () => void;
 }) {
-  const { pixEOutros } = fatura;
+  const { pixEOutros, outrosCartoes } = fatura;
   const revisao = fatura.revisao!;
-  const gastos = Number(pixEOutros?.quantidadeVisivel ?? 0);
+  const foraDaFatura = Number(pixEOutros?.quantidadeVisivel ?? 0) + Number(outrosCartoes?.quantidadeVisivel ?? 0);
+  const visivelForaDaFatura = outrosCartoes ? outrosCartoes.totalVisivelComPix : pixEOutros?.totalVisivel;
   const botao = <button className="tentar" type="button" onClick={limpar}>Limpar filtros</button>;
   if (consultando)
     return <div className="situacao-revisao"><p role="status"><span className="giro" aria-hidden="true" />Buscando lançamentos…</p>{botao}</div>;
@@ -185,8 +186,8 @@ function Situacao({ consultando, fatura, criterios: { busca, categoria, origem }
     <div className="situacao-revisao">
       <p role="status">Mostrando <strong>{revisao.quantidadeVisivel} de {contar(Number(revisao.quantidadeTotal))}</strong>
         {categoria === OCULTOS ? revisao.ocultos && <> · <strong>{revisao.ocultos.valor.formatado}</strong> fora do total</> : <>
-        {Number(revisao.quantidadeVisivel) > gastos && <> · subtotal visível na fatura <strong>{revisao.subtotalVisivel.formatado}</strong></>}
-        {gastos > 0 && <> · {PIX_E_OUTROS} <strong>{pixEOutros!.totalVisivel.formatado}</strong></>}</>}</p>
+        {Number(revisao.quantidadeVisivel) > foraDaFatura && <> · subtotal visível na fatura <strong>{revisao.subtotalVisivel.formatado}</strong></>}
+        {foraDaFatura > 0 && <> · {nomeDoGrupo(fatura)} <strong>{visivelForaDaFatura!.formatado}</strong></>}</>}</p>
       {botao}
     </div>
   );

@@ -17,28 +17,39 @@ class Servidor {
   semLeitura = false;
   semTotalDaMae = false;
 
-  ler(responsavelId?: string | null) {
+  /** A busca encontra o nome, a parte ou o valor da compra. */
+  ler(responsavelId?: string | null, busca = '', origem = 'tudo', categoria = 'todos') {
     const base = fatura(responsavelId);
+    const mostra = (item: { descricao: string; centavos: number; inteira?: number }) => origem !== 'cartoes' && categoria !== 'estornos-e-encargos' &&
+      (item.descricao.toLowerCase().includes(busca.toLowerCase()) || [item.centavos, item.inteira ?? item.centavos].some(valor => dinheiro(valor).formatado.startsWith('R$ ' + busca)));
     const daPessoa = responsavelId === mae.id;
     const soma = (itens: { centavos: number }[]) => itens.reduce((total, item) => total + item.centavos, 0);
     const pix = this.pix ?? [], partes = daPessoa ? this.partes : [];
+    const pixVisivel = pix.filter(mostra), partesVisiveis = partes.filter(mostra);
     const conhecido = partes.length > 0 || !this.semLeitura;
-    const pixEOutros = this.pix && { mes: '2026-12', mesExibicao: 'dezembro', total: dinheiro(soma(pix)), totalVisivel: dinheiro(soma(pix)),
-      quantidadeTotal: pix.length, quantidadeVisivel: pix.length, lancamentos: pix.map(item => ({ id: item.id, descricao: item.descricao, data: '20/12/2026', dia: '2026-12-20',
-        tipo: 'Compra do mês', valor: dinheiro(item.centavos), manual: true, versaoTipo: 1, responsavel: 'Mãe', divisao: null, atribuicao: { responsavelId: mae.id, versao: 1 } })) };
-    const outrosCartoes = daPessoa ? { mesExibicao: 'janeiro', total: conhecido ? dinheiro(soma(partes)) : null, totalVisivel: dinheiro(soma(partes)),
-      totalComPix: conhecido || pix.length ? dinheiro(soma(partes) + soma(pix)) : null, totalVisivelComPix: dinheiro(soma(partes) + soma(pix)),
-      quantidadeTotal: partes.length, quantidadeVisivel: partes.length,
-      lancamentos: partes.map(({ id, descricao, dia, centavos, inteira, cartao, responsavel = 'Você e Mãe', tipo = 'Compra do mês' }) => ({ id, descricao, dia, cartao, responsavel, tipo,
+    const pixEOutros = this.pix && { mes: '2026-12', mesExibicao: 'dezembro', total: dinheiro(soma(pix)), totalVisivel: dinheiro(soma(pixVisivel)),
+      quantidadeTotal: pix.length, quantidadeVisivel: pixVisivel.length, lancamentos: pixVisivel.map(item => ({ id: item.id, descricao: item.descricao, data: '20/12/2026', dia: '2026-12-20',
+        tipo: 'Compra do mês', valor: dinheiro(item.centavos), manual: true, versaoTipo: 1, selecao: { versao: 1, centavos: item.centavos, ehCompra: true }, responsavel: 'Mãe', divisao: null, atribuicao: { responsavelId: mae.id, versao: 1 } })) };
+    const outrosCartoes = daPessoa ? { mesExibicao: 'janeiro', total: conhecido ? dinheiro(soma(partes)) : null, totalVisivel: dinheiro(soma(partesVisiveis)),
+      totalComPix: conhecido || pix.length ? dinheiro(soma(partes) + soma(pix)) : null, totalVisivelComPix: dinheiro(soma(partesVisiveis) + soma(pixVisivel)),
+      quantidadeTotal: partes.length, quantidadeVisivel: partesVisiveis.length,
+      lancamentos: partesVisiveis.map(({ id, descricao, dia, centavos, inteira, cartao, responsavel = 'Você e Mãe', tipo = 'Compra do mês' }) => ({ id, descricao, dia, cartao, responsavel, tipo,
         data: dia ? dia.split('-').reverse().join('/') : 'Data da compra não informada', valor: dinheiro(centavos), valorDaCompra: inteira ? dinheiro(inteira) : null })),
-      partes: [{ tipo: 'compras', quantidade: partes.length, totalVisivel: dinheiro(soma(partes)), lancamentoIds: partes.map(({ id }) => id) }] } : null;
-    return { ...base, abas: [voce, mae], pixEOutros, outrosCartoes,
+      partes: [{ tipo: 'compras', quantidade: partesVisiveis.length, totalVisivel: dinheiro(soma(partesVisiveis)), lancamentoIds: partesVisiveis.map(({ id }) => id) }] } : null;
+    const comCartoes = !busca && origem !== 'pix-e-outros' && categoria === 'todos' && !this.semTotalDaMae;
+    const doCartao = this.semTotalDaMae ? 0 : daPessoa ? 1 : 14;
+    const revisao = { ...base.revisao, quantidadeTotal: doCartao + pix.length + partes.length,
+      quantidadeVisivel: (comCartoes ? doCartao : 0) + pixVisivel.length + partesVisiveis.length, subtotalVisivel: comCartoes ? base.revisao.subtotalVisivel : dinheiro(0) };
+    return { ...base, abas: [voce, mae], pixEOutros, outrosCartoes, revisao, ...(!comCartoes && { cartoes: [], bancos: [] }),
       ...(this.semTotalDaMae && { situacao: 'indisponivel', total: null, cartoes: [], bancos: [] }) };
   }
 
   async instalar(page: Page, responsavel = mae.id) {
     await instalarPadrao(page, '/configuracoes');
-    await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: this.ler(new URL(route.request().url()).searchParams.get('responsavelId')) }));
+    await page.route('**/api/faturas/aberta*', route => {
+      const consulta = new URL(route.request().url()).searchParams;
+      return route.fulfill({ json: this.ler(consulta.get('responsavelId'), consulta.get('busca') ?? '', consulta.get('origem') ?? 'tudo', consulta.get('categoria') ?? 'todos') });
+    });
     await page.goto(responsavel ? '/?responsavel=' + responsavel : '/');
   }
 }
@@ -155,4 +166,73 @@ test('18 sem o total da Mãe e sem Pix de ninguém, a lista, a busca e Ver conti
   await expect(page.getByRole('searchbox')).toBeVisible();
   await ver(page).click();
   await expect(linha(page, 'Mercado do Bairro')).toBeVisible();
+});
+
+test('12 a linha de outro cartão não tem menu, caixa nem botão, e o Pix mantém os dele', async ({ page }) => {
+  await new Servidor().instalar(page);
+  await ver(page).click();
+  await expect(linha(page, 'Mercado do Bairro')).toBeVisible();
+  await expect(bloco(page, 'Em outros cartões').locator('.lancs').getByRole('button')).toHaveCount(0);
+  await expect(bloco(page, 'Em outros cartões').getByRole('checkbox')).toHaveCount(0);
+  await expect(linha(page, 'Presente').getByRole('checkbox', { name: 'Selecionar Presente' })).toBeVisible();
+  await expect(linha(page, 'Presente').getByRole('button', { name: 'Responsável por Presente' })).toBeVisible();
+  await expect(linha(page, 'Presente').getByRole('button', { name: 'Remover Presente' })).toBeVisible();
+});
+
+test('13 Selecionar todos e a caixa do grupo marcam só o que pode ser editado', async ({ page }) => {
+  await new Servidor().instalar(page);
+  const doGrupo = page.getByRole('checkbox', { name: 'Selecionar Outros cartões e Pix' });
+  const barra = page.locator('.barra-lote');
+  await doGrupo.check();
+  await expect(barra).toContainText('1 selecionado');
+  await expect(barra).toContainText('R$ 50,00');
+  await doGrupo.uncheck();
+  await page.getByRole('checkbox', { name: 'Selecionar todos' }).check();
+  await expect(barra).toContainText('1 selecionado');
+  await expect(doGrupo).toBeChecked();
+});
+
+for (const busca of ['60', '120'])
+  test(`14 e 15 buscar ${busca} encontra o Mercado, e a coluna não muda`, async ({ page }) => {
+    await new Servidor().instalar(page);
+    await page.getByRole('searchbox').fill(busca);
+    await expect(grupo(page).locator('.lancamento-nome')).toHaveText(['Mercado do Bairro']);
+    await expect(grupo(page).locator('.banco-total')).toHaveText(/R\$ 60,00\s*de R\$ 159,85/);
+    await expect(bloco(page, 'Em outros cartões').locator('.cartao-total')).toHaveText(/R\$ 60,00\s*de R\$ 109,85/);
+    await expect(page.locator('.situacao-revisao')).toContainText('Mostrando 1 de 4 lançamentos · Outros cartões e Pix R$ 60,00');
+    await expect(page.locator('.situacao-revisao')).not.toContainText('subtotal visível na fatura');
+    await expect(coluna(page)).toContainText('R$ 159,85');
+  });
+
+test('14 a categoria sem linhas esconde o grupo, e Ver limpa o filtro', async ({ page }) => {
+  await new Servidor().instalar(page);
+  await page.getByRole('button', { name: /^Estornos e encargos/ }).click();
+  await expect(grupo(page)).toHaveCount(0);
+  await ver(page).click();
+  await expect(linha(page, 'Mercado do Bairro')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Categoria' }).getByRole('button', { name: /^Todos/ })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('15 a origem Outros cartões e Pix aparece sem Pix no mês e separa as linhas', async ({ page }) => {
+  const servidor = new Servidor();
+  servidor.pix = null;
+  await servidor.instalar(page);
+  const origens = page.getByRole('group', { name: 'Origem' }).getByRole('button');
+  await expect(origens).toHaveText(['Tudo', 'Cartões', 'Outros cartões e Pix']);
+  await origens.nth(2).click();
+  await expect(page.locator('.situacao-revisao')).toContainText('Mostrando 2 de 3 lançamentos · Outros cartões e Pix R$ 109,85');
+  await expect(page.locator('.banco:not(.grupo-pix)')).toHaveCount(0);
+  await origens.nth(1).click();
+  await expect(page.locator('.situacao-revisao')).toContainText('Mostrando 1 de 3 lançamentos · subtotal visível na fatura R$ 50,00');
+  await expect(grupo(page)).toHaveCount(0);
+});
+
+test('15 a fatura zerada da pessoa continua com o estilo de zerada quando só há compras em outros cartões', async ({ page }) => {
+  const servidor = new Servidor();
+  servidor.semTotalDaMae = true;
+  await servidor.instalar(page);
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: { ...servidor.ler(mae.id), situacao: 'completa', total: dinheiro(0) } }));
+  await page.reload();
+  await expect(coluna(page)).toContainText('R$ 159,85');
+  await expect(page.locator('.fatura-zerada')).toBeVisible();
 });
