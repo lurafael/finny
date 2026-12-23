@@ -79,7 +79,7 @@ O [plano](../.specs/features/fatura-certa-sem-pluggy/plan.md) foi aprovado em 22
 
 ### Selecionar vários lançamentos
 
-**Spec 07.4.** Entra depois da 07.3 e antes da Spec 08 (AD-063). A seleção age sobre os lançamentos e o total da fatura em aberto. O [plano final](../.specs/features/selecao-em-lote/plan.md) liga os quadros do canvas aos critérios de seleção, atribuição, ocultação e restauração. A implementação começa após o aceite do plano.
+**Spec 07.4.** Entra depois da 07.3 e antes da Spec 08 (AD-063). A seleção age sobre os lançamentos e o total da fatura em aberto. O [plano](../.specs/features/selecao-em-lote/plan.md), aprovado em 22/12/2026, liga os quadros do canvas aos critérios de seleção, atribuição, ocultação e restauração. A implementação começa pela S1, seleção e atribuição.
 
 - **Selecionar.** Marcar lançamentos um a um, todos os da lista ou só os visíveis com um filtro. A barra branca mostra quantos estão marcados e a soma deles (AD-048).
 - **Atribuir a.** Passar todos os marcados para a mesma pessoa. Um aviso único explica o efeito em parcelados, recorrentes e divididos e permite confirmar o alcance, aplicar só neste mês ou cancelar (AD-066).

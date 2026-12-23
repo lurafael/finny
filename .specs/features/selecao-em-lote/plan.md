@@ -1,5 +1,6 @@
 # Spec 07.4 · Selecionar vários lançamentos
 
+**Approved**: 2026-12-22 - user: "aprova tudo"
 **Break the plan:** round 1 - critical: 2, high: 4 - A prévia inclui as divisões das parcelas alcançadas e valida as versões de todos os alvos. O contrato identifica tentativas repetidas. A seleção usa as ocorrências elegíveis do resultado mesmo em grupos de compra e estorno. A ocultação acompanha a substituição confirmada no ciclo. Cada ação tem sua própria elegibilidade e a atribuição do Pix recorrente exige alcance.
 
 ## Problem
