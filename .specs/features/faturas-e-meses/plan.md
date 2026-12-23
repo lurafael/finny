@@ -2,10 +2,11 @@
 
 [Índice do Finny](../../../README.md) · [Estado do projeto](../../STATE.md#handoff) · [Roteiro](../../../docs/entregas.md#virada-da-fatura-e-últimas-parcelas)
 
+**Approved**: 2026-12-23 - user: "mas ai a gnt vai ajustando, n quero ficar criando regra, termina a spec ai", em resposta a "Posso simplificar o plano assim e já registrar como aprovado?"
 **Settled mid-build:** none
 **Review:** not sent
 **Fix pass:** none yet
-**Break the plan:** round 1 - critical: 2 - a fatura que chega antes do `billId` levava as compras para janeiro: elas ficam no mês salvo (criterion 9); compras idênticas recriadas pela Pluggy sumiam do banco fechado: passam a ser pareadas (criterion 11). High: 5, todas incorporadas - `billId` antes da fatura (criterion 9), resposta das edições no mês da tela (criterion 14), Pix recorrente mudado em um mês passado (criterion 19), conexão recriada e cartão aberto por resposta (criterion 8)
+**Break the plan:** round 1 - critical: 2 - a fatura que chega antes do `billId` levava as compras para janeiro: elas ficam no mês salvo (criterion 9); compras idênticas recriadas pela Pluggy sumiam do banco fechado: a regra que tirava da soma o que o banco parou de enviar saiu do plano, a pedido do usuário (criterion 9, AD-087). High: 5, todas incorporadas - `billId` antes da fatura (criterion 9), resposta das edições no mês da tela (criterion 14), Pix recorrente mudado em um mês passado (criterion 19), conexão recriada e cartão aberto por resposta (criterion 8)
 
 ## Problem
 
@@ -23,8 +24,8 @@ Com esta entrega, a ADM vê o mês pelo nome das compras, acompanha cada banco f
 | --- | --- | --- |
 | Um banco que fechou sumir do mês ou do total enquanto a ADM ainda precisa pagar | `CartoesDoMes` reúne os ciclos abertos e os fechados do mês, e o cartão aberto por resposta da ADM | 7, 8 |
 | As compras de um banco mudarem de mês porque a fatura e o `billId` chegaram em leituras diferentes | `MesDaFatura.Decidir` mantém o mês salvo até as duas informações baterem | 9 |
-| Somar a mesma cobrança duas vezes ou contar a que o banco cancelou | Cada cobrança tem um só `Mes`. No banco fechado, a soma segue a AD-065, com `AusenteNaLeitura` (door 2). Conexão fora da configuração não entra | 8, 9 |
-| Perder o responsável ou a divisão quando a fatura fecha | A cobrança mantém o ID interno, e a edição está ligada a ele. `ConciliarCobrancas` pareia as compras idênticas recriadas | 11 |
+| Somar a mesma cobrança em dois meses | Cada cobrança tem um só `Mes`. Conexão fora da configuração não entra | 8, 9 |
+| Perder o responsável ou a divisão quando a fatura fecha | A cobrança mantém o ID interno, e a edição está ligada a ele. O fechamento só muda o ciclo e a referência da fatura | 11 |
 | Editar um mês e cair em outro, ou gravar na compra errada | A gravação usa o ID da compra. As respostas das edições vêm no mês da tela, e a prévia do lote confere o mês pedido | 14, 15 |
 | Mudar uma fatura fechada ao editar **Todas as parcelas** de um mês aberto | `PlanoDeParcelas` inclui parcela fechada só quando ela é a escolhida | 16 |
 | Pix de um mês entrar no valor de outro | `PixEOutros.DoMes` recebe o mês da tela | 19 |
@@ -52,7 +53,7 @@ Reaproveita a projeção da fatura, os ciclos e a tabela `faturas_fechadas`. Hoj
 3. `ConsultarFaturas.Projetar` (exists) reúne os cartões do mês, abertos e fechados, e soma cada um.
 4. `UltimasParcelas` (new) calcula o que termina no mês da tela e no seguinte para a pessoa da aba.
 5. out: `FaturaAberta` com o mês, os bancos fechados e as últimas parcelas (door 1). `Geral.tsx` (exists) guarda o mês no endereço.
-6. `LeiturasFatura.GravarAsync` (exists) mantém o mês das compras durante a virada, pareia as recriadas e marca, em cada leitura completa, as que o banco deixou de enviar (door 2).
+6. `LeiturasFatura.GravarAsync` (exists) mantém o mês das compras durante a virada.
 
 ```mermaid
 flowchart LR
@@ -61,7 +62,7 @@ flowchart LR
     M --> P["3. ConsultarFaturas.Projetar (exists)"]
     P --> U["4. UltimasParcelas (new)"]
     U -->|"5. FaturaAberta (door 1)"| W
-    B["6. LeiturasFatura.GravarAsync (exists)"] -->|"ciclo, fatura e ausência (door 2)"| P
+    B["6. LeiturasFatura.GravarAsync (exists)"] -->|"ciclo e mês de cada compra"| P
 ```
 
 ```mermaid
@@ -74,7 +75,7 @@ erDiagram
     COBRANCA ||--o| DIVISAO : "tem partes em"
 ```
 
-New: nenhuma entidade. `COBRANCA` ganha a marca `AusenteNaLeitura` (door 2).
+New: nenhuma entidade e nenhuma coluna.
 
 ```mermaid
 stateDiagram-v2
@@ -93,7 +94,7 @@ O estado é de cada conta de crédito. Em **Virando**, os valores ficam no mês 
 | Front | What changes |
 | --- | --- |
 | domain | O **mês** da tela passa a ser o das compras, um antes do vencimento. O identificador salvo continua o do vencimento: `2027-01` é **Dezembro de 2026** |
-| stored data | Coluna nova com valor padrão. Nada é recalculado, e a primeira leitura completa preenche a marca |
+| stored data | Nada muda no banco local, e não há migração |
 | readers | Navegação, título da fatura, lista por banco, abas, **Totais**, **Outros cartões e Pix**, a pergunta das compras sem vencimento, os avisos de leitura e **Configurações** |
 | shared code | `MesAberto` - chamada em `CartoesConfigurados.cs`, `ComprasSemVencimento.cs`, `FaturaAberta.cs`, `OutrosCartoes.cs`, `LeiturasFatura.cs`. Continua sendo o mês inicial e o das perguntas sem vencimento |
 | shared code | `CiclosAbertos` - chamada em `CartoesConfigurados.cs`, `ComprasSemVencimento.cs`, `FaturaAberta.cs`, `OutrosCartoes.cs`. Os leitores de tela passam a usar `CartoesDoMes`. As perguntas continuam só com os abertos |
@@ -101,7 +102,6 @@ O estado é de cada conta de crédito. Em **Virando**, os valores ficam no mês 
 | shared code | `PixEOutros.DoMes` - chamada em `AtribuirCompra.cs`, `ClassificarCompra.cs`, `FaturaAberta.cs`, `LotesDaFatura.cs`, `PixEOutros.cs` (critério 19) |
 | shared code | `SerieDeParcelas.Situar` - chamada em `PlanoDeParcelas.cs`, `LotesDaFatura.cs`, `SerieDeParcelas.cs` (critérios 16 e 17) |
 | shared code | `MesDaFatura.Decidir` e `AtualizarCobranca` - chamadas em `LeiturasFatura.cs`. O mês salvo deixa de ser apagado quando chega um `billId` desconhecido, e `CalculadasPersistidas` continua sem confirmar parcelas enquanto a fatura não é conhecida (critério 9) |
-| shared code | `ConciliarCobrancas.Resolver` - chamada em `LeiturasFatura.cs` (critério 11) |
 | shared code | `AbrirCartoesConfirmados` - chamada em `LeiturasFatura.cs`. Vale para o mês da tela, e não só para o inicial (critério 8) |
 | shared code | `EditarProximosAsync` - chamada em `LeiturasFatura.cs`, em atribuir, dividir e desfazer (critério 19) |
 | shared code | `consultarFatura` - chamada em `Geral.tsx`, `useAtribuicoes.ts`, `useRevisao.ts`, `useTipos.ts`. Todas passam o mês da tela (critério 14) |
@@ -120,7 +120,6 @@ O estado é de cada conta de crédito. Em **Virando**, os valores ficam no mês 
 | One-way door | Literal shape | Alternative rejected |
 | --- | --- | --- |
 | 1 · Contrato da resposta | `Mes`: identificador, nome por extenso, mês do vencimento, anterior e próximo, com identificador e nome. Cada item de `Bancos` e de `Cartoes`: `Fechada`, com a data ou nula. `UltimasParcelas`: até dois grupos, com mês em que terminam, mês que alivia, total e linhas | Uma rota própria para o histórico duplicaria o contrato inteiro e as regras de aba, filtro e busca |
-| 2 · Coluna no banco local | `lancamentos.AusenteNaLeitura INTEGER NOT NULL DEFAULT 0`. Uma leitura completa da conta grava 1 na cobrança do banco que não veio e 0 na que veio. Leitura incompleta não muda nada | Contar só o que tem `billId` esvaziaria a fatura quando ela chega antes das transações. Contar tudo que tem o mês somaria a cobrança cancelada (AD-065) |
 
 - Nothing else in this change is hard to reverse
 
@@ -133,7 +132,7 @@ A ADM abre o mês, vê quais bancos fecharam, vai ao mês seguinte e volta sem p
 **Acceptance Criteria**
 
 1. O Finny SHALL dar ao mês o nome do mês anterior ao vencimento, em todos os textos que hoje usam o mês do vencimento.
-   - vencimento `2027-01` → **Dezembro de 2026**, com **vence em janeiro**; `2027-02` → **Janeiro de 2027**
+   - vencimento `2027-01` → **Dezembro**, com **vence em janeiro**, no topo; `2027-02` → **Janeiro**. Onde o texto já leva o ano, **Dezembro de 2026**
    - o cartão continua com **vence em** e o dia dele, quando o banco informa
 2. WHEN a ADM abre a **Geral** sem mês no endereço THEN o Finny SHALL mostrar o mês mais antigo com alguma fatura aberta. IF nenhuma está aberta THEN SHALL mostrar o mês mais novo que fechou.
    - Nubank fechou dezembro e Itaú não → abre em dezembro; todos fecharam dezembro → abre em janeiro
@@ -142,23 +141,22 @@ A ADM abre o mês, vê quais bancos fecharam, vai ao mês seguinte e volta sem p
 4. WHEN a ADM usa a seta **Mês anterior** ou **Próximo mês** THEN o Finny SHALL mostrar o mês escolhido, guardá-lo no endereço, manter a aba da pessoa, voltar a todos os cartões e limpar busca e seleção. A seta sem mês disponível fica desabilitada.
 5. IF a pessoa da aba não tem cartão no mês escolhido THEN o Finny SHALL abrir a **Geral** daquele mês. IF o mês do endereço não está disponível THEN SHALL abrir o mês inicial.
 6. WHILE uma gravação ou atualização está em andamento as setas SHALL ficar bloqueadas, como as abas hoje. IF a consulta do mês falha THEN o Finny SHALL mostrar o aviso atual, com **Tentar de novo**, sem mostrar valores de outro mês.
-7. WHEN a leitura traz a fatura fechada de um banco THEN a linha dele SHALL mostrar **Fechada**, a data do fechamento, quando houver, e o botão **Ver janeiro**, com o nome do mês seguinte, conforme [Visual aprovado](captures/visual-aprovado.png) ([estrutura](captures/visual-aprovado.html)). O banco continua na lista e no total.
+7. WHEN a leitura traz a fatura fechada de um banco THEN a linha dele SHALL mostrar **Fechada em 30/12**, ou só **Fechada** quando o banco não informa a data, e o botão **Ver janeiro**, com o nome do mês seguinte, conforme [Dezembro com banco fechado](captures/dezembro-com-banco-fechado.png) e, no mês seguinte, [Janeiro](captures/janeiro.png). O banco continua na lista e no total.
    - banco com duas contas e só uma fechada → **Fechada** no cartão, e não no banco
    - o mês seguinte não pode ser aberto → sem botão
 8. O Finny SHALL oferecer a aba de quem tem cartão no mês, mesmo com a fatura fechada, e contar os mesmos cartões em **Configurações**. Um cartão que só tem cobrança na fatura fechada também entra.
    - cartão aberto porque a ADM respondeu **É desta fatura** → continua naquele mês depois da virada
    - conexão que saiu da configuração → os cartões dela não entram no mês nem decidem o mês inicial
    - o único cartão da Mãe fechou, e o Itaú de Você não → a aba **Mãe** continua, com o mesmo valor
-9. No banco fechado, a soma SHALL reunir as cobranças com a fatura daquele mês, os ajustes manuais, as parcelas calculadas ainda válidas e as cobranças sem fatura que o banco ainda envia (AD-065). O total do mês SHALL ser a soma dos lançamentos, sem comparar com o valor oficial na tela.
+9. No banco fechado, a soma SHALL reunir todas as cobranças daquele mês, os ajustes manuais e as parcelas calculadas ainda válidas, como na fatura aberta. Nada sai da soma sozinho (AD-087). O total do mês SHALL ser a soma dos lançamentos, sem comparar com o valor oficial na tela.
    - a fatura chega, e nenhuma cobrança da conta traz ainda o `billId` dela → todas ficam em dezembro, e o valor não cai
    - as cobranças trazem o `billId`, e a fatura não chegou ou a consulta dela falhou → ficam em dezembro, com o banco ainda aberto
    - a primeira cobrança traz o `billId` da fatura conhecida → as que vêm sem ele são reavaliadas, como hoje, e podem ir para janeiro
-   - uma cobrança sem `billId` deixa de vir em uma leitura completa → sai da soma; em uma leitura incompleta → fica
+   - o banco deixa de enviar uma compra → ela continua na soma, e a ADM pode usar **Ocultar do total**
    - pagamento da fatura → não entra
 10. WHILE a fatura está fechada, a falta dela em uma leitura nova SHALL NOT marcar o cartão como incompleto nem mostrar aviso de dados anteriores.
 11. WHEN a fatura fecha THEN o responsável, a divisão, o tipo e o que está oculto SHALL continuar iguais em cada compra que o Finny reconhece.
-   - duas compras idênticas voltam com outros IDs, em leitura completa e na mesma quantidade → são pareadas na ordem em que foram salvas, e o valor e as edições ficam
-   - voltam em quantidade diferente → as antigas continuam na soma, e as novas ficam pendentes, sem contar em dobro
+   - a Pluggy recria duas compras idênticas com outros IDs → as antigas continuam na soma com as edições, e as novas ficam pendentes, sem contar em dobro, como hoje
 12. Com todos os bancos do mês fechados, o título SHALL ser **Faturas fechadas**, e o texto **Os valores podem mudar até o fechamento.** some. Com algum aberto, o título continua **Faturas em aberto**.
 
 ### S2: Arrumar cada mês (P1)
@@ -190,7 +188,7 @@ Na aba da pessoa, uma linha diz quanto deixa de vir nas próximas duas faturas.
 
 **Acceptance Criteria**
 
-21. WHILE a aba de uma pessoa tem parcelas dela que terminam no mês da tela ou no seguinte o Finny SHALL mostrar **Últimas parcelas** entre a faixa de gastos e a lista por banco, conforme [Visual aprovado](captures/visual-aprovado.png) ([estrutura](captures/visual-aprovado.html)).
+21. WHILE a aba de uma pessoa tem parcelas dela que terminam no mês da tela ou no seguinte o Finny SHALL mostrar **Últimas parcelas** entre a faixa de gastos e a lista por banco, conforme [Últimas parcelas](captures/ultimas-parcelas.png).
    - R$ 200,00 terminam em dezembro e R$ 120,00 em janeiro → **janeiro alivia R$ 200,00, fevereiro mais R$ 120,00**
    - só em janeiro → **fevereiro alivia R$ 120,00**; em nenhum dos dois → a linha não aparece
 22. WHEN a ADM abre a linha THEN o Finny SHALL mostrar as compras em dois grupos, **Terminam em dezembro** e **Terminam em janeiro**, da maior para a menor, com nome e valor. A linha começa fechada.
@@ -199,12 +197,12 @@ Na aba da pessoa, uma linha diz quanto deixa de vir nas próximas duas faturas.
 24. A última parcela calculada pelo Finny SHALL contar como a do banco, sem etiqueta (AD-059). O valor é informativo e não altera nenhum total.
 25. WHILE a ADM marca só alguns cartões o valor SHALL considerar só esses. A busca e a categoria não mudam a linha.
 26. WHILE todas as faturas do mês da tela estão fechadas a linha SHALL ficar escondida, como no canvas. Na **Geral**, ela não aparece.
-27. A navegação, a etiqueta, o botão e a linha SHALL caber sem rolagem lateral em 1280 × 900 e 375 × 844.
+27. A navegação, a etiqueta, o botão e a linha SHALL caber sem rolagem lateral em 1280 × 900 e 375 × 844, conforme [Banco fechado no celular](captures/dezembro-com-banco-fechado-celular.png) e [Últimas parcelas no celular](captures/ultimas-parcelas-celular.png).
 
 ## Slices
 
-1. **Canvas.** Levar a navegação, a linha do banco fechado e **Últimas parcelas** ao canvas e conferir com o usuário antes do código.
-2. **S1.** Servidor, coluna nova, contrato e tela, critérios 1 a 12. A edição fora do mês inicial fica desligada até a S2.
+1. **Canvas.** Feito em 23/12/2026 na cópia local: [banco fechado](captures/dezembro-com-banco-fechado.png), [janeiro](captures/janeiro.png) e [Últimas parcelas](captures/ultimas-parcelas.png).
+2. **S1.** Servidor, contrato e tela, critérios 1 a 12. A edição fora do mês inicial fica desligada até a S2.
 3. **S2.** Edição e Pix por mês, critérios 13 a 20.
 4. **S3.** Últimas parcelas, critérios 21 a 27.
 
@@ -222,6 +220,7 @@ As três fatias saem juntas para a `main`. O reconhecimento dos pagamentos em qu
 | --- | --- |
 | Aviso de diferença com o valor oficial | O usuário não quer na tela. A comparação é feita por ele todo mês, e o que não bater se corrige no servidor. |
 | Meses anteriores ao primeiro ciclo salvo | O usuário pediu para começar com os dados que o Finny já acompanha. |
+| Tirar da soma a compra que o banco parou de enviar | O usuário não quer criar regra antes de precisar. O total pode ficar maior que o do banco, e a comparação mensal mostra. |
 | Limites por pessoa nos cards | Vira uma spec própria depois desta. |
 | Marcar a fatura como paga | Não foi pedido. |
 | Avisar sozinho quando um banco fecha | O estado muda na próxima atualização dos dados. |
@@ -237,9 +236,7 @@ As três fatias saem juntas para a `main`. O reconhecimento dos pagamentos em qu
 | Pix recorrente mudado em um mês passado | **Este e os próximos** muda também os meses já criados, e **Compra do mês** os retira | O nome da opção promete os próximos, e a seleção em lote já age assim | y |
 | Data no topo | **vence em janeiro** no topo e o dia em cada cartão | Os bancos vencem em dias diferentes: 02, 05 e 07 | y |
 
-**Open questions:**
-
-- blocks: o que nunca pode acontecer, com a tabela **Must never** como recomendação.
+**Open questions:** none
 
 ## Answers
 
@@ -257,22 +254,21 @@ As três fatias saem juntas para a `main`. O reconhecimento dos pagamentos em qu
 - Virada: "enquanto a fatura n fecha continuamos lançando em dezembro, quando fecha, rodamos alguma consolidação (n sei se ja tem) pra alterar as datas e as compras passarem pra janeiro" - criterion 9. A consolidação já existe: cada atualização dos dados refaz o mês das compras em `MesDaFatura.Decidir`.
 - Todas as parcelas a partir da fechada: "Isso é obvio kkkk" - criterion 16.
 - Fatura fechada: "N vamos bloquear nada, eu que me viro com as consequencias" - criterion 18 / AD-086.
+- Menos regras: "mas ai a gnt vai ajustando, n quero ficar criando regra" - criteria 9, 11 / AD-087.
 - Pix recorrente em mês passado: "o 3 acho q é isos msm" - criterion 19.
 - Nome do mês, setas, **Fechada** e **Últimas parcelas**, com **Dezembro · vence em janeiro**: "1 - OK 2 - OK 3 - OK 4 - OK" - criteria 1, 4, 7, 21.
 
 ## Differences from the source
 
-| Source shows | Product shows | Confirmed |
-| --- | --- | --- |
-| Os meses com o nome do vencimento | O nome do mês das compras | y - AD-081 |
-| Três meses lado a lado e um calendário | Duas setas, com o mês no meio | y - AD-082 |
-| O mês inteiro é aberto, previsto ou fechado, e o previsto não aceita edição nem mostra a hora da leitura | O estado é de cada banco, e o mês seguinte aceita edição | y - AD-082 |
-| Na fatura fechada, o valor oficial, os avisos de detalhamento e **Sem detalhamento** em **Totais** | A soma dos lançamentos, sem aviso | y - AD-083 |
-| **Últimas parcelas** depois da faixa, com tabela aberta, coluna **Cartão** e só o próximo mês em que algo termina | Uma linha que abre, com os dois próximos meses, nome e valor | y - AD-084 |
+None - the product matches the source
+
+Os quadros anteriores do canvas mostravam outra navegação e outra fatura fechada. Eles foram atualizados com o que o usuário decidiu (AD-081 a AD-084), e não há diferença entre o canvas local e este plano.
 
 ## Sources
 
-- ![Visual aprovado](captures/visual-aprovado.png) - binding - a linha de **Últimas parcelas** e o banco fechado, com dados fictícios. O usuário recusou o aviso de diferença que estava na mesma prévia, e ele não aparece aqui.
-- [Fatura fechada](../../../design/finny-canvas/project/Finny-3d-Fatura-Fechada.dc.html), [Próxima fatura](../../../design/finny-canvas/project/Finny-3b-Proxima-Fatura.dc.html) e [Escolher mês](../../../design/finny-canvas/project/Finny-3-Escolher-Mes.dc.html) - binding - título e estados, menos o que está em **Differences from the source**.
+- ![Dezembro com banco fechado](captures/dezembro-com-banco-fechado.png) - binding - setas do mês, banco fechado e botão para janeiro. [Quadro](../../../design/finny-canvas/project/Finny-3d-Fatura-Fechada.dc.html) · [Celular](captures/dezembro-com-banco-fechado-celular.png)
+- ![Janeiro](captures/janeiro.png) - binding - o mês seguinte, com edição. [Quadro](../../../design/finny-canvas/project/Finny-3b-Proxima-Fatura.dc.html)
+- ![Últimas parcelas](captures/ultimas-parcelas.png) - binding - a linha aberta na aba da pessoa. [Quadro](../../../design/finny-canvas/project/Finny-3-Ultimas-Parcelas.dc.html) · [Celular](captures/ultimas-parcelas-celular.png)
+- [Tudo fechado](../../../design/finny-canvas/project/Finny-3c-Tudo-Fechado.dc.html) - binding - o mês quando todos os bancos fecharam.
 - [AD-013, AD-053, AD-059, AD-065, AD-079 e AD-080](../../STATE.md#decisions) - binding - parcelas fechadas, mês do Pix, parcelas calculadas, soma da fatura fechada, aba que some e total da aba.
 - Código para começar a leitura: [`FaturaAberta.cs`](../../../api/src/Finny.Application/FaturaAberta.cs), em `ConsultarFaturas.Projetar`, [`LeiturasFatura.cs`](../../../api/src/Finny.Infrastructure/LeiturasFatura.cs), em `GravarAsync`, e [`Geral.tsx`](../../../web/src/features/geral/Geral.tsx).

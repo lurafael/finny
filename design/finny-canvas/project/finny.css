@@ -144,11 +144,15 @@ main#conteudo{padding:20px 0 48px;outline:none}
 .resumo-filtro-label{color:var(--cor-cinza);font-size:12px;font-weight:600}
 .resumo-abas{display:flex;gap:4px;flex-wrap:wrap}
 .resumo-abas .btn{height:36px;max-width:100%;padding-inline:12px;border-color:transparent;background:transparent;white-space:normal}
-.resumo-filtro-mes .resumo-abas{padding:3px;border:1px solid var(--cor-linha);background:var(--cor-neutro);border-radius:var(--radius)}
-.resumo-filtro-mes .btn{height:30px}
-.resumo-filtro-visao .btn:hover,.resumo-filtro-mes button:hover{background:var(--cor-superficie)}
+.resumo-filtro-visao .btn:hover{background:var(--cor-superficie)}
+/* Setas do mês */
+.mes-atual{display:flex;align-items:center;gap:4px;padding:3px;border:1px solid var(--cor-linha);background:var(--cor-neutro);border-radius:var(--radius)}
+.mes-atual .btn{width:36px;height:36px;padding:0;border-color:transparent;background:transparent}
+.mes-atual .btn:not(:disabled):hover{background:var(--cor-superficie)}
+.mes-nome{display:grid;flex:1;min-width:136px;text-align:center;font-size:12px;line-height:1.3}
+.mes-nome strong{font-size:14px;font-weight:600;color:var(--cor-forte)}
 .resumo-titulo{min-height:56px;padding:12px 18px;flex-wrap:wrap}
-/* Título de coluna: igual em Totais, Últimas parcelas e na lista de lançamentos */
+/* Título de coluna: igual em Totais e na lista de lançamentos */
 .resumo-tabela thead th,.colunas-da-lista{background:var(--cor-suave);color:var(--cor-coluna);font-size:12px;font-weight:600;line-height:1.3;border-bottom:1px solid var(--cor-linha)}
 .resumo-tabela{width:100%;border-collapse:collapse;text-align:left;font-size:14px;line-height:1.35;color:var(--cor-texto)}
 .resumo-tabela :is(th,td){height:46px;padding:8px 18px;border-top:1px solid var(--cor-divisoria);vertical-align:middle}
@@ -206,7 +210,6 @@ a.btn{text-decoration:none}
 .partes{display:grid;gap:10px}
 .partes>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 /* Resumo */
-.resumo-filtro-mes [aria-current]{background:var(--cor-superficie);border-color:var(--cor-linha-forte);color:#2A2211;box-shadow:0 1px 2px rgba(14,14,16,.06)}
 .resumo-filtro-visao [aria-current]{color:#533B0B}
 .resumo-filtro-visao [aria-current]::after{content:'';position:absolute;bottom:2px;left:10px;right:10px;height:2px;background:var(--cor-ouro)}
 .toast .ok-dot{flex:none}
@@ -255,15 +258,6 @@ a.btn{text-decoration:none}
 .resumo-tabela .col-fora{border-left:1px solid var(--cor-linha)}
 /* Transações: grupo e origem filtram na própria página */
 .revisao{position:relative}
-/* Calendário ao lado das abas de mês */
-.cal{position:relative}
-.cal-pop{position:absolute;left:0;top:calc(100% + 10px);width:264px;box-sizing:border-box;padding:12px;background:var(--cor-superficie);border:1px solid var(--cor-linha);border-radius:var(--radius);box-shadow:0 14px 36px rgba(14,14,16,.14),0 2px 6px rgba(14,14,16,.06);z-index:45}
-.cal-topo{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:15px}
-.cal-topo .btn{width:36px;height:36px;padding:0}
-.cal-meses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
-.cal-meses .btn{height:40px;padding:0;font-weight:500;text-decoration:none;color:var(--cor-forte)}
-.cal-pop .btn:hover{background:var(--cor-nevoa)}
-.cal-meses .btn[aria-current],.cal-meses .btn[aria-current]:hover{background:var(--cor-preto);border-color:var(--cor-preto);color:#D9BB76;font-weight:600}
 /* Modal de lançamento manual */
 .segmento{border:0;margin:0;padding:0}
 .segmento legend{padding:0;margin-bottom:7px}
@@ -273,11 +267,11 @@ a.btn{text-decoration:none}
 .segmento label:has(:focus-visible){outline:2px solid var(--cor-ouro)}
 .dica-periodo{margin:-6px 0 0;font-size:13px}
 @media(max-width:900px){.menu-topo{justify-self:start}.blocos{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:560px){.menu-topo a{padding:0 12px}.hero .bl-topo{flex-wrap:wrap}.bl-pe{flex-wrap:wrap}.cal{position:static}.resumo-filtro-mes .resumo-abas{position:relative}.segmento label{font-size:13px}}
+@media(max-width:560px){.menu-topo a{padding:0 12px}.hero .bl-topo{flex-wrap:wrap}.bl-pe{flex-wrap:wrap}.segmento label{font-size:13px}}
 /* ---------- Geral com a lista embutida ---------- */
 select.selb{appearance:none;-webkit-appearance:none;display:block;padding-right:38px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--cor-superficie) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%236E6E73' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 12px center}
 [tabindex="-1"]:focus{outline:none}
-main#conteudo:has(.quem-menu,.cal-pop){position:relative;z-index:21}
+main#conteudo:has(.quem-menu){position:relative;z-index:21}
 .resumo-relatorio{gap:32px}
 .config{gap:32px}
 .config .donos{gap:24px}
@@ -287,8 +281,6 @@ main#conteudo:has(.quem-menu,.cal-pop){position:relative;z-index:21}
 .bl-sinc .btn:disabled{opacity:.6}
 .bl-texto{font-size:clamp(28px,3.4vw,36px)}
 .alert .btn{flex:none;align-self:center}
-.cal-abre{width:36px;padding:0}
-.cal-abre:hover,.cal-abre[aria-expanded=true]{background:var(--cor-superficie);border-color:var(--cor-linha-forte)}
 .cartoes-filtro{position:relative;margin-left:8px;padding-left:8px;border-left:1px solid var(--cor-linha-forte)}
 .cartoes-filtro>.btn{border-color:var(--cor-linha-forte);background:var(--cor-superficie)}
 .cartoes-menu{width:252px;z-index:46}
@@ -449,8 +441,8 @@ button.lancamento-nome:focus-visible{outline:2px solid var(--cor-ouro);outline-o
 .lanc .quem>.selb{height:44px;gap:4px;padding:0 6px 0 4px}.lanc .quem.tipo>.selb{gap:2px;padding:0 6px}.lanc .quem>.selb .chev{width:14px;height:14px}.lanc .pessoa+.pessoa{margin-left:-9px}
 .lanc .so-largo{display:none}.lanc .so-celular{display:inline}
 .itens-compra{margin:8px -8px -12px}
-.lote .quem>.selb,.revisao .sm,.alert .btn,.resumo-navegacao .btn,.filtros .revisao-escopo-opcoes .btn,.cal-meses .btn,.cal-topo .btn,.pergunta .btn,.fora-do-total .btn,.bl-sinc .btn,.toast .btn,.acesso .selb{height:44px}
-.cal-abre,.bl-sinc .btn,.cal-topo .btn,.ib{width:44px;height:44px}
+.lote .quem>.selb,.revisao .sm,.alert .btn,.resumo-navegacao .btn,.filtros .revisao-escopo-opcoes .btn,.pergunta .btn,.fora-do-total .btn,.bl-sinc .btn,.toast .btn,.acesso .selb{height:44px}
+.bl-sinc .btn,.mes-atual .btn,.ib{width:44px;height:44px}
 button.lancamento-nome{position:relative}button.lancamento-nome::after{content:"";position:absolute;inset:-12px 0 -10px}
 .quem-menu .opt{min-height:44px}
 .cfg-topo>.grow,.cfg-topo>.btn{flex:1 0 100%}
@@ -468,7 +460,6 @@ button.lancamento-nome{position:relative}button.lancamento-nome::after{content:"
 .cartoes-filtro{margin:0;padding:0;border:0;width:100%}.cartoes-filtro>.btn{width:100%}
 .cartoes-menu{right:auto;left:0;width:100%}
 .resumo-filtro{width:100%}
-.resumo-filtro-mes .resumo-abas>.btn{flex:1}
 .resumo-abas .btn{padding-inline:10px}
 }
 @media(max-width:560px){.wrap{padding:0 14px}.topo{padding:16px 0 12px}.blocos>.bloco{padding:18px 16px}.bl-valor{font-size:clamp(30px,10vw,44px)}.bl-pe .btn{width:100%}.hero .bl-sinc{flex-basis:auto}.toast{width:calc(100vw - 28px);line-height:1.35}.toast>span:nth-child(2){flex:1}.toast .btn{flex:none}.menu-topo{width:100%}.menu-topo a{flex:1;justify-content:center}}
@@ -591,10 +582,7 @@ button.lancamento-nome{position:relative}button.lancamento-nome::after{content:"
 .balao li span{min-width:0;overflow-wrap:anywhere;color:rgba(255,255,255,.8)}.balao li strong{font-weight:600;white-space:nowrap}
 .totais-no-cartao .resto.aberto .balao{display:block}
 @media(hover:hover){.resto:hover .resto-botao::after{background:rgba(255,255,255,.08)}.totais-no-cartao .resto:hover .balao{display:block}}
-.ultimas-topo{display:flex;align-items:center;gap:16px;padding:18px}.ultimas-topo p{margin:4px 0 0;font-size:14px}
-.ultimas thead th:nth-child(1){width:50%}.ultimas thead th:nth-child(2){width:28%}
-.ultimas tbody :is(th,td){padding-block:10px}.ultimas tbody .valor{font-weight:600;color:var(--cor-forte)}.ultimas strong{display:block;font-weight:500;line-height:1.35;overflow-wrap:anywhere}.ultimas .mut{display:block;font-size:13px}.ultimas .row{gap:10px}
-@media(max-width:560px){.hero.da-pessoa .bl-topo{flex-wrap:wrap}.hero.da-pessoa .bl-topo>.chip{order:3}.totais-no-cartao dl{gap:12px}.totais-no-cartao dl.c4{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}.totais-no-cartao dd{font-size:15px}.ultimas-topo{align-items:flex-start;flex-direction:column}.ultimas .mini-b{display:none}.resumo-tabela.ultimas :is(th,td){padding-inline:10px}}
+@media(max-width:560px){.hero.da-pessoa .bl-topo{flex-wrap:wrap}.hero.da-pessoa .bl-topo>.chip{order:3}.totais-no-cartao dl{gap:12px}.totais-no-cartao dl.c4{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}.totais-no-cartao dd{font-size:15px}}
 /* Faixa de gastos da pessoa. O Ver desce até Pix e outros na lista. */
 .gastos{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 .gasto{padding:18px 24px}
@@ -616,4 +604,17 @@ button.lancamento-nome{position:relative}button.lancamento-nome::after{content:"
 .ver:is(:hover,:focus-visible) .ic{animation:f-desce .8s ease-in-out infinite}
 @keyframes f-desce{50%{transform:translateY(4px)}}
 @media(max-width:760px){.gastos{grid-auto-flow:row}.gasto{padding:16px}.gasto+.gasto{border-left:0;border-top:1px solid var(--cor-linha)}.ver{min-height:36px}}
-.ultimas-total{font-size:30px;font-weight:600;line-height:1.1}
+/* Últimas parcelas: uma linha que abre, entre a faixa de gastos e a lista */
+.ultimas-abre{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:56px;padding:14px 24px;border:0;border-radius:var(--radius);background:none;color:var(--cor-texto);font:inherit;font-size:15px;line-height:1.5;text-align:left;cursor:pointer}
+.ultimas-abre b{font-weight:600;color:var(--cor-forte)}.ultimas-abre strong{font-weight:600;color:var(--cor-dentro);white-space:nowrap}
+.ultimas-abre:focus-visible{outline:2px solid var(--cor-ouro);outline-offset:-2px}
+.ultimas-abre .chev{width:16px;height:16px;flex:none;transition:transform .2s ease}.ultimas-abre[aria-expanded=true] .chev{transform:rotate(180deg)}
+.ultimas-grupos{display:grid;gap:16px;padding:4px 24px 14px}
+.ultimas-grupos h3{margin:0 0 4px;font-size:13px;font-weight:600;color:var(--cor-cinza)}
+.ultimas-grupos ul{margin:0;padding:0;list-style:none}
+.ultimas-grupos li{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-top:1px solid var(--cor-divisoria);font-size:14px}
+.ultimas-grupos li>:first-child{min-width:0;overflow-wrap:anywhere}.ultimas-grupos li>:last-child{white-space:nowrap}
+/* Banco fechado */
+.banco-selos{align-items:center}
+.ver-mes{position:relative;z-index:1}
+@media(max-width:560px){.ultimas-abre{padding-inline:16px}.ultimas-grupos{padding-inline:16px}}

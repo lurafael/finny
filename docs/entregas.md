@@ -107,14 +107,17 @@ A S1 entrega o valor e a lista, e a S2, a busca, a origem e a seleção. Referê
 
 ### Virada da fatura e últimas parcelas
 
-**Spec 08.** [Plano](../.specs/features/faturas-e-meses/plan.md) escrito em 23/12/2026, à espera da aprovação do usuário. Os [pagamentos de fatura](#pagamentos-de-fatura-reconhecidos-em-qualquer-banco) já estão feitos.
+**Spec 08.** [Plano](../.specs/features/faturas-e-meses/plan.md) aprovado pelo usuário em 23/12/2026. O canvas local já mostra a virada, e o código ainda não começou. Os [pagamentos de fatura](#pagamentos-de-fatura-reconhecidos-em-qualquer-banco) já estão feitos.
 
 - **Virada.** O banco que fecha mostra **Fechada** e continua no total, com um botão para o mês seguinte. As setas trocam de mês, que passa a ter o nome das compras (AD-081 e AD-082).
 - **Edição.** Atribuir e dividir valem na fatura fechada e no mês seguinte.
 - **Últimas parcelas.** Na aba da pessoa, uma linha diz quanto as próximas duas faturas aliviam (AD-084).
+- **Sem regra nova.** Nada sai da soma sozinho, e a tela não bloqueia ação na fatura fechada (AD-086 e AD-087).
 - **Fora.** O aviso de diferença com o valor oficial (AD-083) e os limites por pessoa, que viram outra spec.
 
-Referência: [Visual aprovado](../.specs/features/faturas-e-meses/captures/visual-aprovado.png)
+Referência: [Dezembro com banco fechado](../.specs/features/faturas-e-meses/captures/dezembro-com-banco-fechado.png) · [Janeiro](../.specs/features/faturas-e-meses/captures/janeiro.png) · [Últimas parcelas](../.specs/features/faturas-e-meses/captures/ultimas-parcelas.png)
+
+**Canvas.** Saíram o calendário e os quadros de janeiro previsto, fevereiro, março e novembro fechado. Entraram o banco fechado, janeiro com edição, tudo fechado e **Últimas parcelas** aberta. O total da aba passou a somar **Outros cartões e Pix**, como no app (AD-080). Os 69 quadros foram gerados e medidos em 1280 e 375 px, e os cliques da linha, de **Ver janeiro** e das setas funcionam. O envio ao canvas online aguarda o usuário.
 
 ## Primeira spec
 
