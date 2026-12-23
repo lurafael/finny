@@ -5,7 +5,7 @@
 **Visual approved**: 2026-12-23 - user: "Achei otimo, segue a tlc e cria a documentação"
 **Approved**: 2026-12-23 - user: "Aprovo o plano, mas siga meticulosamente a tlc"
 **Settled mid-build:** none
-**Review:** ainda não enviada
+**Review:** sent at fd4592c
 **Fix pass:** ainda não feito
 **Break the plan:** round 1 - critical: 0 - high: 3. (1) A coluna pode mostrar um valor menor sem aviso quando falha a leitura do cartão de outra pessoa: o usuário escolheu não avisar (AD-078). (2) A lista e o grupo ficariam escondidos sem Pix no mês ou sem a leitura do cartão da própria pessoa: critério 18 e `ListaPorBanco.tsx` em Changes underneath. (3) A aba some quando a fatura do cartão da pessoa fecha antes das outras: o usuário escolheu tratar depois (AD-079). A rodada foi feita depois da aprovação, em 2026-12-23, porque tinha ficado pendente.
 
