@@ -1,4 +1,5 @@
 verified_sha: 0fae6debd5a3c498a426c74fe0bac02462c3077e
+fix_pass_sha: b3ee23ae0a13906612349e520df6f42dac367484
 
 # Revisão da Spec 07.5 · Outros cartões e Pix na aba da pessoa
 
