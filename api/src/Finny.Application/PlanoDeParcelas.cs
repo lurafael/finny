@@ -35,20 +35,11 @@ public sealed record PlanoDeParcelas(IReadOnlyList<AlvoDaSerie> Alvos, Responsav
             return Recusar("Esta compra não pode mais ser editada na fatura em aberto.");
         if (Versao(leitura, ancora) != pedido.Versao || !AceitaAcao(Estado(leitura, ancora), edicao))
             return Recusar("Esta parcela mudou. Cancele e escolha de novo.");
-        if (SerieDeParcelas.Resolver(leitura, referencia) is not { } serie)
-            return Recusar("Faltam dados do banco para reunir as parcelas desta compra.");
-        if (serie.TemNumeroRepetido)
-            return Recusar("Há mais de uma cobrança com o mesmo número de parcela. Não dá para saber quais são desta compra.");
-        if (atualizacaoEmAndamento) return Recusar(Atualizando);
-        if (!SerieDeParcelas.TemCoberturaCompleta(leitura, referencia.Cobranca))
-            return Recusar("A última leitura deste cartão veio incompleta. Atualize os dados do banco e tente de novo.");
-        if (serie.Parcelas.Any(item => item.Situacao == SituacaoDaParcela.Conflitante))
-            return Recusar("O banco informou a mesma fatura como aberta e fechada. Atualize os dados do banco e tente de novo.");
-
-        var editaveis = serie.Parcelas.Where(item => item.Situacao == SituacaoDaParcela.Editavel)
-            .Select(item => item.Ocorrencia).ToArray();
+        var alcance = AlvosEditaveis(leitura, referencia, atualizacaoEmAndamento);
+        if (alcance.Motivo is { } motivo) return Recusar(motivo);
+        var editaveis = alcance.Itens!;
         if (edicao.Acao == EdicaoDeParcelas.Dividir && editaveis.FirstOrDefault(item => item.Cobranca.Centavos < 2) is { } minima)
-            return Recusar($"A parcela {serie.Rotular(minima)} vale menos de R$ 0,02 e não pode ser dividida.");
+            return Recusar($"A parcela {minima.Cobranca.Parcela}/{minima.Cobranca.TotalParcelas} vale menos de R$ 0,02 e não pode ser dividida.");
         var alvos = editaveis.Select(item =>
         {
             var atual = Estado(leitura, item.Id);
@@ -58,6 +49,23 @@ public sealed record PlanoDeParcelas(IReadOnlyList<AlvoDaSerie> Alvos, Responsav
             new(alvos, destino is null || Pessoas(leitura).Contains(destino) ? null : destino));
 
         static RespostaDeParcelas<PlanoDeParcelas> Recusar(string motivo) => RespostaDeParcelas<PlanoDeParcelas>.Conflito(motivo);
+    }
+
+    internal static (Ocorrencia[]? Itens, string? Motivo) AlvosEditaveis(
+        LeituraPersistida leitura, Ocorrencia referencia, bool atualizacaoEmAndamento)
+    {
+        if (SerieDeParcelas.Resolver(leitura, referencia) is not { } serie)
+            return (null, "Faltam dados do banco para reunir as parcelas desta compra.");
+        if (serie.TemNumeroRepetido)
+            return (null, "Há mais de uma cobrança com o mesmo número de parcela. Não dá para saber quais são desta compra.");
+        if (atualizacaoEmAndamento) return (null, Atualizando);
+        if (!SerieDeParcelas.TemCoberturaCompleta(leitura, referencia.Cobranca))
+            return (null, "A última leitura deste cartão veio incompleta. Atualize os dados do banco e tente de novo.");
+        if (serie.Parcelas.Any(item => item.Situacao == SituacaoDaParcela.Conflitante))
+            return (null, "O banco informou a mesma fatura como aberta e fechada. Atualize os dados do banco e tente de novo.");
+
+        return (serie.Parcelas.Where(item => item.Situacao == SituacaoDaParcela.Editavel)
+            .Select(item => item.Ocorrencia).ToArray(), null);
     }
 
     /// <summary>O motivo para não restaurar o lote ou nulo quando todas as parcelas estão como a operação as deixou.</summary>

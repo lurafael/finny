@@ -123,7 +123,7 @@ export function MenuDoResponsavel({ item, cartao, responsaveis, bloqueado, salva
 }
 
 /** Escolher, criar ou dividir. O texto digitado filtra as pessoas e, quando ninguém tem esse nome, oferece criar. */
-function Opcoes({ rotulo, responsaveis, atual, recusado, bloqueado, selecionar, criar, dividirCom, fechar, sair }: {
+export function Opcoes({ rotulo, responsaveis, atual, recusado, bloqueado, selecionar, criar, dividirCom, fechar, sair }: {
   rotulo: string; responsaveis: Responsavel[]; atual?: string;
   /** Volta ao campo com o motivo, para a pessoa corrigir o nome. */
   recusado?: NomeRecusado;

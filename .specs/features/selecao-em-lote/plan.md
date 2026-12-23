@@ -82,6 +82,8 @@ stateDiagram-v2
 | 1 · Ocultação persistida | `OcultaDoTotal` na revisão local por ocorrência, com valor inicial falso e atualização junto dos demais dados de revisão. | Ocultar pela identidade da compra atingiria outras parcelas. |
 | 2 · Contrato HTTP | IDs internos de ocorrências, ação tipada e alcance explícito na atribuição parcelada. A prévia vincula todos os alvos e suas versões ao comando. O ID da operação permite repetir a mesma solicitação. | Encadear requisições de linha deixaria um lote parcialmente aplicado em caso de erro. |
 
+| 3 · Histórico dos lotes | A operação guarda a referência da prévia e os estados anterior e gravado em `operacoes_lancamentos`. A recorrência carrega a versão do destino dos próximos gastos. | Reutilizar um histórico ancorado em uma única série impediria o desfazimento conjunto de cartões e Pix. |
+
 ## Criteria
 
 ### S1: Marcar e atribuir lançamentos da fatura em aberto (P1)

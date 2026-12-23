@@ -168,7 +168,11 @@ internal static class RevisaoDaFatura
             projetados.Add((cartao.Exibido with
             {
                 Lancamentos = [.. encontradas.Select(item => item.Linha.Exibida with
-                    { AbertoPelaBusca = item.Linha.EncontradaNosDetalhes(criterios) })],
+                    {
+                        AbertoPelaBusca = item.Linha.EncontradaNosDetalhes(criterios),
+                        Itens = item.Linha.Exibida.Itens?.Select(filho => item.Itens.Any(ocorrencia => ocorrencia.Id == filho.Id)
+                            ? filho : filho with { Selecao = null }).ToArray(),
+                    })],
                 Partes = ListaPorBanco.Separar(valores, dinheiro),
                 QuantidadeTotal = cartao.Linhas.Count,
                 QuantidadeVisivel = encontradas.Length,

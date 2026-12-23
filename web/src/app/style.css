@@ -544,3 +544,21 @@ button.lancamento-nome[aria-expanded="true"]::before { transform: none; }
   .fatura { padding: 18px 16px; }
   .valor:not(.valor-indisponivel) { font-size: clamp(30px, 10vw, 44px); }
 }
+
+.marcar-lote, .marcar-linha { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; }
+.marcar-lote input, .marcar-linha input { width: 20px; height: 20px; margin: 0; accent-color: #ae8b48; cursor: pointer; }
+.filtros > .marcar-lote { margin-inline-start: auto; }
+.barra-lote { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 12px 16px;
+  border: 1px solid var(--cor-linha); border-radius: 8px; background: var(--cor-superficie); font-size: 14px; }
+.contagem-lote { flex: 1 0 auto; font-variant-numeric: tabular-nums; }
+.barra-lote .tentar { display: inline-flex; align-items: center; gap: 8px; }
+.barra-lote .tentar[aria-disabled="true"] { opacity: .55; cursor: default; }
+.barra-lote small { flex-basis: 100%; color: var(--cor-cinza); }
+.lanc.lanc-selecionavel { grid-template: "data marcar nome valor campos" auto "itens itens itens itens itens" auto / 40px 20px minmax(0, 1fr) auto 346px; }
+.marcar-linha { grid-area: marcar; align-self: center; }
+.janela-lote footer { flex-wrap: wrap; gap: 8px; }
+@media (max-width: 700px) {
+  .lanc.lanc-selecionavel { grid-template: "data marcar nome valor" auto "data campos campos campos" auto "itens itens itens itens" auto / 30px 20px minmax(0, 1fr) auto; }
+  .marcar-linha { align-self: start; }
+  .barra-lote .contagem-lote, .barra-lote .marcar-lote { flex-basis: 100%; }
+}

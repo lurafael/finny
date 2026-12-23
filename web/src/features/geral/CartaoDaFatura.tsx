@@ -8,6 +8,7 @@ import { MenuDoResponsavel } from './MenuDoResponsavel';
 import { MenuDoTipo } from './MenuDoTipo';
 import { FREQUENCIAS } from './gastos';
 import type { EdicaoComAlcance } from './parcelas';
+import { Marcar, type Marcacao } from './SelecaoEmLote';
 import { sinaisDe, temSinal } from './sinais';
 import { corDoTipo, type Tipo } from './tipos';
 import type { Acompanhamento, Edicao, Envio } from './useAtribuicoes';
@@ -20,6 +21,7 @@ export type GrupoDaLista = Pick<Cartao, 'nome' | 'lancamentos' | 'partes'> & { f
 
 export interface AcoesDaFatura {
   responsaveis: Responsavel[];
+  marcacao?: Marcacao;
   bloqueado: boolean;
   salvando: string | null;
   falha: string | null;
@@ -109,7 +111,7 @@ function LinhaDoLancamento({ item, cartao, acoes, data }: {
   item: Lancamento; cartao: GrupoDaLista; acoes: AcoesDaFatura; data?: ReactNode;
 }) {
   const classes = ['lanc', !data && 'item-compra', item.sugestao && 'estorno-sugerido', item.emConferencia && 'ajuste-em-conferencia',
-    item.id === acoes.recem && 'recem'];
+    item.selecao && acoes.marcacao && 'lanc-selecionavel', item.id === acoes.recem && 'recem'];
   const detalhe = detalheDe(item);
   const salvando = acoes.salvando === item.id;
   const acompanhamento = acoes.acompanhamentos[item.id];
@@ -117,6 +119,8 @@ function LinhaDoLancamento({ item, cartao, acoes, data }: {
   return (
     <li className={classes.filter(Boolean).join(' ')}>
       {data}
+      {item.selecao && acoes.marcacao && <Marcar itens={[item]} marcacao={acoes.marcacao}
+        rotulo={`Selecionar ${item.descricao}`} linha />}
       <div className="lanc-nome">
         <span className="lancamento-nome">{item.descricao}</span>{item.manual && <span className="estorno-manual">Manual</span>}
         {detalhe && <div className="lancamento-info">{detalhe}</div>}

@@ -3,6 +3,7 @@ import type { Criterios, Fatura, Origem } from '../../shared/api/fatura';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
 import { contar, type AcoesDaFatura } from './CartaoDaFatura';
 import { ListaPorBanco } from './ListaPorBanco';
+import { useSelecaoEmLote, BarraDaSelecao, Marcar } from './SelecaoEmLote';
 import { Novo } from './Novo';
 import { lancamentosDe, PIX_E_OUTROS, temGastos, type AlvoDoPix } from './gastos';
 import { selecaoDe } from './recorte';
@@ -14,9 +15,14 @@ export const ID_DA_LISTA = 'lancamentos';
 const ORIGENS: [Origem, string][] = [['tudo', 'Tudo'], ['cartoes', 'Cartões'], ['pix-e-outros', PIX_E_OUTROS]];
 
 /** Os lançamentos por banco e cartão, com a busca e as categorias. Digitar atualiza só os controles. */
-export function ListaDeLancamentos({ integral, responsavelId, acoes, contexto, aoConsultar, aoReler, aoPerderRecorte, mostrarTodos, alvo, aoMostrar, adicionarLancamento, adicionarResponsavel }: {
+export function ListaDeLancamentos({ integral, responsavelId, acoes, contexto, aoConsultar, aoReler, aoPerderRecorte, mostrarTodos, alvo, aoMostrar, adicionarLancamento, adicionarResponsavel, mudancaDosCartoes, trocandoCartoes, aoGravarLote, aoConcluirLote, aoConflitoDoLote }: {
   /** A leitura do recorte sem busca nem categoria. */
   integral: Fatura;
+  mudancaDosCartoes: number;
+  trocandoCartoes: boolean;
+  aoGravarLote: (gravando: boolean) => void;
+  aoConcluirLote: (fatura: Fatura) => void | Promise<void>;
+  aoConflitoDoLote: () => Promise<boolean>;
   responsavelId?: string;
   acoes: AcoesDaFatura;
   contexto: RefObject<AbortController | undefined>;
@@ -40,7 +46,15 @@ export function ListaDeLancamentos({ integral, responsavelId, acoes, contexto, a
   // Sem o total da fatura e sem Pix e outros, não há o que listar nem buscar.
   const temLista = Boolean(exibida.total || pixEOutros);
   const filtro = resultado && `${resultado.criterios.origem}:${resultado.criterios.categoria}:${resultado.criterios.busca}`;
-  const acoesDaLista = useMemo(() => desatualizada ? { ...acoes, bloqueado: true } : acoes, [acoes, desatualizada]);
+  const lote = useSelecaoEmLote({
+    exibida, criterios, responsavelId, mudancaDosCartoes, contexto,
+    pronta: situacao === 'pronta' && !desatualizada && !trocandoCartoes && (!temFiltro(criterios) || resultado?.criterios === criterios),
+    bloqueada: acoes.bloqueado, aoGravarLote, aoConcluirLote, aoConflitoDoLote,
+  });
+  const acoesDaLista = useMemo(() => ({
+    ...acoes, bloqueado: acoes.bloqueado || desatualizada,
+    marcacao: lote.marcacao,
+  }), [acoes, desatualizada, lote.marcacao]);
 
   // Depois de uma edição, as contagens novas já estão na fatura integral.
   const contagens = (desatualizada && integral.revisao) || revisao;
@@ -85,6 +99,8 @@ export function ListaDeLancamentos({ integral, responsavelId, acoes, contexto, a
             {ORIGENS.map(([chave, nome]) => <button key={chave} type="button" aria-pressed={criterios.origem === chave}
               onClick={() => escolherOrigem(chave)}>{nome}</button>)}
           </div>}
+          {lote.todos.length > 0 && <Marcar itens={lote.todos} marcacao={lote.marcacao}
+            rotulo={temFiltro(criterios) ? 'Selecionar visíveis' : 'Selecionar todos'} />}
         </div>
         {situacao === 'falha' ? (
           <div className="aviso aviso-erro" role="alert">
@@ -100,6 +116,7 @@ export function ListaDeLancamentos({ integral, responsavelId, acoes, contexto, a
           <button className="tentar" type="button" onClick={mostrarOculto}>Mostrar lançamento</button>
         </div>}
       </>}
+      <BarraDaSelecao lote={lote} responsaveis={acoes.responsaveis} />
       {/* A lista só se esconde na falha, para lembrar o que estava aberto quando a busca for limpa. */}
       {temLista && <div className="lista-cartoes" aria-busy={situacao === 'consultando'} hidden={situacao === 'falha'}>
         <ListaPorBanco fatura={exibida} acoes={acoesDaLista} filtro={filtro} procurado={procurado} aoEncontrar={() => definirProcurado(undefined)}

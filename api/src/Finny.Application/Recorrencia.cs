@@ -11,6 +11,8 @@ namespace Finny.Application;
 public sealed record Recorrencia(Guid Id, string Descricao, long Centavos, DateOnly PrimeiraData, string Frequencia,
     EstadoDaParcela Proximos, string? UltimoMes, IReadOnlySet<string> MesesGravados)
 {
+    public int VersaoDosProximos { get; init; }
+
     public const string TodoMes = "mes";
     public const string TodoAno = "ano";
 

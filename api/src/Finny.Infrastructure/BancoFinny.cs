@@ -6,6 +6,7 @@ namespace Finny.Infrastructure;
 
 public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext(options)
 {
+    internal DbSet<OperacaoDeLancamentos> OperacoesDeLancamentos => Set<OperacaoDeLancamentos>();
     internal DbSet<ContaPersistida> Contas => Set<ContaPersistida>();
     internal DbSet<CicloPersistido> Ciclos => Set<CicloPersistido>();
     internal DbSet<CobrancaPersistida> Cobrancas => Set<CobrancaPersistida>();
@@ -64,6 +65,7 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
         modelo.Entity<TipoPersistido>().HasOne<CobrancaPersistida>().WithMany()
             .HasForeignKey(item => new { item.ContaId, item.LancamentoId })
             .HasPrincipalKey(item => new { item.ContaId, item.Id }).OnDelete(DeleteBehavior.Restrict);
+        modelo.Entity<OperacaoDeLancamentos>().ToTable("operacoes_lancamentos").HasKey("ContaId", "Id");
         modelo.Entity<OperacaoDeParcelasPersistida>().ToTable("operacoes_parcelas").HasKey("ContaId", "OperacaoId");
         modelo.Entity<OperacaoDeParcelasPersistida>().HasOne<CobrancaPersistida>().WithMany()
             .HasForeignKey(item => new { item.ContaId, item.AncoraId })
@@ -308,7 +310,10 @@ internal sealed class RecorrenciaPersistida
     public long? SegundaParteCentavos { get; set; }
 
     public Recorrencia ParaDominio(IEnumerable<string> mesesGravados) =>
-        new(Id, Descricao, Centavos, PrimeiraData, Frequencia, Proximos(), UltimoMes, mesesGravados.ToHashSet());
+        new(Id, Descricao, Centavos, PrimeiraData, Frequencia, Proximos(), UltimoMes, mesesGravados.ToHashSet())
+        { VersaoDosProximos = VersaoDosProximos };
+
+    public int VersaoDosProximos { get; set; }
 
     public EstadoDaParcela Proximos() => new(ResponsavelId ?? Responsavel.Voce.Id,
         PrimeiraParteCentavos is { } primeira && SegundaParteCentavos is { } segunda

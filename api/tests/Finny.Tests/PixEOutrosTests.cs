@@ -491,6 +491,7 @@ public sealed partial class PixEOutrosTests : IDisposable
         ALTER TABLE lancamentos DROP COLUMN Lancamento;
         ALTER TABLE lancamentos DROP COLUMN MesPrevisto;
         DROP TABLE edicoes_recorrencia;
+        DROP TABLE operacoes_lancamentos;
         DROP TABLE recorrencias;
         DROP INDEX IX_lancamentos_ContaId_RecorrenciaId_RecorrenciaMes;
         ALTER TABLE lancamentos DROP COLUMN RecorrenciaId;

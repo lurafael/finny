@@ -91,7 +91,7 @@ public sealed record LancamentoExibido(Guid Id, string Descricao, string Data, s
     bool Manual = false, bool Sugestao = false, bool EmConferencia = false, bool Pendente = false,
     IReadOnlyList<LancamentoExibido>? Itens = null, string? Responsavel = null, Atribuicao? Atribuicao = null,
     bool AbertoPelaBusca = false, DivisaoExibida? Divisao = null, Parcelamento? Parcelamento = null,
-    DateOnly? Dia = null, int? VersaoTipo = null, bool VencimentoConfirmado = false, string? Repeticao = null);
+    DateOnly? Dia = null, int? VersaoTipo = null, bool VencimentoConfirmado = false, string? Repeticao = null, EstadoNaSelecao? Selecao = null);
 /// <summary><c>Dono</c> é o responsável vinculado e fica nulo quando não há vínculo.</summary>
 public sealed record CartaoExibido(
     string Id, string Nome, string Banco, string? Final, string? Dono, string? Bandeira, ValorExibido? Subtotal, string Situacao,
@@ -154,6 +154,11 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
             await leituras.GravarRepeticoesAsync(conta, cancelamento);
             leitura = await leituras.ConsultarAsync(conta, cancelamento);
         }
+        return Projetar(leitura, recorte, criterios);
+    }
+
+    public static ConsultaDoRecorte Projetar(LeituraPersistida? leitura, RecorteDaFatura recorte, CriteriosDaRevisao criterios)
+    {
         if (recorte.Responsavel is { } responsavel && (leitura is null || !Abas(leitura).Any(aba => aba.Id == responsavel)))
             return new(ResultadoDoRecorte.AbaIndisponivel);
 
@@ -311,6 +316,7 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
             Divisao = null,
             Parcelamento = null,
             VersaoTipo = null,
+            Selecao = null,
         };
     }
 
@@ -337,7 +343,7 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
                 distribuicao.Atribuicao(item).Versao, CategoriaDaFatura.De(item).Nome) : null,
             Parcelamento: editavel && EParcelada(cobranca) ? new(cobranca.Parcela, cobranca.TotalParcelas) : null,
             VersaoTipo: ClassificarCompra.Aceita(item) ? item.Classificacao.Versao : null,
-            VencimentoConfirmado: item.Resposta is { DaFatura: true });
+            VencimentoConfirmado: item.Resposta is { DaFatura: true }, Selecao: SelecionarLancamentos.Exibir(item, distribuicao.Atribuicao(item).Versao));
     }
 
     /// <summary>Uma parcela sem o total também conta. O banco pode informar compras avulsas como 1/1.</summary>

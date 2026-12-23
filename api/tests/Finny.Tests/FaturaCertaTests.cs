@@ -126,6 +126,8 @@ public sealed partial class FaturaApiTests
         }
         // O banco como a versão anterior o deixava: sem os dados novos e com a Everest e a compra no Posto no painel.
         await Escalar("""
+            DROP TABLE operacoes_lancamentos;
+            ALTER TABLE recorrencias DROP COLUMN VersaoDosProximos;
             DROP INDEX IX_lancamentos_calculada;
             ALTER TABLE lancamentos DROP COLUMN Calculada;
             ALTER TABLE lancamentos DROP COLUMN CompraChave;

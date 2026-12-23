@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Finny.Infrastructure;
 
-public sealed class LeiturasFatura(
+public sealed partial class LeiturasFatura(
     BancoFinny banco, TimeProvider relogio, ConfiguracaoPluggy configuracao, ILogger<LeiturasFatura> logger) : ILeiturasFatura
 {
     public async Task<LeituraPersistida?> ConsultarAsync(ContaId conta, CancellationToken cancelamento)
@@ -263,6 +263,7 @@ public sealed class LeiturasFatura(
 
     private static void GravarProximos(RecorrenciaPersistida recorrencia, EstadoDaParcela proximos)
     {
+        recorrencia.VersaoDosProximos++;
         var (dono, divisao) = proximos;
         recorrencia.ResponsavelId = ParaBanco(dono);
         recorrencia.PrimeiroResponsavelId = divisao is null ? null : ParaBanco(divisao.PrimeiroResponsavelId);
