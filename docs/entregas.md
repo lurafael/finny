@@ -24,12 +24,12 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | 07.3 · [Fatura certa quando a Pluggy falha](#fatura-certa-quando-a-pluggy-falha) | Ver no Santander as parcelas que continuam em janeiro, cada compra na fatura certa e o painel de compras sem vencimento vazio. Entra após a 07.2 e antes da Spec 08. |
 | 07.4 · [Selecionar vários lançamentos](#selecionar-vários-lançamentos) | Marcar vários lançamentos, atribuir todos de uma vez ou ocultá-los do total, e depois mostrá-los de novo. Entra após a 07.3 e antes da Spec 08. |
 | 07.5 · [Outros cartões e Pix na aba da pessoa](#outros-cartões-e-pix-na-aba-da-pessoa) | Abrir a aba da Mãe e encontrar a parte dela nas compras feitas em cartões de outras pessoas, com o mesmo valor da linha dela na **Geral**. Entra após a 07.4. |
+| 08 · [Virada da fatura e últimas parcelas](#virada-da-fatura-e-últimas-parcelas) | Com um banco fechado e outro aberto, conferir que o total de dezembro não muda, dividir uma compra em janeiro, voltar a dezembro para pagar e ver quanto as próximas duas faturas aliviam. Entra após a 07.5 e antes da Spec 09. |
 | 09 · Compartilhar por responsável para leitura | A conta ADM concede e revoga a leitura por responsável. Com uma segunda conta, confira os cartões vinculados, os valores atribuídos em outras faturas e o bloqueio após a revogação. |
 | 10 · Delegar a revisão por responsável | A conta ADM concede a edição dos cartões de um responsável e verifica que a pessoa pode atribuir ou dividir lançamentos no recorte concedido. |
-| 08 · Conferir uma fatura fechada | Selecionar um vencimento e comparar o valor oficial com os lançamentos persistidos do mesmo ciclo. |
 | 11 · Animar a interface conforme o canvas | Conferir as animações e transições de elementos, menus, botões, campos, carregamento, janelas, painel lateral e avisos nas telas entregues. Com a redução de movimento ativa no sistema, as telas funcionam sem animação. [Folha de estilo do canvas](../design/finny-canvas/project/finny.css) |
 
-**Ordem atual.** Em 23/12/2026, o usuário antecipou as Specs 09 e 10, para as pessoas poderem ajustar os próprios cartões, e deixou a 08 depois delas e a 11, de animações, por último. Os números não mudam (AD-074).
+**Ordem atual.** Em 23/12/2026, o usuário pôs a Spec 08 antes das Specs 09 e 10, com a virada da fatura no lugar da conferência com o valor oficial. A 11, de animações, continua por último. Os números não mudam (AD-074 e AD-085).
 
 **Ideia para o futuro.** Cada pessoa escolhe uma figurinha no lugar da bolinha com a inicial. Ainda sem spec (AD-042).
 
@@ -105,11 +105,16 @@ Feito em 23/12/2026, como primeira parte da Spec 08. Alguns pagamentos chegam se
 
 A S1 entrega o valor e a lista, e a S2, a busca, a origem e a seleção. Referência: [Aba da Mãe](../.specs/features/outros-cartoes-e-pix/captures/aba-da-mae.png)
 
-### Últimas parcelas
+### Virada da fatura e últimas parcelas
 
-Retomar no planejamento de vencimentos da Spec 08 e definir ali a entrega do bloco **Últimas parcelas**. O canvas mostra o vencimento em que as próximas compras parceladas terminam, a soma das parcelas que saem da fatura seguinte e uma lista com lançamento, cartão e valor.
+**Spec 08.** [Plano](../.specs/features/faturas-e-meses/plan.md) escrito em 23/12/2026, à espera da aprovação do usuário. Os [pagamentos de fatura](#pagamentos-de-fatura-reconhecidos-em-qualquer-banco) já estão feitos.
 
-Quando o Finny tiver a última parcela importada, usar o vencimento e o valor dela. Quando houver somente o número, o total de parcelas e o valor da cobrança atual, tratar o vencimento e o valor futuro como estimativas. O valor da última parcela pode ser diferente. O bloco está fora da Spec 07. [Referência no canvas](../design/finny-canvas/project/Finny-3-Dois-Limites.dc.html)
+- **Virada.** O banco que fecha mostra **Fechada** e continua no total, com um botão para o mês seguinte. As setas trocam de mês, que passa a ter o nome das compras (AD-081 e AD-082).
+- **Edição.** Atribuir e dividir valem na fatura fechada e no mês seguinte.
+- **Últimas parcelas.** Na aba da pessoa, uma linha diz quanto as próximas duas faturas aliviam (AD-084).
+- **Fora.** O aviso de diferença com o valor oficial (AD-083) e os limites por pessoa, que viram outra spec.
+
+Referência: [Visual aprovado](../.specs/features/faturas-e-meses/captures/visual-aprovado.png)
 
 ## Primeira spec
 

@@ -209,7 +209,7 @@ A ADM move cartões entre responsáveis com o menu ou por arraste e consegue se 
 | Subabas **A pagar** e **Meus cartões** | A navegação aprovada usa **Visão dos cartões** e **Todos os cartões**. |
 | Calendário, vencimentos futuros e faturas fechadas | O recorte da Spec 07 é a fatura em aberto. A Spec 08 define o histórico. |
 | Barras, alertas e saldo de limite, **Pix e outros** e seu botão **Ver**, **Copiar resumo**, lançamento manual e edição em lote | Controles de outras jornadas do canvas. A Spec 07 entrega as duas categorias de cartões na faixa. A busca, as categorias da lista e as edições individuais e em série já entregues continuam disponíveis. |
-| **Últimas parcelas** | Retomar no [planejamento de vencimentos](../../../docs/entregas.md#últimas-parcelas). A projeção precisa distinguir os valores confirmados dos estimados. |
+| **Últimas parcelas** | Retomar no [planejamento de vencimentos](../../../docs/entregas.md#virada-da-fatura-e-últimas-parcelas). A projeção precisa distinguir os valores confirmados dos estimados. |
 | Convites, concessões e permissões, cadastro e exclusão de responsável em Configurações | A Spec 07 vincula cartões aos responsáveis existentes. O cadastro atual pelo menu do lançamento continua disponível. Specs 09 e 10 definem o acesso compartilhado. |
 | Reordenação manual dentro da coluna ou histórico de vínculo | O gesto aprovado troca o vínculo entre responsáveis. O plano preserva a ordenação do Finny e a Spec 08 decide as regras de histórico. |
 
