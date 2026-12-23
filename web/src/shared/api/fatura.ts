@@ -49,13 +49,23 @@ export async function comPrazo<Resposta = Fatura>(signal: AbortSignal, chamar: (
 /** A visão pedida. Sem `responsavelId`, é a Geral. Sem `cartoes`, vale a visão inteira. */
 export interface Recorte { responsavelId?: string; cartoes?: string[] }
 
+const VOCE = '00000000-0000-0000-0000-000000000000';
+
+/** Por enquanto, a aba de outra pessoa mostra Lucas no lugar de Você. Os botões das abas não mudam. */
+function comLucas(fatura: Fatura): Fatura {
+  const trocada: Fatura = JSON.parse(JSON.stringify(fatura), (campo, valor) =>
+    ['nome', 'responsavel', 'dono'].includes(campo) && typeof valor === 'string' ? valor.replace(/^Você(?= e |$)|(?<= e )Você$/, 'Lucas') : valor);
+  return { ...trocada, abas: fatura.abas };
+}
+
 /** O recorte define os valores e a lista. Com critérios, só a lista muda. */
-export function consultarFatura(signal: AbortSignal, { responsavelId, cartoes, criterios }: Recorte & { criterios?: Criterios } = {}) {
+export async function consultarFatura(signal: AbortSignal, { responsavelId, cartoes, criterios }: Recorte & { criterios?: Criterios } = {}) {
   const { origem = 'tudo', ...daLista } = criterios ?? {};
   const consulta = new URLSearchParams({ ...daLista, ...(origem !== 'tudo' && { origem }), ...(responsavelId && { responsavelId }) });
   cartoes?.forEach(id => consulta.append('cartaoId', id));
   const parametros = consulta.toString();
-  return comPrazo(signal, limite => requisitar('/api/faturas/aberta' + (parametros && '?' + parametros), { signal: limite }));
+  const fatura = await comPrazo(signal, limite => requisitar('/api/faturas/aberta' + (parametros && '?' + parametros), { signal: limite }));
+  return responsavelId && responsavelId !== VOCE ? comLucas(fatura) : fatura;
 }
 
 export async function atualizarFatura(signal: AbortSignal) {
