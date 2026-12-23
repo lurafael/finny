@@ -1,21 +1,23 @@
-import { useEffect, useRef } from 'react';
-import type { PixEOutros } from '../../shared/api/fatura';
+import { useEffect, useRef, type ReactNode } from 'react';
+import type { Lancamento, PixEOutros } from '../../shared/api/fatura';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
 import { Seta } from '../../shared/ui/Menu';
 import { CartaoDaFatura, contar, type AcoesDaFatura } from './CartaoDaFatura';
 import { idDoControle } from './MenuDoResponsavel';
 import { MarcadosNoGrupo, MarcarGrupo } from './SelecaoEmLote';
 import { PIX_E_OUTROS, type AlvoDoPix } from './gastos';
+import { Total } from './Total';
 
 /** O nome, o valor e o caminho até o grupo. Sem gasto que caiba à visão, o grupo não existe e **Ver** não aparece. */
-export function ValorDePixEOutros({ pix, ver }: { pix: PixEOutros; ver: () => void }) {
+export function ValorForaDaFatura({ nome, valor, temGrupo, ver }: {
+  nome: string; valor?: PixEOutros['total'] | null; temGrupo: boolean; ver: () => void;
+}) {
   return <>
     <div className="gasto-topo">
-      <h2>{PIX_E_OUTROS}</h2>
-      {Number(pix.quantidadeTotal) > 0 &&
-        <button className="ver" type="button" aria-label={`Ver os lançamentos de ${PIX_E_OUTROS}`} onClick={ver}>Ver<IconeCanvas nome="desce" /></button>}
+      <h2>{nome}</h2>
+      {temGrupo && <button className="ver" type="button" aria-label={`Ver os lançamentos de ${nome}`} onClick={ver}>Ver<IconeCanvas nome="desce" /></button>}
     </div>
-    <span className="gasto-valor">{pix.total.formatado}</span>
+    <span className={valor ? 'gasto-valor' : 'gasto-valor sem-valor'}>{valor?.formatado ?? 'Indisponível'}</span>
   </>;
 }
 
@@ -24,7 +26,7 @@ export function ResumoDePixEOutros({ pix, ver }: { pix: PixEOutros; ver: () => v
   return (
     <section className="painel gastos resumo-pix" aria-label={PIX_E_OUTROS}>
       <div className="gasto">
-        <ValorDePixEOutros pix={pix} ver={ver} />
+        <ValorForaDaFatura nome={PIX_E_OUTROS} valor={pix.total} temGrupo={Number(pix.quantidadeTotal) > 0} ver={ver} />
         <small>{contar(Number(pix.quantidadeTotal))} de {pix.mesExibicao}, à parte da fatura</small>
       </div>
     </section>
@@ -61,16 +63,16 @@ function irAte(grupo: HTMLElement, behavior: ScrollBehavior) {
   grupo.scrollIntoView({ block: 'start', behavior });
 }
 
-/** O grupo no fim da lista, com as mesmas linhas dos cartões. */
-export function GrupoDePixEOutros({ pix, aberto, alternar, completa, completar, filtrado, acoes, alvo, aoMostrar }: {
-  pix: PixEOutros; aberto: boolean; alternar: () => void; completa: boolean; completar: (completa: boolean) => void;
-  filtrado: boolean; acoes: AcoesDaFatura;
+/** O painel no fim da lista, com o que fica à parte da fatura. A caixa marca só os `lancamentos`, que aceitam edição. */
+export function GrupoForaDaFatura({ nome, detalhe, lancamentos, total, visivel, filtrado, aberto, alternar, acoes, alvo, aoMostrar, children }: {
+  nome: string; detalhe: string; lancamentos: Lancamento[]; total: PixEOutros['total']; visivel: PixEOutros['total'];
+  filtrado: boolean; aberto: boolean; alternar: () => void; acoes: AcoesDaFatura;
   /** O que a ADM pediu para ver. */
-  alvo?: AlvoDoPix; aoMostrar: () => void;
+  alvo?: AlvoDoPix; aoMostrar: () => void; children: ReactNode;
 }) {
   const grupo = useRef<HTMLElement>(null);
 
-  // Espera o grupo abrir, porque só então a linha do gasto existe.
+  // Tenta a cada renderização, porque a linha do gasto só existe depois que o grupo abre.
   useEffect(() => {
     if (!alvo || !aberto) return;
     const destino = alvo === 'grupo' ? grupo.current : document.getElementById(idDoControle(alvo));
@@ -80,27 +82,30 @@ export function GrupoDePixEOutros({ pix, aberto, alternar, completa, completar, 
     if (alvo === 'grupo') irAte(destino, behavior);
     else destino.scrollIntoView({ block: 'center', behavior });
     aoMostrar();
-  }, [alvo, aberto, completa, pix]);
+  });
 
-  const parcial = filtrado && pix.total.decimal !== pix.totalVisivel.decimal;
   return (
-    <section className="painel banco grupo-pix" ref={grupo} aria-label={PIX_E_OUTROS} tabIndex={-1}>
+    <section className="painel banco grupo-pix" ref={grupo} aria-label={nome} tabIndex={-1}>
       <header className="banco-topo">
         <div className="banco-cabeca">
-          <MarcarGrupo linhas={pix.lancamentos} nome={PIX_E_OUTROS} marcacao={acoes.marcacao} />
+          <MarcarGrupo linhas={lancamentos} nome={nome} marcacao={acoes.marcacao} />
           <span className="icone-pix"><IconeCanvas nome="carteira" /></span>
           <div className="banco-quem">
-            <h3><button className="banco-abre" type="button" aria-expanded={aberto} onClick={alternar}><span className="banco-nome">{PIX_E_OUTROS}</span></button></h3>
-            <p className="banco-dono">Gastos de {pix.mesExibicao}, à parte da fatura <MarcadosNoGrupo linhas={pix.lancamentos} marcacao={acoes.marcacao} /></p>
+            <h3><button className="banco-abre" type="button" aria-expanded={aberto} onClick={alternar}><span className="banco-nome">{nome}</span></button></h3>
+            <p className="banco-dono">{detalhe} <MarcadosNoGrupo linhas={lancamentos} marcacao={acoes.marcacao} /></p>
           </div>
-          <span className="banco-total">
-            <strong>{(filtrado ? pix.totalVisivel : pix.total).formatado}</strong>{parcial && <small>de {pix.total.formatado}</small>}
-          </span>
+          <span className="banco-total"><Total total={total} visivel={visivel} filtrado={filtrado} /></span>
           <Seta />
         </div>
       </header>
-      {aberto && <CartaoDaFatura cartao={{ nome: PIX_E_OUTROS, lancamentos: pix.lancamentos, partes: [], foraDoCartao: true }} acoes={acoes}
-        filtrado={filtrado} vencimento={pix.mes} completa={completa} completar={completar} />}
+      {aberto && children}
     </section>
   );
+}
+
+/** Os gastos do mês, com as mesmas linhas dos cartões. */
+export function LancamentosDePixEOutros({ pix, ...lista }: {
+  pix: PixEOutros; acoes: AcoesDaFatura; filtrado: boolean; completa: boolean; completar: (completa: boolean) => void;
+}) {
+  return <CartaoDaFatura cartao={{ nome: PIX_E_OUTROS, lancamentos: pix.lancamentos, partes: [], foraDoCartao: true }} vencimento={pix.mes} {...lista} />;
 }

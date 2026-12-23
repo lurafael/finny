@@ -38,7 +38,7 @@ O servidor calcula as partes e entrega a lista pronta. A interface troca o nome 
 1. `ConsultarFaturas.Projetar` (exists) já monta a `DistribuicaoPorResponsavel` com a fatura inteira, então as partes não dependem do recorte da aba.
 2. `OutrosCartoes` (door 1, em `Finny.Application`) recebe os cartões abertos que não são da pessoa, escolhe as linhas em que ela tem parte e soma essas partes com `PartesNoTotal`.
 3. `RevisaoDaFatura` (exists) aplica busca, categoria e origem às linhas novas e as inclui nas contagens.
-4. `GastosDaPessoa` (exists) e `GrupoDePixEOutros` (exists) mostram a coluna e o grupo com os dois blocos.
+4. `GastosDaPessoa` (exists) mostra a coluna, e `GrupoForaDaFatura` (o antigo `GrupoDePixEOutros`) mostra o grupo. Nas abas, `BlocosForaDaFatura` monta os dois blocos.
 
 ```mermaid
 flowchart LR
@@ -47,7 +47,7 @@ flowchart LR
     C -->|cartões de outras pessoas ou sem responsável| O["2. OutrosCartoes com PartesNoTotal (door 1)"]
     X["Pix e outros do mês atual (exists)"] --> R
     O --> R
-    R --> G["4. GastosDaPessoa e GrupoDePixEOutros (exists)"]
+    R --> G["4. GastosDaPessoa (exists), GrupoForaDaFatura e BlocosForaDaFatura"]
 ```
 
 ```mermaid
@@ -73,7 +73,7 @@ States: none - a entrega só lê, e nenhum registro muda de estado.
 | stored data | Nada. Sem migração. |
 | contract | `FaturaAberta` ganha `OutrosCartoes`, preenchido só na aba de uma pessoa. O esquema da web é gerado de novo. |
 | readers | `RevisaoDaFatura`, `ResumoPessoal.tsx`, `PixEOutros.tsx`, `ListaPorBanco.tsx`, `ListaDeLancamentos.tsx`, `useRevisao.ts`, `ResumoFatura.tsx` e `gastos.ts`. |
-| shared code | `RevisaoDaFatura.Projetar` recebe as linhas novas - chamada só por `ConsultarFaturas.Projetar`, em `FaturaAberta.cs`. `FaturaAberta` ganha um campo - lida também por `SelecionarLancamentos.cs`, que segue sem as linhas novas (critérios 12 e 13), e montada pelos testes. `lancamentosDe` não muda - usada por `ListaDeLancamentos.tsx` e `useAtribuicoes.ts`. |
+| shared code | `RevisaoDaFatura.Projetar` recebe as linhas novas - chamada só por `ConsultarFaturas.Projetar`, em `FaturaAberta.cs`. `FaturaAberta` ganha um campo - lida também por `SelecionarLancamentos.cs`, que segue sem as linhas novas (critérios 12 e 13), e montada pelos testes. `lancamentosDe` não muda - usada por `ListaDeLancamentos.tsx` e `useAtribuicoes.ts`. `ListaComDatas` sai de `CartaoDaFatura`, e `Total`, de `ListaPorBanco` - usadas pelos bancos e pelos blocos novos. A etiqueta do tipo pode quebrar a linha dentro da coluna, em `style.css`. |
 
 `ResumoFatura.tsx` descobre se a fatura está vazia ao comparar a quantidade total com a de **Pix e outros**. As linhas de outros cartões também precisam sair dessa conta.
 
@@ -89,7 +89,7 @@ As rotas de edição não mudam. A tela já consulta de novo a visão ativa depo
 
 | One-way door | Literal shape | Alternative rejected |
 | --- | --- | --- |
-| 1 · Contrato da resposta | `OutrosCartoes`: total e total visível das partes, total e total visível já somados com **Pix e outros**, quantidades e linhas. Cada linha traz ID, data, descrição, tipo, valor da parte, valor da compra quando ele é diferente da parte, nomes dos responsáveis e nome do cartão com o final | Pôr as partes em `PixEOutros` misturaria a fatura, que segue o vencimento, com os gastos, que seguem o mês da data (AD-053). Somar na interface repetiria uma regra do servidor. |
+| 1 · Contrato da resposta | `OutrosCartoes`: total e total visível das partes, total e total visível já somados com **Pix e outros**, quantidades, mês da fatura por extenso, divisão entre compras e parcelas e linhas. Cada linha traz ID, data, descrição, tipo, valor da parte, valor da compra quando ele é diferente da parte, nomes dos responsáveis e nome do cartão com o final | Pôr as partes em `PixEOutros` misturaria a fatura, que segue o vencimento, com os gastos, que seguem o mês da data (AD-053). Somar na interface repetiria uma regra do servidor. |
 
 Os nomes dos campos podem mudar na implementação. O que cada um informa fica como está na tabela.
 

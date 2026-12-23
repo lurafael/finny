@@ -228,11 +228,14 @@ tfoot :is(th, td) { border-top-color: var(--cor-linha-forte); background: var(--
 .lanc-nome { grid-area: nome; min-width: 0; overflow-wrap: anywhere; }
 .lancamento-nome { color: var(--cor-texto); font-weight: 500; line-height: 1.35; }
 .lancamento-info { display: flex; flex-wrap: wrap; gap: 0 10px; color: var(--cor-cinza); font-size: 13px; line-height: 1.45; }
+.lancamento-info strong { color: var(--cor-forte); font-weight: 600; }
 .lanc-nome > small { display: block; margin-top: 3px; font-size: 13px; }
 .lanc-valor { grid-area: valor; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* Tipo e responsável em duas colunas. Na largura estreita, ficam lado a lado embaixo do nome. */
 .lanc-campos { grid-area: campos; display: grid; grid-template-columns: 160px 172px; align-items: center; gap: 14px; }
 .lanc-tipo, .lanc-resp { min-width: 0; font-size: 13px; }
+/* O resumo de uma compra com estornos pode ser maior que a coluna. */
+.lanc-tipo > .etiqueta { height: auto; min-height: 26px; padding-block: 4px; line-height: 1.2; white-space: normal; }
 .lanc-resp { grid-column: 2; }
 .lanc-resp > .confirmar-estorno { height: 34px; padding-block: 0; font-weight: 600; }
 .responsavel-fixo { display: inline-flex; max-width: 100%; color: var(--cor-texto); font-weight: 500; }

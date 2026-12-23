@@ -5,16 +5,18 @@ import { classeDoBanco, finalDoCartao } from '../../shared/ui/Banco';
 import { Seta } from '../../shared/ui/Menu';
 import { idsDoNome, Pessoa } from '../../shared/ui/Pessoa';
 import { CartaoDaFatura, type AcoesDaFatura } from './CartaoDaFatura';
-import { GrupoDePixEOutros } from './PixEOutros';
-import { PIX_E_OUTROS, type AlvoDoPix } from './gastos';
+import { BlocosForaDaFatura } from './OutrosCartoes';
+import { GrupoForaDaFatura, LancamentosDePixEOutros } from './PixEOutros';
+import { nomeDoGrupo, PIX_E_OUTROS, temGastosVisiveis, type AlvoDoPix } from './gastos';
 import { MarcadosNoGrupo, MarcarGrupo } from './SelecaoEmLote';
 import { sinaisDe } from './sinais';
+import { Total } from './Total';
 
 /** O que a ADM abriu ou escolheu. O que ela não tocou segue a posição inicial da lista. */
-interface Escolhas {
+export interface Escolhas {
   /** Por banco: aberto ou fechado. */
   paineis: Record<string, boolean>;
-  /** Por cartão: aberto ou fechado. */
+  /** Por cartão, ou bloco de Outros cartões e Pix: aberto ou fechado. */
   cartoes: Record<string, boolean>;
   /** Por cartão: mostra todos os lançamentos. Fechar o cartão volta ao começo da lista. */
   completos: Record<string, boolean>;
@@ -41,7 +43,7 @@ function useEscolhas(filtro?: string) {
   return [escolhas, escolher] as const;
 }
 
-/** Um painel por banco, fechado no começo e aberto na busca, e, nele, um bloco por cartão, com o primeiro aberto. No fim, Pix e outros. A ordem e os valores vêm prontos do servidor. */
+/** Um painel por banco, fechado no começo e aberto na busca, e, nele, um bloco por cartão, com o primeiro aberto. No fim, o que fica à parte da fatura. A ordem e os valores vêm prontos do servidor. */
 export const ListaPorBanco = memo(function ListaPorBanco({ fatura, acoes, filtro, procurado, aoEncontrar, alvo, aoMostrar }: {
   fatura: Fatura; acoes: AcoesDaFatura;
   /** Identifica a busca e a categoria. Fica ausente na lista integral. */
@@ -54,12 +56,17 @@ export const ListaPorBanco = memo(function ListaPorBanco({ fatura, acoes, filtro
   // Sem o total da fatura, os cartões não têm o que mostrar, mas Pix e outros continua valendo.
   const bancos = (fatura.total && fatura.bancos) || [];
   const pix = fatura.pixEOutros;
+  const outros = fatura.outrosCartoes;
   const [escolhas, escolher] = useEscolhas(filtro);
+
+  // O gasto pode estar depois do corte da lista ou em um bloco fechado.
+  const comPixAberto = { paineis: { ...escolhas.paineis, [PIX_E_OUTROS]: true }, cartoes: { ...escolhas.cartoes, [PIX_E_OUTROS]: true },
+    completos: { ...escolhas.completos, [PIX_E_OUTROS]: true } };
 
   useEffect(() => {
     if (!procurado || filtro !== undefined) return;
     if (pix?.lancamentos.some(({ id }) => id === procurado)) {
-      escolher({ paineis: { ...escolhas.paineis, [PIX_E_OUTROS]: true }, completos: { ...escolhas.completos, [PIX_E_OUTROS]: true } });
+      escolher(comPixAberto);
       aoEncontrar();
     }
     for (const cartao of fatura.cartoes) {
@@ -70,24 +77,30 @@ export const ListaPorBanco = memo(function ListaPorBanco({ fatura, acoes, filtro
   }, [procurado, filtro, fatura]);
 
   useEffect(() => {
-    const naLista = alvo === 'grupo' ? pix?.lancamentos.length : filtro === undefined && pix?.lancamentos.some(({ id }) => id === alvo);
+    const naLista = alvo === 'grupo' ? temGastosVisiveis(fatura) : filtro === undefined && pix?.lancamentos.some(({ id }) => id === alvo);
     if (!alvo || !naLista) return;
-    escolher({ paineis: { ...escolhas.paineis, [PIX_E_OUTROS]: true },
-      // O gasto pode estar depois do corte da lista.
-      ...(alvo !== 'grupo' && { completos: { ...escolhas.completos, [PIX_E_OUTROS]: true } }) });
-  }, [alvo, filtro, pix]);
+    escolher(alvo === 'grupo' ? { paineis: comPixAberto.paineis } : comPixAberto);
+  }, [alvo, filtro, pix, outros]);
 
   const pixAberto = escolhas.paineis[PIX_E_OUTROS] ?? filtro !== undefined;
+  const nome = nomeDoGrupo(fatura);
+  const total = outros ? outros.totalComPix ?? outros.totalVisivelComPix : pix?.total;
+  const visivel = outros ? outros.totalVisivelComPix : pix?.totalVisivel;
   return <>{bancos.map(banco => (
     <PainelDoBanco key={banco.nome + (filtro ?? '')} banco={banco} filtrado={filtro !== undefined} acoes={acoes} vencimento={fatura.vencimento}
       cartoes={banco.cartaoIds.map(id => fatura.cartoes.find(cartao => cartao.id === id)!)}
       aberto={escolhas.paineis[banco.nome] ?? filtro !== undefined}
       escolhas={escolhas} escolher={escolher} />
   ))}
-    {pix && pix.lancamentos.length > 0 && <GrupoDePixEOutros key={PIX_E_OUTROS + (filtro ?? '')} pix={pix} filtrado={filtro !== undefined} acoes={acoes}
-      aberto={pixAberto} completa={escolhas.completos[PIX_E_OUTROS] ?? false} alvo={alvo} aoMostrar={aoMostrar}
-      alternar={() => escolher({ paineis: { ...escolhas.paineis, [PIX_E_OUTROS]: !pixAberto }, completos: { ...escolhas.completos, [PIX_E_OUTROS]: false } })}
-      completar={completa => escolher({ completos: { ...escolhas.completos, [PIX_E_OUTROS]: completa } })} />}
+    {total && visivel && temGastosVisiveis(fatura) && <GrupoForaDaFatura key={PIX_E_OUTROS + (filtro ?? '')} nome={nome}
+      detalhe={outros ? 'À parte da fatura' : `Gastos de ${pix!.mesExibicao}, à parte da fatura`} lancamentos={pix?.lancamentos ?? []} total={total} visivel={visivel}
+      filtrado={filtro !== undefined} acoes={acoes} aberto={pixAberto} alvo={alvo} aoMostrar={aoMostrar}
+      alternar={() => escolher({ paineis: { ...escolhas.paineis, [PIX_E_OUTROS]: !pixAberto }, completos: { ...escolhas.completos, [PIX_E_OUTROS]: false } })}>
+      {outros ? <BlocosForaDaFatura outros={outros} pix={pix} vencimento={fatura.vencimento} filtrado={filtro !== undefined} acoes={acoes}
+        escolhas={escolhas} escolher={escolher} />
+        : <LancamentosDePixEOutros pix={pix!} acoes={acoes} filtrado={filtro !== undefined} completa={escolhas.completos[PIX_E_OUTROS] ?? false}
+          completar={completa => escolher({ completos: { ...escolhas.completos, [PIX_E_OUTROS]: completa } })} />}
+    </GrupoForaDaFatura>}
   </>;
 });
 
@@ -178,10 +191,4 @@ function Selos({ cartoes, semResponsavel, acoes }: { cartoes: Cartao[]; semRespo
       {semResponsavel && <Link className="sem-responsavel" to="/configuracoes" title="Definir em Configurações">Sem responsável</Link>}
     </div>
   );
-}
-
-/** O valor do banco ou do cartão. Com busca, mostra o que está visível e, se for diferente, o total. */
-function Total({ total, visivel, filtrado }: { total?: Banco['total']; visivel?: Banco['totalVisivel'] | null; filtrado: boolean }) {
-  if (!filtrado || !visivel) return <strong>{total?.formatado ?? 'Indisponível'}</strong>;
-  return <><strong>{visivel.formatado}</strong>{total && total.decimal !== visivel.decimal && <small>de {total.formatado}</small>}</>;
 }

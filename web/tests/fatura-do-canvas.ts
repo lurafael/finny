@@ -50,6 +50,8 @@ export function fatura(responsavelId?: string | null) {
     total: soma(linhas), categorias: categorias(50000),
     totaisPorResponsavel: pessoas.map((responsavel, posicao) => ({ responsavel, categorias: categorias(posicao ? 5000 : 50000), valor: dinheiro(posicao ? 5000 : 49000) })),
     resumoPessoal: resumoPessoal(responsavelId, [{ responsavel: voce, centavos: 40000 }, { responsavel: gabi, centavos: 8000 }], dinheiro),
+    outrosCartoes: responsavelId ? { mesExibicao: 'dezembro', total: dinheiro(0), totalVisivel: dinheiro(0), totalComPix: dinheiro(0),
+      totalVisivelComPix: dinheiro(0), quantidadeTotal: 0, quantidadeVisivel: 0, lancamentos: [], partes: [] } : null,
     revisao: { quantidadeTotal: 14, quantidadeVisivel: 14, subtotalVisivel: soma(linhas), categorias: [
       { chave: 'parcelados-e-recorrentes', nome: 'Parcelados e recorrentes', quantidade: 3 }, { chave: 'compras-do-mes', nome: 'Compras do mês', quantidade: 9 },
       { chave: 'estornos-e-encargos', nome: 'Estornos e encargos', quantidade: 2 }] },

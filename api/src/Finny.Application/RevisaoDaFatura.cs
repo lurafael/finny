@@ -99,8 +99,11 @@ internal sealed record BuscaPorValor(string Digitado, bool SoCreditos)
 /// <summary>Uma linha da lista com as ocorrências que ela reúne. Sem dia, ela fica em Parcelas.</summary>
 internal sealed record LinhaDaRevisao(LancamentoExibido Exibida, IReadOnlyList<Ocorrencia> Itens, DateOnly? Dia)
 {
+    /// <summary>Só nas linhas de <see cref="OutrosCartoes"/>: quanto de cada ocorrência cabe à pessoa da aba.</summary>
+    public Func<Ocorrencia, decimal>? ParteDaPessoa { get; init; }
+
     /// <summary>O valor que a linha mostra, mesmo quando ele fica fora da soma.</summary>
-    public decimal Centavos => Exibida.Itens is null || Exibida.OcultaDoTotal
+    public decimal Centavos => ParteDaPessoa is { } parte ? Itens.Sum(parte) : Exibida.Itens is null || Exibida.OcultaDoTotal
         ? Itens.Where(item => !item.Sugestao).Sum(item => (decimal)item.Cobranca.Centavos) : Somar(Itens);
 
     public bool TemCategoria(CategoriaDaFatura categoria) => Itens.Any(item => Pertence(item, categoria));

@@ -14,6 +14,8 @@ export type Responsavel = components['schemas']['Responsavel'];
 /** Um responsável já disponível ou o nome de um novo. */
 export type Escolha = { responsavelId: string } | { nome: string };
 export type PixEOutros = components['schemas']['PixEOutrosExibido'];
+export type OutrosCartoes = components['schemas']['OutrosCartoesExibido'];
+export type ParteEmOutroCartao = components['schemas']['ParteEmOutroCartao'];
 export type CadastroDeGasto = components['schemas']['CadastroDeGasto'];
 export type Revisao = components['schemas']['RevisaoExibida'];
 export type Origem = 'tudo' | 'cartoes' | 'pix-e-outros';

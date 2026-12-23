@@ -1,0 +1,158 @@
+import { expect, test, type Page } from '@playwright/test';
+import { fatura, instalar as instalarPadrao, pessoas, voce } from './fatura-do-canvas';
+import { dinheiro } from './grupos';
+
+// Os casos levam o número do critério no plano da Spec 07.5. As contas das partes têm testes próprios no servidor.
+const mae = pessoas[5];
+interface Parte { id: string; descricao: string; dia: string | null; centavos: number; inteira?: number; cartao: string; responsavel?: string; tipo?: string }
+const mercado: Parte = { id: 'mercado', descricao: 'Mercado do Bairro', dia: '2026-12-12', centavos: 6000, inteira: 12000, cartao: 'Nubank · Final 5530' };
+const farmacia: Parte = { id: 'farmacia', descricao: 'Farmácia Popular', dia: '2026-12-15', centavos: 4985, inteira: 9970, cartao: 'Inter · Final 3456' };
+const padaria: Parte = { id: 'padaria', descricao: 'Padaria Pão Quente', dia: '2026-12-14', centavos: 4870, cartao: 'Nubank · Final 5530', responsavel: 'Mãe' };
+const presente = { id: 'presente', descricao: 'Presente', centavos: 5000 };
+
+/** A aba da Mãe. O cartão dela tem uma compra de R$ 50,00, que é de Você. */
+class Servidor {
+  partes = [farmacia, mercado];
+  pix: typeof presente[] | null = [presente];
+  semLeitura = false;
+  semTotalDaMae = false;
+
+  ler(responsavelId?: string | null) {
+    const base = fatura(responsavelId);
+    const daPessoa = responsavelId === mae.id;
+    const soma = (itens: { centavos: number }[]) => itens.reduce((total, item) => total + item.centavos, 0);
+    const pix = this.pix ?? [], partes = daPessoa ? this.partes : [];
+    const conhecido = partes.length > 0 || !this.semLeitura;
+    const pixEOutros = this.pix && { mes: '2026-12', mesExibicao: 'dezembro', total: dinheiro(soma(pix)), totalVisivel: dinheiro(soma(pix)),
+      quantidadeTotal: pix.length, quantidadeVisivel: pix.length, lancamentos: pix.map(item => ({ id: item.id, descricao: item.descricao, data: '20/12/2026', dia: '2026-12-20',
+        tipo: 'Compra do mês', valor: dinheiro(item.centavos), manual: true, versaoTipo: 1, responsavel: 'Mãe', divisao: null, atribuicao: { responsavelId: mae.id, versao: 1 } })) };
+    const outrosCartoes = daPessoa ? { mesExibicao: 'janeiro', total: conhecido ? dinheiro(soma(partes)) : null, totalVisivel: dinheiro(soma(partes)),
+      totalComPix: conhecido || pix.length ? dinheiro(soma(partes) + soma(pix)) : null, totalVisivelComPix: dinheiro(soma(partes) + soma(pix)),
+      quantidadeTotal: partes.length, quantidadeVisivel: partes.length,
+      lancamentos: partes.map(({ id, descricao, dia, centavos, inteira, cartao, responsavel = 'Você e Mãe', tipo = 'Compra do mês' }) => ({ id, descricao, dia, cartao, responsavel, tipo,
+        data: dia ? dia.split('-').reverse().join('/') : 'Data da compra não informada', valor: dinheiro(centavos), valorDaCompra: inteira ? dinheiro(inteira) : null })),
+      partes: [{ tipo: 'compras', quantidade: partes.length, totalVisivel: dinheiro(soma(partes)), lancamentoIds: partes.map(({ id }) => id) }] } : null;
+    return { ...base, abas: [voce, mae], pixEOutros, outrosCartoes,
+      ...(this.semTotalDaMae && { situacao: 'indisponivel', total: null, cartoes: [], bancos: [] }) };
+  }
+
+  async instalar(page: Page, responsavel = mae.id) {
+    await instalarPadrao(page, '/configuracoes');
+    await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: this.ler(new URL(route.request().url()).searchParams.get('responsavelId')) }));
+    await page.goto(responsavel ? '/?responsavel=' + responsavel : '/');
+  }
+}
+
+const coluna = (page: Page) => page.getByRole('region', { name: 'Gastos de Mãe' }).locator('.gasto').nth(2);
+const ver = (page: Page) => page.getByRole('button', { name: 'Ver os lançamentos de Outros cartões e Pix' });
+const grupo = (page: Page) => page.locator('.grupo-pix');
+const bloco = (page: Page, nome: string) => grupo(page).locator('.cartao-bloco').filter({ has: page.getByRole('button', { name: nome, exact: true }) });
+const linha = (page: Page, nome: string) => grupo(page).locator('.lanc').filter({ hasText: nome });
+const semRolagemLateral = async (page: Page) =>
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+
+for (const [largura, altura] of [[1280, 900], [375, 844]])
+  test(`1, 4, 5 e 11 em ${largura} px, a coluna soma os dois, e Ver abre o grupo com um bloco para cada mês`, async ({ page }) => {
+    await page.setViewportSize({ width: largura, height: altura });
+    const servidor = new Servidor();
+    servidor.partes = [farmacia, padaria, mercado, { ...mercado, id: 'loja', descricao: 'Loja Azul', centavos: 0, inteira: undefined, tipo: '10 parcelas · 10 estornos' }];
+    await servidor.instalar(page);
+    await expect(coluna(page)).toHaveText(/^Outros cartões e Pix\s*Ver\s*R\$ 208,55$/);
+    await ver(page).click();
+    await expect(grupo(page)).toBeFocused();
+    await expect(grupo(page).locator('.banco-topo')).toContainText('À parte da fatura');
+    await expect(grupo(page).locator('.banco-topo')).toContainText('R$ 208,55');
+    await expect(bloco(page, 'Em outros cartões').locator('.cartao-topo')).toHaveText(/Em outros cartões\s*Fatura de janeiro\s*R\$ 158,55/);
+    await expect(bloco(page, 'Pix e outros').locator('.cartao-topo')).toHaveText(/Pix e outros\s*Gastos de dezembro\s*R\$ 50,00/);
+
+    await expect(linha(page, 'Mercado do Bairro').locator('.lancamento-info')).toHaveText(['Compra de R$ 120,00', 'Nubank · Final 5530']);
+    await expect(linha(page, 'Mercado do Bairro').locator('.lancamento-info strong')).toHaveCSS('font-weight', '600');
+    await expect(linha(page, 'Mercado do Bairro').locator('.lanc-valor')).toHaveText('R$ 60,00');
+    await expect(linha(page, 'Mercado do Bairro').locator('.data')).toContainText('12');
+    await expect(linha(page, 'Mercado do Bairro').locator('.lanc-campos')).toHaveText(/Compra do mês\s*Você e Mãe/);
+    await expect(linha(page, 'Padaria').locator('.lancamento-info')).toHaveText(['Nubank · Final 5530']);
+    await expect(linha(page, 'Padaria').locator('.lanc-valor')).toHaveText('R$ 48,70');
+    const [tipo, responsavel] = await Promise.all(['.etiqueta', '.lanc-resp'].map(parte => linha(page, 'Loja Azul').locator(parte).boundingBox()));
+    expect(tipo!.x + tipo!.width).toBeLessThanOrEqual(responsavel!.x);
+    await semRolagemLateral(page);
+  });
+
+test('1 e 4 sem Pix no mês, a coluna e o bloco de outros cartões continuam', async ({ page }) => {
+  const servidor = new Servidor();
+  servidor.pix = null;
+  await servidor.instalar(page);
+  await expect(coluna(page)).toContainText('R$ 109,85');
+  await ver(page).click();
+  await expect(grupo(page).locator('.cartao-bloco')).toHaveCount(1);
+  await expect(grupo(page).getByRole('checkbox')).toHaveCount(0);
+});
+
+test('1 sem nada nos dois, a coluna mostra R$ 0,00, sem Ver e sem o grupo', async ({ page }) => {
+  const servidor = new Servidor();
+  Object.assign(servidor, { partes: [], pix: null });
+  await servidor.instalar(page);
+  await expect(coluna(page)).toHaveText(/^Outros cartões e Pix\s*R\$ 0,00$/);
+  await expect(grupo(page)).toHaveCount(0);
+});
+
+test('4 cada bloco abre e fecha sozinho, e só com Pix o outro bloco não aparece', async ({ page }) => {
+  const servidor = new Servidor();
+  await servidor.instalar(page);
+  await ver(page).click();
+  await page.getByRole('button', { name: 'Em outros cartões' }).click();
+  await expect(linha(page, 'Mercado do Bairro')).toHaveCount(0);
+  await expect(linha(page, 'Presente')).toBeVisible();
+  servidor.partes = [];
+  await page.reload();
+  await ver(page).click();
+  await expect(grupo(page).locator('.cartao-bloco')).toHaveText([/^Pix e outros/]);
+});
+
+test('4 depois de dez linhas, o bloco oferece Mostrar mais', async ({ page }) => {
+  const servidor = new Servidor();
+  servidor.partes = Array.from({ length: 12 }, (_, posicao) => ({ ...mercado, id: 'compra-' + posicao, descricao: 'Compra ' + posicao }));
+  await servidor.instalar(page);
+  await ver(page).click();
+  const lista = bloco(page, 'Em outros cartões').locator('.lanc');
+  await expect(lista).toHaveCount(10);
+  await page.getByRole('button', { name: 'Mostrar mais 2' }).click();
+  await expect(lista).toHaveCount(12);
+});
+
+test('6 sem valor conhecido e com um cartão sem leitura, a coluna mostra Indisponível, e com Pix mostra o que se sabe', async ({ page }) => {
+  const servidor = new Servidor();
+  Object.assign(servidor, { partes: [], pix: null, semLeitura: true });
+  await servidor.instalar(page);
+  await expect(coluna(page)).toHaveText(/^Outros cartões e Pix\s*Indisponível$/);
+  servidor.pix = [presente];
+  await page.reload();
+  await expect(coluna(page)).toContainText('R$ 50,00');
+});
+
+test('7 os bancos e o cartão preto ficam só com o cartão da Mãe', async ({ page }) => {
+  await new Servidor().instalar(page);
+  await expect(page.locator('.banco:not(.grupo-pix) .banco-nome')).toHaveText(['Santander']);
+  await expect(page.getByRole('region', { name: 'Faturas em aberto' })).toContainText('R$ 50,00');
+  await expect(page.getByRole('region', { name: 'Faturas em aberto' })).not.toContainText('109,85');
+});
+
+test('9 a Geral continua com Pix e outros', async ({ page }) => {
+  await new Servidor().instalar(page, '');
+  await expect(page.locator('.resumo-pix')).toContainText('1 lançamento de dezembro, à parte da fatura');
+  await page.getByRole('button', { name: 'Ver os lançamentos de Pix e outros' }).click();
+  await expect(grupo(page).locator('.banco-topo')).toContainText('Gastos de dezembro, à parte da fatura');
+  await expect(grupo(page).locator('.cartao-bloco')).toHaveCount(0);
+  await expect(page.getByRole('group', { name: 'Origem' }).getByRole('button')).toHaveText(['Tudo', 'Cartões', 'Pix e outros']);
+  await expect(page.getByRole('columnheader', { name: 'Pix e outros' })).toBeVisible();
+  await expect(page.locator('body')).not.toContainText('Outros cartões e Pix');
+});
+
+test('18 sem o total da Mãe e sem Pix de ninguém, a lista, a busca e Ver continuam', async ({ page }) => {
+  const servidor = new Servidor();
+  Object.assign(servidor, { partes: [mercado], pix: null, semTotalDaMae: true });
+  await servidor.instalar(page);
+  await expect(coluna(page)).toContainText('R$ 60,00');
+  await expect(page.getByRole('searchbox')).toBeVisible();
+  await ver(page).click();
+  await expect(linha(page, 'Mercado do Bairro')).toBeVisible();
+});

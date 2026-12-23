@@ -1,6 +1,12 @@
 import type { Fatura, Lancamento } from '../../shared/api/fatura';
 
 export const PIX_E_OUTROS = 'Pix e outros';
+export const EM_OUTROS_CARTOES = 'Em outros cartões';
+
+type ForaDaFatura = Pick<Fatura, 'pixEOutros' | 'outrosCartoes'>;
+
+/** O nome do que fica à parte da fatura. Na aba de uma pessoa, ele reúne também a parte dela em outros cartões. */
+export const nomeDoGrupo = ({ outrosCartoes }: ForaDaFatura) => outrosCartoes ? 'Outros cartões e Pix' : PIX_E_OUTROS;
 
 /** O que o aviso e as ações precisam saber de um gasto que pode já ter saído da lista. */
 export type Gasto = Pick<Lancamento, 'id' | 'descricao'>;
@@ -14,12 +20,17 @@ export const FREQUENCIAS: Record<string, string> = { mes: 'Todo mês', ano: 'Tod
 /** O que a lista precisa mostrar e receber o foco: o grupo inteiro ou o gasto com este ID. */
 export type AlvoDoPix = 'grupo' | (string & {});
 
-/** Tudo que pode ser editado na tela: os lançamentos dos cartões, com os itens das compras agrupadas, e os de Pix e outros. */
+/** Tudo que pode ser editado na tela: os lançamentos dos cartões, com os itens das compras agrupadas, e os de Pix e outros. O que está em outros cartões é só para consulta. */
 export const lancamentosDe = ({ cartoes, pixEOutros }: Pick<Fatura, 'cartoes' | 'pixEOutros'>) =>
   [...cartoes.flatMap(cartao => cartao.lancamentos).flatMap(item => item.itens ?? [item]), ...pixEOutros?.lancamentos ?? []];
 
-/** A visão tem gastos, mesmo que um filtro os esconda. */
-export const temGastos = ({ pixEOutros }: Pick<Fatura, 'pixEOutros'>) => Number(pixEOutros?.quantidadeTotal ?? 0) > 0;
+/** Quantas linhas a visão tem à parte da fatura, mesmo que um filtro as esconda. */
+export const quantosForaDaFatura = ({ pixEOutros, outrosCartoes }: ForaDaFatura) =>
+  Number(pixEOutros?.quantidadeTotal ?? 0) + Number(outrosCartoes?.quantidadeTotal ?? 0);
+export const temGastos = (fatura: ForaDaFatura) => quantosForaDaFatura(fatura) > 0;
+/** O grupo tem linhas à vista. */
+export const temGastosVisiveis = ({ pixEOutros, outrosCartoes }: ForaDaFatura) =>
+  Boolean(pixEOutros?.lancamentos.length || outrosCartoes?.lancamentos.length);
 
 export const temParte = ({ atribuicao, divisao }: Lancamento, responsavelId: string) =>
   divisao ? divisao.partes.some(parte => parte.responsavelId === responsavelId) : atribuicao?.responsavelId === responsavelId;
