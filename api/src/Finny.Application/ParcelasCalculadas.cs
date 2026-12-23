@@ -78,7 +78,7 @@ public static class ParcelasCalculadas
             leitura.Hoje <= Vencimento(leitura, faturas, item).AddDays(DiasDepoisDoVencimento)).ToHashSet();
         Ocorrencia[] cobrancas = [.. leitura.Cobrancas.Where(item => !item.Calculada ||
             (SemConfirmacao(item) ? contam.Contains(MesDa(item.Cobranca)) : conexoes.Contains(item.Cobranca.Conexao)))];
-        var comCobranca = cobrancas.Where(item => !item.Manual && item.Cobranca is { Mes: not null, FaturaOficial: null })
+        var comCobranca = cobrancas.Where(item => !item.Manual && item.Cobranca.Mes is not null)
             .Select(item => MesDa(item.Cobranca)).ToHashSet();
         return leitura with
         {

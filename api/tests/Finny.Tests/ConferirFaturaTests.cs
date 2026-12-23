@@ -135,7 +135,8 @@ public sealed partial class FaturaApiTests
         for (var leitura = 0; leitura < 2; leitura++)
         {
             using var fevereiro = await AtualizarEConsultar(cliente);
-            Assert.DoesNotContain("Aurora", fevereiro.RootElement.GetRawText());
+            // Sem nenhuma fatura aberta, a tela mostra a última que fechou, com a calculada que ainda vale.
+            Assert.Equal(("2027-02", "50.00"), (fevereiro.RootElement.GetProperty("vencimento").GetString(), Total(fevereiro)));
             Assert.Equal("9=banco 10=aberta 11=aberta 12=descartada", await Escalar(Situacoes));
         }
     }

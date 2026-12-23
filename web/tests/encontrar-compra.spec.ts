@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { abrirPrimeiroBanco, abrirBancos, agrupar, emBancos } from './grupos';
+import { abrirPrimeiroBanco, abrirBancos, agrupar, emBancos, novembro } from './grupos';
 
 test.beforeEach(({ page }) => abrirPrimeiroBanco(page));
 
@@ -35,7 +35,7 @@ function fatura({ busca = '', categoria = 'todos', itens = compras, dono = voce,
     (!termo || item.descricao.toLowerCase().includes(termo) || dinheiro(Math.abs(item.centavos)).formatado.slice(3).startsWith(termo)));
   const colunas = categorias.map((item, indice) => ({ nome: item.nome, valor: dinheiro(soma(itens.filter(linha => linha.categoria === indice))) }));
   return {
-    situacao: 'completa', vencimento: '2026-12', vencimentoExibicao: 'Dezembro de 2026',
+    situacao: 'completa', vencimento: '2026-12', mes: novembro,
     ultimaLeituraUtil: '2026-12-21T17:02:00Z', ultimaLeituraExibicao: '21/12/2026 às 14:02', cobertura: [],
     coberturaExibicao: `${itens.length} lançamentos em 3 de 3 cartões`,
     total: dinheiro(soma(itens)), categorias: colunas, responsaveis: [voce, gabi],

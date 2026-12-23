@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
-import { abrirPrimeiroBanco, agrupar, emBancos } from './grupos';
+import { abrirPrimeiroBanco, agrupar, emBancos, novembro } from './grupos';
 import { resumoPessoal } from './resumo-pessoal';
 
 test.beforeEach(({ page }) => abrirPrimeiroBanco(page));
@@ -47,7 +47,7 @@ class Servidor {
     const cabeAGabi = doRecorte.reduce((total, item) => total + item.deGabi, 0);
     const partes = [{ responsavel: voce, centavos: soma(doRecorte) - cabeAGabi }, { responsavel: gabi, centavos: cabeAGabi }];
     return {
-      situacao: 'completa', vencimento: '2026-12', vencimentoExibicao: 'Dezembro de 2026',
+      situacao: 'completa', vencimento: '2026-12', mes: novembro,
       ultimaLeituraUtil: '2026-12-21T17:02:00Z', ultimaLeituraExibicao: '21/12/2026 às 14:02', cobertura: [],
       abas: pessoas.filter(pessoa => this.cartoes.some(cartao => cartao.dono === pessoa.id)), abaAtiva: responsavelId ?? null,
       total: dinheiro(soma(doRecorte)), categorias: coluna(soma(doRecorte)), responsaveis: pessoas,

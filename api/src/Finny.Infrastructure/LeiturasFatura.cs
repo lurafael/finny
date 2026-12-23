@@ -62,7 +62,7 @@ public sealed partial class LeiturasFatura(
                 }).ToArray(), origens.Select(item => item.ParaDominio()).ToArray(),
             estado.HouveDadosNaTentativa, estado.UltimaTentativa,
             responsaveis.Select(item => new Responsavel(item.Id, item.Nome)).ToArray(), atribuicoes, divisoes, vinculos)
-            { Hoje = PixEOutros.Hoje(relogio), Recorrencias = recorrencias };
+            { Hoje = PixEOutros.Hoje(relogio), Recorrencias = recorrencias, Faturas = faturas, Conexoes = configuracao.Conexoes };
         // O mês aberto depende das calculadas que ainda contam, por isso elas saem antes de qualquer outra regra.
         return ComprasSemVencimento.AbrirCartoesConfirmados(ParcelasCalculadas.SemAsVencidas(leitura, faturas, configuracao.Conexoes));
     }
@@ -810,10 +810,10 @@ public sealed partial class LeiturasFatura(
         }
 
         var mudaram = DecidirMeses(cobrancas.Values.Where(item => item is { Manual: false, Calculada: false }), recebidasAgora, faturas, completos);
-        // Uma cobrança com fatura oficial ainda sem mês depende de uma fatura que o banco não enviou.
+        // A conta com uma cobrança de fatura que o banco ainda não enviou espera por ela para calcular e confirmar parcelas.
         var contasComFaturasConhecidas = completos.Except(cobrancas.Values.Where(item => item is
-            { Manual: false, Calculada: false, FaturaOficial: not null, Mes: null, Natureza: not Natureza.Pagamento })
-            .Select(item => (item.Conexao, (string?)item.Credito))).ToHashSet();
+            { Manual: false, Calculada: false, FaturaOficial: { } oficial, Natureza: not Natureza.Pagamento } &&
+            !faturas.Conhece((item.Conexao, item.Credito), oficial)).Select(item => (item.Conexao, (string?)item.Credito))).ToHashSet();
         var planejadas = await calculadas.CompletarAsync(cobrancas, faturas, contasComFaturasConhecidas, cancelamento);
         // Vem antes da conferência, para o ajuste manual e o crédito do banco não entrarem juntos na soma.
         await SubstituirEstornosManuaisAsync(conta, cobrancas.Values, [.. recebidasAgora.Select(id => cobrancas[id]).Where(item =>
@@ -821,11 +821,12 @@ public sealed partial class LeiturasFatura(
             EstornosParcelados.Identificar(item.ParaDominio().Cobranca) is not null).Select(item => item.Id)], cancelamento);
         Registrar(CalculadasPersistidas.Conferir(cobrancas, recebidasAgora, faturas, contasComFaturasConhecidas));
         var completadas = planejadas.Where(item => item.Desfecho is null);
-        // A resposta da pessoa abre o cartão só na consulta, por isso não conta aqui.
+        // A resposta da pessoa abre o cartão só na consulta, por isso não conta aqui. A cobrança que já traz a referência de uma
+        // fatura que não chegou mantém o banco aberto.
         var emAberto = cobrancas.Values.Where(item => item is { Manual: false, Calculada: false } && (recebidasAgora.Contains(item.Id) || mudaram.Contains(item.Id)) &&
-            item is { FaturaOficial: null, Mes: not null } && item.ParaDominio().Cobranca.Mes == item.Mes &&
+            item.Mes is not null && item.ParaDominio().Cobranca.Mes == item.Mes &&
             !faturas.Fechou((item.Conexao, item.Credito), item.Mes)).ToArray();
-        vazias.ExceptWith(cobrancas.Values.Where(item => item is { Manual: false, FaturaOficial: null, Desfecho: null })
+        vazias.ExceptWith(cobrancas.Values.Where(item => item is { Manual: false, Desfecho: null })
             .Select(item => (item.Conexao, item.Credito, item.ParaDominio().Cobranca.Mes!)));
         return ([.. emAberto.Where(item => recebidasAgora.Contains(item.Id) && item.Natureza != Natureza.Pagamento && item.MotivoPendente is null)
             .Select(item => (new ChaveDoCartao(item.Conexao, item.Credito, item.Final), item.Mes!))], AbrirCiclos(leitura, [.. emAberto, .. completadas]), vazias);
@@ -928,9 +929,10 @@ public sealed partial class LeiturasFatura(
         item.HoraCompra = origem.HoraCompra ?? item.HoraCompra;
         item.Centavos = origem.Centavos;
         item.Natureza = origem.Natureza;
-        // O mês anterior não vale para a fatura que o banco acabou de informar.
+        // A referência pode chegar antes da fatura. A cobrança fica no mês em que estava, inclusive o da resposta da pessoa, que
+        // deixa de valer quando o banco informa a fatura.
         if (origem.FaturaOficial is not null && origem.FaturaOficial != item.FaturaOficial)
-            (item.FaturaOficial, item.Mes) = (origem.FaturaOficial, null);
+            (item.Mes, item.FaturaOficial) = (item.ParaDominio().Cobranca.Mes, origem.FaturaOficial);
         item.Lancamento = origem.Lancamento ?? item.Lancamento;
         item.MesPrevisto = origem.MesPrevisto ?? item.MesPrevisto;
         item.Parcela = origem.Parcela ?? item.Parcela;

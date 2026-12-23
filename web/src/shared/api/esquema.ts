@@ -19,6 +19,7 @@ export interface paths {
                     responsavelId?: string;
                     cartaoId?: string[];
                     origem?: string;
+                    mes?: string;
                 };
                 header?: never;
                 path?: never;
@@ -2104,6 +2105,7 @@ export interface components {
             total: null | components["schemas"]["ValorExibido"];
             totalVisivel: components["schemas"]["ValorExibido"];
             cartaoIds: string[];
+            fechada?: null | components["schemas"]["FechamentoExibido"];
         };
         CartaoExibido: {
             id: string;
@@ -2130,6 +2132,7 @@ export interface components {
              */
             quantidadeVisivel: number | string;
             subtotalVisivel?: null | components["schemas"]["ValorExibido"];
+            fechada?: null | components["schemas"]["FechamentoExibido"];
         };
         CategoriaExibida: {
             nome: string;
@@ -2145,7 +2148,6 @@ export interface components {
         FaturaAberta: {
             situacao: string;
             vencimento: null | string;
-            vencimentoExibicao: null | string;
             /** Format: date-time */
             ultimaLeituraUtil: null | string;
             ultimaLeituraExibicao: null | string;
@@ -2169,6 +2171,7 @@ export interface components {
             semVencimento?: null | components["schemas"]["CompraSemVencimento"][];
             pixEOutros?: null | components["schemas"]["PixEOutrosExibido"];
             outrosCartoes?: null | components["schemas"]["OutrosCartoesExibido"];
+            mes: null | components["schemas"]["MesDaTela"];
         };
         LancamentoExibido: {
             /** Format: uuid */
@@ -2592,6 +2595,23 @@ export interface components {
             valorDaCompra: null | components["schemas"]["ValorExibido"];
             responsavel: null | string;
             cartao: string;
+        };
+        FechamentoExibido: {
+            data: null | string;
+        };
+        MesDaTela: {
+            id: string;
+            nome: string;
+            nomeComAno: string;
+            vencimento: string;
+            anterior: null | components["schemas"]["MesVizinho"];
+            proximo: null | components["schemas"]["MesVizinho"];
+            inicial: boolean;
+            todasFechadas: boolean;
+        };
+        MesVizinho: {
+            id: string;
+            nome: string;
         };
     };
     responses: never;

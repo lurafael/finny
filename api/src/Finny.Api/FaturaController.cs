@@ -18,14 +18,20 @@ public sealed partial class FaturaController(ContaLocal conta, ConsultarFaturas 
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<FaturaAberta>> Consultar([FromQuery] string? busca, [FromQuery] string? categoria,
-        [FromQuery] Guid? responsavelId, [FromQuery] string[]? cartaoId, [FromQuery] string? origem, CancellationToken cancelamento)
+        [FromQuery] Guid? responsavelId, [FromQuery] string[]? cartaoId, [FromQuery] string? origem, [FromQuery] string? mes,
+        CancellationToken cancelamento)
     {
+        if (MesesDaFatura.Recusar(mes) is { } mesInvalido) return Recusar(mesInvalido);
         if (CriteriosDaRevisao.Recusar(categoria, origem) is { } recusa) return Recusar(recusa);
         var criterios = CriteriosDaRevisao.Ler(busca, categoria, origem);
-        var recorte = new RecorteDaFatura(responsavelId, cartaoId is { Length: > 0 } ? cartaoId : null);
+        var recorte = new RecorteDaFatura(responsavelId, cartaoId is { Length: > 0 } ? cartaoId : null,
+            string.IsNullOrEmpty(mes) ? null : mes);
         var consulta = await consultar.ExecutarAsync(conta.Id, recorte, criterios, cancelamento);
         switch (consulta.Resultado)
         {
+            // O motivo separa os dois casos: sem o mês, a tela volta ao inicial. Sem a aba, ela abre a Geral do mesmo mês.
+            case ResultadoDoRecorte.MesIndisponivel:
+                return Problem("Este mês não pode ser aberto.", statusCode: 404, title: "Mês indisponível");
             case ResultadoDoRecorte.AbaIndisponivel:
                 return NotFound();
             case ResultadoDoRecorte.SelecaoInvalida:

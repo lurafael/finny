@@ -19,7 +19,7 @@ test('VEN-08 responde se a compra é da fatura, desfaz e mantém o foco na tela'
   });
   await page.goto('/');
   const painel = page.getByRole('region', { name: 'Compras sem vencimento' });
-  await expect(painel.getByRole('heading')).toHaveText('Entram na fatura de dezembro de 2026?');
+  await expect(painel.getByRole('heading')).toHaveText('Entram na fatura de novembro de 2026?');
   await expect(painel).toContainText('28/01/2026 · Inter · Final 3456 · Parcela 11/12');
   // Tentar de novo não resolve uma pergunta, então o aviso de leitura parcial não aparece.
   await expect(page.getByRole('button', { name: 'Tentar de novo' })).toHaveCount(0);

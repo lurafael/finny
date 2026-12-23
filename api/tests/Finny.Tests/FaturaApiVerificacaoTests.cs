@@ -27,7 +27,7 @@ public sealed partial class FaturaApiTests
         Assert.Equal("60.00", atual.RootElement.GetProperty("total").GetProperty("decimal").GetString());
     }
 
-    [Fact(DisplayName = "FAT-03 troca a previsão por uma pendência se a origem informa vínculo oficial sem mês")]
+    [Fact(DisplayName = "FAT-03 e 08 a compra salva fica no mês dela se a origem informa uma fatura desconhecida, e a nova fica pendente")]
     public async Task VencimentoOficialAindaDesconhecido()
     {
         var dados = LeituraComCartoes();
@@ -38,9 +38,11 @@ public sealed partial class FaturaApiTests
         using var anterior = await AtualizarEConsultar(cliente);
         Assert.Equal("60.00", anterior.RootElement.GetProperty("total").GetProperty("decimal").GetString());
 
-        origem.Leitura = dados with { Cobrancas = [compra with { FaturaOficial = "fatura-desconhecida", Mes = null }] };
+        origem.Leitura = dados with { Cobrancas = [compra with { FaturaOficial = "fatura-desconhecida", Mes = null },
+            compra with { Referencia = "nova", Descricao = "Compra nova", FaturaOficial = "fatura-desconhecida", Mes = null }] };
         using var atual = await AtualizarEConsultar(cliente);
-        Assert.DoesNotContain(compra.Descricao, atual.RootElement.GetRawText());
+        Assert.Equal("60.00", atual.RootElement.GetProperty("total").GetProperty("decimal").GetString());
+        Assert.DoesNotContain("Compra nova", atual.RootElement.GetRawText());
         Assert.Contains(atual.RootElement.GetProperty("cobertura").EnumerateArray(), item =>
             item.GetProperty("motivo").GetString()?.Contains("confirmação do vencimento") == true);
         Assert.Equal(1, await ContarPendencias("vencimento"));

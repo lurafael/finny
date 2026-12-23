@@ -3,7 +3,12 @@
 [Índice do Finny](../../../README.md) · [Estado do projeto](../../STATE.md#handoff) · [Roteiro](../../../docs/entregas.md#virada-da-fatura-e-últimas-parcelas)
 
 **Approved**: 2026-12-23 - user: "mas ai a gnt vai ajustando, n quero ficar criando regra, termina a spec ai", em resposta a "Posso simplificar o plano assim e já registrar como aprovado?"
-**Settled mid-build:** none
+**Settled mid-build:** S1, 2026-12-23
+- `Mes` leva também o nome com o ano, se é o mês inicial e se todas as faturas fecharam. `VencimentoExibicao` saiu do topo da resposta, porque o nome vem de `Mes`. `Fechada` é um objeto com a data, que pode ser nula: assim, fechada sem data não se confunde com aberta.
+- Quando os cartões de um banco fecham em dias diferentes, a linha do banco diz só **Fechada**, e cada cartão mostra o dia dele.
+- **Faturas fechadas** considera todos os bancos do mês, também na aba de uma pessoa.
+- **Pix e outros** aparece só no mês inicial até a S2, que o separa por mês (criterion 19).
+- `CartoesDoMes` já reúne o cartão aberto por resposta em qualquer mês. `AbrirCartoesConfirmados` ficou como estava.
 **Review:** not sent
 **Fix pass:** none yet
 **Break the plan:** round 1 - critical: 2 - a fatura que chega antes do `billId` levava as compras para janeiro: elas ficam no mês salvo (criterion 9); compras idênticas recriadas pela Pluggy sumiam do banco fechado: a regra que tirava da soma o que o banco parou de enviar saiu do plano, a pedido do usuário (criterion 9, AD-087). High: 5, todas incorporadas - `billId` antes da fatura (criterion 9), resposta das edições no mês da tela (criterion 14), Pix recorrente mudado em um mês passado (criterion 19), conexão recriada e cartão aberto por resposta (criterion 8)
@@ -102,7 +107,8 @@ O estado é de cada conta de crédito. Em **Virando**, os valores ficam no mês 
 | shared code | `PixEOutros.DoMes` - chamada em `AtribuirCompra.cs`, `ClassificarCompra.cs`, `FaturaAberta.cs`, `LotesDaFatura.cs`, `PixEOutros.cs` (critério 19) |
 | shared code | `SerieDeParcelas.Situar` - chamada em `PlanoDeParcelas.cs`, `LotesDaFatura.cs`, `SerieDeParcelas.cs` (critérios 16 e 17) |
 | shared code | `MesDaFatura.Decidir` e `AtualizarCobranca` - chamadas em `LeiturasFatura.cs`. O mês salvo deixa de ser apagado quando chega um `billId` desconhecido, e `CalculadasPersistidas` continua sem confirmar parcelas enquanto a fatura não é conhecida (critério 9) |
-| shared code | `AbrirCartoesConfirmados` - chamada em `LeiturasFatura.cs`. Vale para o mês da tela, e não só para o inicial (critério 8) |
+| shared code | `AbrirCartoesConfirmados` - chamada em `LeiturasFatura.cs`. Não muda: `CartoesDoMes` reúne o cartão aberto por resposta no mês da tela (critério 8) |
+| shared code | `ComprasSemVencimento.AceitaResposta`, `VinculosDeCartao` e `ParcelasCalculadas` - passam a reconhecer o cartão de fatura fechada (critérios 8 e 9) |
 | shared code | `EditarProximosAsync` - chamada em `LeiturasFatura.cs`, em atribuir, dividir e desfazer (critério 19) |
 | shared code | `consultarFatura` - chamada em `Geral.tsx`, `useAtribuicoes.ts`, `useRevisao.ts`, `useTipos.ts`. Todas passam o mês da tela (critério 14) |
 | shared code | `CoberturaDaFatura.Integral` e `DosCartoes` - chamadas em `FaturaAberta.cs`, `OutrosCartoes.cs`, `CartoesConfigurados.cs` (critério 10) |

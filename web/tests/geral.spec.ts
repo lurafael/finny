@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { abrirPrimeiroBanco, agrupar, emBancos } from './grupos';
+import { abrirPrimeiroBanco, agrupar, emBancos, novembro } from './grupos';
 
 test.beforeEach(({ page }) => abrirPrimeiroBanco(page));
 
@@ -7,7 +7,7 @@ const valor = { decimal: '64.50', formatado: 'R$ 64,50' };
 const fatura = {
   situacao: 'completa',
   vencimento: '2026-12',
-  vencimentoExibicao: 'Dezembro de 2026',
+  mes: novembro,
   ultimaLeituraUtil: '2026-12-21T17:02:00Z',
   ultimaLeituraExibicao: '21/12/2026 às 14:02',
   cobertura: [{ origem: 'Banco Exemplo', situacao: 'completa', motivo: null }],
@@ -55,7 +55,7 @@ test('FAT-01 apresenta primeira leitura e abre a fatura quando a atualização c
 test('FAT-04 apresenta vencimento, cobertura, totais e lançamentos agrupados', async ({ page }) => {
   await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura }));
   await page.goto('/');
-  await expect(page.getByText('Dezembro de 2026', { exact: true })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Mês das compras' })).toHaveText('Novembro vence em dezembro');
   await expect(page.getByText('Dados do banco: 21/12/2026 às 14:02')).toBeVisible();
   await expect(page.getByText('Os valores podem mudar até o fechamento.')).toBeVisible();
   await expect(page.getByRole('region', { name: 'Totais' }).getByRole('row', { name: 'Você R$ 64,50' })).toBeVisible();

@@ -27,15 +27,17 @@ export function ResumoFatura({ fatura, atualizando, bloqueado, atualizar, lugarD
 }) {
   const recortada = selecaoDe(fatura) !== undefined;
   const pessoal = fatura.resumoPessoal;
+  const fechadas = fatura.mes?.todasFechadas;
+  const titulo = fechadas ? 'Faturas fechadas' : 'Faturas em aberto';
   // Na aba, o servidor já soma Outros cartões e Pix à fatura dos cartões da pessoa.
   const total = pessoal?.total ?? fatura.total;
   const classe = 'fatura fatura-resumo' + (pessoal ? ' fatura-pessoal' : '') + (faturaSemLancamentos(fatura) && total?.decimal === '0.00' ? ' fatura-zerada' : '');
 
   return (
-    <section className={classe} aria-label="Faturas em aberto">
+    <section className={classe} aria-label={titulo}>
       <div className="fatura-cabecalho">
         <div className="fatura-titulo">
-          <h2>Faturas em aberto</h2>
+          <h2>{titulo}</h2>
           {recortada && fatura.total && <span className="chip-resumo">Recorte de cartões</span>}
         </div>
         <div className="fatura-cobertura">
@@ -57,7 +59,7 @@ export function ResumoFatura({ fatura, atualizando, bloqueado, atualizar, lugarD
         <strong className={total ? 'valor' : 'valor valor-indisponivel'}>
           {total?.formatado ?? 'Total indisponível'}
         </strong>
-        {!pessoal && fatura.total && fatura.vencimento && <p>Os valores podem mudar até o fechamento.</p>}
+        {!pessoal && fatura.total && fatura.vencimento && !fechadas && <p>Os valores podem mudar até o fechamento.</p>}
       </div>
       <div className="resumo-ocultos" ref={lugarDosOcultos} />
       {pessoal && <TotaisNoCartao resumo={pessoal} />}

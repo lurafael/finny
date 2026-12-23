@@ -112,7 +112,7 @@ function AvisoDeCobertura({ fatura, atualizando, tentar }: {
           {[...new Set(incompletas.map(origem => origem.motivo))].filter(Boolean).join(' ')}{' '}
           O que já chegou continua na lista.
         </> : <>
-          <strong>{fatura.vencimentoExibicao ? 'Não deu para carregar a fatura de ' + fatura.vencimentoExibicao + '.' : 'Não deu para carregar a fatura.'}</strong>{' '}
+          <strong>{fatura.mes ? 'Não deu para carregar a fatura de ' + fatura.mes.nomeComAno + '.' : 'Não deu para carregar a fatura.'}</strong>{' '}
           {[...new Set(incompletas.map(origem => origem.motivo))].filter(Boolean).join(' ')}{' '}
           {!comDados && 'Isso não quer dizer fatura zerada.'}
         </>}
@@ -142,10 +142,12 @@ function AvisoDoRecorte({ fatura, bloqueado, mostrarTodos }: { fatura: Fatura; b
   );
 }
 
-/** A Geral ou a aba de uma pessoa. A aba faz parte do endereço, por isso continua aberta depois de recarregar. */
+/** A Geral ou a aba de uma pessoa, em um mês. Os dois fazem parte do endereço, por isso continuam abertos depois de recarregar. */
 export function Geral() {
   const [parametros, definirParametros] = useSearchParams();
   const responsavelId = parametros.get('responsavel') ?? undefined;
+  // Sem mês no endereço, o servidor escolhe o inicial.
+  const mes = parametros.get('mes') ?? undefined;
   const [navegacao, definirNavegacao] = useState<Navegacao>();
   const [ocupado, definirOcupado] = useState(false);
   const [lugarDoFiltro, definirLugarDoFiltro] = useState<HTMLElement | null>(null);
@@ -153,20 +155,26 @@ export function Geral() {
   const [gastoGravado, definirGastoGravado] = useState<GastoGravado>();
   const [alvoDoPix, definirAlvoDoPix] = useState<AlvoDoPix>();
 
-  function escolherAba(id?: string) {
+  /** A aba e o mês mudam separados: trocar um mantém o outro. */
+  function abrir(visao: { responsavelId?: string; mes?: string }, substituir = false) {
+    definirParametros({ ...(visao.responsavelId && { responsavel: visao.responsavelId }), ...(visao.mes && { mes: visao.mes }) }, { replace: substituir });
+  }
+
+  function escolher(visao: { responsavelId?: string; mes?: string }) {
     definirGastoGravado(undefined);
     definirAlvoDoPix(undefined);
-    definirParametros(id ? { responsavel: id } : {});
+    abrir(visao);
   }
 
   return (
     <main className="largura geral">
       <h1 className="visualmente-oculto">Geral</h1>
       {navegacao && <NavegacaoDaFatura navegacao={navegacao} ativa={responsavelId} bloqueada={ocupado}
-        escolher={escolherAba} lugarDoFiltro={definirLugarDoFiltro} />}
-      {/* Cada aba começa do zero, sem mostrar os dados nem receber as respostas da anterior. */}
-      <FaturaDaVisao key={responsavelId ?? 'geral'} responsavelId={responsavelId} lugarDoFiltro={lugarDoFiltro} aoLer={definirNavegacao} aoOcupar={definirOcupado}
-        aoPerderAba={() => definirParametros({}, { replace: true })} irParaGeral={() => definirParametros({})}
+        mes={mes} escolherMes={id => escolher({ responsavelId, mes: id })} escolher={id => escolher({ responsavelId: id, mes })} lugarDoFiltro={definirLugarDoFiltro} />}
+      {/* Cada aba e cada mês começam do zero, sem mostrar os dados nem receber as respostas da visão anterior. */}
+      <FaturaDaVisao key={`${mes ?? 'inicial'}:${responsavelId ?? 'geral'}`} mes={mes} responsavelId={responsavelId} lugarDoFiltro={lugarDoFiltro} aoLer={definirNavegacao} aoOcupar={definirOcupado}
+        aoPerderAba={() => abrir({ mes }, true)} aoPerderMes={() => abrir({ responsavelId }, true)}
+        irParaGeral={() => abrir({ mes })} abrirMes={id => escolher({ responsavelId, mes: id })}
         gastoGravado={gastoGravado} aoGravarGasto={definirGastoGravado} alvoDoPix={alvoDoPix} mostrarPix={definirAlvoDoPix} />
     </main>
   );
@@ -178,8 +186,14 @@ const focarCompra = (id: string) => (document.getElementById(idDoControle(id)) ?
 /** O recorte pedido não existe mais: um cartão saiu da visão ou o endereço está errado. */
 const recorteIndisponivel = (erro: unknown) => erro instanceof PedidoRecusado && (erro.status === 404 || erro.status === 400);
 
-function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerderAba, irParaGeral,
+/** O mês do endereço não pode ser aberto. A aba sem cartão no mês também responde 404, mas sem detalhe. */
+const mesIndisponivel = (erro: unknown) => erro instanceof PedidoRecusado
+  && ((erro.status === 404 && erro.detalhe !== undefined) || (erro.status === 400 && erro.campos.mes !== undefined));
+
+function FaturaDaVisao({ mes, responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerderAba, aoPerderMes, irParaGeral, abrirMes,
   gastoGravado, aoGravarGasto, alvoDoPix, mostrarPix }: {
+  /** Ausente no mês inicial. */
+  mes?: string;
   /** Ausente na Geral. */
   responsavelId?: string;
   /** O filtro aparece junto das abas, mas a seleção pertence a esta visão e recomeça com ela. */
@@ -187,7 +201,9 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
   aoLer: (navegacao: Navegacao) => void;
   aoOcupar: (ocupado: boolean) => void;
   aoPerderAba: () => void;
+  aoPerderMes: () => void;
   irParaGeral: () => void;
+  abrirMes: (id: string) => void;
   gastoGravado?: GastoGravado;
   aoGravarGasto: (gravado?: GastoGravado) => void;
   alvoDoPix?: AlvoDoPix;
@@ -240,10 +256,10 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
     aoLer(leitura);
   }
 
-  /** Quem atualiza ou edita recebe a fatura da Geral. Em uma aba ou seleção de cartões, a tela consulta o recorte de novo. */
+  /** Quem atualiza ou edita recebe a Geral do mês inicial. Em um mês, aba ou seleção de cartões, a tela consulta o recorte de novo. */
   function exibirResposta(leitura: Fatura): void | Promise<void> {
     consulta.current?.abort();
-    if (responsavelId || selecao.current.marcada) return consultarRecorte().then(() => {});
+    if (mes || responsavelId || selecao.current.marcada) return consultarRecorte().then(() => {});
     exibirIntegral(leitura);
     definirSelecaoComFalha(undefined);
     definirErro(false);
@@ -257,7 +273,7 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
     const signal = AbortSignal.any([contexto.current!.signal, atual.signal]);
     const cartoes = selecao.current.marcada;
     try {
-      const leitura = await consultarFatura(signal, { responsavelId, cartoes });
+      const leitura = await consultarFatura(signal, { mes, responsavelId, cartoes });
       if (signal.aborted) return true;
       exibirIntegral(leitura);
       marcar(selecaoDe(leitura));
@@ -266,6 +282,10 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
       return true;
     } catch (erro) {
       if (signal.aborted) return true;
+      if (mes && mesIndisponivel(erro)) {
+        aoPerderMes();
+        return true;
+      }
       if (recorteIndisponivel(erro) && cartoes) {
         marcar(undefined);
         return consultarRecorte(aoFalhar);
@@ -305,7 +325,7 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
     contexto.current = requisicao;
 
     async function abrir() {
-      if (responsavelId) return void await consultarRecorte();
+      if (mes || responsavelId) return void await consultarRecorte();
       const anterior = await consultarFatura(requisicao.signal);
       const leitura = anterior.situacao === 'primeiraLeitura'
         ? await atualizarFatura(requisicao.signal)
@@ -473,9 +493,12 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
     return atual ? [{ envio: item!.envio, atual }] : [];
   });
 
+  const proximoMes = fatura?.mes?.proximo;
   const acoes: AcoesDaFatura = {
     responsaveis: fatura?.responsaveis ?? [],
-    bloqueado: ocupado,
+    // Fora do mês inicial, as compras ainda são só para consulta.
+    bloqueado: ocupado || fatura?.mes?.inicial === false,
+    proximoMes: proximoMes ? { nome: proximoMes.nome, bloqueado: ocupado, abrir: () => abrirMes(proximoMes.id) } : undefined,
     salvando: ajustando ?? gastos.salvando ?? null,
     falha: falhaDoAjuste,
     recem: gastoGravado?.gasto.id,
@@ -519,7 +542,7 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
         </button>
       </section>}
       {erro && !fatura ? null :
-        !fatura ? (responsavelId ? <p className="abrindo" role="status"><span className="giro" aria-hidden="true" />Abrindo a fatura…</p> : <PrimeiraLeitura />) :
+        !fatura ? (mes || responsavelId ? <p className="abrindo" role="status"><span className="giro" aria-hidden="true" />Abrindo a fatura…</p> : <PrimeiraLeitura />) :
           <>
             <div className={fatura.pixEOutros && !responsavelId ? 'resumos com-pix' : 'resumos'}>
               <ResumoFatura fatura={fatura} atualizando={atualizando} bloqueado={ocupado} atualizar={atualizar} lugarDosOcultos={definirLugarDosOcultos} />
@@ -546,7 +569,7 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
             {fatura.resumoPessoal ? <GastosDaPessoa fatura={fatura} gastos={fatura.resumoPessoal.gastos} verPix={() => mostrarPix('grupo')} /> : <Totais fatura={fatura} />}
             <ComprasSemVencimento fatura={fatura} bloqueado={ocupado} salvando={ajustando} falha={falhaDoAjuste}
               responder={(id, daFatura) => void responder(id, daFatura)} />
-            {fatura.situacao !== 'primeiraLeitura' && integral && <ListaDeLancamentos integral={integral} responsavelId={responsavelId} acoes={acoes} contexto={contexto}
+            {fatura.situacao !== 'primeiraLeitura' && integral && <ListaDeLancamentos integral={integral} mes={mes} responsavelId={responsavelId} acoes={acoes} contexto={contexto}
               lugarDosOcultos={lugarDosOcultos} gravandoLote={gravandoLote} mudancaDosCartoes={mudancaDosCartoes} trocandoCartoes={!mesmaSelecao(marcados, confirmada)}
               aoGravarLote={definirGravandoLote} aoConcluirLote={exibirResposta} aoConflitoDoLote={consultarRecorte}
               aoConsultar={definirFiltrada} aoReler={exibirReleitura}

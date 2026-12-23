@@ -24,7 +24,7 @@ export const temFiltro = ({ busca, categoria, origem }: Criterios) => busca.trim
  * leitura integral. `aoPerderRecorte` avisa que o servidor não o reconhece mais.
  */
 export function useRevisao(integral: Fatura, contexto: RefObject<AbortController | undefined>,
-  aoConsultar: (fatura: Fatura | undefined) => void, aoReler: (fatura: Fatura) => void, aoPerderRecorte: () => void, responsavelId?: string) {
+  aoConsultar: (fatura: Fatura | undefined) => void, aoReler: (fatura: Fatura) => void, aoPerderRecorte: () => void, responsavelId?: string, mes?: string) {
   const [criterios, definirCriterios] = useState(SEM_FILTRO);
   const [ultimo, definirResultado] = useState<Resultado>();
   const [relendoIntegral, definirRelendoIntegral] = useState(false);
@@ -50,7 +50,7 @@ export function useRevisao(integral: Fatura, contexto: RefObject<AbortController
     consulta.current = atual;
     const signal = AbortSignal.any([tela.signal, atual.signal]);
     try {
-      const fatura = await consultarFatura(signal, { responsavelId, cartoes, criterios: procurados });
+      const fatura = await consultarFatura(signal, { mes, responsavelId, cartoes, criterios: procurados });
       if (signal.aborted) return;
       definirResultado({ fatura, criterios: procurados, integral });
       definirSituacao('pronta');
@@ -83,7 +83,7 @@ export function useRevisao(integral: Fatura, contexto: RefObject<AbortController
     consulta.current = atual;
     const signal = AbortSignal.any([tela.signal, atual.signal]);
     definirRelendoIntegral(true);
-    const fatura = await consultarFatura(signal, { responsavelId, cartoes }).catch(() => undefined);
+    const fatura = await consultarFatura(signal, { mes, responsavelId, cartoes }).catch(() => undefined);
     if (signal.aborted) return;
     if (fatura) aoReler(fatura);
     definirRelendoIntegral(false);

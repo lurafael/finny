@@ -54,6 +54,13 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "mes",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -3050,6 +3057,16 @@
             "items": {
               "type": "string"
             }
+          },
+          "fechada": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FechamentoExibido"
+              }
+            ]
           }
         }
       },
@@ -3158,6 +3175,16 @@
                 "$ref": "#/components/schemas/ValorExibido"
               }
             ]
+          },
+          "fechada": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FechamentoExibido"
+              }
+            ]
           }
         }
       },
@@ -3206,7 +3233,7 @@
         "required": [
           "situacao",
           "vencimento",
-          "vencimentoExibicao",
+          "mes",
           "ultimaLeituraUtil",
           "ultimaLeituraExibicao",
           "cobertura",
@@ -3219,12 +3246,6 @@
             "type": "string"
           },
           "vencimento": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "vencimentoExibicao": {
             "type": [
               "null",
               "string"
@@ -3400,6 +3421,16 @@
               },
               {
                 "$ref": "#/components/schemas/OutrosCartoesExibido"
+              }
+            ]
+          },
+          "mes": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MesDaTela"
               }
             ]
           }
@@ -5209,6 +5240,88 @@
             ]
           },
           "cartao": {
+            "type": "string"
+          }
+        }
+      },
+      "FechamentoExibido": {
+        "required": [
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "MesDaTela": {
+        "required": [
+          "id",
+          "nome",
+          "nomeComAno",
+          "vencimento",
+          "anterior",
+          "proximo",
+          "inicial",
+          "todasFechadas"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "nomeComAno": {
+            "type": "string"
+          },
+          "vencimento": {
+            "type": "string"
+          },
+          "anterior": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MesVizinho"
+              }
+            ]
+          },
+          "proximo": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MesVizinho"
+              }
+            ]
+          },
+          "inicial": {
+            "type": "boolean"
+          },
+          "todasFechadas": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MesVizinho": {
+        "required": [
+          "id",
+          "nome"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nome": {
             "type": "string"
           }
         }

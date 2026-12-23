@@ -27,6 +27,8 @@ export interface AcoesDaFatura {
   /** Troca o responsável de todas as parcelas e estornos da compra. */
   atribuirCompra?: (compra: Lancamento, escolha: Escolha) => void;
   bloqueado: boolean;
+  /** O mês depois do da tela. Ausente quando ele ainda não pode ser aberto. */
+  proximoMes?: { nome: string; bloqueado: boolean; abrir: () => void };
   salvando: string | null;
   falha: string | null;
   /** O gasto que o aviso acabou de confirmar. A linha fica em destaque enquanto o aviso está na tela. */

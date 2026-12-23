@@ -53,3 +53,7 @@ export async function abrirBancos(page: Page) {
   await page.locator('.banco-abre').first().waitFor();
   while (await fechados.count()) await fechados.first().click();
 }
+
+/** O mês inicial, com a fatura aberta e sem outro mês para abrir. */
+export const novembro = { id: '2026-12', nome: 'Novembro', nomeComAno: 'Novembro de 2026', vencimento: 'dezembro',
+  anterior: null, proximo: null, inicial: true, todasFechadas: false };

@@ -35,7 +35,7 @@ As setas entre projetos indicam dependências de compilação. Na execução, a 
 | Revisar um lançamento | A API recebe o ID interno e a alteração. A aplicação valida o lançamento, o responsável, a versão e a soma das partes. A infraestrutura grava a edição numa transação. Depois, a interface atualiza o recorte em exibição. |
 | Configurar um cartão | A aplicação grava o vínculo entre cartão e responsável. Na etapa compartilhada, o servidor usa o usuário autenticado e as permissões por responsável para delimitar leituras e edições. |
 
-Os contratos da primeira entrega partem de `GET /api/faturas/aberta` para a consulta e `POST /api/pluggy/atualizacoes` para importar. O histórico acrescenta a consulta do mesmo vencimento com o estado do ciclo explícito. Cada spec detalha os campos e códigos HTTP do seu fluxo. A API publica OpenAPI e o frontend usa os tipos gerados do contrato.
+Os contratos da primeira entrega partem de `GET /api/faturas/aberta` para a consulta e `POST /api/pluggy/atualizacoes` para importar. Desde a S1 da Spec 08, a consulta aceita `mes` e diz quais bancos fecharam. Cada spec detalha os campos e códigos HTTP do seu fluxo. A API publica OpenAPI e o frontend usa os tipos gerados do contrato.
 
 O contrato da consulta identifica o recorte, informa a situação da cobertura e devolve os cartões, lançamentos e valores do mesmo conjunto. Valores monetários trafegam como texto decimal com duas casas e texto de exibição em português do Brasil. O servidor mantém a aritmética em centavos. [Modelo de dados](dados.md#tipos-e-convenções)
 

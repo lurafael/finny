@@ -107,7 +107,7 @@ A S1 entrega o valor e a lista, e a S2, a busca, a origem e a seleção. Referê
 
 ### Virada da fatura e últimas parcelas
 
-**Spec 08.** [Plano](../.specs/features/faturas-e-meses/plan.md) aprovado pelo usuário em 23/12/2026. O canvas local já mostra a virada, e o código ainda não começou. Os [pagamentos de fatura](#pagamentos-de-fatura-reconhecidos-em-qualquer-banco) já estão feitos.
+**Spec 08.** [Plano](../.specs/features/faturas-e-meses/plan.md) aprovado pelo usuário em 23/12/2026. A [S1](#s1--acompanhar-a-virada-e-voltar-para-pagar) está implementada, e faltam a S2 e a S3. Os [pagamentos de fatura](#pagamentos-de-fatura-reconhecidos-em-qualquer-banco) já estão feitos.
 
 - **Virada.** O banco que fecha mostra **Fechada** e continua no total, com um botão para o mês seguinte. As setas trocam de mês, que passa a ter o nome das compras (AD-081 e AD-082).
 - **Edição.** Atribuir e dividir valem na fatura fechada e no mês seguinte.
@@ -728,3 +728,18 @@ Pedido do usuário em 23/12/2026. Muda o servidor e a interface, sem migração 
 **Verificação.** Passaram 504 testes do servidor e 246 da interface, com dados fictícios, além da checagem TypeScript e do build da web. O contrato gerado pelo servidor é igual a `web/openapi/finny.json`. Em uma cópia do banco real, sem consultar a Pluggy, o total de cada aba, a divisão dele e a linha da pessoa na **Geral** conferem.
 
 **Leitura do código.** Comece por `Projetar`, em [ResumoPessoal.cs](../api/src/Finny.Application/ResumoPessoal.cs). A regra está nos testes **19**, em [OutrosCartoesTests.cs](../api/tests/Finny.Tests/OutrosCartoesTests.cs).
+
+## Virada da fatura
+
+### S1 · Acompanhar a virada e voltar para pagar
+
+Implementada em 23/12/2026 na branch local `fix/pagamentos-de-fatura`, critérios 1 a 12 do [plano](../.specs/features/faturas-e-meses/plan.md). Não há migração.
+
+- **Mês.** O topo mostra **Dezembro**, com **vence em janeiro**, e as setas trocam de mês. O mês fica no endereço, junto com a aba da pessoa.
+- **Banco fechado.** Continua na lista, no total e nas abas, com **Fechada em 30/12** e **Ver janeiro**. Com tudo fechado, o título é **Faturas fechadas**.
+- **Virada.** As compras ficam em dezembro até a fatura e as cobranças do banco baterem, em qualquer ordem de chegada.
+- **Até a S2.** Fora do mês inicial, a tela é só para consulta, e **Pix e outros** aparece só no mês inicial.
+
+**Verificação.** Passaram 531 testes do servidor e 258 da interface, com dados fictícios, além da checagem TypeScript. O contrato gerado pelo servidor é o de `web/openapi/finny.json`. As telas em 1280 × 900 e 375 × 844 foram comparadas com as capturas do plano. Falta conferir com a fatura real.
+
+**Leitura do código.** Comece por `Projetar`, em [FaturaAberta.cs](../api/src/Finny.Application/FaturaAberta.cs), e siga para [MesesDaFatura.cs](../api/src/Finny.Application/MesesDaFatura.cs) e [CartoesDoMes.cs](../api/src/Finny.Application/CartoesDoMes.cs). Na tela, o mês entra em [Geral.tsx](../web/src/features/geral/Geral.tsx). A regra da virada está em [ViradaDaFaturaTests.cs](../api/tests/Finny.Tests/ViradaDaFaturaTests.cs), e a navegação, em [virada-da-fatura.spec.ts](../web/tests/virada-da-fatura.spec.ts).

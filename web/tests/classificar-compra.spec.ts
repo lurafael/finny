@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { abrirPrimeiroBanco, agrupar, dinheiro, emBancos } from './grupos';
+import { abrirPrimeiroBanco, agrupar, dinheiro, emBancos, novembro } from './grupos';
 
 test.beforeEach(({ page }) => abrirPrimeiroBanco(page));
 
@@ -27,7 +27,7 @@ class Servidor {
     const soma = (itens: typeof linhas) => dinheiro(itens.reduce((total, item) => total + item.centavos, 0));
     const contar = (chave: string, nome: string) => ({ chave, nome, quantidade: linhas.filter(item => item.categoria === chave).length });
     return {
-      situacao: 'completa', vencimento: '2026-12', vencimentoExibicao: 'Dezembro de 2026', cobertura: [],
+      situacao: 'completa', vencimento: '2026-12', mes: novembro, cobertura: [],
       ultimaLeituraUtil: '2026-12-21T17:02:00Z', ultimaLeituraExibicao: '21/12/2026 às 14:02',
       total: soma(linhas), categorias: [], responsaveis: [voce], totaisPorResponsavel: [{ responsavel: voce, categorias: [], valor: soma(linhas) }],
       revisao: { quantidadeTotal: 3, quantidadeVisivel: visiveis.length, subtotalVisivel: soma(visiveis),

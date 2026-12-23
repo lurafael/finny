@@ -15,10 +15,10 @@ public interface IVinculosDeCartao
     Task<GravacaoDoVinculo> VincularAsync(ContaId conta, PedidoDeVinculo pedido, CancellationToken cancelamento);
 }
 
-/// <summary>Sem quantidade, o cartão não está na fatura em aberto. Sem subtotal, o valor dele ainda não é conhecido.</summary>
+/// <summary>Sem quantidade, o cartão não está no mês inicial, com a fatura aberta ou fechada. Sem subtotal, o valor dele ainda não é conhecido.</summary>
 public sealed record CartaoConfigurado(string Id, string Nome, string Instituicao, string? Final, string? Bandeira,
     int? Quantidade, ValorExibido? Subtotal, Guid? ResponsavelId, int Versao);
-/// <summary>Os cartões de uma pessoa. O total é parcial quando falta o valor de um cartão da fatura em aberto.</summary>
+/// <summary>Os cartões de uma pessoa. O total é parcial quando falta o valor de um cartão do mês inicial.</summary>
 public sealed record CartoesDoResponsavel(Responsavel Responsavel, ValorExibido? Total, bool TotalParcial,
     int CartoesNaFatura, IReadOnlyList<CartaoConfigurado> Cartoes);
 public sealed record CartoesConfigurados(
@@ -32,11 +32,13 @@ public sealed class ConsultarCartoes(ILeiturasFatura leituras)
         var leitura = await leituras.ConsultarAsync(conta, cancelamento);
         if (leitura is null) return new([], [new(Responsavel.Voce, Exibicao.Dinheiro(0), false, 0, [])]);
 
-        var abertos = ConsultarFaturas.CiclosAbertos(leitura).ToDictionary(ChaveDoCartao.De);
+        var mes = MesesDaFatura.Inicial(leitura);
+        var doMes = CartoesDoMes.De(leitura, mes);
+        var naFatura = doMes.ToDictionary(cartao => ChaveDoCartao.De(cartao.Ciclo), cartao => cartao.Ciclo);
         var linhas = ConsultarFaturas.LancamentosDoRecorte(leitura).ToLookup(item => ChaveDoCartao.De(item.Cobranca));
-        var cobertura = CoberturaDaFatura.Integral(leitura, ConsultarFaturas.MesAberto(leitura), [.. abertos.Values], linhas);
-        var cartoes = ConsultarFaturas.OrdenarCiclos(leitura.Ciclos.GroupBy(ChaveDoCartao.De)
-            .Select(ciclos => abertos.GetValueOrDefault(ciclos.Key) ?? ciclos.MaxBy(ciclo => ciclo.Mes, StringComparer.Ordinal)!))
+        var cobertura = CoberturaDaFatura.Integral(leitura, mes, doMes, linhas);
+        var cartoes = ConsultarFaturas.OrdenarCiclos(leitura.Ciclos.Concat(naFatura.Values).GroupBy(ChaveDoCartao.De)
+            .Select(ciclos => naFatura.GetValueOrDefault(ciclos.Key) ?? ciclos.MaxBy(ciclo => ciclo.Mes, StringComparer.Ordinal)!))
             .Select(ciclo =>
             {
                 var chave = ChaveDoCartao.De(ciclo);
@@ -44,7 +46,7 @@ public sealed class ConsultarCartoes(ILeiturasFatura leituras)
                 var conhecido = cobertura.Cartoes.GetValueOrDefault(chave)?.ValorConhecido ?? false;
                 var centavos = linhas[chave].Sum(item => (decimal)item.CentavosNoTotal);
                 return (Centavos: conhecido ? centavos : 0, Exibido: new CartaoConfigurado(chave.Id, ConsultarFaturas.NomeDoCartao(ciclo),
-                    ciclo.Banco, ciclo.Final, ciclo.Bandeira, abertos.ContainsKey(chave) ? linhas[chave].Count() : null,
+                    ciclo.Banco, ciclo.Final, ciclo.Bandeira, naFatura.ContainsKey(chave) ? linhas[chave].Count() : null,
                     conhecido ? Exibicao.Dinheiro(centavos) : null, vinculo.ResponsavelId, vinculo.Versao));
             }).ToLookup(cartao => cartao.Exibido.ResponsavelId);
 
@@ -52,11 +54,11 @@ public sealed class ConsultarCartoes(ILeiturasFatura leituras)
             [.. ConsultarFaturas.Ordenar(leitura.Responsaveis.Append(Responsavel.Voce)).Select(responsavel =>
             {
                 var dele = cartoes[responsavel.Id].ToArray();
-                var naFatura = dele.Where(cartao => cartao.Exibido.Quantidade is not null).ToArray();
-                var conhecidos = naFatura.Count(cartao => cartao.Exibido.Subtotal is not null);
+                var contados = dele.Where(cartao => cartao.Exibido.Quantidade is not null).ToArray();
+                var conhecidos = contados.Count(cartao => cartao.Exibido.Subtotal is not null);
                 return new CartoesDoResponsavel(responsavel,
-                    naFatura.Length > 0 && conhecidos == 0 ? null : Exibicao.Dinheiro(naFatura.Sum(cartao => cartao.Centavos)),
-                    conhecidos > 0 && conhecidos < naFatura.Length, naFatura.Length, [.. dele.Select(cartao => cartao.Exibido)]);
+                    contados.Length > 0 && conhecidos == 0 ? null : Exibicao.Dinheiro(contados.Sum(cartao => cartao.Centavos)),
+                    conhecidos > 0 && conhecidos < contados.Length, contados.Length, [.. dele.Select(cartao => cartao.Exibido)]);
             })]);
     }
 }

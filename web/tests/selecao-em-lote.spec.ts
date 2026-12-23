@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { agrupar, dinheiro, emBancos } from './grupos';
+import { agrupar, dinheiro, emBancos, novembro } from './grupos';
 
 const voce = { id: '00000000-0000-0000-0000-000000000000', nome: 'Você' };
 const gabi = { id: '10000000-0000-0000-0000-000000000000', nome: 'Gabi' };
@@ -31,7 +31,7 @@ function fatura(selecionados: string[], ocultos: string[] = [], busca = '', reco
       })) };
   });
   return {
-    situacao: 'completa', vencimento: '2026-12', vencimentoExibicao: 'Dezembro de 2026', cobertura: [],
+    situacao: 'completa', vencimento: '2026-12', mes: novembro, cobertura: [],
     total: soma(doRecorte), totalDaVisao: soma(compras), responsaveis: [voce, gabi],
     cartoesDaVisao: nomes.map(nome => ({ id: nome, nome, selecionado: recorte.length === 0 || recorte.includes(nome) })),
     ...emBancos(cartoes.filter(cartao => cartao.lancamentos.length > 0)),

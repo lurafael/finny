@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { abrirPrimeiroBanco, agrupar, emBancos } from './grupos';
+import { abrirPrimeiroBanco, agrupar, emBancos, novembro } from './grupos';
 
 test.beforeEach(({ page }) => abrirPrimeiroBanco(page));
 
@@ -26,7 +26,7 @@ function fatura(atribuicoes: Atribuicoes = {}, responsaveis = [voce, ana], itens
     .filter(({ responsavel, itens }) => responsavel === voce || itens.length)
     .map(({ responsavel, itens }) => ({ responsavel, categorias: coluna(soma(itens)), valor: dinheiro(soma(itens)) }));
   return {
-    situacao: 'completa', vencimento: '2026-12', vencimentoExibicao: 'Dezembro de 2026',
+    situacao: 'completa', vencimento: '2026-12', mes: novembro,
     ultimaLeituraUtil: '2026-12-21T17:02:00Z', ultimaLeituraExibicao: '21/12/2026 às 14:02',
     cobertura: [{ origem: 'Banco Exemplo', situacao: 'completa', motivo: null }],
     total: dinheiro(soma(linhas)), categorias: coluna(soma(linhas)), responsaveis, totaisPorResponsavel,

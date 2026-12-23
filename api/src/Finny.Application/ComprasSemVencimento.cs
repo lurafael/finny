@@ -26,12 +26,11 @@ public static class ComprasSemVencimento
     public static bool AceitaResposta(LeituraPersistida leitura, Ocorrencia item, string mes) =>
         item is { Manual: false, Cobranca: { Natureza: Natureza.Compra, Centavos: > 0, Final: not null, FaturaOficial: null } } &&
         (item.MotivoPendente == Motivo || item.Resposta is { DaFatura: true } resposta && resposta.Mes == mes) &&
-        !leitura.Ciclos.Any(ciclo => !ciclo.Aberto && ciclo.Mes == mes &&
-            ciclo.Conexao == item.Cobranca.Conexao && ciclo.Credito == item.Cobranca.Credito);
+        leitura.Acompanha(item.Cobranca.Conexao) && !CartoesDoMes.Fechou(leitura, item.Cobranca.Conexao, item.Cobranca.Credito, mes);
 
-    /// <summary>As compras do banco sem vencimento, com as que esperam resposta primeiro.</summary>
+    /// <summary>As compras do banco sem vencimento, com as que esperam resposta primeiro. As perguntas só valem para o mês inicial.</summary>
     public static CompraSemVencimento[] Exibir(LeituraPersistida leitura, string? mes, Func<ChaveDoCartao, bool> naVisao) =>
-        mes is null ? [] : [.. leitura.Cobrancas
+        mes is null || mes != ConsultarFaturas.MesAberto(leitura) ? [] : [.. leitura.Cobrancas
             .Where(item => item.MotivoPendente is not null && AceitaResposta(leitura, item, mes) && naVisao(ChaveDoCartao.De(item.Cobranca)))
             .Select(item => (item.Cobranca, Exibida: Exibir(leitura, item, mes)))
             .OrderBy(item => item.Exibida.OutraFatura).ThenByDescending(item => item.Cobranca.Data).ThenBy(item => item.Exibida.Id)
@@ -51,7 +50,8 @@ public static class ComprasSemVencimento
         return novos.Length == 0 ? leitura : leitura with { Ciclos = [.. leitura.Ciclos, .. novos] };
     }
 
-    private static CicloBancario Abrir(LeituraPersistida leitura, CobrancaBancaria cobranca, string mes)
+    /// <summary>O cartão que o banco não listou no mês, com o nome e a leitura da conta dele.</summary>
+    internal static CicloBancario Abrir(LeituraPersistida leitura, CobrancaBancaria cobranca, string mes)
     {
         var lidoPorCompleto = SerieDeParcelas.TemCoberturaCompleta(leitura, cobranca);
         return new(cobranca.Conexao, cobranca.Credito, NomeDaOrigem(leitura, cobranca), cobranca.Final, cobranca.Bandeira, mes, null,

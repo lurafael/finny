@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { abrirPrimeiroBanco, agrupar, emBancos } from './grupos';
+import { abrirPrimeiroBanco, agrupar, emBancos, novembro } from './grupos';
 import { contarRenderizacoes } from './renderizacoes';
 
 test.beforeEach(({ page }) => abrirPrimeiroBanco(page));
@@ -59,7 +59,7 @@ class Servidor {
     const cabe = (id: string) => dinheiro(this.partes(p4).filter(parte => parte.responsavelId === id)
       .reduce((soma, parte) => soma + Math.round(Number(parte.valor.decimal) * 100), 0) + (id === voce.id ? 1000 : 0));
     return {
-      situacao: 'completa', vencimento: '2026-12', vencimentoExibicao: 'Dezembro de 2026',
+      situacao: 'completa', vencimento: '2026-12', mes: novembro,
       ultimaLeituraUtil: '2026-12-21T17:02:00Z', ultimaLeituraExibicao: '21/12/2026 às 14:02',
       cobertura: [], total, categorias: [], responsaveis: this.pessoas,
       totaisPorResponsavel: this.pessoas.map(responsavel => ({ responsavel, categorias: [], valor: cabe(responsavel.id) })),

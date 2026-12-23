@@ -12,7 +12,7 @@ public sealed record ParteEmOutroCartao(
 
 /// <summary>
 /// As partes da pessoa em cartões que não estão vinculados a ela. <c>Total</c> fica nulo quando nada é conhecido e a leitura está
-/// incompleta. <c>TotalComPix</c> soma também a parte dela em <see cref="PixEOutros"/> e segue a mesma regra. O mês é o da fatura.
+/// incompleta. <c>TotalComPix</c> soma também a parte dela em <see cref="PixEOutros"/> e segue a mesma regra. O mês é o da tela.
 /// </summary>
 public sealed record OutrosCartoesExibido(
     string? MesExibicao, ValorExibido? Total, ValorExibido TotalVisivel, ValorExibido? TotalComPix, ValorExibido TotalVisivelComPix,
@@ -20,20 +20,19 @@ public sealed record OutrosCartoesExibido(
     IReadOnlyList<ParteDoCartao> Partes);
 
 /// <summary>
-/// Reúne o que cabe a uma pessoa em cartões de outras pessoas ou sem responsável, dentro da fatura em aberto. O total da
+/// Reúne o que cabe a uma pessoa em cartões de outras pessoas ou sem responsável, dentro do mês da tela. O total da
 /// aba soma isso à fatura dos cartões dela, e o que está oculto do total não aparece.
 /// </summary>
 internal static class OutrosCartoes
 {
-    public static OutrosCartoesExibido Projetar(LeituraPersistida leitura, Guid pessoa, ILookup<ChaveDoCartao, Ocorrencia> itens,
+    public static OutrosCartoesExibido Projetar(LeituraPersistida leitura, Guid pessoa, string? mes, CartaoDoMes[] doMes, ILookup<ChaveDoCartao, Ocorrencia> itens,
         IReadOnlyList<LinhaDaRevisao> linhas, IReadOnlyList<LinhaDaRevisao> gastos, CriteriosDaRevisao criterios, DistribuicaoPorResponsavel distribuicao)
     {
-        var ciclos = Cartoes(leitura, pessoa);
+        var cartoes = Cartoes(leitura, pessoa, doMes);
         var visiveis = linhas.Where(linha => linha.Correspondentes(criterios).Length > 0).ToArray();
-        var mes = ConsultarFaturas.MesAberto(leitura);
-        var leituraCompleta = CoberturaDaFatura.DosCartoes(leitura, mes, ciclos, itens)
+        var leituraCompleta = CoberturaDaFatura.DosCartoes(leitura, mes, cartoes, itens)
             .Cartoes.Values.All(cartao => cartao.Completo);
-        var nomes = ciclos.ToDictionary(ChaveDoCartao.De, ConsultarFaturas.NomeDoCartao);
+        var nomes = cartoes.ToDictionary(cartao => ChaveDoCartao.De(cartao.Ciclo), cartao => ConsultarFaturas.NomeDoCartao(cartao.Ciclo));
 
         // O gasto oculto não soma nada, então não basta para afirmar um valor.
         var temPixNoTotal = gastos.Any(gasto => gasto.Itens.Any(item => !item.OcultaDoTotal));
@@ -41,7 +40,7 @@ internal static class OutrosCartoes
         var visivel = visiveis.Sum(linha => linha.Centavos);
         var visiveisDoPix = PixEOutros.Somar(gastos.Where(gasto => gasto.Correspondentes(criterios).Length > 0), pessoa, distribuicao);
         return new(
-            mes is null ? null : DateOnly.ParseExact(mes + "-01", "yyyy-MM-dd").ToString("MMMM", Exibicao.Portugues),
+            mes is null ? null : MesesDaFatura.Nome(mes),
             linhas.Count > 0 || leituraCompleta ? Exibicao.Dinheiro(total) : null, Exibicao.Dinheiro(visivel),
             linhas.Count > 0 || temPixNoTotal || leituraCompleta ? Exibicao.Dinheiro(SomarComPix(linhas, gastos, pessoa, distribuicao)) : null,
             Exibicao.Dinheiro(visivel + visiveisDoPix),
@@ -53,16 +52,16 @@ internal static class OutrosCartoes
     public static decimal SomarComPix(IReadOnlyList<LinhaDaRevisao> linhas, IReadOnlyList<LinhaDaRevisao> gastos, Guid pessoa,
         DistribuicaoPorResponsavel distribuicao) => linhas.Sum(linha => linha.Centavos) + PixEOutros.Somar(gastos, pessoa, distribuicao);
 
-    /// <summary>Os cartões da fatura em aberto que não são da pessoa, inclusive os sem responsável.</summary>
-    private static CicloBancario[] Cartoes(LeituraPersistida leitura, Guid pessoa) =>
-        [.. ConsultarFaturas.CiclosAbertos(leitura).Where(ciclo => ConsultarFaturas.DonoDoCartao(leitura, ciclo) != pessoa)];
+    /// <summary>Os cartões do mês que não são da pessoa, inclusive os sem responsável.</summary>
+    private static CartaoDoMes[] Cartoes(LeituraPersistida leitura, Guid pessoa, CartaoDoMes[] doMes) =>
+        [.. doMes.Where(cartao => ConsultarFaturas.DonoDoCartao(leitura, cartao.Ciclo) != pessoa)];
 
     /// <summary>Uma linha por compra, estorno ou encargo em que a pessoa tem parte. A compra com estornos é uma linha só.</summary>
-    public static LinhaDaRevisao[] Linhas(LeituraPersistida leitura, Guid pessoa,
+    public static LinhaDaRevisao[] Linhas(LeituraPersistida leitura, Guid pessoa, CartaoDoMes[] doMes,
         ILookup<ChaveDoCartao, Ocorrencia> itens, DistribuicaoPorResponsavel distribuicao)
     {
-        return ListaPorBanco.OrdenarLinhas(Cartoes(leitura, pessoa)
-            .SelectMany(ciclo => EstornosParcelados.Organizar(ConsultarFaturas.OrdenarLancamentos(itens[ChaveDoCartao.De(ciclo)])))
+        return ListaPorBanco.OrdenarLinhas(Cartoes(leitura, pessoa, doMes)
+            .SelectMany(cartao => EstornosParcelados.Organizar(ConsultarFaturas.OrdenarLancamentos(itens[ChaveDoCartao.De(cartao.Ciclo)])))
             .Select(bloco => (Bloco: bloco, NoTotal: bloco.Contabilizados.Where(item => !item.OcultaDoTotal).ToArray()))
             .Where(compra => compra.NoTotal.Any(item => Partes(item).Any()))
             .Select(compra => ConsultarFaturas.PrepararLinha(compra.Bloco, distribuicao) with

@@ -16,7 +16,7 @@ export const ID_DA_LISTA = 'lancamentos';
 const origensDe = (fatura: Fatura): [Origem, string][] => [['tudo', 'Tudo'], ['cartoes', 'Cartões'], ['pix-e-outros', nomeDoGrupo(fatura)]];
 
 /** Os lançamentos por banco e cartão, com a busca e as categorias. Digitar atualiza só os controles. */
-export function ListaDeLancamentos({ integral, responsavelId, acoes, contexto, aoConsultar, aoReler, aoPerderRecorte, mostrarTodos, alvo, aoMostrar, adicionarLancamento, adicionarResponsavel, mudancaDosCartoes, trocandoCartoes, gravandoLote, lugarDosOcultos, aoGravarLote, aoConcluirLote, aoConflitoDoLote }: {
+export function ListaDeLancamentos({ integral, mes, responsavelId, acoes, contexto, aoConsultar, aoReler, aoPerderRecorte, mostrarTodos, alvo, aoMostrar, adicionarLancamento, adicionarResponsavel, mudancaDosCartoes, trocandoCartoes, gravandoLote, lugarDosOcultos, aoGravarLote, aoConcluirLote, aoConflitoDoLote }: {
   /** A leitura do recorte sem busca nem categoria. */
   integral: Fatura;
   mudancaDosCartoes: number;
@@ -26,6 +26,8 @@ export function ListaDeLancamentos({ integral, responsavelId, acoes, contexto, a
   aoGravarLote: (gravando: boolean) => void;
   aoConcluirLote: (fatura: Fatura) => void | Promise<void>;
   aoConflitoDoLote: () => Promise<boolean>;
+  /** O mês do endereço. Ausente no mês inicial. */
+  mes?: string;
   responsavelId?: string;
   acoes: AcoesDaFatura;
   contexto: RefObject<AbortController | undefined>;
@@ -41,7 +43,7 @@ export function ListaDeLancamentos({ integral, responsavelId, acoes, contexto, a
   adicionarResponsavel: () => void;
 }) {
   const { criterios, situacao, resultado, desatualizada, relendoIntegral, digitar, escolherCategoria, escolherOrigem, limpar, repetir } =
-    useRevisao(integral, contexto, aoConsultar, aoReler, aoPerderRecorte, responsavelId);
+    useRevisao(integral, contexto, aoConsultar, aoReler, aoPerderRecorte, responsavelId, mes);
   const campo = useRef<HTMLInputElement>(null);
   const [procurado, definirProcurado] = useState<string>();
   const exibida = resultado?.fatura ?? integral;
