@@ -5,6 +5,8 @@ import { temGastos } from './gastos';
 import { mesmaSelecao, selecaoDe } from './recorte';
 
 const SEM_FILTRO: Criterios = { busca: '', categoria: 'todos', origem: 'tudo' };
+/** A chave do filtro que mostra só o que está fora do total. */
+export const OCULTOS = 'ocultos';
 const PAUSA_DA_DIGITACAO = 300;
 
 interface Resultado {
@@ -25,6 +27,7 @@ export function useRevisao(integral: Fatura, contexto: RefObject<AbortController
   aoConsultar: (fatura: Fatura | undefined) => void, aoReler: (fatura: Fatura) => void, aoPerderRecorte: () => void, responsavelId?: string) {
   const [criterios, definirCriterios] = useState(SEM_FILTRO);
   const [ultimo, definirResultado] = useState<Resultado>();
+  const [relendoIntegral, definirRelendoIntegral] = useState(false);
   const [situacao, definirSituacao] = useState<'pronta' | 'consultando' | 'falha'>('pronta');
   const cartoes = selecaoDe(integral);
   // O resultado de outra seleção não pode aparecer junto do resumo atual.
@@ -36,6 +39,7 @@ export function useRevisao(integral: Fatura, contexto: RefObject<AbortController
   function cancelar() {
     clearTimeout(pausa.current);
     consulta.current?.abort();
+    definirRelendoIntegral(false);
   }
 
   async function consultar(procurados: Criterios) {
@@ -78,8 +82,11 @@ export function useRevisao(integral: Fatura, contexto: RefObject<AbortController
     const atual = new AbortController();
     consulta.current = atual;
     const signal = AbortSignal.any([tela.signal, atual.signal]);
+    definirRelendoIntegral(true);
     const fatura = await consultarFatura(signal, { responsavelId, cartoes }).catch(() => undefined);
-    if (fatura && !signal.aborted) aoReler(fatura);
+    if (signal.aborted) return;
+    if (fatura) aoReler(fatura);
+    definirRelendoIntegral(false);
   }
 
   function limpar() {
@@ -109,15 +116,18 @@ export function useRevisao(integral: Fatura, contexto: RefObject<AbortController
   }
 
   useEffect(() => {
-    // Sem gasto na visão, a escolha da origem some da tela e não pode continuar filtrando.
-    if (criterios.origem !== 'tudo' && !temGastos(integral)) escolherOrigem('tudo');
+    // Sem gasto ou sem oculto na visão, a escolha some da tela e não pode continuar filtrando.
+    const origem = temGastos(integral) ? criterios.origem : 'tudo';
+    const semOcultos = !integral.revisao?.categorias.some(item => item.chave === OCULTOS);
+    const categoria = criterios.categoria === OCULTOS && semOcultos ? 'todos' : criterios.categoria;
+    if (origem !== criterios.origem || categoria !== criterios.categoria) escolher({ ...criterios, origem, categoria });
     else if (temFiltro(criterios)) (digitando.current ? agendar : iniciar)(criterios);
     return cancelar;
     // Os critérios têm o próprio caminho. Aqui só interessa a chegada de uma leitura integral.
   }, [integral]);
 
   return {
-    criterios, situacao, resultado, digitar, escolherCategoria, escolherOrigem, limpar,
+    criterios, situacao, resultado, relendoIntegral, digitar, escolherCategoria, escolherOrigem, limpar,
     repetir: () => iniciar(criterios),
     /** A lista na tela é anterior à última atualização ou edição. */
     desatualizada: resultado !== undefined && resultado.integral !== integral,

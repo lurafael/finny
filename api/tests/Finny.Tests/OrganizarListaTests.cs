@@ -33,7 +33,7 @@ public sealed class OrganizarListaTests : IDisposable
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<IOrigemCobrancas>();
-                services.AddSingleton<IOrigemCobrancas>(origem);
+                services.AddSingleton<IOrigemCobrancas>(new OrigemComPrevisao(origem));
                 SessaoDeTeste.EntrarComoAdm(services);
             });
         });

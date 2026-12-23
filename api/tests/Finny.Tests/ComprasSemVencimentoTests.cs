@@ -73,11 +73,32 @@ public sealed partial class FaturaApiTests
         Assert.Equal("indisponivel", Situacao(fevereiro));
     }
 
-    [Theory(DisplayName = "VEN-04 o vencimento do banco vale mais que a resposta, sem duplicar a compra")]
-    [InlineData(true, Janeiro, "94.50")]
-    [InlineData(true, "2027-02", "64.50")]
-    [InlineData(false, Janeiro, "94.50")]
-    public async Task PreferirVencimentoDoBanco(bool daFatura, string mes, string total)
+    [Theory(DisplayName = "VEN-04 a fatura informada pelo banco vale mais que a resposta, sem duplicar a compra")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PreferirVencimentoDoBanco(bool daFatura)
+    {
+        // A última parcela não deixa nenhuma para o Finny completar em janeiro.
+        var leitura = LeituraSemVencimento();
+        leitura = leitura with { Cobrancas = [leitura.Cobrancas[0], leitura.Cobrancas[1] with { Parcela = 12, Descricao = "Loja Teste 12/12" }] };
+        var origem = new OrigemVariavel(leitura);
+        await using var host = Host(ContaLocal, origem: origem);
+        using var cliente = host.CreateClient();
+        using var antes = await AtualizarEConsultar(cliente);
+        var id = IdDaPergunta(antes);
+        Assert.Equal(HttpStatusCode.OK, await Responder(cliente, id, daFatura));
+        origem.Leitura = leitura with { Cobrancas = [leitura.Cobrancas[0], leitura.Cobrancas[1] with { Mes = "2026-12", FaturaOficial = "dezembro" }] };
+        using var depois = await AtualizarEConsultar(cliente);
+        Assert.Equal(("64.50", "completa"), (Total(depois), Situacao(depois)));
+        Assert.Empty(Perguntas(depois));
+        Assert.Empty(Marcadas(depois, "vencimentoConfirmado"));
+        Assert.Equal(HttpStatusCode.Conflict, await Responder(cliente, id, null));
+    }
+
+    [Theory(DisplayName = "FC-02 a previsão que chega depois não troca a resposta, e desfazer segue a previsão")]
+    [InlineData(true, "2027-02", "94.50", "64.50")]
+    [InlineData(false, Janeiro, "64.50", "94.50")]
+    public async Task PreferirRespostaAPrevisao(bool daFatura, string previsto, string respondida, string desfeita)
     {
         var origem = new OrigemVariavel(LeituraSemVencimento());
         await using var host = Host(ContaLocal, origem: origem);
@@ -86,12 +107,13 @@ public sealed partial class FaturaApiTests
         var id = IdDaPergunta(antes);
         Assert.Equal(HttpStatusCode.OK, await Responder(cliente, id, daFatura));
         var leitura = LeituraSemVencimento();
-        origem.Leitura = leitura with { Cobrancas = [leitura.Cobrancas[0], leitura.Cobrancas[1] with { Mes = mes }] };
+        origem.Leitura = leitura with { Cobrancas = [leitura.Cobrancas[0], leitura.Cobrancas[1] with { MesPrevisto = previsto }] };
         using var depois = await AtualizarEConsultar(cliente);
-        Assert.Equal((total, "completa"), (Total(depois), Situacao(depois)));
-        Assert.Empty(Perguntas(depois));
-        Assert.Empty(Marcadas(depois, "vencimentoConfirmado"));
-        Assert.Equal(HttpStatusCode.Conflict, await Responder(cliente, id, null));
+        Assert.Equal((respondida, "completa"), (Total(depois), Situacao(depois)));
+        Assert.Equal(HttpStatusCode.OK, await Responder(cliente, id, null));
+        using var final = await Consultar(cliente);
+        Assert.Equal((desfeita, "completa"), (Total(final), Situacao(final)));
+        Assert.Empty(Perguntas(final));
     }
 
     [Fact(DisplayName = "VEN-05 a confirmação abre na lista o cartão que não tinha fatura em aberto, e ele aceita responsável")]

@@ -8,8 +8,9 @@ namespace Finny.Api;
 public sealed record ContaLocal(ContaId Id);
 
 [ApiController]
-public sealed class FaturaController(ContaLocal conta, ConsultarFaturas consultar, AtualizacoesEmAndamento atualizacoes,
-    ILeiturasFatura leituras, EditarParcelas editarParcelas) : ControllerBase
+public sealed partial class FaturaController(ContaLocal conta, ConsultarFaturas consultar, AtualizacoesEmAndamento atualizacoes,
+    ILeiturasFatura leituras, EditarParcelas editarParcelas, Finny.Infrastructure.LeiturasFatura lotes,
+    Microsoft.AspNetCore.DataProtection.IDataProtectionProvider protecao) : ControllerBase
 {
     [HttpGet("/api/faturas/aberta")]
     [ProducesResponseType<FaturaAberta>(StatusCodes.Status200OK)]

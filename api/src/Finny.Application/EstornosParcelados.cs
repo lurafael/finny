@@ -31,9 +31,24 @@ public static class EstornosParcelados
     }
 
     /// <summary>A loja normalizada, sem o prefixo de estorno nem o número da parcela.</summary>
-    public static string Loja(CobrancaBancaria cobranca) => Regex.Replace(
-        TextoBancario.Normalizar(cobranca.DescricaoOrigem ?? cobranca.Descricao),
-        @"^EST PCJ\s+|^ESTORNO\s+(?:DE\s+)?|\s+-?\d+/\d+$", "");
+    public static string Loja(CobrancaBancaria cobranca)
+    {
+        var texto = Regex.Replace(TextoBancario.Normalizar(cobranca.DescricaoOrigem ?? cobranca.Descricao), @"^EST PCJ\s+|^ESTORNO\s+(?:DE\s+)?", "");
+        var loja = Regex.Replace(texto, @"\s+-?\d+/\d+$", "");
+        return loja == texto ? SemNumeroGrudado(loja, cobranca) : loja;
+    }
+
+    /// <summary>
+    /// Alguns bancos escrevem o número sem espaço, como em <c>RAF01/12</c>. Só sai o número que a cobrança informa, porque
+    /// os outros dígitos são do nome.
+    /// </summary>
+    private static string SemNumeroGrudado(string loja, CobrancaBancaria cobranca)
+    {
+        if (cobranca is not { Parcela: { } parcela, TotalParcelas: { } total }) return loja;
+        string[] formas = [$"{parcela:D2}/{total:D2}", $"{parcela:D2}/{total}", $"{parcela}/{total:D2}", $"{parcela}/{total}"];
+        return formas.FirstOrDefault(forma => loja.EndsWith(forma, StringComparison.Ordinal)) is { } numero
+            ? loja[..^numero.Length].TrimEnd('-', ' ') : loja;
+    }
 
     public static IEnumerable<Bloco> Organizar(IReadOnlyList<Ocorrencia> itens)
     {

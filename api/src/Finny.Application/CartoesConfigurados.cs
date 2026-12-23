@@ -42,7 +42,7 @@ public sealed class ConsultarCartoes(ILeiturasFatura leituras)
                 var chave = ChaveDoCartao.De(ciclo);
                 var vinculo = leitura.Vinculos.GetValueOrDefault(chave, VinculoDoCartao.Inicial);
                 var conhecido = cobertura.Cartoes.GetValueOrDefault(chave)?.ValorConhecido ?? false;
-                var centavos = linhas[chave].Sum(item => (decimal)item.Cobranca.Centavos);
+                var centavos = linhas[chave].Sum(item => (decimal)item.CentavosNoTotal);
                 return (Centavos: conhecido ? centavos : 0, Exibido: new CartaoConfigurado(chave.Id, ConsultarFaturas.NomeDoCartao(ciclo),
                     ciclo.Banco, ciclo.Final, ciclo.Bandeira, abertos.ContainsKey(chave) ? linhas[chave].Count() : null,
                     conhecido ? Exibicao.Dinheiro(centavos) : null, vinculo.ResponsavelId, vinculo.Versao));

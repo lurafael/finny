@@ -415,7 +415,7 @@ public sealed class LoginGoogleApiTests : IDisposable
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<IOrigemCobrancas>();
-                services.AddSingleton<IOrigemCobrancas>(origem);
+                services.AddSingleton<IOrigemCobrancas>(new OrigemComPrevisao(origem));
                 services.RemoveAll<TimeProvider>();
                 services.AddSingleton<TimeProvider>(relogio);
                 services.Configure<OpenIdConnectOptions>("Google", opcoes => opcoes.BackchannelHttpHandler = google);

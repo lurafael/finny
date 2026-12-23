@@ -13,8 +13,11 @@ public sealed record EscolhaDeResponsavel(
 /// <summary><c>FaltaAlcance</c> só acontece no gasto que se repete.</summary>
 public enum ResultadoDaAtribuicao { Salva, NaoEncontrada, Conflito, FaltaAlcance }
 
-/// <summary>A edição da ADM sobre uma ocorrência. A versão zero indica que ela nunca foi editada.</summary>
-public sealed record Atribuicao(Guid ResponsavelId, int Versao)
+/// <summary>
+/// A edição da ADM sobre uma ocorrência. A versão zero indica que ela nunca foi editada. <c>Propria</c> indica que a ADM
+/// escolheu a pessoa de um estorno ou encargo. Sem ela, vale a regra de <see cref="DistribuicaoPorResponsavel"/>.
+/// </summary>
+public sealed record Atribuicao(Guid ResponsavelId, int Versao, [property: JsonIgnore] bool Propria = false)
 {
     public static readonly Atribuicao Inicial = new(Responsavel.Voce.Id, 0);
 }

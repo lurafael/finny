@@ -67,11 +67,16 @@ public sealed partial class FaturaApiTests
     [Fact(DisplayName = "FAT-14 lê a compra válida ao lado de itens nulos ou inválidos na página")]
     public async Task RecuperarItensValidosNaMesmaPagina()
     {
-        using var http = new HttpClient(new PaginaComItensInvalidos()) { BaseAddress = new Uri("https://pluggy.invalid") };
+        var pagina = new PaginaComItensInvalidos();
+        using var http = new HttpClient(pagina) { BaseAddress = new Uri("https://pluggy.invalid") };
         var configuracao = new ConfiguracaoPluggy("ficticio", "ficticio", ["item"]);
         var origem = new PluggyOrigem(http, configuracao, new(configuracao, TimeProvider.System), TimeProvider.System);
         await using var host = Host(ContaLocal, origem: origem);
         using var cliente = host.CreateClient();
+        using var inicial = await AtualizarEConsultar(cliente);
+        Assert.Equal(("5.00", "completa"), (Total(inicial), Situacao(inicial)));
+        // Na leitura incompleta, a compra conserva o mês salvo e recebe o valor novo.
+        (pagina.Valor, pagina.Invalidos) = ("6.5", """null,{"amount":"inválido"},""");
         using var atual = await AtualizarEConsultar(cliente);
         Assert.Equal("parcial", atual.RootElement.GetProperty("situacao").GetString());
         Assert.Equal("6.50", atual.RootElement.GetProperty("total").GetProperty("decimal").GetString());
@@ -80,6 +85,9 @@ public sealed partial class FaturaApiTests
 
     private sealed class PaginaComItensInvalidos : HttpMessageHandler
     {
+        public string Valor { get; set; } = "5";
+        public string Invalidos { get; set; } = "";
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancelamento)
         {
             var corpo = request.RequestUri?.AbsolutePath switch
@@ -87,9 +95,9 @@ public sealed partial class FaturaApiTests
                 "/auth" => """{"apiKey":"fake"}""",
                 "/accounts" => """{"totalPages":1,"results":[{"id":"credito","subtype":"CREDIT_CARD","number":"2345","currencyCode":"BRL"}]}""",
                 "/bills" => """{"totalPages":1,"results":[]}""",
-                "/v2/transactions" => """
-                    {"results":[null,{"amount":"inválido"},{"id":"tx","description":"Compra confirmada",
-                       "date":"2026-12-20","amount":6.5,"currencyCode":"BRL","status":"PENDING","type":"DEBIT",
+                "/v2/transactions" => $$$"""
+                    {"results":[{{{Invalidos}}}{"id":"tx","description":"Compra confirmada",
+                       "date":"2026-12-20","amount":{{{Valor}}},"currencyCode":"BRL","status":"PENDING","type":"DEBIT",
                        "creditCardMetadata":{"cardNumber":"2345","billForecastDate":"2026-12"}}]}
                     """,
                 _ => throw new InvalidOperationException(),

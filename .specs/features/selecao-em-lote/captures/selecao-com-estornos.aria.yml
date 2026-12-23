@@ -1,0 +1,199 @@
+- banner:
+  - strong: Finny
+  - navigation "Principal":
+    - link "Geral":
+      - /url: Finny-3-Geral.dc.html
+    - link "Configurações":
+      - /url: Finny-1-Cartoes.dc.html
+  - button "Sair"
+- main:
+  - heading "Geral" [level=1]
+  - text: Vencimento Dezembro
+  - link "Janeiro":
+    - /url: Finny-3b-Proxima-Fatura.dc.html
+  - link "Fevereiro":
+    - /url: Finny-3b-Fevereiro.dc.html
+  - button "Escolher outro vencimento"
+  - text: Visão dos cartões
+  - group "Visão dos cartões":
+    - button "Geral"
+    - button "Você"
+    - button "Gabi"
+    - button "Mãe"
+    - button "Todos os cartões"
+  - region "Faturas em aberto":
+    - heading "Faturas em aberto" [level=2]
+    - status:
+      - text: "Dados do banco: hoje às 14:02"
+      - button "Atualizar dados do banco"
+    - text: 16 lançamentos em 7 de 8 cartões R$ 1.793,97
+    - button "Copiar resumo"
+  - region "Pix e outros":
+    - heading "Pix e outros" [level=2]
+    - button "Ver os lançamentos de Pix e outros": Ver
+    - text: R$ 85,00
+    - paragraph: 2 lançamentos, à parte da fatura
+  - status:
+    - text: "Cartão novo: Nubank · Final 6120. As compras dele já entram como Você. Falta dizer quem é o responsável pelo cartão."
+    - link "Definir em Configurações":
+      - /url: Finny-1-Cartoes.dc.html
+  - region "Totais":
+    - heading "Totais" [level=2]
+    - table "Totais por responsável":
+      - rowgroup:
+        - row "Responsável Parcelados e recorrentes Compras do mês Estornos e encargos Total das faturas Pix e outros":
+          - columnheader "Responsável"
+          - columnheader "Parcelados e recorrentes"
+          - columnheader "Compras do mês"
+          - columnheader "Estornos e encargos"
+          - columnheader "Total das faturas"
+          - columnheader "Pix e outros"
+      - rowgroup:
+        - row "Você R$ 649,80 R$ 708,90 -R$ 38,73 R$ 1.319,97 R$ 25,00":
+          - rowheader "Você"
+          - cell "R$ 649,80"
+          - cell "R$ 708,90"
+          - cell "-R$ 38,73"
+          - cell "R$ 1.319,97":
+            - strong: R$ 1.319,97
+          - cell "R$ 25,00":
+            - strong: R$ 25,00
+        - row "Gabi R$ 90,00 R$ 30,00 — R$ 120,00 R$ 60,00":
+          - rowheader "Gabi"
+          - cell "R$ 90,00"
+          - cell "R$ 30,00"
+          - cell "—"
+          - cell "R$ 120,00":
+            - strong: R$ 120,00
+          - cell "R$ 60,00":
+            - strong: R$ 60,00
+        - row "Mãe R$ 210,00 R$ 144,00 — R$ 354,00 —":
+          - rowheader "Mãe"
+          - cell "R$ 210,00"
+          - cell "R$ 144,00"
+          - cell "—"
+          - cell "R$ 354,00":
+            - strong: R$ 354,00
+          - cell "—"
+      - rowgroup:
+        - row "Total R$ 949,80 R$ 882,90 -R$ 38,73 R$ 1.793,97 R$ 85,00":
+          - rowheader "Total"
+          - cell "R$ 949,80"
+          - cell "R$ 882,90"
+          - cell "-R$ 38,73"
+          - cell "R$ 1.793,97":
+            - strong: R$ 1.793,97
+          - cell "R$ 85,00":
+            - strong: R$ 85,00
+  - region "Lançamentos":
+    - heading "Lançamentos" [level=2]
+    - group "Categoria":
+      - button "Todos 18" [pressed]
+      - button "Parcelados e recorrentes 7"
+      - button "Compras do mês 9"
+      - button "Estornos e encargos 2"
+    - button "Novo"
+    - searchbox "Buscar por valor ou lançamento"
+    - group "Origem":
+      - button "Tudo" [pressed]
+      - button "Cartões"
+      - button "Pix e outros"
+    - checkbox "Selecionar todos" [checked=mixed]
+    - text: Selecionar todos
+    - region "Ações da seleção":
+      - status: 5 selecionados · R$ 642,37
+      - button "Atribuir a"
+      - button "Ocultar do total"
+      - button "Limpar seleção"
+      - text: 3 compras · R$ 681,10
+      - button "Desmarcar 3 compras": Desmarcar
+      - text: 2 estornos e encargos · -R$ 38,73
+      - button "Desmarcar 2 estornos e encargos": Desmarcar
+    - region "Nubank":
+      - checkbox "Selecionar Nubank" [checked=mixed]
+      - heading "Nubank" [level=3]:
+        - button "Nubank" [expanded]
+      - text: 2 cartões 4 de 5
+      - strong: R$ 758,97
+      - checkbox "Selecionar Final 5530" [checked]
+      - heading "Final 5530" [level=4]:
+        - button "Final 5530" [expanded]
+      - text: Seu cartão · vence em 28/12 4 de 4
+      - strong: R$ 686,97
+      - list "Lançamentos de Nubank · Final 5530":
+        - listitem:
+          - text: 17 dez
+          - checkbox "Selecionar Mercado da Vila" [checked]
+          - text: Mercado da Vila R$ 312,40
+          - 'button "Tipo de Mercado da Vila: Compra do mês"': Compra do mês
+          - 'button "Responsável por Mercado da Vila: Você"': Você
+        - listitem:
+          - text: 14 dez
+          - checkbox "Selecionar Farmácia Popular" [checked]
+          - text: Farmácia Popular R$ 48,70
+          - 'button "Tipo de Farmácia Popular: Compra do mês"': Compra do mês
+          - 'button "Responsável por Farmácia Popular: Mãe"': Mãe
+        - listitem:
+          - text: 7 dez
+          - checkbox "Selecionar IOF de compra internacional" [checked]
+          - text: IOF de compra internacional R$ 5,87 Encargo
+          - 'button "Responsável por IOF de compra internacional: Você"': Você
+        - listitem:
+          - text: 5 set
+          - checkbox "Selecionar Notebook" [checked]
+          - text: Notebook total R$ 3.200,00 R$ 320,00 Parcela 4/10
+          - 'button "Responsável por Notebook: Você"': Você
+      - checkbox "Selecionar Final 6120"
+      - heading "Final 6120" [level=4]:
+        - button "Final 6120"
+      - text: Vence em 28/12
+      - link "Sem responsável":
+        - /url: Finny-1-Cartoes.dc.html
+      - strong: R$ 72,00
+    - region "Santander":
+      - checkbox "Selecionar Santander" [checked=mixed]
+      - heading "Santander" [level=3]:
+        - button "Santander" [expanded]
+      - text: 2 cartões 1 de 5
+      - strong: R$ 590,60
+      - checkbox "Selecionar Final 7788"
+      - heading "Final 7788" [level=4]:
+        - button "Final 7788" [expanded]
+      - text: Cartão de Mãe · vence em 28/12
+      - strong: R$ 305,30
+      - list "Lançamentos de Santander · Final 7788":
+        - listitem:
+          - text: 13 dez
+          - checkbox "Selecionar Feira de sábado"
+          - text: Feira de sábado R$ 95,30
+          - 'button "Tipo de Feira de sábado: Compra do mês"': Compra do mês
+          - 'button "Responsável por Feira de sábado: Mãe"': Mãe
+        - listitem:
+          - text: 8 out
+          - checkbox "Selecionar Fogão"
+          - text: Fogão total R$ 1.260,00 R$ 210,00 Parcela 3/6
+          - 'button "Responsável por Fogão: Mãe"': Mãe
+      - checkbox "Selecionar Final 4021" [checked=mixed]
+      - heading "Final 4021" [level=4]:
+        - button "Final 4021"
+      - text: Seu cartão · vence em 28/12 1 de 3
+      - strong: R$ 285,30
+    - region "Itaú":
+      - checkbox "Selecionar Itaú"
+      - heading "Itaú" [level=3]:
+        - button "Itaú"
+      - text: 2 cartões
+      - strong: R$ 414,40
+    - region "Inter":
+      - checkbox "Selecionar Inter"
+      - heading "Inter" [level=3]:
+        - button "Inter"
+      - text: 1 cartão
+      - strong: R$ 30,00
+    - region "Pix e outros":
+      - checkbox "Selecionar Pix e outros"
+      - heading "Pix e outros" [level=3]:
+        - button "Pix e outros"
+      - text: À parte da fatura
+      - strong: R$ 85,00
+- status

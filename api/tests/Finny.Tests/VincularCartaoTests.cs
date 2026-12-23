@@ -545,7 +545,7 @@ public sealed class VincularCartaoTests : IDisposable
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<IOrigemCobrancas>();
-                services.AddSingleton<IOrigemCobrancas>(origem);
+                services.AddSingleton<IOrigemCobrancas>(new OrigemComPrevisao(origem));
                 services.RemoveAll<TimeProvider>();
                 services.AddSingleton<TimeProvider>(relogio);
                 (configurar ?? SessaoDeTeste.EntrarComoAdm)(services);

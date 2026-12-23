@@ -2,10 +2,12 @@ using Finny.Application;
 using Finny.Domain;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Finny.Infrastructure;
 
-public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio) : ILeiturasFatura
+public sealed partial class LeiturasFatura(
+    BancoFinny banco, TimeProvider relogio, ConfiguracaoPluggy configuracao, ILogger<LeiturasFatura> logger) : ILeiturasFatura
 {
     public async Task<LeituraPersistida?> ConsultarAsync(ContaId conta, CancellationToken cancelamento)
     {
@@ -33,6 +35,8 @@ public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio) : ILe
         var ciclos = await banco.Ciclos.AsNoTracking().Where(item => item.ContaId == conta.Valor).ToListAsync(cancelamento);
         var cobrancas = await banco.Cobrancas.AsNoTracking()
             .Where(item => item.ContaId == conta.Valor && item.Desfecho == null).ToListAsync(cancelamento);
+        var faturas = new FaturasDoBanco((await banco.FaturasFechadas.AsNoTracking().Where(item => item.ContaId == conta.Valor)
+            .ToListAsync(cancelamento)).Select(item => item.ParaDominio()));
         // Inclui os meses removidos, que não aparecem nas cobranças acima.
         var meses = (await banco.Cobrancas.AsNoTracking().Where(item => item.ContaId == conta.Valor && item.RecorrenciaId != null)
             .Select(item => new { item.RecorrenciaId, item.RecorrenciaMes }).ToListAsync(cancelamento))
@@ -41,20 +45,26 @@ public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio) : ILe
             .ToDictionary(item => item.Id, item => item.ParaDominio(meses[item.Id]));
         var origens = await banco.Origens.AsNoTracking().Where(item => item.ContaId == conta.Valor).ToListAsync(cancelamento);
         var responsaveis = await banco.Responsaveis.AsNoTracking().Where(item => item.ContaId == conta.Valor).ToListAsync(cancelamento);
-        var atribuicoes = await banco.Atribuicoes.AsNoTracking().Where(item => item.ContaId == conta.Valor)
-            .ToDictionaryAsync(item => item.LancamentoId, item => item.ParaDominio(), cancelamento);
+        var revisoes = await banco.Atribuicoes.AsNoTracking().Where(item => item.ContaId == conta.Valor)
+            .ToDictionaryAsync(item => item.LancamentoId, cancelamento);
+        var atribuicoes = revisoes.ToDictionary(item => item.Key, item => item.Value.ParaDominio());
         var divisoes = await banco.Divisoes.AsNoTracking().Where(item => item.ContaId == conta.Valor)
             .ToDictionaryAsync(item => item.LancamentoId, item => item.ParaDominio(), cancelamento);
         var tipos = await banco.Tipos.AsNoTracking().Where(item => item.ContaId == conta.Valor)
             .ToDictionaryAsync(item => item.LancamentoId, item => item.ParaDominio(), cancelamento);
         var vinculos = await banco.Vinculos.AsNoTracking().Where(item => item.ContaId == conta.Valor).ToDictionaryAsync(
             item => new ChaveDoCartao(item.Conexao, item.Credito, item.FinalNormalizado), item => item.ParaDominio(), cancelamento);
-        return ComprasSemVencimento.AbrirCartoesConfirmados(new(estado.UltimaLeituraUtil, ciclos.Select(item => item.ParaDominio()).ToArray(),
+        var leitura = new LeituraPersistida(estado.UltimaLeituraUtil, ciclos.Select(item => item.ParaDominio()).ToArray(),
             cobrancas.Select(item => item.ParaDominio() with
-                { Classificacao = tipos.GetValueOrDefault(item.Id, ClassificacaoDaCompra.Inicial) }).ToArray(), origens.Select(item => item.ParaDominio()).ToArray(),
+                {
+                    Classificacao = tipos.GetValueOrDefault(item.Id, ClassificacaoDaCompra.Inicial),
+                    OcultaDoTotal = revisoes.GetValueOrDefault(item.Id)?.OcultaDoTotal == true,
+                }).ToArray(), origens.Select(item => item.ParaDominio()).ToArray(),
             estado.HouveDadosNaTentativa, estado.UltimaTentativa,
             responsaveis.Select(item => new Responsavel(item.Id, item.Nome)).ToArray(), atribuicoes, divisoes, vinculos)
-            { Hoje = PixEOutros.Hoje(relogio), Recorrencias = recorrencias });
+            { Hoje = PixEOutros.Hoje(relogio), Recorrencias = recorrencias };
+        // O mês aberto depende das calculadas que ainda contam, por isso elas saem antes de qualquer outra regra.
+        return ComprasSemVencimento.AbrirCartoesConfirmados(ParcelasCalculadas.SemAsVencidas(leitura, faturas, configuracao.Conexoes));
     }
 
     public async Task<ResultadoDaAtribuicao> ResponderVencimentoAsync(
@@ -84,10 +94,10 @@ public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio) : ILe
         if (leitura is null) return false;
         if (leitura.Cobrancas.Any(item => item is { Manual: true, ForaDoCartao: false } && item.Id == sugestao)) return true;
 
-        var pendente = ConsultarFaturas.SugestoesDoRecorte(leitura).SingleOrDefault(item => item.Id == sugestao);
-        if (pendente is null) return false;
+        var compra = ConsultarFaturas.ComprasComSugestao(leitura).SingleOrDefault(bloco => bloco.Itens.Any(item => item.Id == sugestao));
+        if (compra is null) return false;
 
-        var origem = pendente.Cobranca;
+        var origem = compra.Itens.Single(item => item.Id == sugestao).Cobranca;
         var manual = await banco.Cobrancas.SingleOrDefaultAsync(item => item.ContaId == conta.Valor && item.Id == sugestao, cancelamento);
         if (manual is null)
         {
@@ -98,11 +108,33 @@ public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio) : ILe
             banco.Cobrancas.Add(manual);
         }
         AtualizarCobranca(manual, origem, identidadePendente: false);
+        manual.Mes = origem.Mes;
+        manual.MotivoPendente = null;
         manual.Desfecho = null;
         manual.CreditoSubstitutoId = null;
+        await AcompanharCompraAsync(conta, leitura, compra, sugestao, cancelamento);
         await banco.SaveChangesAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);
         return true;
+    }
+
+    /// <summary>
+    /// O estorno confirmado entra na compra como ela está: com a pessoa escolhida para os outros estornos e fora do total,
+    /// quando ela toda está. Uma edição que ele guardava de uma confirmação desfeita deixa de valer.
+    /// </summary>
+    private async Task AcompanharCompraAsync(ContaId conta, LeituraPersistida leitura, EstornosParcelados.Bloco compra,
+        Guid estorno, CancellationToken cancelamento)
+    {
+        var pessoas = compra.Contabilizados.Where(item => item.Cobranca.Natureza == Natureza.Estorno)
+            .Select(item => leitura.Atribuicoes.GetValueOrDefault(item.Id, Atribuicao.Inicial))
+            .Select(item => item.Propria ? item.ResponsavelId : (Guid?)null).Distinct().ToArray();
+        var estado = pessoas is [{ } pessoa] ? new EstadoDaParcela(pessoa, null, Propria: true) : new(Responsavel.Voce.Id, null);
+        var oculta = compra.Contabilizados.All(item => item.OcultaDoTotal);
+        var anterior = await banco.Atribuicoes.AsNoTracking().SingleOrDefaultAsync(
+            item => item.ContaId == conta.Valor && item.LancamentoId == estorno, cancelamento);
+        if (anterior is null && !estado.Propria && !oculta) return;
+        await GravarEstadoAsync(conta, estorno, estado, cancelamento);
+        await GravarOcultacaoAsync(conta, estorno, oculta, cancelamento);
     }
 
     public async Task<bool> DesfazerEstornoAsync(ContaId conta, Guid ajuste, CancellationToken cancelamento)
@@ -240,7 +272,7 @@ public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio) : ILe
             edicao = new() { ContaId = conta.Valor, LancamentoId = gasto };
             banco.EdicoesDeRecorrencia.Add(edicao);
         }
-        var (dono, divisao) = repeticao.Proximos;
+        var (dono, divisao, _) = repeticao.Proximos;
         edicao.VersaoConfirmada = versao;
         edicao.ResponsavelAnteriorId = ParaBanco(responsavelAnterior);
         edicao.ProximosResponsavelId = ParaBanco(dono);
@@ -255,7 +287,8 @@ public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio) : ILe
 
     private static void GravarProximos(RecorrenciaPersistida recorrencia, EstadoDaParcela proximos)
     {
-        var (dono, divisao) = proximos;
+        recorrencia.VersaoDosProximos++;
+        var (dono, divisao, _) = proximos;
         recorrencia.ResponsavelId = ParaBanco(dono);
         recorrencia.PrimeiroResponsavelId = divisao is null ? null : ParaBanco(divisao.PrimeiroResponsavelId);
         recorrencia.SegundoResponsavelId = divisao is null ? null : ParaBanco(divisao.SegundoResponsavelId);
@@ -545,6 +578,7 @@ public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio) : ILe
     {
         var atribuicao = await AvancarVersaoAsync(conta, lancamento, cancelamento);
         atribuicao.ResponsavelId = ParaBanco(estado.ResponsavelId);
+        atribuicao.Propria = estado.Propria;
         if (estado.Divisao is { } partes)
             await GravarPartesAsync(conta, lancamento, partes, cancelamento);
         else if (await banco.Divisoes.SingleOrDefaultAsync(
@@ -586,8 +620,10 @@ public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio) : ILe
     /// <summary>Atribuir, dividir e desfazer usam a mesma versão, por isso uma edição sempre percebe a outra.</summary>
     private async Task<AtribuicaoPersistida> AvancarVersaoAsync(ContaId conta, Guid lancamento, CancellationToken cancelamento)
     {
-        var atribuicao = await banco.Atribuicoes.SingleOrDefaultAsync(
-            item => item.ContaId == conta.Valor && item.LancamentoId == lancamento, cancelamento);
+        // A mesma gravação pode editar o lançamento duas vezes antes de salvar, e a consulta não vê o que ainda não foi salvo.
+        var atribuicao = banco.Atribuicoes.Local.SingleOrDefault(item => item.ContaId == conta.Valor && item.LancamentoId == lancamento)
+            ?? await banco.Atribuicoes.SingleOrDefaultAsync(
+                item => item.ContaId == conta.Valor && item.LancamentoId == lancamento, cancelamento);
         if (atribuicao is null)
         {
             atribuicao = new() { ContaId = conta.Valor, LancamentoId = lancamento };
@@ -609,10 +645,15 @@ public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio) : ILe
             banco.Contas.Add(estado);
         }
 
-        var completos = leitura.Cobertura.Where(origem => origem.Completa && origem.Credito is not null)
+        var incompletas = leitura.Cobertura.Where(origem => !origem.Completa)
+            .Select(origem => (origem.Conexao, origem.Credito)).ToHashSet();
+        var completos = leitura.Cobertura.Where(origem => origem.Completa && origem.Credito is not null &&
+                !incompletas.Contains((origem.Conexao, null)) && !incompletas.Contains((origem.Conexao, origem.Credito)))
             .Select(origem => (origem.Conexao, origem.Credito)).ToHashSet();
         estado.UltimaTentativa = instante;
-        var recebidos = await GravarCobrancasAsync(conta, leitura, cancelamento);
+        var faturas = await GravarFaturasAsync(conta, leitura.Faturas, cancelamento);
+        var (recebidos, abertos, vazias) = await GravarCobrancasAsync(conta, leitura, faturas, completos, cancelamento);
+        leitura = leitura with { Ciclos = [.. leitura.Ciclos, .. abertos] };
         estado.HouveDadosNaTentativa = recebidos.Count > 0 ||
             leitura.Ciclos.Any(ciclo => ciclo.Aberto && completos.Contains((ciclo.Conexao, ciclo.Credito)));
         if (estado.HouveDadosNaTentativa)
@@ -649,6 +690,16 @@ public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio) : ILe
             existente.Vencimento = ciclo.Vencimento ?? existente.Vencimento;
         }
 
+        // Só as calculadas tinham aberto essas faturas. Sem elas, o Finny não pode parar em um mês vazio.
+        foreach (var ciclo in ciclos.Where(item => item.Aberto && vazias.Contains((item.Conexao, item.Credito, item.Mes)) &&
+            !leitura.Ciclos.Any(aberto => aberto.Aberto && (aberto.Conexao, aberto.Credito, aberto.Mes) == (item.Conexao, item.Credito, item.Mes))).ToArray())
+        {
+            ciclos.Remove(ciclo);
+            banco.Ciclos.Remove(ciclo);
+        }
+        foreach (var ciclo in ciclos.Where(item => item.Aberto && faturas.Fechou((item.Conexao, item.Credito), item.Mes)))
+            ciclo.Aberto = false;
+
         DatarCartoes(ciclos, leitura, recebidos, completos, instante);
 
         await banco.Origens.Where(item => item.ContaId == conta.Valor).ExecuteDeleteAsync(cancelamento);
@@ -679,8 +730,35 @@ public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio) : ILe
         }
     }
 
-    /// <summary>Devolve os cartões e vencimentos que receberam cobranças contabilizáveis nesta tentativa.</summary>
-    private async Task<HashSet<(ChaveDoCartao Cartao, string Mes)>> GravarCobrancasAsync(ContaId conta, LeituraBancaria leitura, CancellationToken cancelamento)
+    /// <summary>Guarda as faturas recebidas e devolve todas as já conhecidas. Uma lista incompleta não apaga nenhuma.</summary>
+    private async Task<FaturasDoBanco> GravarFaturasAsync(
+        ContaId conta, IReadOnlyList<FaturaFechada> recebidas, CancellationToken cancelamento)
+    {
+        var salvas = await banco.FaturasFechadas.Where(item => item.ContaId == conta.Valor)
+            .ToDictionaryAsync(item => (item.Conexao, item.Referencia), cancelamento);
+        foreach (var fatura in recebidas)
+        {
+            if (!salvas.TryGetValue((fatura.Conexao, fatura.Referencia), out var salva))
+            {
+                salva = new() { ContaId = conta.Valor, Conexao = fatura.Conexao, Referencia = fatura.Referencia };
+                banco.FaturasFechadas.Add(salva);
+                salvas.Add((fatura.Conexao, fatura.Referencia), salva);
+            }
+            salva.Credito = fatura.Credito;
+            salva.Vencimento = fatura.Vencimento;
+            salva.Fechamento = fatura.Fechamento ?? salva.Fechamento;
+            salva.TotalCentavos = fatura.TotalCentavos ?? salva.TotalCentavos;
+        }
+        return new(salvas.Values.Select(item => item.ParaDominio()));
+    }
+
+    /// <summary>
+    /// Devolve os cartões e vencimentos que receberam cobranças contabilizáveis nesta tentativa, as faturas em aberto
+    /// em que as cobranças caíram e as que só tinham parcelas calculadas e ficaram sem nenhuma.
+    /// </summary>
+    private async Task<(HashSet<(ChaveDoCartao Cartao, string Mes)> Recebidos, IReadOnlyList<CicloBancario> Abertos,
+        HashSet<(string Conexao, string Credito, string Mes)> Vazias)> GravarCobrancasAsync(
+        ContaId conta, LeituraBancaria leitura, FaturasDoBanco faturas, HashSet<(string, string?)> completos, CancellationToken cancelamento)
     {
         var cobrancas = await banco.Cobrancas.Where(item => item.ContaId == conta.Valor)
             .ToDictionaryAsync(item => item.Id, cancelamento);
@@ -689,13 +767,15 @@ public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio) : ILe
         var recebidas = referencias.Select(item => (item.Conexao, item.Referencia)).ToHashSet();
         var pendentes = cobrancas.Values.Where(item => !item.Manual && item.MotivoPendente == "identidade")
             .ToDictionary(item => (item.Conexao, item.Referencia));
-        var conciliaveis = cobrancas.Values.Where(item => !item.Manual && item.MotivoPendente != "identidade")
+        var conciliaveis = cobrancas.Values.Where(item => item is { Manual: false, Calculada: false } && item.MotivoPendente != "identidade")
             .Select(item => new OcorrenciaConciliavel(item.Id, item.ParaDominio().Cobranca,
                 [item.Referencia, .. alternativas[item.Id]])).ToArray();
 
-        var recebidos = new HashSet<(ChaveDoCartao, string)>();
-        var estornosRecebidos = new HashSet<Guid>();
-        foreach (var decisao in ConciliarCobrancas.Resolver(conciliaveis, leitura))
+        var vazias = cobrancas.Values.Where(item => item is { Calculada: true, Desfecho: null } && completos.Contains((item.Conexao, item.Credito)))
+            .Select(item => (item.Conexao, item.Credito, item.Mes!)).ToHashSet();
+        var recebidasAgora = new HashSet<Guid>();
+        var calculadas = new CalculadasPersistidas(banco, conta);
+        foreach (var decisao in ConciliarCobrancas.Resolver(conciliaveis, leitura, CalculadasPersistidas.Salvas(cobrancas.Values)))
         {
             var origem = decisao.Cobranca;
             var referencia = (origem.Conexao, origem.Referencia);
@@ -703,7 +783,12 @@ public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio) : ILe
             if (cobrancas.TryGetValue(decisao.Id, out var item))
             {
                 if (pendente is not null && pendente.Id != item.Id) banco.Cobrancas.Remove(pendente);
-                if (item.Referencia != origem.Referencia && recebidas.Add(referencia))
+                if (item.Calculada)
+                {
+                    await calculadas.AjustarDivisaoAsync(item, origem.Centavos, cancelamento);
+                    CalculadasPersistidas.PassarParaOBanco(item, origem.Referencia);
+                }
+                else if (item.Referencia != origem.Referencia && recebidas.Add(referencia))
                     banco.Referencias.Add(new()
                     {
                         ContaId = conta.Valor, Conexao = origem.Conexao, Referencia = origem.Referencia,
@@ -721,18 +806,79 @@ public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio) : ILe
                 cobrancas.Add(decisao.Id, item);
             }
             AtualizarCobranca(item, origem, decisao.IdentidadePendente);
-            if (origem.Natureza == Natureza.Estorno && item.MotivoPendente is null &&
-                EstornosParcelados.Identificar(origem) is not null)
-                estornosRecebidos.Add(item.Id);
-            if (origem.Mes is not null && origem.FaturaOficial is null &&
-                origem.Natureza != Natureza.Pagamento && item.MotivoPendente is null)
-                recebidos.Add((new(item.Conexao, item.Credito, item.Final), origem.Mes));
+            recebidasAgora.Add(item.Id);
         }
-        SubstituirEstornosManuais(cobrancas.Values, estornosRecebidos);
-        return recebidos;
+
+        var mudaram = DecidirMeses(cobrancas.Values.Where(item => item is { Manual: false, Calculada: false }), recebidasAgora, faturas, completos);
+        // Uma cobrança com fatura oficial ainda sem mês depende de uma fatura que o banco não enviou.
+        var contasComFaturasConhecidas = completos.Except(cobrancas.Values.Where(item => item is
+            { Manual: false, Calculada: false, FaturaOficial: not null, Mes: null, Natureza: not Natureza.Pagamento })
+            .Select(item => (item.Conexao, (string?)item.Credito))).ToHashSet();
+        var planejadas = await calculadas.CompletarAsync(cobrancas, faturas, contasComFaturasConhecidas, cancelamento);
+        // Vem antes da conferência, para o ajuste manual e o crédito do banco não entrarem juntos na soma.
+        await SubstituirEstornosManuaisAsync(conta, cobrancas.Values, [.. recebidasAgora.Select(id => cobrancas[id]).Where(item =>
+            item is { Natureza: Natureza.Estorno, MotivoPendente: null } &&
+            EstornosParcelados.Identificar(item.ParaDominio().Cobranca) is not null).Select(item => item.Id)], cancelamento);
+        Registrar(CalculadasPersistidas.Conferir(cobrancas, recebidasAgora, faturas, contasComFaturasConhecidas));
+        var completadas = planejadas.Where(item => item.Desfecho is null);
+        // A resposta da pessoa abre o cartão só na consulta, por isso não conta aqui.
+        var emAberto = cobrancas.Values.Where(item => item is { Manual: false, Calculada: false } && (recebidasAgora.Contains(item.Id) || mudaram.Contains(item.Id)) &&
+            item is { FaturaOficial: null, Mes: not null } && item.ParaDominio().Cobranca.Mes == item.Mes &&
+            !faturas.Fechou((item.Conexao, item.Credito), item.Mes)).ToArray();
+        vazias.ExceptWith(cobrancas.Values.Where(item => item is { Manual: false, FaturaOficial: null, Desfecho: null })
+            .Select(item => (item.Conexao, item.Credito, item.ParaDominio().Cobranca.Mes!)));
+        return ([.. emAberto.Where(item => recebidasAgora.Contains(item.Id) && item.Natureza != Natureza.Pagamento && item.MotivoPendente is null)
+            .Select(item => (new ChaveDoCartao(item.Conexao, item.Credito, item.Final), item.Mes!))], AbrirCiclos(leitura, [.. emAberto, .. completadas]), vazias);
     }
 
-    private static void SubstituirEstornosManuais(IEnumerable<CobrancaPersistida> cobrancas, HashSet<Guid> estornosRecebidos)
+    /// <summary>Só o vencimento e a diferença. O log não leva loja, conta nem conexão.</summary>
+    private void Registrar(IReadOnlyList<FaturaSemConfirmacao> faturas)
+    {
+        foreach (var (vencimento, diferenca) in faturas)
+            if (diferenca is { } centavos)
+                logger.LogInformation("Fatura de {Vencimento:yyyy-MM-dd} não confirmou as parcelas calculadas. Sem elas, a diferença para o total do banco é de {DiferencaCentavos} centavos.",
+                    vencimento, centavos);
+            else
+                logger.LogInformation("Fatura de {Vencimento:yyyy-MM-dd} não confirmou as parcelas calculadas. O banco não informou um total que sirva de prova.", vencimento);
+    }
+
+    /// <summary>Grava o mês de cada cobrança e devolve as que mudaram de mês.</summary>
+    private static HashSet<Guid> DecidirMeses(IEnumerable<CobrancaPersistida> cobrancas, HashSet<Guid> recebidas,
+        FaturasDoBanco faturas, HashSet<(string, string?)> completos)
+    {
+        var mudaram = new HashSet<Guid>();
+        foreach (var conta in cobrancas.GroupBy(item => (item.Conexao, item.Credito)))
+        {
+            var completa = completos.Contains(conta.Key);
+            // A cobrança que o banco deixou de enviar conserva o mês. Do contrário, ela passaria de uma fatura para outra sem fim.
+            var meses = MesDaFatura.Decidir(faturas, [.. conta.Select(item => new CobrancaADecidir(item.Id, item.Mes,
+                item.ParaDominio(), Reavaliar: completa && (item.Mes is null || recebidas.Contains(item.Id))))]);
+            foreach (var item in conta)
+            {
+                if (item.Mes != meses[item.Id]) mudaram.Add(item.Id);
+                item.Mes = meses[item.Id];
+                if (item.MotivoPendente != "identidade") item.MotivoPendente = item.Mes is null ? ComprasSemVencimento.Motivo : null;
+            }
+        }
+        return mudaram;
+    }
+
+    /// <summary>Cada mês com cobrança em aberto abre a fatura de todos os cartões da conta.</summary>
+    private static CicloBancario[] AbrirCiclos(LeituraBancaria leitura, CobrancaPersistida[] emAberto) =>
+        [.. leitura.Contas.SelectMany(conta =>
+        {
+            var daConta = emAberto.Where(item => item.Conexao == conta.Conexao && item.Credito == conta.Credito).ToArray();
+            var meses = daConta.Select(item => item.Mes!).Concat(leitura.Ciclos.Where(ciclo => ciclo.Aberto &&
+                ciclo.Conexao == conta.Conexao && ciclo.Credito == conta.Credito).Select(ciclo => ciclo.Mes)).Distinct();
+            // Um pagamento costuma vir sem cartão e não deve criar um.
+            var cartoes = conta.Cartoes.Concat(daConta.Where(item => item.Natureza != Natureza.Pagamento)
+                .Select(item => new CartaoDaConta(item.Final, item.Bandeira))).DistinctBy(cartao => cartao.Final).ToArray();
+            return meses.SelectMany(mes => cartoes.Select(cartao => new CicloBancario(conta.Conexao, conta.Credito, conta.Instituicao,
+                cartao.Final, cartao.Bandeira, mes, conta.Vencimento is { } dia && Recorrencia.MesDe(dia) == mes ? dia : null)));
+        })];
+
+    private async Task SubstituirEstornosManuaisAsync(ContaId conta, IEnumerable<CobrancaPersistida> cobrancas,
+        HashSet<Guid> estornosRecebidos, CancellationToken cancelamento)
     {
         var manuais = cobrancas.Where(item => item is { Manual: true, ForaDoCartao: false, Desfecho: null }).ToArray();
         if (manuais.Length == 0) return;
@@ -748,12 +894,26 @@ public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio) : ILe
             if (correspondencias.Length == 1 && estornosRecebidos.Contains(correspondencias[0].Id))
             {
                 manual.Desfecho = DesfechoDoAjuste.Substituido;
-                manual.CreditoSubstitutoId = correspondencias[0].Id;
+                var substituto = correspondencias[0];
+                manual.CreditoSubstitutoId = substituto.Id;
+                if (manual.Mes == substituto.Mes)
+                    await TransferirRevisaoAsync(conta, manual.Id, substituto.Id, cancelamento);
                 manual.MotivoPendente = null;
             }
             else
                 manual.MotivoPendente = correspondencias.Length > 0 ? "identidade" : null;
         }
+    }
+
+    /// <summary>O crédito do banco continua oculto e com a pessoa que a ADM escolheu para o ajuste manual.</summary>
+    private async Task TransferirRevisaoAsync(ContaId conta, Guid manual, Guid substituto, CancellationToken cancelamento)
+    {
+        var revisao = await banco.Atribuicoes.AsNoTracking().SingleOrDefaultAsync(
+            item => item.ContaId == conta.Valor && item.LancamentoId == manual, cancelamento);
+        if (revisao?.Propria == true)
+            await GravarEstadoAsync(conta, substituto, new(revisao.ParaDominio().ResponsavelId, null, Propria: true), cancelamento);
+        if (revisao?.OcultaDoTotal == true)
+            await GravarOcultacaoAsync(conta, substituto, true, cancelamento);
     }
 
     private static void AtualizarCobranca(CobrancaPersistida item, CobrancaBancaria origem, bool identidadePendente)
@@ -765,16 +925,17 @@ public sealed class LeiturasFatura(BancoFinny banco, TimeProvider relogio) : ILe
         item.Descricao = origem.Descricao;
         item.Data = origem.Data;
         item.DataCompra = origem.DataCompra ?? item.DataCompra;
+        item.HoraCompra = origem.HoraCompra ?? item.HoraCompra;
         item.Centavos = origem.Centavos;
         item.Natureza = origem.Natureza;
-        if (origem.Mes is not null || origem.FaturaOficial is not null)
-        {
-            item.Mes = origem.Mes;
-            item.FaturaOficial = origem.FaturaOficial;
-        }
+        // O mês anterior não vale para a fatura que o banco acabou de informar.
+        if (origem.FaturaOficial is not null && origem.FaturaOficial != item.FaturaOficial)
+            (item.FaturaOficial, item.Mes) = (origem.FaturaOficial, null);
+        item.Lancamento = origem.Lancamento ?? item.Lancamento;
+        item.MesPrevisto = origem.MesPrevisto ?? item.MesPrevisto;
         item.Parcela = origem.Parcela ?? item.Parcela;
         item.TotalParcelas = origem.TotalParcelas ?? item.TotalParcelas;
         item.DescricaoOrigem = origem.DescricaoOrigem ?? item.DescricaoOrigem;
-        item.MotivoPendente = identidadePendente ? "identidade" : item.Mes is null ? ComprasSemVencimento.Motivo : null;
+        item.MotivoPendente = identidadePendente ? "identidade" : null;
     }
 }

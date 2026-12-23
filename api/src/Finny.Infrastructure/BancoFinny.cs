@@ -6,9 +6,11 @@ namespace Finny.Infrastructure;
 
 public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext(options)
 {
+    internal DbSet<OperacaoDeLancamentos> OperacoesDeLancamentos => Set<OperacaoDeLancamentos>();
     internal DbSet<ContaPersistida> Contas => Set<ContaPersistida>();
     internal DbSet<CicloPersistido> Ciclos => Set<CicloPersistido>();
     internal DbSet<CobrancaPersistida> Cobrancas => Set<CobrancaPersistida>();
+    internal DbSet<FaturaFechadaPersistida> FaturasFechadas => Set<FaturaFechadaPersistida>();
     internal DbSet<OrigemPersistida> Origens => Set<OrigemPersistida>();
     internal DbSet<ReferenciaAlternativa> Referencias => Set<ReferenciaAlternativa>();
     internal DbSet<ResponsavelPersistido> Responsaveis => Set<ResponsavelPersistido>();
@@ -29,6 +31,10 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
         modelo.Entity<CobrancaPersistida>().ToTable("lancamentos")
             .HasIndex("ContaId", "Conexao", "Referencia").IsUnique();
         modelo.Entity<CobrancaPersistida>().HasIndex("ContaId", "RecorrenciaId", "RecorrenciaMes").IsUnique();
+        modelo.Entity<CobrancaPersistida>().HasIndex("ContaId", "CompraChave", "Parcela").IsUnique().HasFilter("Calculada = 1");
+        modelo.Entity<FaturaFechadaPersistida>().ToTable("faturas_fechadas").HasKey("ContaId", "Conexao", "Referencia");
+        modelo.Entity<FaturaFechadaPersistida>().HasOne<ContaPersistida>().WithMany().HasForeignKey(item => item.ContaId)
+            .OnDelete(DeleteBehavior.Restrict);
         modelo.Entity<OrigemPersistida>().ToTable("cobertura");
         modelo.Entity<ReferenciaAlternativa>().ToTable("referencias_alternativas")
             .HasKey("ContaId", "Conexao", "Referencia");
@@ -59,6 +65,7 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
         modelo.Entity<TipoPersistido>().HasOne<CobrancaPersistida>().WithMany()
             .HasForeignKey(item => new { item.ContaId, item.LancamentoId })
             .HasPrincipalKey(item => new { item.ContaId, item.Id }).OnDelete(DeleteBehavior.Restrict);
+        modelo.Entity<OperacaoDeLancamentos>().ToTable("operacoes_lancamentos").HasKey("ContaId", "Id");
         modelo.Entity<OperacaoDeParcelasPersistida>().ToTable("operacoes_parcelas").HasKey("ContaId", "OperacaoId");
         modelo.Entity<OperacaoDeParcelasPersistida>().HasOne<CobrancaPersistida>().WithMany()
             .HasForeignKey(item => new { item.ContaId, item.AncoraId })
@@ -143,6 +150,21 @@ internal sealed class CicloPersistido
         milissegundos is { } valor ? DateTimeOffset.FromUnixTimeMilliseconds(valor) : null;
 }
 
+/// <summary>Uma fatura que o banco fechou. A referência é o <c>billId</c> que as cobranças dela trazem.</summary>
+internal sealed class FaturaFechadaPersistida
+{
+    public Guid ContaId { get; set; }
+    public string Conexao { get; set; } = "";
+    public string Credito { get; set; } = "";
+    public string Referencia { get; set; } = "";
+    public DateOnly Vencimento { get; set; }
+    public DateOnly? Fechamento { get; set; }
+    /// <summary>Nulo quando o banco não informa o total em reais.</summary>
+    public long? TotalCentavos { get; set; }
+
+    public FaturaFechada ParaDominio() => new(Conexao, Credito, Referencia, Vencimento, Fechamento, TotalCentavos);
+}
+
 internal sealed class VinculoPersistido
 {
     public Guid ContaId { get; set; }
@@ -165,6 +187,10 @@ internal static class DesfechoDoAjuste
     public const string Removido = "removido";
     /// <summary>Um mês posterior que saiu porque a ADM encerrou a repetição em um mês anterior a ele.</summary>
     public const string Encerrado = "encerrado";
+    /// <summary>A compra de uma parcela calculada deixou de permitir o cálculo. Ela volta se a compra voltar a permitir.</summary>
+    public const string Suspensa = "suspensa";
+    /// <summary>O total do banco provou que a parcela calculada não foi cobrada, ou a compra ficou sem confirmação.</summary>
+    public const string Descartada = "descartada";
 }
 
 internal sealed class CobrancaPersistida
@@ -180,10 +206,16 @@ internal sealed class CobrancaPersistida
     public string Descricao { get; set; } = "";
     public DateOnly Data { get; set; }
     public DateOnly? DataCompra { get; set; }
+    public TimeOnly? HoraCompra { get; set; }
     public long Centavos { get; set; }
     public Natureza Natureza { get; set; }
+    /// <summary>O mês que <see cref="MesDaFatura"/> decidiu, sem considerar a resposta da pessoa.</summary>
     public string? Mes { get; set; }
     public string? FaturaOficial { get; set; }
+    /// <summary>O dia em que o banco lançou a cobrança na fatura.</summary>
+    public DateOnly? Lancamento { get; set; }
+    /// <summary>A previsão do banco, no formato <c>2027-01</c>.</summary>
+    public string? MesPrevisto { get; set; }
     public int? Parcela { get; set; }
     public int? TotalParcelas { get; set; }
     public string? DescricaoOrigem { get; set; }
@@ -196,20 +228,26 @@ internal sealed class CobrancaPersistida
     public string? RecorrenciaMes { get; set; }
     public string? Desfecho { get; set; }
     public Guid? CreditoSubstitutoId { get; set; }
-    /// <summary>O vencimento sobre o qual a pessoa respondeu. A resposta só vale enquanto o banco não informa o dele.</summary>
+    /// <summary>Uma parcela que o banco ainda não enviou. Quando ele a envia, a mesma linha deixa de ser calculada.</summary>
+    public bool Calculada { get; set; }
+    /// <summary>A compra da parcela calculada, em <see cref="CompraParcelada.Texto"/>.</summary>
+    public string? CompraChave { get; set; }
+    /// <summary>O vencimento sobre o qual a pessoa respondeu. A resposta só vale enquanto o banco não informa a fatura.</summary>
     public string? RespostaMes { get; set; }
     public bool RespostaDaFatura { get; set; }
 
     public Ocorrencia ParaDominio()
     {
-        var resposta = MotivoPendente == ComprasSemVencimento.Motivo && RespostaMes is { } mes
-            ? new RespostaDoVencimento(mes, RespostaDaFatura) : null;
-        var confirmada = resposta is { DaFatura: true };
+        var resposta = Resposta();
+        var (mes, motivo) = MesDaFatura.ComResposta(Mes, MotivoPendente, resposta);
         return new(Id, new(
             Conexao, Credito, Referencia, IdentificadorInstituicao, Final, Bandeira, Descricao, Data,
-            Centavos, Natureza, confirmada ? resposta!.Mes : Mes, FaturaOficial, Parcela, TotalParcelas, DescricaoOrigem, DataCompra),
-            confirmada ? null : MotivoPendente, Manual) { Resposta = resposta, ForaDoCartao = ForaDoCartao, RecorrenciaId = RecorrenciaId };
+            Centavos, Natureza, mes, FaturaOficial, Parcela, TotalParcelas, DescricaoOrigem, DataCompra, Lancamento, MesPrevisto, HoraCompra),
+            motivo, Manual) { Resposta = resposta, ForaDoCartao = ForaDoCartao, RecorrenciaId = RecorrenciaId, Calculada = Calculada };
     }
+
+    private RespostaDoVencimento? Resposta() =>
+        FaturaOficial is null && MotivoPendente != "identidade" && RespostaMes is { } mes ? new(mes, RespostaDaFatura) : null;
 }
 
 internal sealed class ReferenciaAlternativa
@@ -236,7 +274,12 @@ internal sealed class AtribuicaoPersistida
     public Guid? ResponsavelId { get; set; }
     public int Versao { get; set; }
 
-    public Atribuicao ParaDominio() => new(ResponsavelId ?? Responsavel.Voce.Id, Versao);
+    public bool OcultaDoTotal { get; set; }
+
+    /// <summary>A ADM escolheu a pessoa deste estorno ou encargo.</summary>
+    public bool Propria { get; set; }
+
+    public Atribuicao ParaDominio() => new(ResponsavelId ?? Responsavel.Voce.Id, Versao, Propria);
 }
 
 internal sealed class DivisaoPersistida
@@ -272,7 +315,10 @@ internal sealed class RecorrenciaPersistida
     public long? SegundaParteCentavos { get; set; }
 
     public Recorrencia ParaDominio(IEnumerable<string> mesesGravados) =>
-        new(Id, Descricao, Centavos, PrimeiraData, Frequencia, Proximos(), UltimoMes, mesesGravados.ToHashSet());
+        new(Id, Descricao, Centavos, PrimeiraData, Frequencia, Proximos(), UltimoMes, mesesGravados.ToHashSet())
+        { VersaoDosProximos = VersaoDosProximos };
+
+    public int VersaoDosProximos { get; set; }
 
     public EstadoDaParcela Proximos() => new(ResponsavelId ?? Responsavel.Voce.Id,
         PrimeiraParteCentavos is { } primeira && SegundaParteCentavos is { } segunda

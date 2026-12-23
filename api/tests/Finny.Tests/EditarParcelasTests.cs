@@ -81,7 +81,7 @@ public sealed partial class AtribuirCompraApiTests
     public async Task ExcluirNaoEditaveis()
     {
         await using var host = await HostComSerie([
-            Parcela(1) with { Mes = "2026-11", FaturaOficial = "novembro" }, Parcela(2) with { Mes = null }, Parcela(3), Seguinte()]);
+            Parcela(1) with { Mes = "2026-11", FaturaOficial = "novembro" }, Parcela(2) with { Mes = null, FaturaOficial = "desconhecida" }, Parcela(3), Seguinte()]);
         using var cliente = host.CreateClient();
         var ancora = Linha(await Consultar(cliente), "Loja Teste 03/04");
         Assert.Equal(2, (await Confirmada(await EditarTodas(cliente, ancora, Ana))).GetProperty("quantidadeAlterada").GetInt32());
@@ -93,9 +93,10 @@ public sealed partial class AtribuirCompraApiTests
     [InlineData("conflitante", "aberta e fechada")]
     public async Task RecusarSemEvidencia(string caso, string motivo)
     {
-        await using var host = await HostComSerie(
-            [Parcela(3), caso == "conflitante" ? Seguinte() with { FaturaOficial = "janeiro" } : Seguinte()]);
+        await using var host = await HostComSerie([Parcela(3), Seguinte()]);
         using var cliente = host.CreateClient();
+        // Uma leitura nova fecha o ciclo junto com a fatura. O conflito só existe em dados salvos antes disso.
+        if (caso == "conflitante") await Executar("UPDATE lancamentos SET FaturaOficial = 'janeiro' WHERE Parcela = 4");
         if (caso == "parcial")
         {
             origem.Completa = false;
@@ -322,7 +323,7 @@ public sealed partial class AtribuirCompraApiTests
     private async Task AjustarSeguinte(bool dividida)
     {
         var id = Texto(Assert.Single(await Ids("Parcela = 4")));
-        await Executar($"INSERT INTO atribuicoes_lancamento VALUES ('{Texto(ContaLocal)}', '{id}', {(dividida ? "NULL" : $"'{Texto(Bia)}'")}, 1)");
+        await Executar($"INSERT INTO atribuicoes_lancamento (ContaId, LancamentoId, ResponsavelId, Versao) VALUES ('{Texto(ContaLocal)}', '{id}', {(dividida ? "NULL" : $"'{Texto(Bia)}'")}, 1)");
         if (dividida)
             await Executar($"INSERT INTO divisoes_lancamento VALUES ('{Texto(ContaLocal)}', '{id}', NULL, '{Texto(Bia)}', 801, 200)");
     }

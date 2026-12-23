@@ -7,6 +7,7 @@ import { idsDoNome, Pessoa } from '../../shared/ui/Pessoa';
 import { CartaoDaFatura, type AcoesDaFatura } from './CartaoDaFatura';
 import { GrupoDePixEOutros } from './PixEOutros';
 import { PIX_E_OUTROS, type AlvoDoPix } from './gastos';
+import { MarcadosNoGrupo, MarcarGrupo } from './SelecaoEmLote';
 import { sinaisDe } from './sinais';
 
 /** O que a ADM abriu ou escolheu. O que ela não tocou segue a posição inicial da lista. */
@@ -96,6 +97,7 @@ function PainelDoBanco({ banco, cartoes, aberto, filtrado, acoes, vencimento, es
 }) {
   // Uma edição pode mudar a ordem dos cartões, e o que estava aberto não pode fechar por isso.
   const [primeiro] = useState(cartoes[0].id);
+  const linhas = cartoes.flatMap(cartao => cartao.lancamentos);
   const inicial = cartoes.some(({ id }) => id === primeiro) ? primeiro : cartoes[0].id;
 
   return (
@@ -103,6 +105,7 @@ function PainelDoBanco({ banco, cartoes, aberto, filtrado, acoes, vencimento, es
       <header className="banco-topo">
         {/* O botão do nome cobre o cabeçalho inteiro. */}
         <div className="banco-cabeca">
+          <MarcarGrupo linhas={linhas} nome={banco.nome} marcacao={acoes.marcacao} />
           <span className="icone-cartao" aria-hidden="true" />
           <div className="banco-quem">
             <h3>
@@ -111,7 +114,7 @@ function PainelDoBanco({ banco, cartoes, aberto, filtrado, acoes, vencimento, es
                 <span className="banco-nome">{banco.nome}</span>
               </button>
             </h3>
-            <p className="banco-dono">{cartoes.length === 1 ? '1 cartão' : `${cartoes.length} cartões`}</p>
+            <p className="banco-dono">{cartoes.length === 1 ? '1 cartão' : `${cartoes.length} cartões`} <MarcadosNoGrupo linhas={linhas} marcacao={acoes.marcacao} /></p>
           </div>
           <Selos cartoes={cartoes} acoes={acoes} />
           <span className="banco-total"><Total total={banco.total} visivel={banco.totalVisivel} filtrado={filtrado} /></span>
@@ -143,8 +146,9 @@ function BlocoDoCartao({ cartao, aberto, filtrado, acoes, alternar, children }: 
   return (
     <div className="cartao-bloco">
       <div className="cartao-topo">
+        <MarcarGrupo linhas={cartao.lancamentos} nome={finalDoCartao(cartao.final)} marcacao={acoes.marcacao} />
         <h4><button className="cartao-abre" type="button" aria-expanded={aberto} onClick={alternar}>{finalDoCartao(cartao.final)}</button></h4>
-        <span className="cartao-dono"><Pessoa nome={donoEVencimento(cartao)} ids={idsDoNome(cartao.dono, acoes.responsaveis)} responsaveis={acoes.responsaveis} /></span>
+        <span className="cartao-dono"><Pessoa nome={donoEVencimento(cartao)} ids={idsDoNome(cartao.dono, acoes.responsaveis)} responsaveis={acoes.responsaveis} /> <MarcadosNoGrupo linhas={cartao.lancamentos} marcacao={acoes.marcacao} /></span>
         <Selos cartoes={[cartao]} semResponsavel={cartao.semResponsavel} acoes={acoes} />
         <span className="cartao-total"><Total total={cartao.subtotal} visivel={cartao.subtotalVisivel} filtrado={filtrado} /></span>
         <Seta />

@@ -13,6 +13,8 @@ public sealed record CategoriaDaFatura(string Chave, string Nome)
     public static readonly CategoriaDaFatura Parcelados = new("parcelados-e-recorrentes", "Parcelados e recorrentes");
     public static readonly CategoriaDaFatura ComprasDoMes = new("compras-do-mes", "Compras do mês");
     public static readonly CategoriaDaFatura EstornosEEncargos = new("estornos-e-encargos", "Estornos e encargos");
+    /// <summary>Só filtra a lista. O oculto continua na categoria dele e não soma em Totais.</summary>
+    public static readonly CategoriaDaFatura Ocultos = new("ocultos", "Ocultos");
     public static readonly IReadOnlyList<CategoriaDaFatura> Todas = [Parcelados, ComprasDoMes, EstornosEEncargos];
 
     public static CategoriaDaFatura De(Ocorrencia item) =>
@@ -63,7 +65,8 @@ public sealed class CriteriosDaRevisao
     public static CriteriosDaRevisao Ler(string? busca, string? categoria, string? origem) =>
         new(busca, Encontrar(categoria), string.IsNullOrEmpty(origem) ? OrigemDaLista.Tudo : origem);
 
-    private static CategoriaDaFatura? Encontrar(string? categoria) => CategoriaDaFatura.Todas.FirstOrDefault(item => item.Chave == categoria);
+    private static CategoriaDaFatura? Encontrar(string? categoria) =>
+        CategoriaDaFatura.Todas.Append(CategoriaDaFatura.Ocultos).FirstOrDefault(item => item.Chave == categoria);
 
     /// <summary>A origem escolhida inclui os cartões ou, com <paramref name="foraDoCartao"/>, os gastos de Pix e outros.</summary>
     public bool Mostra(bool foraDoCartao) => origem == OrigemDaLista.Tudo || (origem == OrigemDaLista.PixEOutros) == foraDoCartao;
@@ -97,7 +100,8 @@ internal sealed record BuscaPorValor(string Digitado, bool SoCreditos)
 internal sealed record LinhaDaRevisao(LancamentoExibido Exibida, IReadOnlyList<Ocorrencia> Itens, DateOnly? Dia)
 {
     /// <summary>O valor que a linha mostra, mesmo quando ele fica fora da soma.</summary>
-    public decimal Centavos => Exibida.Itens is null ? Itens[0].Cobranca.Centavos : Somar(Itens);
+    public decimal Centavos => Exibida.Itens is null || Exibida.OcultaDoTotal
+        ? Itens.Where(item => !item.Sugestao).Sum(item => (decimal)item.Cobranca.Centavos) : Somar(Itens);
 
     public bool TemCategoria(CategoriaDaFatura categoria) => Itens.Any(item => Pertence(item, categoria));
 
@@ -117,18 +121,22 @@ internal sealed record LinhaDaRevisao(LancamentoExibido Exibida, IReadOnlyList<O
 
     /// <summary>O que foi encontrado está nos detalhes do grupo, e não na linha que o resume.</summary>
     public bool EncontradaNosDetalhes(CriteriosDaRevisao criterios) => Exibida.Itens is not null &&
-        (criterios.Categoria is not null || (criterios.TemBusca && !CorrespondeInteira(criterios)));
+        (SeparaOGrupo(criterios) || (criterios.TemBusca && !CorrespondeInteira(criterios)));
 
     private bool CorrespondeInteira(CriteriosDaRevisao criterios) =>
-        criterios.CorrespondeADescricao(Exibida.Descricao) || (criterios.Categoria is null && Exibida.Itens is not null &&
-            criterios.CorrespondeAoValor(Somar(Itens)));
+        criterios.CorrespondeADescricao(Exibida.Descricao) || (!SeparaOGrupo(criterios) && Exibida.Itens is not null &&
+            criterios.CorrespondeAoValor(Itens.Where(Contabilizada).Sum(item => (decimal)item.Cobranca.Centavos)));
+
+    /// <summary>A categoria mostra uma parte da compra agrupada. Em Ocultos ela aparece inteira, porque é ocultada inteira.</summary>
+    private static bool SeparaOGrupo(CriteriosDaRevisao criterios) =>
+        criterios.Categoria is { } categoria && categoria != CategoriaDaFatura.Ocultos;
 
     /// <summary>Soma só o que está na fatura. Sugestões e ajustes em conferência ficam fora.</summary>
     public static decimal Somar(IEnumerable<Ocorrencia> itens) =>
-        itens.Where(Contabilizada).Sum(item => (decimal)item.Cobranca.Centavos);
+        itens.Where(Contabilizada).Sum(item => (decimal)item.CentavosNoTotal);
 
     private static bool Pertence(Ocorrencia item, CategoriaDaFatura categoria) =>
-        Contabilizada(item) && CategoriaDaFatura.De(item) == categoria;
+        categoria == CategoriaDaFatura.Ocultos ? item.OcultaDoTotal : Contabilizada(item) && CategoriaDaFatura.De(item) == categoria;
 
     private static bool Contabilizada(Ocorrencia item) => !item.Sugestao && item.MotivoPendente is null;
 }
@@ -168,7 +176,9 @@ internal static class RevisaoDaFatura
             projetados.Add((cartao.Exibido with
             {
                 Lancamentos = [.. encontradas.Select(item => item.Linha.Exibida with
-                    { AbertoPelaBusca = item.Linha.EncontradaNosDetalhes(criterios) })],
+                    {
+                        AbertoPelaBusca = item.Linha.EncontradaNosDetalhes(criterios),
+                    })],
                 Partes = ListaPorBanco.Separar(valores, dinheiro),
                 QuantidadeTotal = cartao.Linhas.Count,
                 QuantidadeVisivel = encontradas.Length,
@@ -178,7 +188,15 @@ internal static class RevisaoDaFatura
 
         var categorias = CategoriaDaFatura.Todas.Select(categoria =>
             new ContagemDaCategoria(categoria.Chave, categoria.Nome, linhas.Count(linha => linha.TemCategoria(categoria))));
-        return (new(linhas.Length, visiveis, [.. categorias], dinheiro(subtotal)),
+        // O filtro Ocultos só existe enquanto há algum.
+        if (linhas.Count(linha => linha.TemCategoria(CategoriaDaFatura.Ocultos)) is > 0 and var quantos)
+            categorias = categorias.Append(new(CategoriaDaFatura.Ocultos.Chave, CategoriaDaFatura.Ocultos.Nome, quantos));
+        // A compra com estorno é ocultada e devolvida inteira, mesmo quando a busca encontra só uma parte dela, e conta como um lançamento.
+        var ocultos = linhas.Where(linha => linha.Correspondentes(criterios).Length > 0)
+            .Select(linha => linha.Itens.Where(item => item.OcultaDoTotal).ToArray()).Where(itens => itens.Length > 0).ToArray();
+        var foraDoTotal = ocultos.Length == 0 ? null : new ForaDoTotal(ocultos.Length,
+            dinheiro(ocultos.SelectMany(itens => itens).Sum(item => (decimal)item.Cobranca.Centavos)));
+        return (new(linhas.Length, visiveis, [.. categorias], dinheiro(subtotal), foraDoTotal),
             [.. projetados.Select(item => item.Cartao)], ListaPorBanco.Agrupar(cartoes, projetados, dinheiro));
     }
 }

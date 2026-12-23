@@ -47,7 +47,7 @@ public sealed class VinculosDeCartao(BancoFinny banco) : IVinculosDeCartao
         var cartoes = await banco.Ciclos.AsNoTracking().Where(item => item.ContaId == conta.Valor)
             .Select(item => new { item.Conexao, item.Credito, item.Final }).Distinct().ToListAsync(cancelamento);
         cartoes.AddRange(await banco.Cobrancas.AsNoTracking().Where(item => item.ContaId == conta.Valor &&
-                item.MotivoPendente == ComprasSemVencimento.Motivo && item.RespostaDaFatura)
+                item.FaturaOficial == null && item.RespostaDaFatura)
             .Select(item => new { item.Conexao, item.Credito, item.Final }).Distinct().ToListAsync(cancelamento));
         return cartoes.Select(item => new ChaveDoCartao(item.Conexao, item.Credito, item.Final)).FirstOrDefault(item => item.Id == id);
     }

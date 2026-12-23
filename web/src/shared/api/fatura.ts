@@ -131,3 +131,21 @@ export function restaurarGasto(id: string, signal: AbortSignal) {
 export async function desfazerEstorno(id: string, signal: AbortSignal) {
   return (await escrever('/api/faturas/aberta/estornos-sugeridos/' + encodeURIComponent(id), signal, 'DELETE')).json() as Promise<Fatura>;
 }
+
+export type PedidoDePrevia = components['schemas']['PedidoDePrevia'];
+export type PreviaDoLote = components['schemas']['PreviaDoLote'];
+export type ConfirmacaoDoLote = components['schemas']['ConfirmacaoDoLote'];
+
+const rotaDoLote = '/api/faturas/aberta/lancamentos/lote';
+
+export function prepararLote(pedido: PedidoDePrevia, signal: AbortSignal) {
+  return comPrazo<PreviaDoLote>(signal, limite => escrever(rotaDoLote + '/previa', limite, 'POST', pedido));
+}
+
+export function gravarLote(pedido: ConfirmacaoDoLote, signal: AbortSignal) {
+  return comPrazo<OperacaoDeParcelas>(signal, limite => escrever(rotaDoLote, limite, 'POST', pedido));
+}
+
+export function desfazerLote(id: string, signal: AbortSignal) {
+  return comPrazo<OperacaoDeParcelas>(signal, limite => escrever(rotaDoLote + '/' + encodeURIComponent(id) + '/desfazer', limite));
+}

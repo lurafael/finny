@@ -4,6 +4,7 @@ import { IconeCanvas } from '../../shared/ui/IconeCanvas';
 import { Seta } from '../../shared/ui/Menu';
 import { CartaoDaFatura, contar, type AcoesDaFatura } from './CartaoDaFatura';
 import { idDoControle } from './MenuDoResponsavel';
+import { MarcadosNoGrupo, MarcarGrupo } from './SelecaoEmLote';
 import { PIX_E_OUTROS, type AlvoDoPix } from './gastos';
 
 /** O nome, o valor e o caminho até o grupo. Sem gasto que caiba à visão, o grupo não existe e **Ver** não aparece. */
@@ -86,10 +87,11 @@ export function GrupoDePixEOutros({ pix, aberto, alternar, completa, completar, 
     <section className="painel banco grupo-pix" ref={grupo} aria-label={PIX_E_OUTROS} tabIndex={-1}>
       <header className="banco-topo">
         <div className="banco-cabeca">
+          <MarcarGrupo linhas={pix.lancamentos} nome={PIX_E_OUTROS} marcacao={acoes.marcacao} />
           <span className="icone-pix"><IconeCanvas nome="carteira" /></span>
           <div className="banco-quem">
             <h3><button className="banco-abre" type="button" aria-expanded={aberto} onClick={alternar}><span className="banco-nome">{PIX_E_OUTROS}</span></button></h3>
-            <p className="banco-dono">Gastos de {pix.mesExibicao}, à parte da fatura</p>
+            <p className="banco-dono">Gastos de {pix.mesExibicao}, à parte da fatura <MarcadosNoGrupo linhas={pix.lancamentos} marcacao={acoes.marcacao} /></p>
           </div>
           <span className="banco-total">
             <strong>{(filtrado ? pix.totalVisivel : pix.total).formatado}</strong>{parcial && <small>de {pix.total.formatado}</small>}

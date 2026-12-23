@@ -38,7 +38,7 @@ public sealed class FiltrarCartoesTests : IDisposable
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<IOrigemCobrancas>();
-                services.AddSingleton<IOrigemCobrancas>(origem);
+                services.AddSingleton<IOrigemCobrancas>(new OrigemComPrevisao(origem));
                 services.RemoveAll<TimeProvider>();
                 services.AddSingleton<TimeProvider>(relogio);
                 SessaoDeTeste.EntrarComoAdm(services);

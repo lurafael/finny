@@ -22,6 +22,7 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | 07.1.1 · [Confirmar compras sem vencimento](#confirmar-compras-sem-vencimento) | Dizer se uma compra que o banco enviou sem vencimento é da fatura em aberto, conferir o total e desfazer. Entra após a 07.1 e antes da 07.2. |
 | 07.2 · [Lançamentos manuais e Pix e outros](#lançamentos-manuais-e-pix-e-outros) | Cadastrar um gasto fora do cartão e conferi-lo na coluna **Pix e outros** da faixa da pessoa e no grupo da lista. Entra após a 07.1 e antes da Spec 08. |
 | 07.3 · [Fatura certa quando a Pluggy falha](#fatura-certa-quando-a-pluggy-falha) | Ver no Santander as parcelas que continuam em janeiro, cada compra na fatura certa e o painel de compras sem vencimento vazio. Entra após a 07.2 e antes da Spec 08. |
+| 07.4 · [Selecionar vários lançamentos](#selecionar-vários-lançamentos) | Marcar vários lançamentos, atribuir todos de uma vez ou ocultá-los do total, e depois mostrá-los de novo. Entra após a 07.3 e antes da Spec 08. |
 | 08 · Conferir uma fatura fechada | Selecionar um vencimento e comparar o valor oficial com os lançamentos persistidos do mesmo ciclo. |
 | 09 · Compartilhar por responsável para leitura | A conta ADM concede e revoga a leitura por responsável. Com uma segunda conta, confira os cartões vinculados, os valores atribuídos em outras faturas e o bloqueio após a revogação. |
 | 10 · Delegar a revisão por responsável | A conta ADM concede a edição dos cartões de um responsável e verifica que a pessoa pode atribuir ou dividir lançamentos no recorte concedido. |
@@ -74,7 +75,18 @@ Referências no canvas: [Pix](../design/finny-canvas/project/Finny-4c-Lancamento
 - **S2** completa as parcelas que continuam e que o banco ainda não enviou;
 - **S3** confere a fatura fechada com o total do banco e confirma ou descarta o que foi calculado.
 
-O [plano](../.specs/features/fatura-certa-sem-pluggy/plan.md) foi aprovado em 22/12/2026. A implementação começa depois da 07.2.
+O [plano](../.specs/features/fatura-certa-sem-pluggy/plan.md) foi aprovado em 22/12/2026. A [S1](#s1--pôr-cada-compra-na-fatura-certa) foi conferida pelo usuário com a fatura real em 22/12/2026. A [S2](#s2--completar-as-parcelas-que-o-banco-ainda-não-enviou) foi conferida pelo usuário com a fatura real em 22/12/2026. A [S3](#s3--conferir-com-o-total-do-banco) está implementada e o usuário aprovou a spec em 22/12/2026.
+
+### Selecionar vários lançamentos
+
+**Spec 07.4.** Entra depois da 07.3 e antes da Spec 08 (AD-063). A seleção age sobre os lançamentos e o total da fatura em aberto. O [plano](../.specs/features/selecao-em-lote/plan.md), aprovado em 22/12/2026, liga os quadros do canvas aos critérios de seleção, atribuição, ocultação e restauração. A S1, seleção e atribuição, e a [S2, ocultação e restauração](#s2--ocultar-e-devolver-lançamentos-ao-total), e o [filtro Ocultos](#s3--filtro-ocultos) estão implementados. O usuário aprovou a spec em 23/12/2026.
+
+- **Selecionar.** Marcar lançamentos um a um, todos os da lista ou só os visíveis com um filtro. A barra branca mostra quantos estão marcados e a soma deles (AD-048). A caixa no cabeçalho marca um banco ou um cartão inteiro (AD-069).
+- **Atribuir a.** Passar todos os marcados para a mesma pessoa. Um aviso único explica o efeito em parcelados, recorrentes e divididos e permite confirmar o alcance, aplicar só neste mês ou cancelar (AD-066). Vale também para estornos e encargos, e cada tipo tem um **Desmarcar** (AD-071).
+- **Ocultar do total.** A linha continua na lista, riscada e cinza. Na compra parcelada, vale só para a parcela da fatura (AD-047).
+- **Mostrar.** O botão ghost na linha restaura aquele lançamento. **Mostrar todos** restaura só os ocultos que correspondem aos filtros ativos da lista (AD-067 e AD-068).
+
+Referências no canvas: [Seleção em lote](../design/finny-canvas/project/Finny-2n-Selecao-Em-Lote.dc.html) · [Fora do total](../design/finny-canvas/project/Finny-2u-Fora-Do-Total.dc.html)
 
 ### Últimas parcelas
 
@@ -529,3 +541,126 @@ Pedidos do usuário em 22/12/2026, depois de aprovar a Spec 07.2.
 **Verificação.** Passaram 220 testes da interface com dados fictícios e a checagem TypeScript. O destaque foi conferido em uma captura de 1280 px. O servidor não mudou.
 
 **Leitura do código.** Comece por `irAte`, em [PixEOutros.tsx](../web/src/features/geral/PixEOutros.tsx). O teste **9 Ver acende a borda e as linhas do grupo na chegada** está em [pix-e-outros.spec.ts](../web/tests/pix-e-outros.spec.ts).
+
+### S3 · Conferir com o total do banco
+
+Terceira fatia da Spec 07.3, implementada em 22/12/2026. Muda só o servidor, sem migração. A tela e o contrato da API continuam iguais.
+
+- **Confirmar.** Quando a fatura fecha e só bate com o total do banco contando uma parcela calculada, ela fica confirmada nessa fatura.
+- **Descartar.** Se a fatura bate sem a parcela, ela sai, com as seguintes da mesma compra. Se o banco enviar outra parcela da compra, o cálculo recomeça depois dela, com as edições.
+- **Sem decisão.** Se nada bate, ou se há mais de um jeito de bater, as calculadas daquela fatura ficam salvas, fora da fatura em aberto. O log registra só o vencimento e a diferença.
+- **Duas faturas seguidas.** Uma compra sem confirmação em duas faturas fechadas seguidas perde as parcelas seguintes.
+- **Créditos.** A conferência também aceita a soma sem os créditos lançados até o vencimento da fatura anterior, como faz o Santander.
+- **Leitura incompleta.** Não confere nada.
+
+**Verificação.** Passaram 466 testes do servidor e 220 da interface com dados fictícios, além da checagem TypeScript. O contrato gerado pelo servidor é igual a `web/openapi/finny.json`. Em uma cópia do banco real, sem consultar a Pluggy, repetir a leitura não mudou nada, e o fechamento simulado de janeiro confirmou ou descartou as parcelas conforme o total. [Resultado](../.specs/features/fatura-certa-sem-pluggy/plan.md#resultado-da-s3)
+
+**Revisão da Spec 07.3.** Foram corrigidos três casos confirmados pela revisão independente. Uma falha ao listar as contas da conexão ou um `billId` ainda desconhecido adia a conferência. Retirar a última conexão tira suas calculadas do total e libera a Geral de meses sustentados só por elas. [Revisão](../.specs/features/fatura-certa-sem-pluggy/review.md)
+
+**Leitura do código.** Comece por `Conferir`, em [ConferenciaDaFatura.cs](../api/src/Finny.Application/ConferenciaDaFatura.cs). A regra principal está em `Cobradas`, que escolhe as calculadas que completam o total. [CalculadasPersistidas.cs](../api/src/Finny.Infrastructure/CalculadasPersistidas.cs) grava a decisão. As regras estão testadas em [ConferenciaDaFaturaTests.cs](../api/tests/Finny.Tests/ConferenciaDaFaturaTests.cs), e a jornada completa, em [ConferirFaturaTests.cs](../api/tests/Finny.Tests/ConferirFaturaTests.cs).
+
+### S2 · Completar as parcelas que o banco ainda não enviou
+
+Segunda fatia da Spec 07.3, implementada em 22/12/2026. Muda só o servidor. A tela e o contrato da API continuam iguais.
+
+- **Parcelas que continuam.** Uma compra 9/12 na fatura de dezembro gera a 10/12, a 11/12 e a 12/12 em janeiro, fevereiro e março. Elas contam no total, em **Totais**, na busca e nos filtros, e aceitam responsável, divisão e **Todas as parcelas**.
+- **A parcela do banco assume o lugar.** Quando ela chega, usa a mesma linha, com o valor e o mês do banco, e soma uma vez. O responsável, a divisão e o tipo continuam. Se o valor mudar em centavos, a divisão conserva a proporção.
+- **Herança.** A parcela calculada nasce com o responsável, a divisão e o tipo da anterior.
+- **Sem cálculo.** Encargo, compra com estorno parcelado e compra que não dá para identificar não geram parcela.
+- **Nome e horário.** O número grudado no nome, como em `RAF01/12`, deixa de separar as parcelas. Duas compras iguais no mesmo dia se separam pelo horário (AD-064).
+- **Fatura que não chega.** Passados 10 dias do vencimento estimado, as calculadas daquele mês deixam de contar e de manter o mês aberto. O mesmo vale para as de uma conexão que saiu da configuração.
+- **Leitura incompleta.** Conserva as calculadas, sem criar nem encerrar nenhuma.
+- **Banco de dados.** A migração cria `Calculada`, `CompraChave` e `HoraCompra` em `lancamentos`. A primeira leitura completa cria as parcelas.
+
+**Verificação.** Passaram 441 testes do servidor e 220 da interface com dados fictícios. O contrato gerado pelo servidor é igual a `web/openapi/finny.json`. Em uma cópia do banco real, sem consultar a Pluggy, as parcelas do Santander bateram com o plano, e repetir a leitura não mudou o total. Em 22/12/2026, o usuário conferiu com a fatura real.
+
+**Leitura do código.** Comece por `Planejar`, em [ParcelasCalculadas.cs](../api/src/Finny.Application/ParcelasCalculadas.cs), que decide quais parcelas faltam. [ComprasParceladas.cs](../api/src/Finny.Application/ComprasParceladas.cs) reúne as parcelas de cada compra, e [CalculadasPersistidas.cs](../api/src/Finny.Infrastructure/CalculadasPersistidas.cs) grava. As regras estão testadas em [ParcelasCalculadasTests.cs](../api/tests/Finny.Tests/ParcelasCalculadasTests.cs), e a jornada completa, em [CompletarParcelasTests.cs](../api/tests/Finny.Tests/CompletarParcelasTests.cs).
+
+### S1 · Pôr cada compra na fatura certa
+
+Primeira fatia da Spec 07.3, implementada em 22/12/2026. Muda só o servidor. A tela e o contrato da API continuam iguais.
+
+- **Ordem da decisão.** O mês vem da fatura informada pelo banco, da resposta da pessoa, da previsão do banco, da sequência das parcelas ou do fechamento, nessa ordem. A previsão deixa de valer na conta em que ela mais erra do que acerta.
+- **Everest e Eldorado.** A Everest 11/12 segue a 10/12, vai para fevereiro de 2026 e sai do painel. A Eldorado, lançada depois do fechamento de 30/11, entra em janeiro.
+- **Painel.** Só pergunta sobre a compra sem nenhum dado para decidir.
+- **Leitura incompleta.** Conserva os meses e as faturas salvas. A compra que chega pela primeira vez nessa leitura fica fora do total até a próxima leitura completa.
+- **Mudança de mês.** Quando o banco informa outra fatura, a mesma linha muda, com responsável, divisão e tipo.
+- **Banco de dados.** A migração cria `faturas_fechadas` e os campos `Lancamento` e `MesPrevisto`, sem recalcular nada. A primeira leitura completa corrige os meses.
+
+**Verificação.** Passaram 409 testes do servidor e 220 da interface com dados fictícios, além da checagem TypeScript. O contrato gerado pelo servidor é igual a `web/openapi/finny.json`. A migração foi testada sobre um banco fictício já preenchido. Em 22/12/2026, depois de uma cópia do banco, o usuário atualizou os dados e confirmou que os números bateram na tela.
+
+**Leitura do código.** Comece por `Decidir`, em [MesDaFatura.cs](../api/src/Finny.Application/MesDaFatura.cs), que tem a ordem das regras. `DecidirMeses` e `AbrirCiclos`, em [LeiturasFatura.cs](../api/src/Finny.Infrastructure/LeiturasFatura.cs), aplicam a decisão na gravação. As regras estão testadas em [MesDaFaturaTests.cs](../api/tests/Finny.Tests/MesDaFaturaTests.cs), e a jornada completa, em [FaturaCertaTests.cs](../api/tests/Finny.Tests/FaturaCertaTests.cs).
+
+### S2 · Ocultar e devolver lançamentos ao total
+
+Segunda fatia da Spec 07.4, implementada em 23/12/2026. Muda o servidor e a interface.
+
+- **Ocultar do total.** Os lançamentos marcados ficam riscados e cinza, com **Fora do total**, e deixam de contar no cartão, no banco, na fatura, em **Totais**, em **Pix e outros** e em **Configurações**. Ocultar um crédito aumenta o total.
+- **Só esta ocorrência.** Ocultar uma parcela não muda as outras. O responsável e a divisão continuam salvos. Quando o banco substitui um estorno manual na mesma fatura, o crédito do banco continua oculto.
+- **Mostrar e Mostrar todos.** O cartão-resumo mostra a quantidade e a soma dos ocultos. **Mostrar todos** restaura só os que aparecem com os filtros ativos.
+- **Desfazer.** Volta o lote inteiro ou recusa quando algum item mudou depois.
+- **Banco de dados.** A migração cria `OcultaDoTotal` em `atribuicoes_lancamento`, com tudo visível no início.
+
+**Correções na conferência.** O subtotal em **Configurações** ainda somava os ocultos. Uma mensagem de conflito da S1 tinha um acento corrompido.
+
+**Verificação.** Passaram 472 testes do servidor e 224 da interface com dados fictícios, além da checagem TypeScript e do build da web. A aparência foi conferida em capturas de 1280 × 900 e 375 × 844. Falta a conferência com a fatura real.
+
+**Leitura do código.** Comece por `Planejar`, em [SelecionarLancamentos.cs](../api/src/Finny.Application/SelecionarLancamentos.cs). A regra principal é `CentavosNoTotal`, em [FaturaAberta.cs](../api/src/Finny.Application/FaturaAberta.cs), que zera a contribuição do oculto. [LotesDaFatura.cs](../api/src/Finny.Infrastructure/LotesDaFatura.cs) grava e desfaz. Na tela, veja [SelecaoEmLote.tsx](../web/src/features/geral/SelecaoEmLote.tsx). Os testes estão em [SelecaoEmLoteApiTests.cs](../api/tests/Finny.Tests/SelecaoEmLoteApiTests.cs) e [selecao-em-lote.spec.ts](../web/tests/selecao-em-lote.spec.ts).
+
+### Ajuste · Barra por tipo e seleção por cartão
+
+Pedido do usuário em 23/12/2026, ao testar com a fatura real. Muda só a interface.
+
+- **Barra por tipo.** Com estornos ou encargos marcados, a barra listava o nome de cada um e travava **Atribuir a**. Agora as compras têm uma linha com **Atribuir a**, e os estornos e encargos, outra com **Desmarcar** (AD-070). O ajuste seguinte mudou essa divisão.
+- **Um cartão só.** O cabeçalho de cada banco, cartão e de **Pix e outros** tem uma caixa, que funciona com o grupo fechado, e mostra quantos estão marcados (AD-069).
+- **Rolagem.** A barra fica presa no alto, como o canvas já mostrava. No celular, quando está separada por tipo, ela rola com a lista.
+- **Canvas.** O quadro 2n e os demais com a lista ganharam as caixas. O quadro novo é o **2w · Seleção com estornos e encargos**.
+
+**Verificação.** Passaram 226 testes da interface com dados fictícios, além da checagem TypeScript e do build da web. A aparência foi conferida em 1280 × 900 e 375 × 844. O servidor não mudou.
+
+**Leitura do código.** Comece por `BarraDaSelecao`, em [SelecaoEmLote.tsx](../web/src/features/geral/SelecaoEmLote.tsx). A regra principal é `MarcarGrupo`, no mesmo arquivo, que marca o que está visível no grupo. O teste **com estorno marcado, a barra separa os tipos** está em [selecao-em-lote.spec.ts](../web/tests/selecao-em-lote.spec.ts).
+
+### Ajuste · Atribuir estornos e encargos em lote
+
+Pedido do usuário em 23/12/2026. Muda o servidor e a interface (AD-071).
+
+- **Um Atribuir a só.** Ele fica na primeira linha da barra e leva tudo o que está marcado. O aviso **Não mudam de responsável** saiu.
+- **Desmarcar por tipo.** Com compras e estornos ou encargos marcados, cada tipo tem uma linha com quantidade, soma e **Desmarcar**.
+- **De quem é o estorno.** A pessoa escolhida pela ADM prevalece, mesmo que a compra ligada ao estorno mude de responsável depois. Sem escolha, ele continua a acompanhar a compra. **Desfazer** volta a essa regra.
+- **Parcelas.** **Confirmar** leva as próximas parcelas da compra. O estorno muda só na fatura em que está.
+- **Estorno manual.** Quando o banco envia o crédito que substitui o ajuste na mesma fatura, a pessoa escolhida passa para ele.
+- **Banco de dados.** A migração cria `Propria` em `atribuicoes_lancamento`. Nenhum lançamento muda de pessoa com ela.
+- **Canvas.** O quadro **2w · Seleção com estornos e encargos** mostra a barra nova.
+
+**Verificação.** Passaram 475 testes do servidor e 226 da interface com dados fictícios, além da checagem TypeScript e do build da web. O contrato gerado pelo servidor é igual a `web/openapi/finny.json`. A aparência foi conferida em 1280 × 900 e 375 × 844. Falta a conferência com a fatura real.
+
+**Leitura do código.** Comece por `AtribuirLoteAsync`, em [LotesDaFatura.cs](../api/src/Finny.Infrastructure/LotesDaFatura.cs). A regra principal é `Partes`, em [DistribuicaoPorResponsavel.cs](../api/src/Finny.Application/DistribuicaoPorResponsavel.cs). Na tela, veja `BarraDaSelecao`, em [SelecaoEmLote.tsx](../web/src/features/geral/SelecaoEmLote.tsx). Os testes estão em [SelecaoEmLoteApiTests.cs](../api/tests/Finny.Tests/SelecaoEmLoteApiTests.cs) e [selecao-em-lote.spec.ts](../web/tests/selecao-em-lote.spec.ts).
+
+### Ajuste · Compra com estornos inteira
+
+Pedido do usuário em 23/12/2026. Muda o servidor e a interface, sem migração (AD-072).
+
+- **Uma caixa.** A compra que reúne parcelas e estornos é marcada na linha principal e entra inteira na seleção. O servidor recusa um lote com só parte dela.
+- **Responsável na linha principal.** A troca vale para as parcelas e os estornos da compra. O menu não oferece **Dividir**. Uma divisão que já existia continua até a troca.
+- **Linhas de dentro.** Mostram o responsável, sem caixa nem menu. **Confirmar** e **Desfazer** do estorno continuam. O estorno confirmado depois segue o responsável escolhido e a ocultação da compra.
+- **Ocultar do total.** A compra sai e volta inteira e conta como um oculto.
+- **Barra.** A compra conta como uma, pelo valor líquido. As linhas com **Desmarcar** aparecem com dois ou mais marcados, mesmo de um tipo só. Trocar o responsável pela linha tira só aquela compra da seleção.
+- **Correção.** Um estorno manual com responsável próprio e também oculto causaria um erro ao gravar quando o banco enviasse o crédito dele.
+- **Canvas.** O quadro novo é o **2x · Compra com estornos selecionada inteira**. Os quadros 3i e 3j acompanham a mudança.
+
+**Verificação.** Passaram 476 testes do servidor e 227 da interface com dados fictícios, além da checagem TypeScript e do build da web. A aparência foi conferida em 1280 × 900 e 375 × 844. Falta a conferência com a fatura real.
+
+**Leitura do código.** Comece por `CompraAgrupada`, em [CartaoDaFatura.tsx](../web/src/features/geral/CartaoDaFatura.tsx). A regra principal é `EstaPelaMetade`, em [SelecionarLancamentos.cs](../api/src/Finny.Application/SelecionarLancamentos.cs). Os testes estão em [SelecaoEmLoteApiTests.cs](../api/tests/Finny.Tests/SelecaoEmLoteApiTests.cs) e [selecao-em-lote.spec.ts](../web/tests/selecao-em-lote.spec.ts).
+
+### S3 · Filtro Ocultos
+
+Pedido do usuário em 23/12/2026. Muda o servidor e a interface, sem migração e sem rota nova (AD-073).
+
+- **Filtro.** **Ocultos** aparece junto das categorias, com a quantidade, enquanto há algum. Ele combina com a busca, a origem e os cartões.
+- **Seleção.** Só dentro do filtro as linhas ocultas têm caixa, também no cartão, no banco e em **Selecionar todos**.
+- **Mostrar no total.** O botão tem um olho aberto, par do olho riscado de **Ocultar do total**. Devolve os marcados de uma vez, e **Desfazer** volta atrás. Quando o último volta, o filtro some e a lista mostra **Todos**.
+- **Canvas.** O quadro novo é o **2y · Filtro Ocultos com seleção**.
+
+**Verificação.** Passaram 477 testes do servidor e 229 da interface com dados fictícios, além da checagem TypeScript e do build da web. A aparência foi conferida em 1280 × 900 e 375 × 844. Falta a conferência com a fatura real.
+
+**Leitura do código.** Comece por `Pertence`, em [RevisaoDaFatura.cs](../api/src/Finny.Application/RevisaoDaFatura.cs), que é a regra principal. Na tela, veja `selecionavel`, em [SelecaoEmLote.tsx](../web/src/features/geral/SelecaoEmLote.tsx). Os testes estão em [SelecaoEmLoteApiTests.cs](../api/tests/Finny.Tests/SelecaoEmLoteApiTests.cs) e [selecao-em-lote.spec.ts](../web/tests/selecao-em-lote.spec.ts).

@@ -1816,6 +1816,285 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/faturas/aberta/lancamentos/lote/previa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PedidoDePrevia"];
+                    "text/json": components["schemas"]["PedidoDePrevia"];
+                    "application/*+json": components["schemas"]["PedidoDePrevia"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PreviaDoLote"];
+                        "application/json": components["schemas"]["PreviaDoLote"];
+                        "text/json": components["schemas"]["PreviaDoLote"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/faturas/aberta/lancamentos/lote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ConfirmacaoDoLote"];
+                    "text/json": components["schemas"]["ConfirmacaoDoLote"];
+                    "application/*+json": components["schemas"]["ConfirmacaoDoLote"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["OperacaoDeParcelas"];
+                        "application/json": components["schemas"]["OperacaoDeParcelas"];
+                        "text/json": components["schemas"]["OperacaoDeParcelas"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/faturas/aberta/lancamentos/lote/{id}/desfazer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["OperacaoDeParcelas"];
+                        "application/json": components["schemas"]["OperacaoDeParcelas"];
+                        "text/json": components["schemas"]["OperacaoDeParcelas"];
+                    };
+                };
+                /** @description Unauthorized */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1919,6 +2198,9 @@ export interface components {
             /** @default false */
             vencimentoConfirmado: boolean;
             repeticao?: null | string;
+            selecao?: null | components["schemas"]["EstadoNaSelecao"];
+            /** @default false */
+            ocultaDoTotal: boolean;
         };
         ParteDoCartao: {
             tipo: string;
@@ -2006,6 +2288,7 @@ export interface components {
             quantidadeVisivel: number | string;
             categorias: components["schemas"]["ContagemDaCategoria"][];
             subtotalVisivel: components["schemas"]["ValorExibido"];
+            ocultos?: null | components["schemas"]["ForaDoTotal"];
         };
         DesfazimentoDaDivisao: {
             /** Format: int32 */
@@ -2192,6 +2475,95 @@ export interface components {
         };
         PedidoDeResponsavel: {
             nome: string;
+        };
+        AlvoDoLote: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            data: string;
+            mes: null | string;
+            /** Format: int64 */
+            centavos: number | string;
+            /** Format: int32 */
+            versao: number | string;
+            /** Format: int32 */
+            versaoTipo: number | string;
+            estado: components["schemas"]["EstadoDaParcela"];
+            /** Format: uuid */
+            recorrenciaId: null | string;
+            ocultaDoTotal: boolean;
+        };
+        ConfirmacaoDoLote: {
+            /** Format: uuid */
+            operacaoId: string;
+            referencia: string;
+            confirmada: boolean;
+        };
+        Divisao: {
+            /** Format: uuid */
+            primeiroResponsavelId: string;
+            /** Format: uuid */
+            segundoResponsavelId: string;
+            /** Format: int64 */
+            primeiraParteCentavos: number | string;
+            /** Format: int64 */
+            segundaParteCentavos: number | string;
+        };
+        EstadoDaParcela: {
+            /** Format: uuid */
+            responsavelId: string;
+            divisao: null | components["schemas"]["Divisao"];
+            /** @default false */
+            propria: boolean;
+        };
+        EstadoNaSelecao: {
+            /** Format: int32 */
+            versao: number | string;
+            /** Format: int32 */
+            versaoTipo: number | string;
+            /** Format: int64 */
+            centavos: number | string;
+            ehCompra: boolean;
+            ocultaDoTotal: boolean;
+        };
+        FiltrosDoLote: {
+            /** Format: uuid */
+            responsavelId: null | string;
+            cartoes: null | string[];
+            busca: null | string;
+            categoria: null | string;
+            origem: null | string;
+        };
+        ItemSelecionado: {
+            /** Format: uuid */
+            id: string;
+            estado: components["schemas"]["EstadoNaSelecao"];
+        };
+        OpcaoDoLote: {
+            referencia: string;
+            alvos: components["schemas"]["AlvoDoLote"][];
+            /** Format: int32 */
+            recorrencias: number | string;
+        };
+        PedidoDePrevia: {
+            itens: components["schemas"]["ItemSelecionado"][];
+            acao: string;
+            filtros: components["schemas"]["FiltrosDoLote"];
+            /** Format: uuid */
+            responsavelId?: null | string;
+            nome?: null | string;
+            escolha?: components["schemas"]["EscolhaDeResponsavel"];
+        };
+        PreviaDoLote: {
+            nesteMes: components["schemas"]["OpcaoDoLote"];
+            completa: null | components["schemas"]["OpcaoDoLote"];
+            exigeConfirmacao: boolean;
+            motivoDoAlcance: null | string;
+        };
+        ForaDoTotal: {
+            /** Format: int32 */
+            quantidade: number | string;
+            valor: components["schemas"]["ValorExibido"];
         };
     };
     responses: never;

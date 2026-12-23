@@ -28,7 +28,8 @@ builder.Services.AddDbContext<BancoFinny>((sp, options) =>
     Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(arquivo))!);
     options.UseSqlite(new SqliteConnectionStringBuilder { DataSource = arquivo, ForeignKeys = true }.ToString());
 });
-builder.Services.AddScoped<ILeiturasFatura, LeiturasFatura>();
+builder.Services.AddScoped<LeiturasFatura>();
+builder.Services.AddScoped<ILeiturasFatura>(sp => sp.GetRequiredService<LeiturasFatura>());
 builder.Services.AddScoped<ConsultarFaturas>();
 builder.Services.AddScoped<ConsultarCartoes>();
 builder.Services.AddScoped<IVinculosDeCartao, VinculosDeCartao>();

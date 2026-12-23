@@ -17,13 +17,15 @@ public sealed class DistribuicaoPorResponsavel(LeituraPersistida leitura, IReadO
     public bool EstaDividida(Ocorrencia compra) => leitura.Divisoes.ContainsKey(compra.Id);
 
     /// <summary>
-    /// A compra segue a escolha da ADM, inteira ou em duas partes. O estorno segue a parcela que ele devolve, na mesma
-    /// proporção. O restante fica com Você.
+    /// A compra segue a escolha da ADM, inteira ou em duas partes. O estorno ou encargo que ela atribuiu fica com a pessoa
+    /// escolhida. Sem essa escolha, o estorno segue a parcela que ele devolve, na mesma proporção, e o restante fica com Você.
     /// </summary>
     public IReadOnlyList<ParteDoResponsavel> Partes(Ocorrencia item)
     {
         var centavos = item.Cobranca.Centavos;
         var ehCompra = item.Cobranca.Natureza == Natureza.Compra;
+        if (!ehCompra && Atribuicao(item) is { Propria: true } escolhida)
+            return [new(Encontrar(escolhida.ResponsavelId), centavos)];
         var compra = ehCompra ? item : comprasEstornadas.GetValueOrDefault(item.Id);
         if (compra is null) return [new(Responsavel.Voce, centavos)];
         if (!leitura.Divisoes.TryGetValue(compra.Id, out var divisao))
@@ -33,6 +35,9 @@ public sealed class DistribuicaoPorResponsavel(LeituraPersistida leitura, IReadO
             ? (divisao.PrimeiraParteCentavos, divisao.SegundaParteCentavos) : divisao.Ratear(centavos);
         return [new(Encontrar(divisao.PrimeiroResponsavelId), primeira), new(Encontrar(divisao.SegundoResponsavelId), segunda)];
     }
+
+    public IReadOnlyList<ParteDoResponsavel> PartesNoTotal(Ocorrencia item) =>
+        item.OcultaDoTotal ? [] : Partes(item);
 
     /// <summary>Os nomes de quem responde pela ocorrência, como <c>Você e Gabi</c>.</summary>
     public string Nomes(Ocorrencia item) => string.Join(" e ", Partes(item).Select(parte => parte.Responsavel.Nome));

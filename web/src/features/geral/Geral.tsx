@@ -218,7 +218,10 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
   const gastos = useGastos(contexto, exibirResposta);
   const [adicionando, definirAdicionando] = useState<'lancamento' | 'responsavel'>();
   const [responsavelAdicionado, definirResponsavelAdicionado] = useState<string>();
-  const ocupado = atualizando || ajustando !== null || atribuicoes.emAndamento || tipos.salvando || gastos.salvando !== undefined;
+  const [lugarDosOcultos, definirLugarDosOcultos] = useState<HTMLDivElement | null>(null);
+  const [gravandoLote, definirGravandoLote] = useState(false);
+  const [mudancaDosCartoes, contarMudancaDosCartoes] = useState(0);
+  const ocupado = gravandoLote || atualizando || ajustando !== null || atribuicoes.emAndamento || tipos.salvando || gastos.salvando !== undefined;
 
   useEffect(() => {
     aoOcupar(ocupado);
@@ -280,6 +283,7 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
   function selecionar(cartoes?: string[]) {
     if (ocupado) return;
     definirSelecaoComFalha(undefined);
+    contarMudancaDosCartoes(vez => vez + 1);
     marcar(cartoes?.length === integral?.cartoesDaVisao?.length ? undefined : cartoes);
     void consultarRecorte(() => definirSelecaoComFalha({ cartoes }));
   }
@@ -518,7 +522,7 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
         !fatura ? (responsavelId ? <p className="abrindo" role="status"><span className="giro" aria-hidden="true" />Abrindo a fatura…</p> : <PrimeiraLeitura />) :
           <>
             <div className={fatura.pixEOutros && !responsavelId ? 'resumos com-pix' : 'resumos'}>
-              <ResumoFatura fatura={fatura} atualizando={atualizando} bloqueado={ocupado} atualizar={atualizar} />
+              <ResumoFatura fatura={fatura} atualizando={atualizando} bloqueado={ocupado} atualizar={atualizar} lugarDosOcultos={definirLugarDosOcultos} />
               {fatura.pixEOutros && !responsavelId && <ResumoDePixEOutros pix={fatura.pixEOutros} ver={() => mostrarPix('grupo')} />}
             </div>
             {!erro && <AvisoDeCobertura fatura={fatura} atualizando={atualizando} tentar={atualizar} />}
@@ -543,6 +547,8 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
             <ComprasSemVencimento fatura={fatura} bloqueado={ocupado} salvando={ajustando} falha={falhaDoAjuste}
               responder={(id, daFatura) => void responder(id, daFatura)} />
             {fatura.situacao !== 'primeiraLeitura' && integral && <ListaDeLancamentos integral={integral} responsavelId={responsavelId} acoes={acoes} contexto={contexto}
+              lugarDosOcultos={lugarDosOcultos} gravandoLote={gravandoLote} mudancaDosCartoes={mudancaDosCartoes} trocandoCartoes={!mesmaSelecao(marcados, confirmada)}
+              aoGravarLote={definirGravandoLote} aoConcluirLote={exibirResposta} aoConflitoDoLote={consultarRecorte}
               aoConsultar={definirFiltrada} aoReler={exibirReleitura}
               aoPerderRecorte={() => void consultarRecorte()} mostrarTodos={mostrarTodos}
               alvo={alvoDoPix} aoMostrar={() => mostrarPix(undefined)} adicionarLancamento={() => definirAdicionando('lancamento')}
