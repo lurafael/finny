@@ -91,9 +91,9 @@ O [plano](../.specs/features/fatura-certa-sem-pluggy/plan.md) foi aprovado em 22
 
 Referências no canvas: [Seleção em lote](../design/finny-canvas/project/Finny-2n-Selecao-Em-Lote.dc.html) · [Fora do total](../design/finny-canvas/project/Finny-2u-Fora-Do-Total.dc.html)
 
-### Pendência da Spec 08 · Pagamentos do Inter salvos como estorno
+### Pagamentos de fatura reconhecidos em qualquer banco
 
-O Inter envia alguns pagamentos da fatura com a descrição **PAGTO DEBITO AUTOMATICO**. A classificação não reconhece **PAGTO** e salva o pagamento como estorno. Em 23/12/2026, o banco local tinha quatro casos, todos em faturas fechadas, sem efeito na fatura em aberto. Corrigir na Spec 08, antes de comparar o valor oficial com os lançamentos. Se um caso chegar à fatura em aberto, ele reduz o total, e a correção precisa ser antecipada. [PluggyOrigem.cs](../api/src/Finny.Infrastructure/PluggyOrigem.cs)
+Feito em 23/12/2026, como primeira parte da Spec 08. Alguns pagamentos chegam sem a chave da Pluggy e eram salvos como estorno: quatro **PAGTO DEBITO AUTOMATICO** e um **Pagamento PIX**, todos em faturas fechadas. A regra olha primeiro `operationType` e `category`. Sem essa indicação, vale o crédito cujo texto começa com pagamento, pagto, pgto ou débito automático. Os lançamentos já salvos se corrigem na próxima atualização, quando a Pluggy os envia de novo. [PluggyOrigem.cs](../api/src/Finny.Infrastructure/PluggyOrigem.cs)
 
 ### Outros cartões e Pix na aba da pessoa
 
