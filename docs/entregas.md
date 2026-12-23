@@ -23,6 +23,7 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | 07.2 · [Lançamentos manuais e Pix e outros](#lançamentos-manuais-e-pix-e-outros) | Cadastrar um gasto fora do cartão e conferi-lo na coluna **Pix e outros** da faixa da pessoa e no grupo da lista. Entra após a 07.1 e antes da Spec 08. |
 | 07.3 · [Fatura certa quando a Pluggy falha](#fatura-certa-quando-a-pluggy-falha) | Ver no Santander as parcelas que continuam em janeiro, cada compra na fatura certa e o painel de compras sem vencimento vazio. Entra após a 07.2 e antes da Spec 08. |
 | 07.4 · [Selecionar vários lançamentos](#selecionar-vários-lançamentos) | Marcar vários lançamentos, atribuir todos de uma vez ou ocultá-los do total, e depois mostrá-los de novo. Entra após a 07.3 e antes da Spec 08. |
+| 07.5 · [Outros cartões e Pix na aba da pessoa](#outros-cartões-e-pix-na-aba-da-pessoa) | Abrir a aba da Mãe e encontrar a parte dela nas compras feitas em cartões de outras pessoas, com o mesmo valor da linha dela na **Geral**. Entra após a 07.4. |
 | 09 · Compartilhar por responsável para leitura | A conta ADM concede e revoga a leitura por responsável. Com uma segunda conta, confira os cartões vinculados, os valores atribuídos em outras faturas e o bloqueio após a revogação. |
 | 10 · Delegar a revisão por responsável | A conta ADM concede a edição dos cartões de um responsável e verifica que a pessoa pode atribuir ou dividir lançamentos no recorte concedido. |
 | 08 · Conferir uma fatura fechada | Selecionar um vencimento e comparar o valor oficial com os lançamentos persistidos do mesmo ciclo. |
@@ -93,6 +94,16 @@ Referências no canvas: [Seleção em lote](../design/finny-canvas/project/Finny
 ### Pendência da Spec 08 · Pagamentos do Inter salvos como estorno
 
 O Inter envia alguns pagamentos da fatura com a descrição **PAGTO DEBITO AUTOMATICO**. A classificação não reconhece **PAGTO** e salva o pagamento como estorno. Em 23/12/2026, o banco local tinha quatro casos, todos em faturas fechadas, sem efeito na fatura em aberto. Corrigir na Spec 08, antes de comparar o valor oficial com os lançamentos. Se um caso chegar à fatura em aberto, ele reduz o total, e a correção precisa ser antecipada. [PluggyOrigem.cs](../api/src/Finny.Infrastructure/PluggyOrigem.cs)
+
+### Outros cartões e Pix na aba da pessoa
+
+**Spec 07.5.** Documentada em 23/12/2026, com o visual aprovado pelo usuário. O [plano](../.specs/features/outros-cartoes-e-pix/plan.md) aguarda aprovação, e nada foi implementado. Hoje a aba soma só os cartões vinculados à pessoa, então a parte dela em uma compra do cartão de outra pessoa aparece na **Geral** e falta na aba.
+
+- **Faixa.** Na aba da pessoa, **Pix e outros** vira **Outros cartões e Pix** e soma o que é dela em outros cartões e no Pix (AD-075).
+- **Lista.** O grupo separa **Em outros cartões**, com o mês da fatura, de **Pix e outros**, com o mês do gasto. A linha mostra o valor da compra e o cartão, e a coluna **Valor** mostra só a parte da pessoa (AD-076).
+- **O que não muda.** O cartão preto continua com a fatura dos cartões da pessoa. A **Geral** continua com **Pix e outros** e com os mesmos valores.
+
+A sequência é atualizar o canvas, entregar a S1, com o valor e a lista, e a S2, com busca, origem e seleção. Referência: [Aba da Mãe](../.specs/features/outros-cartoes-e-pix/captures/aba-da-mae.png)
 
 ### Últimas parcelas
 
