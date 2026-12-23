@@ -13,9 +13,9 @@ A ADM consegue marcar um conjunto de lançamentos, atribuí-lo a uma pessoa de u
 | Must never | Mechanism | Criterion |
 | --- | --- | --- |
 | Alterar lançamentos que sumiram do resultado, sobrescrever uma revisão concorrente ou gravar parte de um lote | A interface envia os IDs do resultado confirmado, a prévia vincula IDs e versões, e o servidor compara o estado esperado na transação | 5, 10 |
-| Substituir uma divisão sem confirmar o conjunto afetado | O servidor monta a prévia dos alvos após expandir o alcance das parcelas e exige a confirmação para alvos divididos | 8, 9 |
+| Aplicar uma atribuição em série ou remover divisões com um alcance diferente do escolhido | A confirmação usa uma prévia dos alvos e das versões para cada alcance. A gravação valida a prévia escolhida | 8, 9 |
 | Perder valores do banco, outras parcelas, responsáveis ou divisões ao ocultar | A ocultação é uma revisão local da ocorrência e os agregados descontam seu valor com sinal | 13, 14 |
-| Restaurar lançamentos fora do recorte anunciado | A ação de restauração envia os IDs ocultos do cartão-resumo em exibição | 17 |
+| Restaurar lançamentos que os filtros ativos excluíram | A ação em lote usa as ocorrências ocultas do resultado confirmado da lista. A interface aguarda quando o filtro está carregando | 15, 17 |
 
 ## External behavior
 
@@ -94,8 +94,8 @@ stateDiagram-v2
 5. WHEN a ADM muda de visão ou recorte de cartões THEN o Finny SHALL limpar as marcas. Com busca, categoria ou origem novas, o Finny SHALL desabilitar o lote durante a consulta e considerar somente as marcas que aparecem no novo resultado confirmado.
 6. WHEN a ADM abre **Atribuir a** THEN o Finny SHALL permitir encontrar um responsável existente ou escolher **Criar “nome”** com a busca usada pelo menu da linha, também em **Pix e outros**. Se a seleção contém estorno ou encargo, o controle explica quais itens precisam ser desmarcados antes de atribuir.
 7. WHEN a ADM escolhe o destino de lançamentos inteiros THEN o Finny SHALL gravar o mesmo responsável para cada selecionado e atualizar a lista e os totais do recorte.
-8. WHEN o lote inclui compra parcelada THEN o Finny SHALL abrir a escolha de alcance da Spec 06. **Todas as parcelas** respeita a elegibilidade da série e planeja cada série uma vez, ainda que duas linhas da mesma série estejam marcadas. A prévia inclui as parcelas alcançadas e suas divisões atuais. Se houver **Pix e outros** recorrente, o lote informa o alcance da atribuição para esses lançamentos separadamente.
-9. WHEN a prévia contém lançamentos divididos THEN o Finny SHALL mostrar os alvos que perderiam a divisão e aguardar a confirmação da ADM. **Desfazer** restaura as atribuições e partes anteriores de toda a operação quando as revisões ainda são as esperadas.
+8. WHEN a seleção inclui lançamentos parcelados, recorrentes ou divididos THEN o Finny SHALL abrir um único aviso que resume o efeito antes da gravação. **Confirmar** atribui as parcelas editáveis em faturas abertas e as próximas elegíveis da série, além da ocorrência selecionada e das próximas dos gastos recorrentes. **Aplicar só neste mês** atribui somente as ocorrências selecionadas nesta fatura ou neste mês. **Cancelar** volta à seleção sem gravar. Cada série é planejada uma vez.
+9. WHEN uma ocorrência dividida recebe o novo responsável dentro do alcance escolhido THEN o Finny SHALL atribuir o valor inteiro à pessoa e encerrar a divisão daquela ocorrência. **Desfazer** restaura as atribuições e partes anteriores de toda a operação quando as revisões ainda são as esperadas.
 10. IF um alvo ficou indisponível, perdeu permissão ou mudou desde a revisão confirmada THEN o Finny SHALL recusar a mudança inteira, sinalizar a falha, manter a seleção ainda válida e permitir nova tentativa. Repetir o mesmo comando com o mesmo ID retorna o resultado gravado. Uma sessão sem permissão recebe 401 ou 403 conforme a autenticação.
 11. WHEN a fatura em aberto está sem linhas editáveis THEN o Finny SHALL manter o estado vazio atual da revisão. O controle de selecionar todos aparece apenas com resultados editáveis.
 
@@ -103,12 +103,14 @@ stateDiagram-v2
 
 **Acceptance Criteria**
 
-12. WHEN a ADM aciona **Ocultar do total** THEN o Finny SHALL guardar a ocultação e mostrar a linha riscada e cinza, com **Fora do total** e **Mostrar**, conforme [Fora do total](captures/fora-do-total.png) ([estrutura](captures/fora-do-total.aria.yml)).
+12. WHEN a ADM aciona **Ocultar do total** THEN o Finny SHALL guardar a ocultação e mostrar a linha riscada e cinza, com **Fora do total** e **Mostrar**, conforme [Fora do total](captures/fora-do-total.png) ([estrutura](captures/fora-do-total.aria.yml)) e o ajuste visual da AD-068.
 13. WHILE um lançamento está oculto o Finny SHALL retirar sua contribuição dos subtotais do cartão, do banco, da fatura e dos totais por responsável. Em **Pix e outros**, a contribuição sai do total correspondente. Ocultar um crédito de R$ 10,00 aumenta em R$ 10,00 o total em que ele contribuía.
 14. WHEN a ADM oculta uma parcela THEN o Finny SHALL gravar a ocultação somente naquela ocorrência, preservar a atribuição e a divisão e mantê-la ao recarregar ou reler a mesma ocorrência. Quando o Finny confirma que o banco substituiu um ajuste manual pela cobrança equivalente no mesmo ciclo, a ocorrência que passa a valer herda a ocultação. A conferência com o total oficial da 07.3 segue os valores bancários de origem.
-15. WHILE o cartão-resumo inclui linhas ocultas o Finny SHALL mostrar a quantidade, a soma com sinal e **Mostrar todos**. Reduzir a lista por busca ou categoria preserva o resumo integral do recorte.
-16. WHEN a ADM aciona **Mostrar** na linha THEN o Finny SHALL devolver aquela ocorrência aos seus totais, com a composição que já estava gravada.
-17. WHEN a ADM aciona **Mostrar todos** THEN o Finny SHALL restaurar as ocorrências ocultas do recorte indicado no cartão-resumo, incluindo as que a busca escondeu.
+15. WHILE o resultado confirmado da lista inclui linhas ocultas o Finny SHALL mostrar a quantidade e a soma com sinal desses lançamentos junto de **Mostrar todos** no cartão-resumo. A busca e a categoria continuam filtrando a lista. O total da fatura segue o recorte de visão e cartões.
+16. WHEN a ADM aciona **Mostrar** na linha THEN o Finny SHALL devolver aquela ocorrência aos seus totais, com a composição que já estava gravada. O botão usa a variante ghost de **Desfazer**.
+17. WHEN a ADM aciona **Mostrar todos** THEN o Finny SHALL restaurar somente os ocultos que aparecem no resultado confirmado da visão, dos cartões, da origem, da categoria e da busca ativos.
+    - Nubank e Inter têm ocultos. Com Nubank selecionado e busca por «mercado», só os ocultos do Nubank que correspondem à busca voltam ao total.
+    - Durante uma mudança de filtro, o botão aguarda o novo resultado confirmado.
 18. IF a gravação falha ou a ADM usa **Desfazer** após outra edição dos mesmos itens THEN o Finny SHALL manter a consistência de todo o lote, preservando edições posteriores e exibindo o erro quando houver conflito.
 
 ## Out of scope
@@ -120,23 +122,25 @@ stateDiagram-v2
 
 ## Assumptions
 
-| Assumption | Chosen default | Rationale | Confirmed? |
-| --- | --- | --- | --- |
-| Atribuição de linha já dividida | Confirmar explicitamente a substituição quando o lote contiver divisões, com **Desfazer** restaurando as partes | Uma troca de responsável afeta duas pessoas | n |
-| Alcance de ocultação e restauração | Seguir o canvas em cartões e **Pix e outros**. Restaurar no recorte da visão e dos cartões ativos, sem restringir à busca | A ação fica junto ao total, e o canvas inclui **Pix e outros** | n |
-| Estornos, encargos e Pix recorrente | Estornos e encargos participam da seleção para ocultar. A atribuição fica indisponível enquanto houver algum deles marcado. No Pix recorrente, atribuir só a ocorrência selecionada | Preserva a elegibilidade atual de atribuição e impede mudanças acidentais em meses seguintes | n |
-| Dados das capturas | Usar os exemplos fictícios nos testes e nas capturas, mantendo o app ligado aos dados da conta | As specs anteriores verificaram a tela assim | n |
+O lote reaproveita a elegibilidade individual de atribuição. Estornos e encargos podem ser ocultados, e a atribuição fica indisponível enquanto houver um item inelegível marcado. A verificação visual usa os dados fictícios das capturas conforme o padrão da AD-007.
 
-**Open questions:** blocks — confirmar as quatro decisões acima e os limites de proteção em **Must never**.
+**Open questions:** none
 
 ## Answers
 
 - AD-047 — “ocultar da fatura sabe? sair do total” e “aspecto cinza tipo desabilitado tbm e só o mostrar com algum destaque” — critérios 12 a 17.
 - AD-063 — “Quero” — incluir no roteiro depois da 07.3.
+- Atribuição em lote — “Acho que nao precisa disso, é só seguir para todos, quem esta recorrente altera todos, quem está dividido para de dividir como se tivesse feito a alteração na mao e assim por diante. Pode ser um aviso em tela que parcelados e recorrentes e divididos serão alterados junto, Confirma, Cancela, Marcar somente para esse mês, algo assim, oq acha? Faz sentido com o desenho de sistema q temos?” — criteria 8, 9. A proposta reaproveita os alcances de parcelas e de recorrência, e faz o equivalente a desfazer a divisão e atribuir o valor inteiro em uma transação. A atribuição individual direta hoje recusa uma ocorrência ainda dividida.
+- Restauração — “2 - botão mostrar todos? Q botao e esse?” — criteria 15, 17. O controle está no quadro **Fora do total**, junto da quantidade e da soma dos ocultos no cartão da fatura.
+- Fechamento da documentação — “Ok. show, entendi é isso ai se to filtrando nubank só eles vao ser desmarcados, segue o filtro ceritnho do que o cara ta vendo na tela. Esse mostrar quero q seja um botão ghost tbm igual o desfazer la. Pode finalizar a documentação” — criteria 8, 9, 12, 15, 16, 17 e AD-066 a AD-068.
 
 ## Differences from the source
 
-None - the product matches the source. As propostas em aberto na seção Assumptions dependem da decisão do usuário.
+| Source shows | Product shows | Confirmed |
+| --- | --- | --- |
+| Seletor de alcance para parceladas | Um aviso único resume o alcance e o efeito sobre recorrências e divisões e oferece **Confirmar**, **Aplicar só neste mês** e **Cancelar** | y - AD-066 |
+| **Mostrar todos** restaura os ocultos da amostra | A ação restaura os ocultos do resultado dos filtros ativos | y - AD-067 |
+| **Mostrar** usa botão de contorno | **Mostrar** usa o estilo ghost de **Desfazer** | y - AD-068 |
 
 ## Sources
 

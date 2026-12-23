@@ -79,11 +79,12 @@ O [plano](../.specs/features/fatura-certa-sem-pluggy/plan.md) foi aprovado em 22
 
 ### Selecionar vários lançamentos
 
-**Spec 07.4.** Entra depois da 07.3 e antes da Spec 08 (AD-063). A seleção age sobre os lançamentos e o total da fatura em aberto. O [plano](../.specs/features/selecao-em-lote/plan.md) liga os quadros do canvas aos critérios de seleção, atribuição, ocultação e restauração. A implementação começa após o aceite do plano.
+**Spec 07.4.** Entra depois da 07.3 e antes da Spec 08 (AD-063). A seleção age sobre os lançamentos e o total da fatura em aberto. O [plano final](../.specs/features/selecao-em-lote/plan.md) liga os quadros do canvas aos critérios de seleção, atribuição, ocultação e restauração. A implementação começa após o aceite do plano.
 
 - **Selecionar.** Marcar lançamentos um a um, todos os da lista ou só os visíveis com um filtro. A barra branca mostra quantos estão marcados e a soma deles (AD-048).
-- **Atribuir a.** Passar todos os marcados para a mesma pessoa.
-- **Ocultar do total.** A linha continua na lista, riscada e cinza, com **Mostrar** em destaque. O cartão da fatura informa quantos estão ocultos e o valor. Na compra parcelada, vale só para a parcela da fatura (AD-047).
+- **Atribuir a.** Passar todos os marcados para a mesma pessoa. Um aviso único explica o efeito em parcelados, recorrentes e divididos e permite confirmar o alcance, aplicar só neste mês ou cancelar (AD-066).
+- **Ocultar do total.** A linha continua na lista, riscada e cinza. Na compra parcelada, vale só para a parcela da fatura (AD-047).
+- **Mostrar.** O botão ghost na linha restaura aquele lançamento. **Mostrar todos** restaura só os ocultos que correspondem aos filtros ativos da lista (AD-067 e AD-068).
 
 Referências no canvas: [Seleção em lote](../design/finny-canvas/project/Finny-2n-Selecao-Em-Lote.dc.html) · [Fora do total](../design/finny-canvas/project/Finny-2u-Fora-Do-Total.dc.html)
 
