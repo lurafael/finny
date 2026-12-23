@@ -3,8 +3,11 @@
 [Índice do Finny](../../../README.md) · [Estado do projeto](../../STATE.md#handoff) · [Roteiro](../../../docs/entregas.md#outros-cartões-e-pix-na-aba-da-pessoa)
 
 **Visual approved**: 2026-12-23 - user: "Achei otimo, segue a tlc e cria a documentação"
-**Plan approval:** pendente. Os pontos que o usuário ainda não comentou estão em [Assumptions](#assumptions).
-**Break the plan:** ainda não feito.
+**Approved**: 2026-12-23 - user: "Aprovo o plano, mas siga meticulosamente a tlc"
+**Settled mid-build:** none
+**Review:** ainda não enviada
+**Fix pass:** ainda não feito
+**Break the plan:** round 1 - critical: 0 - high: 3. (1) A coluna pode mostrar um valor menor sem aviso quando falha a leitura do cartão de outra pessoa: o usuário escolheu não avisar (AD-078). (2) A lista e o grupo ficariam escondidos sem Pix no mês ou sem a leitura do cartão da própria pessoa: critério 18 e `ListaPorBanco.tsx` em Changes underneath. (3) A aba some quando a fatura do cartão da pessoa fecha antes das outras: o usuário escolheu tratar depois (AD-079). A rodada foi feita depois da aprovação, em 2026-12-23, porque tinha ficado pendente.
 
 ## Problem
 
@@ -33,17 +36,34 @@ None - a entrega só lê o que já está salvo no SQLite do Finny. A leitura da 
 O servidor calcula as partes e entrega a lista pronta. A interface troca o nome da coluna e do grupo nas abas e mostra dois blocos dentro dele.
 
 1. `ConsultarFaturas.Projetar` (exists) já monta a `DistribuicaoPorResponsavel` com a fatura inteira, então as partes não dependem do recorte da aba.
-2. `OutrosCartoes` (new, em `Finny.Application`) recebe os cartões abertos que não são da pessoa, escolhe as linhas em que ela tem parte e soma essas partes com `PartesNoTotal`.
+2. `OutrosCartoes` (door 1, em `Finny.Application`) recebe os cartões abertos que não são da pessoa, escolhe as linhas em que ela tem parte e soma essas partes com `PartesNoTotal`.
 3. `RevisaoDaFatura` (exists) aplica busca, categoria e origem às linhas novas e as inclui nas contagens.
-4. `GastosDaPessoa` e `GrupoDePixEOutros` (exist) mostram a coluna e o grupo com os dois blocos.
+4. `GastosDaPessoa` (exists) e `GrupoDePixEOutros` (exists) mostram a coluna e o grupo com os dois blocos.
 
 ```mermaid
 flowchart LR
-    F[Fatura em aberto inteira] --> D[DistribuicaoPorResponsavel]
-    D --> P[Cartões da pessoa] --> C[Cartão preto, categorias e bancos]
-    D --> O[Cartões de outras pessoas ou sem responsável] --> G[Outros cartões e Pix]
-    X[Pix e outros do mês atual] --> G
+    F["Fatura em aberto inteira (exists)"] --> C["1. ConsultarFaturas.Projetar e DistribuicaoPorResponsavel (exists)"]
+    C -->|cartões da pessoa| R["3. RevisaoDaFatura (exists)"]
+    C -->|cartões de outras pessoas ou sem responsável| O["2. OutrosCartoes com PartesNoTotal (door 1)"]
+    X["Pix e outros do mês atual (exists)"] --> R
+    O --> R
+    R --> G["4. GastosDaPessoa e GrupoDePixEOutros (exists)"]
 ```
+
+```mermaid
+erDiagram
+    CICLO ||--o{ COBRANCA : "reúne"
+    CICLO ||--o| VINCULO : "tem dono em"
+    COBRANCA ||--o| ATRIBUICAO : "inteira de"
+    COBRANCA ||--o| DIVISAO : "partes em"
+    RESPONSAVEL ||--o{ VINCULO : "possui"
+    RESPONSAVEL ||--o{ ATRIBUICAO : "recebe"
+    RESPONSAVEL ||--o{ DIVISAO : "recebe parte"
+```
+
+New: nothing - read only.
+
+States: none - a entrega só lê, e nenhum registro muda de estado.
 
 **Changes underneath**
 
@@ -52,7 +72,8 @@ flowchart LR
 | domain | Nada. As partes, a divisão e o vínculo já existem. |
 | stored data | Nada. Sem migração. |
 | contract | `FaturaAberta` ganha `OutrosCartoes`, preenchido só na aba de uma pessoa. O esquema da web é gerado de novo. |
-| readers | `RevisaoDaFatura`, `ResumoPessoal.tsx`, `PixEOutros.tsx`, `ListaDeLancamentos.tsx`, `useRevisao.ts`, `ResumoFatura.tsx` e `gastos.ts`. |
+| readers | `RevisaoDaFatura`, `ResumoPessoal.tsx`, `PixEOutros.tsx`, `ListaPorBanco.tsx`, `ListaDeLancamentos.tsx`, `useRevisao.ts`, `ResumoFatura.tsx` e `gastos.ts`. |
+| shared code | `RevisaoDaFatura.Projetar` recebe as linhas novas - chamada só por `ConsultarFaturas.Projetar`, em `FaturaAberta.cs`. `FaturaAberta` ganha um campo - lida também por `SelecionarLancamentos.cs`, que segue sem as linhas novas (critérios 12 e 13), e montada pelos testes. `lancamentosDe` não muda - usada por `ListaDeLancamentos.tsx` e `useAtribuicoes.ts`. |
 
 `ResumoFatura.tsx` descobre se a fatura está vazia ao comparar a quantidade total com a de **Pix e outros**. As linhas de outros cartões também precisam sair dessa conta.
 
@@ -93,13 +114,15 @@ A ADM abre a aba da Mãe e encontra o valor e a lista das partes dela que estão
 5. O Finny SHALL mostrar em cada linha de **Em outros cartões** a data, o nome, **Compra de R$ X** com o valor em destaque, o cartão com o final, o tipo, os responsáveis e, na coluna **Valor**, só a parte da pessoa. IF a compra é inteira da pessoa THEN a linha SHALL omitir **Compra de R$ X**, porque o valor já está na coluna.
     - dividida → **Mercado do Bairro**, Compra de **R$ 120,00**, Nubank · Final 5530, e R$ 60,00 em **Valor**
     - inteira de R$ 48,70 → nome, Nubank · Final 5530, e R$ 48,70 em **Valor**
-6. IF a leitura de algum cartão de outra pessoa está incompleta e não há valor conhecido da pessoa em outros cartões nem em **Pix e outros** THEN a coluna SHALL mostrar **Indisponível**. Com algum valor conhecido, SHALL mostrar a soma conhecida, sem etiqueta (AD-061).
+6. IF a leitura de algum cartão de outra pessoa está incompleta e não há valor conhecido da pessoa em outros cartões nem em **Pix e outros** THEN a coluna SHALL mostrar **Indisponível**. Com algum valor conhecido, SHALL mostrar a soma conhecida, sem etiqueta (AD-061) e sem aviso na aba (AD-078).
 7. O cartão preto, a distribuição dentro dele, **Parcelados e recorrentes**, **Compras do mês** e os bancos da lista SHALL continuar só com os cartões vinculados à pessoa.
 8. WHILE a aba mostra todos os cartões da pessoa e a leitura está completa, a parte dela nos próprios cartões, somada à parte em outros cartões, SHALL ser igual ao valor das faturas na linha dela em **Totais** da **Geral**. A conta inclui estornos e encargos, que não têm coluna na faixa.
     - Mãe: R$ 0,00 nos próprios cartões + R$ 109,85 em outros = R$ 109,85 na **Geral**
 9. Na **Geral**, o nome continua **Pix e outros**, e a coluna, o grupo, a origem e **Totais** SHALL ficar como estão.
 10. O filtro de cartões da aba SHALL manter o valor e as linhas de **Outros cartões e Pix**.
 11. A coluna, o grupo e as linhas SHALL caber sem rolagem lateral em 1280 × 900 e 375 × 844, conforme [Aba da Mãe no celular](captures/aba-da-mae-celular.png) ([estrutura](captures/aba-da-mae-celular.aria.yml)), só com os estilos que já existem na [folha de estilo](../../../design/finny-canvas/project/finny.css).
+18. WHILE há linhas em outros cartões o Finny SHALL mostrar a lista, a busca, o grupo e **Ver**, mesmo sem Pix no mês de ninguém e mesmo sem o total dos cartões da própria pessoa.
+    - cartão da Mãe sem leitura, sem Pix e R$ 60,00 no Nubank de Você → coluna com R$ 60,00, e **Ver** abre o grupo com a compra
 
 ### S2: Encontrar e conferir sem editar (P1)
 
@@ -119,7 +142,7 @@ As linhas novas participam da busca e dos filtros. A edição continua na **Gera
 ## Slices
 
 1. **Canvas.** Comparar o canvas online com a cópia local, levar o visual aprovado para `finny.js` e `dados.cjs`, gerar os quadros e conferir com o usuário. A [estrutura usada na prévia](#prévia-usada-na-aprovação) está descrita abaixo.
-2. **S1.** Servidor, contrato e tela, critérios 1 a 11.
+2. **S1.** Servidor, contrato e tela, critérios 1 a 11 e 18.
 3. **S2.** Busca, origem, seleção e ocultos, critérios 12 a 17.
 
 As duas fatias saem juntas para a `main`. A S1 sozinha deixaria as linhas novas fora da busca.
@@ -136,13 +159,14 @@ As duas fatias saem juntas para a `main`. A S1 sozinha deixaria as linhas novas 
 | --- | --- |
 | Editar, atribuir, ocultar ou selecionar pela aba uma compra do cartão de outra pessoa | A edição já existe na **Geral** e na aba de quem tem o cartão. |
 | Aba para quem não tem cartão vinculado | As abas seguem os cartões vinculados (Spec 07). Quem não tem cartão aparece em **Totais** da **Geral**. |
+| Manter a aba quando a fatura do cartão da pessoa fecha antes das outras | Continua a regra da Spec 07 (RESP-05). A correção fica para uma entrega própria antes da Spec 09 (AD-079). |
 | Atribuir automaticamente as compras do cartão à pessoa vinculada | O vínculo é separado da atribuição (AD-019). |
 | Acesso de outra conta a esses valores | Spec 09. Esta entrega prepara a lista que ela vai compartilhar. |
 | **Copiar resumo** e **Últimas parcelas** no app | Aparecem nas capturas porque fazem parte do canvas. No canvas, o texto de ajuda de **Copiar resumo** precisa usar o nome novo. |
 
 ## Assumptions
 
-O usuário aprovou o visual. Estes pontos são recomendações e aguardam a confirmação dele com o plano:
+O usuário confirmou estes pontos ao aprovar o plano em 2026-12-23. Eles foram apresentados no chat antes da aprovação:
 
 - Em outros cartões, a compra só pode ser consultada na aba. Quem quiser editar vai à **Geral** ou à aba de quem tem o cartão (critério 12).
 - A compra de outro cartão que está oculta não aparece na aba, para **Mostrar todos** não alterar algo que ali é só consulta (critério 16).
@@ -152,14 +176,17 @@ O usuário aprovou o visual. Estes pontos são recomendações e aguardam a conf
 
 **Efeito esperado nas outras abas.** Uma compra começa em **Você**, mesmo no cartão vinculado a outra pessoa. Por isso, a aba **Você** também vai mostrar as compras dos cartões da Mãe e da Gabi que ainda não foram atribuídas a elas. O valor confere com a **Geral**. Se essas compras são de quem usa o cartão, a ADM as passa com **Atribuir a**.
 
-**Open questions:** none
+**Open questions:** none - all resolved or logged above.
 
 ## Answers
 
+- Q1 · Avisar na aba quando a leitura do cartão de outra pessoa falhou - "Não avisar" - criterion 6 / AD-078.
+- Q2 · Aba que some quando a fatura do cartão da pessoa fecha antes das outras - "Tratar depois (Recommended)" - Out of scope / AD-079.
 - Problema - "na visao dela fica zerado os valores. Gostaria de uma ideia para q ela visse as divisoes de outros cartões. A visao geral esta certa." - criteria 1, 3, 8, 9.
 - Reaproveitar o grupo - "ja temos o pix e outros, n da pra usar dele e colocar como pix e outros cartoes?" - criteria 1, 4 / AD-075.
 - Estilo - "entao mas ai vc saiu da folha de estilos ne" - criterion 11.
 - Descrição da linha - "Compra de 120,00 | Sua parte R$ 60,00 já está otimo.", depois "· Cartão de Você / Tira isso da ultima linha" e "tira o | Sua parte R$ 49,85 / é literalmente a colna valor ne kkk" - criterion 5 / AD-076.
+- Aprovação do plano, depois de ver no chat os cinco pontos de Assumptions e o efeito na aba **Você** - "Aprovo o plano, mas siga meticulosamente a tlc" - criteria 5, 12, 13, 16 / Assumptions.
 - Visual final e documentação - "Achei otimo, segue a tlc e cria a documentação, segue a partir da main e faz toda a parte de doc, sem implementar." - criteria 1, 4, 5, 11.
 
 ## Differences from the source
@@ -169,7 +196,7 @@ O usuário aprovou o visual. Estes pontos são recomendações e aguardam a conf
 | O canvas usa **Pix e outros** na faixa e no grupo das abas | **Outros cartões e Pix** nas abas, com dois blocos. **Pix e outros** continua na **Geral** | y - AD-075 |
 | O [documento de produto](../../../docs/produto.md#configurações-e-compartilhamento), para a Spec 09, prevê mostrar o responsável do cartão de origem | A linha mostra só o nome do cartão e o final | y - AD-076 |
 | Na Spec 07.2, a coluna some quando não há Pix no mês | Na aba da pessoa, a coluna fica sempre visível | y - AD-075 |
-| A captura mostra a caixa do grupo com um Pix editável | A caixa marca só o Pix | n - Assumptions |
+| A captura mostra a caixa do grupo com um Pix editável | A caixa marca só o Pix | y - AD-077 |
 
 ## Prévia usada na aprovação
 
