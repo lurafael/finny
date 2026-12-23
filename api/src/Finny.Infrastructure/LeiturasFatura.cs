@@ -617,7 +617,10 @@ public sealed class LeiturasFatura(
             banco.Contas.Add(estado);
         }
 
-        var completos = leitura.Cobertura.Where(origem => origem.Completa && origem.Credito is not null)
+        var incompletas = leitura.Cobertura.Where(origem => !origem.Completa)
+            .Select(origem => (origem.Conexao, origem.Credito)).ToHashSet();
+        var completos = leitura.Cobertura.Where(origem => origem.Completa && origem.Credito is not null &&
+                !incompletas.Contains((origem.Conexao, null)) && !incompletas.Contains((origem.Conexao, origem.Credito)))
             .Select(origem => (origem.Conexao, origem.Credito)).ToHashSet();
         estado.UltimaTentativa = instante;
         var faturas = await GravarFaturasAsync(conta, leitura.Faturas, cancelamento);
@@ -779,12 +782,16 @@ public sealed class LeiturasFatura(
         }
 
         var mudaram = DecidirMeses(cobrancas.Values.Where(item => item is { Manual: false, Calculada: false }), recebidasAgora, faturas, completos);
-        var planejadas = await calculadas.CompletarAsync(cobrancas, faturas, completos, cancelamento);
+        // Uma cobrança com fatura oficial ainda sem mês depende de uma fatura que o banco não enviou.
+        var contasComFaturasConhecidas = completos.Except(cobrancas.Values.Where(item => item is
+            { Manual: false, Calculada: false, FaturaOficial: not null, Mes: null, Natureza: not Natureza.Pagamento })
+            .Select(item => (item.Conexao, (string?)item.Credito))).ToHashSet();
+        var planejadas = await calculadas.CompletarAsync(cobrancas, faturas, contasComFaturasConhecidas, cancelamento);
         // Vem antes da conferência, para o ajuste manual e o crédito do banco não entrarem juntos na soma.
         SubstituirEstornosManuais(cobrancas.Values, [.. recebidasAgora.Select(id => cobrancas[id]).Where(item =>
             item is { Natureza: Natureza.Estorno, MotivoPendente: null } &&
             EstornosParcelados.Identificar(item.ParaDominio().Cobranca) is not null).Select(item => item.Id)]);
-        Registrar(CalculadasPersistidas.Conferir(cobrancas, recebidasAgora, faturas, completos));
+        Registrar(CalculadasPersistidas.Conferir(cobrancas, recebidasAgora, faturas, contasComFaturasConhecidas));
         var completadas = planejadas.Where(item => item.Desfecho is null);
         // A resposta da pessoa abre o cartão só na consulta, por isso não conta aqui.
         var emAberto = cobrancas.Values.Where(item => item is { Manual: false, Calculada: false } && (recebidasAgora.Contains(item.Id) || mudaram.Contains(item.Id)) &&

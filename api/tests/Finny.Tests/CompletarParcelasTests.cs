@@ -202,8 +202,10 @@ public sealed partial class FaturaApiTests
         }
     }
 
-    [Fact(DisplayName = "FC-15 as calculadas de uma conexão que saiu da configuração não contam e voltam com ela")]
-    public async Task IgnorarConexaoRemovida()
+    [Theory(DisplayName = "FC-15 as calculadas de uma conexão que saiu da configuração não contam e voltam com ela")]
+    [InlineData("nova")]
+    [InlineData(null)]
+    public async Task IgnorarConexaoRemovida(string? novaConexao)
     {
         var pluggy = new PluggyFicticia { Transacoes = [Parcela(9, fatura: "dezembro")] };
         await using (var host = HostEm(pluggy, conexao: "item"))
@@ -212,14 +214,19 @@ public sealed partial class FaturaApiTests
             using var fatura = await AtualizarEConsultar(cliente);
             Assert.Equal("50.00", Total(fatura));
         }
-        await using (var trocada = HostEm(pluggy, conexao: "nova"))
+        await using (var trocada = HostEm(pluggy, conexao: novaConexao).WithWebHostBuilder(builder =>
+            builder.ConfigureServices(services => services.AddSingleton(new ConfiguracaoPluggy("ficticio", "ficticio",
+                novaConexao is null ? [] : [novaConexao])))))
         {
             using var cliente = trocada.CreateClient();
             using var antes = await Consultar(cliente);
             Assert.Null(antes.RootElement.GetProperty("vencimento").GetString());
-            // A conexão nova traz a mesma compra. Só as calculadas dela contam.
-            using var fatura = await AtualizarEConsultar(cliente);
-            Assert.Equal("50.00", Total(fatura));
+            if (novaConexao is not null)
+            {
+                // A conexão nova traz a mesma compra. Só as calculadas dela contam.
+                using var fatura = await AtualizarEConsultar(cliente);
+                Assert.Equal("50.00", Total(fatura));
+            }
         }
         await using var devolta = HostEm(pluggy, conexao: "item");
         using var navegador = devolta.CreateClient();
@@ -234,7 +241,7 @@ public sealed partial class FaturaApiTests
         {
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(relogio ?? new RelogioFixo { Dia = new(2026, 12, 22) });
-            if (conexao is not null) services.AddSingleton(new ConfiguracaoPluggy("ficticio", "ficticio", [conexao]));
+            services.AddSingleton(new ConfiguracaoPluggy("ficticio", "ficticio", [conexao ?? "item"]));
         }));
 
     private static string Parcela(int numero, string? fatura = null, string? previsto = null, string valor = "50", int total = 12,

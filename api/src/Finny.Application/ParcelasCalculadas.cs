@@ -70,17 +70,20 @@ public static class ParcelasCalculadas
     public static LeituraPersistida SemAsVencidas(
         LeituraPersistida leitura, FaturasDoBanco faturas, IReadOnlyCollection<string> conexoes)
     {
-        var calculados = leitura.Cobrancas.Where(SemConfirmacao).Select(item => MesDa(item.Cobranca)).ToHashSet();
-        if (calculados.Count == 0) return leitura;
-        var contam = calculados.Where(item => (conexoes.Count == 0 || conexoes.Contains(item.Conexao)) &&
+        var calculadas = leitura.Cobrancas.Where(item => item.Calculada).ToArray();
+        if (calculadas.Length == 0) return leitura;
+        var mesesCalculados = calculadas.Select(item => MesDa(item.Cobranca)).ToHashSet();
+        var contam = calculadas.Where(SemConfirmacao).Select(item => MesDa(item.Cobranca)).Distinct()
+            .Where(item => conexoes.Contains(item.Conexao) &&
             leitura.Hoje <= Vencimento(leitura, faturas, item).AddDays(DiasDepoisDoVencimento)).ToHashSet();
-        Ocorrencia[] cobrancas = [.. leitura.Cobrancas.Where(item => !SemConfirmacao(item) || contam.Contains(MesDa(item.Cobranca)))];
+        Ocorrencia[] cobrancas = [.. leitura.Cobrancas.Where(item => !item.Calculada ||
+            (SemConfirmacao(item) ? contam.Contains(MesDa(item.Cobranca)) : conexoes.Contains(item.Cobranca.Conexao)))];
         var comCobranca = cobrancas.Where(item => !item.Manual && item.Cobranca is { Mes: not null, FaturaOficial: null })
             .Select(item => MesDa(item.Cobranca)).ToHashSet();
         return leitura with
         {
             Cobrancas = cobrancas,
-            Ciclos = [.. leitura.Ciclos.Where(ciclo => !ciclo.Aberto || !calculados.Contains((ciclo.Conexao, ciclo.Credito, ciclo.Mes)) ||
+            Ciclos = [.. leitura.Ciclos.Where(ciclo => !ciclo.Aberto || !mesesCalculados.Contains((ciclo.Conexao, ciclo.Credito, ciclo.Mes)) ||
                 comCobranca.Contains((ciclo.Conexao, ciclo.Credito, ciclo.Mes)))],
         };
     }

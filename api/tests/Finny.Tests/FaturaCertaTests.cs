@@ -192,8 +192,8 @@ public sealed partial class FaturaApiTests
             var corpo = caminho switch
             {
                 "/auth" => """{"apiKey":"fake"}""",
-                "/accounts" => """
-                    {"totalPages":1,"results":[{"id":"santander","subtype":"CREDIT_CARD","name":"Santander","number":"7101","currencyCode":"BRL",
+                "/accounts" => $$$"""
+                    {"totalPages":{{{(incompleta ? 2 : 1)}}},"results":[{"id":"santander","subtype":"CREDIT_CARD","name":"Santander","number":"7101","currencyCode":"BRL",
                      "creditData":{"additionalCards":[{"number":"7102"}]}}]}
                     """,
                 "/bills" => $$"""{"totalPages":{{(incompleta ? 2 : 1)}},"results":[{{(incompleta ? "" : Faturas)}}]}""",

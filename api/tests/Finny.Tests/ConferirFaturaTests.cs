@@ -77,17 +77,37 @@ public sealed partial class FaturaApiTests
         async Task<string?> NuloSeVazio(string sql) => await Escalar(sql) is { Length: > 0 } valor ? valor : null;
     }
 
-    [Fact(DisplayName = "FC-16 a leitura incompleta não confere a fatura, e a próxima leitura completa confere")]
-    public async Task NaoConferirIncompleta()
+    [Theory(DisplayName = "FC-16 a leitura incompleta não confere a fatura, e a próxima leitura completa confere")]
+    [InlineData("/v2/transactions")]
+    [InlineData("/accounts")]
+    public async Task NaoConferirIncompleta(string caminho)
     {
         var pluggy = new PluggyFicticia { Transacoes = ComJaneiroAberto };
         await using var host = HostEm(pluggy);
         using var cliente = host.CreateClient();
         using var antes = await AtualizarEConsultar(cliente);
-        (pluggy.Faturas, pluggy.Transacoes, pluggy.Falha) = (Faturas + Fechada("janeiro", "2027-01", 100), ComJaneiroFechado, "/v2/transactions");
+        (pluggy.Faturas, pluggy.Transacoes, pluggy.Falha) = (Faturas + Fechada("janeiro", "2027-01", 100), ComJaneiroFechado, caminho);
         using var parcial = await AtualizarEConsultar(cliente);
         Assert.Equal("9=banco 10=aberta 11=aberta 12=aberta", await Escalar(Situacoes));
         pluggy.Falha = null;
+        using var completa = await AtualizarEConsultar(cliente);
+        Assert.Equal("9=banco 10=descartada 11=descartada 12=descartada", await Escalar(Situacoes));
+    }
+
+    [Fact(DisplayName = "FC-01 e FC-16 um billId desconhecido adia a conferência até o banco enviar a fatura")]
+    public async Task AguardarFaturaDesconhecida()
+    {
+        var pluggy = new PluggyFicticia { Transacoes = ComJaneiroAberto };
+        await using var host = HostEm(pluggy);
+        using var cliente = host.CreateClient();
+        using var antes = await AtualizarEConsultar(cliente);
+
+        pluggy.Faturas += Fechada("janeiro", "2027-01", 100);
+        pluggy.Transacoes = [.. ComJaneiroFechado, Posto(fatura: "fevereiro", id: "outra")];
+        using var parcial = await AtualizarEConsultar(cliente);
+        Assert.Equal("9=banco 10=aberta 11=aberta 12=aberta", await Escalar(Situacoes));
+
+        pluggy.Faturas += Fechada("fevereiro", "2027-02", 100);
         using var completa = await AtualizarEConsultar(cliente);
         Assert.Equal("9=banco 10=descartada 11=descartada 12=descartada", await Escalar(Situacoes));
     }

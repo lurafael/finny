@@ -552,7 +552,9 @@ Terceira fatia da Spec 07.3, implementada em 22/12/2026. Muda só o servidor, se
 - **Créditos.** A conferência também aceita a soma sem os créditos lançados até o vencimento da fatura anterior, como faz o Santander.
 - **Leitura incompleta.** Não confere nada.
 
-**Verificação.** Passaram 463 testes do servidor e 220 da interface com dados fictícios, além da checagem TypeScript. O contrato gerado pelo servidor é igual a `web/openapi/finny.json`. Em uma cópia do banco real, sem consultar a Pluggy, repetir a leitura não mudou nada, e o fechamento simulado de janeiro confirmou ou descartou as parcelas conforme o total. [Resultado](../.specs/features/fatura-certa-sem-pluggy/plan.md#resultado-da-s3)
+**Verificação.** Passaram 466 testes do servidor e 220 da interface com dados fictícios, além da checagem TypeScript. O contrato gerado pelo servidor é igual a `web/openapi/finny.json`. Em uma cópia do banco real, sem consultar a Pluggy, repetir a leitura não mudou nada, e o fechamento simulado de janeiro confirmou ou descartou as parcelas conforme o total. [Resultado](../.specs/features/fatura-certa-sem-pluggy/plan.md#resultado-da-s3)
+
+**Revisão da Spec 07.3.** Foram corrigidos três casos confirmados pela revisão independente. Uma falha ao listar as contas da conexão ou um `billId` ainda desconhecido adia a conferência. Retirar a última conexão tira suas calculadas do total e libera a Geral de meses sustentados só por elas. [Revisão](../.specs/features/fatura-certa-sem-pluggy/review.md)
 
 **Leitura do código.** Comece por `Conferir`, em [ConferenciaDaFatura.cs](../api/src/Finny.Application/ConferenciaDaFatura.cs). A regra principal está em `Cobradas`, que escolhe as calculadas que completam o total. [CalculadasPersistidas.cs](../api/src/Finny.Infrastructure/CalculadasPersistidas.cs) grava a decisão. As regras estão testadas em [ConferenciaDaFaturaTests.cs](../api/tests/Finny.Tests/ConferenciaDaFaturaTests.cs), e a jornada completa, em [ConferirFaturaTests.cs](../api/tests/Finny.Tests/ConferirFaturaTests.cs).
 

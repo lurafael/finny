@@ -4,8 +4,8 @@
 
 **Approved**: 2026-12-22 - user: "Aprovo o plano"
 **Settled mid-build:** none
-**Review:**
-**Fix pass:**
+**Review:** sent at 29bcdfa - reenviada ao retomar a sessão, pois a primeira revisão foi interrompida antes do parecer. [Revisão independente](review.md).
+**Fix pass:** done - conserva as calculadas quando a conexão tem leitura parcial ou há uma fatura oficial pendente. Retira as calculadas da Geral quando sai a última conexão.
 **Break the plan:** round 1 - critical: 4, high: 4 - Parcela calculada podia prender a **Geral** em um mês que nunca fecha: ela deixa de segurar o mês (criterion 15). A trava por conta podia deixar o Santander vazio e não protegia os outros bancos: a regra passa a ser por compra (criterion 9). `billId` desconhecido e compra de mês já fechado sumiam sem aviso (criteria 1 e 4). `Desfecho` escondia a cobrança real que chegasse depois (door 2, criterion 11). Uma soma que não bate mantinha a parcela errada para sempre: a conferência testa uma parcela por vez, e duas faturas sem confirmação encerram a série (criteria 16 e 17). A regra passava por cima da resposta da pessoa (criterion 2). **Todas as parcelas** alcançava só a primeira: as demais nascem junto com a compra e herdam a revisão (criteria 8 e 13).
 
 ## Problem
@@ -266,6 +266,7 @@ Implementada em 22/12/2026, no commit `feat(finny): confere a fatura fechada com
 - **Créditos do criterion 18.** Só saem da soma os créditos com o dia do lançamento informado pelo banco. Com a data da transação no lugar dele, faturas que batem deixariam de bater.
 - **Confirmada depois do prazo.** O prazo do criterion 15 vale para a fatura que não chegou. A calculada confirmada continua na leitura depois dele.
 - **Ensaio.** Em uma cópia do banco real, sem consultar a Pluggy, gravar as mesmas cobranças não mudou nada. Com o fechamento de janeiro simulado, o Finny confirmou as 27 calculadas, descartou só a cancelada ou não decidiu, conforme o total. Nas faturas já fechadas desde agosto de 2026, 222 parcelas reais foram escondidas, uma por vez: o total confirmou 215, deixou 7 sem decisão e não descartou nenhuma. A cópia foi apagada.
+- **Revisão da Spec 07.3.** A falha ao listar as contas da conexão passa a contar como leitura incompleta. Uma cobrança com `billId` de fatura ainda desconhecida adia a criação de calculadas e a conferência pelo total até chegar a fatura. Ao retirar a última conexão, saem do total as calculadas e deixam de abrir a Geral os ciclos sustentados só por elas. As três correções têm testes de regressão com dados fictícios. [Achados](review.md)
 
 ## Out of scope
 
