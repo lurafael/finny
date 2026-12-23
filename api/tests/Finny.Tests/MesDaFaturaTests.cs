@@ -50,6 +50,28 @@ public sealed class MesDaFaturaTests
         Assert.Equal("2027-02", MesDaFatura.Decidir(new([Dezembro]), [respondida, seguinte])[seguinte.Id]);
     }
 
+    [Fact(DisplayName = "FC-08 a 11/12 ocupa janeiro pela sequência, e a 12/12 prevista para janeiro vai para fevereiro")]
+    public void EmpurrarDepoisDaSequencia() => Assert.Equal(["2026-12", "2027-01", "2027-02"], Decidir([Dezembro],
+        [Parcela(10) with { FaturaOficial = "dezembro", Data = new(2026, 11, 1) }, Prevista(11, "2026-12", new(2026, 1, 28)), Prevista(12, "2027-01", new(2026, 12, 28))]));
+
+    [Fact(DisplayName = "FC-08 cada previsão que repete o mês anterior empurra a parcela, e as seguintes continuam em ordem")]
+    public void EmpurrarEmCadeia() => Assert.Equal(["2027-01", "2027-02", "2027-03", "2027-04", "2027-05"], Decidir([Dezembro],
+        [Prevista(2, "2027-01", new(2026, 11, 25)), Prevista(3, "2027-01", new(2026, 12, 25)), Prevista(4, "2027-02", new(2027, 1, 25)),
+            Prevista(5, "2027-04", new(2027, 2, 25)), Prevista(6, "2027-04", new(2027, 3, 25))]));
+
+    [Fact(DisplayName = "FC-08 as parcelas antecipadas têm a mesma data e ficam na fatura prevista, junto da parcela do mês")]
+    public void ManterAntecipadas() => Assert.Equal(["2027-01", "2027-01", "2027-01"], Decidir([Dezembro],
+        [Prevista(10, "2027-01", new(2026, 12, 1)), Prevista(11, "2027-01", new(2026, 12, 17)), Prevista(12, "2027-01", new(2026, 12, 17))]));
+
+    [Fact(DisplayName = "FC-08 as parcelas de uma compra estornada ficam na fatura prevista")]
+    public void ManterEstornadas() => Assert.Equal(["2027-01", "2027-01", "2027-01"], Decidir([Dezembro],
+        [Prevista(11, "2027-01", new(2026, 12, 1)), Prevista(12, "2027-01", new(2026, 12, 2)),
+            Prevista(12, "2027-01", new(2026, 12, 5)) with { Descricao = "Est PCJ Everest -12/12", Natureza = Natureza.Estorno, Centavos = -1000 }]));
+
+    [Fact(DisplayName = "FC-08 duas parcelas que o banco cobrou na mesma fatura fechada continuam nela")]
+    public void ManterFaturaDoBanco() => Assert.Equal(["2026-12", "2026-12"], Decidir([Dezembro],
+        [Parcela(10) with { FaturaOficial = "dezembro", Data = new(2026, 11, 1) }, Parcela(11) with { FaturaOficial = "dezembro", Data = new(2026, 11, 28) }]));
+
     [Theory(DisplayName = "FC-03 outra compra, parcela posterior e número repetido não decidem")]
     [InlineData("outra")]
     [InlineData("posterior")]
@@ -119,6 +141,8 @@ public sealed class MesDaFaturaTests
 
     private static CobrancaBancaria Compra() => new("item", "c1", "tx", null, "2345", null, "Mercado", new(2026, 12, 1), 1000,
         Natureza.Compra, null, null, null, null, null);
+
+    private static CobrancaBancaria Prevista(int numero, string mes, DateOnly data) => Parcela(numero) with { MesPrevisto = mes, Data = data };
 
     private static CobrancaBancaria Parcela(int numero) => Compra() with
     {

@@ -696,3 +696,15 @@ Pedido do usuário em 23/12/2026. Muda o servidor e a interface, sem migração 
 **Verificação.** Passaram 497 testes do servidor e 246 da interface com dados fictícios, além da checagem TypeScript e do pacote da web. A [revisão independente](../.specs/features/outros-cartoes-e-pix/review.md) achou um R$ 0,00 indevido, quando o único Pix da pessoa estava oculto e faltava ler um cartão, e quatro diferenças visuais desta entrega. Tudo isso foi corrigido. Seis diferenças que o app já tinha em relação ao canvas aguardam a decisão do usuário. O contrato gerado pelo servidor é igual a `web/openapi/finny.json`. A jornada foi feita no navegador com a API e o SQLite do Finny e um banco fictício, em 1280 × 900 e 375 × 844. A linha da Mãe na **Geral** e a parte dela na aba mostraram R$ 158,55. Falta a conferência com a fatura real.
 
 **Leitura do código.** Comece por `Linhas` e `Projetar`, em [OutrosCartoes.cs](../api/src/Finny.Application/OutrosCartoes.cs), chamados por `ConsultarFaturas.Projetar`. A regra principal é que a parte nos próprios cartões, somada à parte em outros, seja igual à linha da pessoa na **Geral**. Ela é verificada em `ConferirComGeral`, em [OutrosCartoesTests.cs](../api/tests/Finny.Tests/OutrosCartoesTests.cs). Na tela, veja [OutrosCartoes.tsx](../web/src/features/geral/OutrosCartoes.tsx) e [outros-cartoes.spec.ts](../web/tests/outros-cartoes.spec.ts).
+
+### Ajuste · Duas parcelas na mesma fatura
+
+Pedido do usuário em 23/12/2026, ao comparar a fatura aberta com os apps dos bancos. Muda só o servidor, sem migração.
+
+- **Regra.** Se a previsão do banco põe uma parcela na fatura que já tem a anterior da mesma compra, ela vai para o mês seguinte. As próximas continuam em ordem.
+- **Exceções.** Parcelas antecipadas, com a mesma data, e compras estornadas ficam juntas.
+- **Fechamento.** Vale a fatura que o banco informar.
+
+**Verificação.** Passaram 502 testes do servidor com dados fictícios. Em uma cópia do banco real, com 3.029 lançamentos, só quatro parcelas mudaram de mês, e Inter e Nubank ficam iguais aos apps dos bancos. Em 23/12/2026, o usuário conferiu no app e aprovou.
+
+**Leitura do código.** A regra é `Repete`, em [MesDaFatura.cs](../api/src/Finny.Application/MesDaFatura.cs). Os testes são os **FC-08**, em [MesDaFaturaTests.cs](../api/tests/Finny.Tests/MesDaFaturaTests.cs).

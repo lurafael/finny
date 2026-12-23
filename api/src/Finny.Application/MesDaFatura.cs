@@ -24,7 +24,8 @@ public sealed record CobrancaADecidir(Guid Id, string? MesSalvo, Ocorrencia Ocor
 
 /// <summary>
 /// Decide em qual fatura cada cobrança entra. A ordem é a fatura informada pelo banco, a resposta da pessoa, a previsão do
-/// banco, a sequência das parcelas e o fechamento. Sem nenhum desses dados, a compra fica sem mês e a pessoa responde.
+/// banco, a sequência das parcelas e o fechamento. A previsão que repete a fatura da parcela anterior cede à sequência, salvo
+/// na antecipação e na compra estornada. Sem nenhum desses dados, a compra fica sem mês e a pessoa responde.
 /// </summary>
 public static class MesDaFatura
 {
@@ -48,7 +49,8 @@ public static class MesDaFatura
             var cobranca = item.Ocorrencia.Cobranca;
             var mes = cobranca.FaturaOficial is { } oficial ? (oficiais.TryGetValue(oficial, out var informado) ? informado : item.MesSalvo)
                 : !item.Reavaliar ? item.MesSalvo
-                : Previsto(cobranca) ?? anteriores.Seguir(item) ?? PeloFechamento(cobranca);
+                : Previsto(cobranca) is { } previsto && !anteriores.Repete(item, previsto) ? previsto
+                : anteriores.Seguir(item) ?? PeloFechamento(cobranca);
             decididos[item.Id] = mes;
             anteriores.Registrar(item, ComResposta(mes, null, item.Ocorrencia.Resposta).Mes);
         }
@@ -92,18 +94,35 @@ public static class MesDaFatura
         .AddMonths(meses).ToString("yyyy-MM", CultureInfo.InvariantCulture);
 
     /// <summary>As parcelas já decididas de cada compra. Uma parcela não identificada não segue nenhuma.</summary>
-    private sealed class ParcelasAnteriores(IEnumerable<CobrancaADecidir> cobrancas)
+    private sealed class ParcelasAnteriores
     {
-        // Uma cobrança em conciliação pode ser a cópia de outra parcela.
-        private readonly ComprasParceladas compras = new(cobrancas.Where(item => item.Ocorrencia.MotivoPendente != "identidade")
-            .Select(item => (item.Id, item.Ocorrencia.Cobranca)));
+        private readonly ComprasParceladas compras;
+        private readonly HashSet<Guid> juntas;
         private readonly Dictionary<CompraParcelada, (int Numero, string Mes)> ultimas = [];
+
+        public ParcelasAnteriores(IReadOnlyList<CobrancaADecidir> cobrancas)
+        {
+            // Uma cobrança em conciliação pode ser a cópia de outra parcela.
+            compras = new(cobrancas.Where(item => item.Ocorrencia.MotivoPendente != "identidade")
+                .Select(item => (item.Id, item.Ocorrencia.Cobranca)));
+            // O banco põe na mesma fatura as parcelas antecipadas, que têm a mesma data, e as de uma compra estornada.
+            var estornadas = cobrancas.Select(item => item.Ocorrencia.Cobranca).Where(cobranca => cobranca.Natureza == Natureza.Estorno)
+                .Select(SerieDeParcelas.ChaveDaCompra).OfType<SerieDeParcelas.Chave>().ToHashSet();
+            juntas = [.. cobrancas.Where(item => compras.De(item.Id) is not null)
+                .GroupBy(item => (Compra: compras.De(item.Id)!, item.Ocorrencia.Cobranca.Data))
+                .Where(grupo => grupo.Count() > 1 || estornadas.Contains(grupo.Key.Compra.Chave)).SelectMany(grupo => grupo).Select(item => item.Id)];
+        }
 
         public void Registrar(CobrancaADecidir item, string? mes)
         {
             if (mes is not null && compras.De(item.Id) is { } compra)
                 ultimas[compra] = (item.Ocorrencia.Cobranca.Parcela!.Value, mes);
         }
+
+        /// <summary>O mês já tem a parcela anterior da compra, e o banco não juntou as duas de propósito.</summary>
+        public bool Repete(CobrancaADecidir item, string mes) => !juntas.Contains(item.Id) &&
+            compras.De(item.Id) is { } compra && ultimas.TryGetValue(compra, out var anterior) &&
+            anterior.Numero < item.Ocorrencia.Cobranca.Parcela && string.CompareOrdinal(mes, anterior.Mes) <= 0;
 
         /// <summary>O mês da maior parcela anterior mais a diferença entre os números.</summary>
         public string? Seguir(CobrancaADecidir item) =>
