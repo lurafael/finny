@@ -23,10 +23,12 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | 07.2 · [Lançamentos manuais e Pix e outros](#lançamentos-manuais-e-pix-e-outros) | Cadastrar um gasto fora do cartão e conferi-lo na coluna **Pix e outros** da faixa da pessoa e no grupo da lista. Entra após a 07.1 e antes da Spec 08. |
 | 07.3 · [Fatura certa quando a Pluggy falha](#fatura-certa-quando-a-pluggy-falha) | Ver no Santander as parcelas que continuam em janeiro, cada compra na fatura certa e o painel de compras sem vencimento vazio. Entra após a 07.2 e antes da Spec 08. |
 | 07.4 · [Selecionar vários lançamentos](#selecionar-vários-lançamentos) | Marcar vários lançamentos, atribuir todos de uma vez ou ocultá-los do total, e depois mostrá-los de novo. Entra após a 07.3 e antes da Spec 08. |
-| 08 · Conferir uma fatura fechada | Selecionar um vencimento e comparar o valor oficial com os lançamentos persistidos do mesmo ciclo. |
 | 09 · Compartilhar por responsável para leitura | A conta ADM concede e revoga a leitura por responsável. Com uma segunda conta, confira os cartões vinculados, os valores atribuídos em outras faturas e o bloqueio após a revogação. |
 | 10 · Delegar a revisão por responsável | A conta ADM concede a edição dos cartões de um responsável e verifica que a pessoa pode atribuir ou dividir lançamentos no recorte concedido. |
+| 08 · Conferir uma fatura fechada | Selecionar um vencimento e comparar o valor oficial com os lançamentos persistidos do mesmo ciclo. |
 | 11 · Animar a interface conforme o canvas | Conferir as animações e transições de elementos, menus, botões, campos, carregamento, janelas, painel lateral e avisos nas telas entregues. Com a redução de movimento ativa no sistema, as telas funcionam sem animação. [Folha de estilo do canvas](../design/finny-canvas/project/finny.css) |
+
+**Ordem atual.** Em 23/12/2026, o usuário antecipou as Specs 09 e 10, para as pessoas poderem ajustar os próprios cartões, e deixou a 08 depois delas e a 11, de animações, por último. Os números não mudam (AD-074).
 
 **Ideia para o futuro.** Cada pessoa escolhe uma figurinha no lugar da bolinha com a inicial. Ainda sem spec (AD-042).
 
@@ -87,6 +89,10 @@ O [plano](../.specs/features/fatura-certa-sem-pluggy/plan.md) foi aprovado em 22
 - **Mostrar.** O botão ghost na linha restaura aquele lançamento. **Mostrar todos** restaura só os ocultos que correspondem aos filtros ativos da lista (AD-067 e AD-068).
 
 Referências no canvas: [Seleção em lote](../design/finny-canvas/project/Finny-2n-Selecao-Em-Lote.dc.html) · [Fora do total](../design/finny-canvas/project/Finny-2u-Fora-Do-Total.dc.html)
+
+### Pendência da Spec 08 · Pagamentos do Inter salvos como estorno
+
+O Inter envia alguns pagamentos da fatura com a descrição **PAGTO DEBITO AUTOMATICO**. A classificação não reconhece **PAGTO** e salva o pagamento como estorno. Em 23/12/2026, o banco local tinha quatro casos, todos em faturas fechadas, sem efeito na fatura em aberto. Corrigir na Spec 08, antes de comparar o valor oficial com os lançamentos. Se um caso chegar à fatura em aberto, ele reduz o total, e a correção precisa ser antecipada. [PluggyOrigem.cs](../api/src/Finny.Infrastructure/PluggyOrigem.cs)
 
 ### Últimas parcelas
 
