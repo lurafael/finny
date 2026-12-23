@@ -117,7 +117,7 @@ A S1 entrega o valor e a lista, e a S2, a busca, a origem e a seleção. Referê
 
 Referência: [Dezembro com banco fechado](../.specs/features/faturas-e-meses/captures/dezembro-com-banco-fechado.png) · [Janeiro](../.specs/features/faturas-e-meses/captures/janeiro.png) · [Últimas parcelas](../.specs/features/faturas-e-meses/captures/ultimas-parcelas.png)
 
-**Canvas.** Saíram o calendário e os quadros de janeiro previsto, fevereiro, março e novembro fechado. Entraram o banco fechado, janeiro com edição, tudo fechado e **Últimas parcelas** aberta. O total da aba passou a somar **Outros cartões e Pix**, como no app (AD-080). Os 69 quadros foram gerados e medidos em 1280 e 375 px, e os cliques da linha, de **Ver janeiro** e das setas funcionam. O envio ao canvas online aguarda o usuário.
+**Canvas.** Saíram o calendário e os quadros de janeiro previsto, fevereiro, março e novembro fechado. Entraram o banco fechado, janeiro com edição, tudo fechado e **Últimas parcelas** aberta. O total da aba passou a somar **Outros cartões e Pix**, como no app (AD-080). Os 69 quadros foram gerados e medidos em 1280 e 375 px, e os cliques da linha, de **Ver janeiro** e das setas funcionam. O canvas online recebeu tudo em 23/12/2026, com autorização do usuário.
 
 ## Primeira spec
 
@@ -699,7 +699,7 @@ Pedido do usuário em 23/12/2026. Muda o servidor e a interface, sem migração 
 - **Só consulta.** Para mudar uma compra de outro cartão, a ADM vai à **Geral** ou à aba de quem tem o cartão (AD-077).
 - **Busca.** Encontra o nome, a parte e o valor da compra. As contagens e a origem incluem as linhas novas, e o valor da coluna não muda.
 - **Oculto do total.** A compra oculta em outro cartão não aparece na aba.
-- **Canvas.** Os quadros das abas mostram o grupo novo na cópia local. O envio ao canvas online aguarda o usuário.
+- **Canvas.** Os quadros das abas mostram o grupo novo na cópia local e no canvas online, atualizado em 23/12/2026.
 
 **Verificação.** Passaram 497 testes do servidor e 246 da interface com dados fictícios, além da checagem TypeScript e do pacote da web. A [revisão independente](../.specs/features/outros-cartoes-e-pix/review.md) achou um R$ 0,00 indevido, quando o único Pix da pessoa estava oculto e faltava ler um cartão, e quatro diferenças visuais desta entrega. Tudo isso foi corrigido. Seis diferenças que o app já tinha em relação ao canvas aguardam a decisão do usuário. O contrato gerado pelo servidor é igual a `web/openapi/finny.json`. A jornada foi feita no navegador com a API e o SQLite do Finny e um banco fictício, em 1280 × 900 e 375 × 844. A linha da Mãe na **Geral** e a parte dela na aba mostraram R$ 158,55. Falta a conferência com a fatura real.
 
