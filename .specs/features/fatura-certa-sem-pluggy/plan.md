@@ -257,7 +257,7 @@ Implementada em 22/12/2026, no commit `feat(finny): completa as parcelas que o b
 
 ### Resultado da S3
 
-Implementada em 22/12/2026, no commit `feat(finny): confere a fatura fechada com o total do banco (Spec 07.3 S3)`. Não criou migração. Falta a conferência do usuário com a fatura real.
+Implementada em 22/12/2026, no commit `feat(finny): confere a fatura fechada com o total do banco (Spec 07.3 S3)`. Não criou migração. Em 22/12/2026, o usuário aprovou a spec e liberou o início da 07.4: "Eu aprovo. Pode começar a outra". O aceite não incluiu um relato da conferência da S3 com a fatura real.
 
 - **Quando confere.** A cada leitura completa, o Finny confere as faturas fechadas que ainda têm calculada sem decisão, da mais antiga para a mais nova. Uma fatura sem calculadas não é conferida nem registrada no log, porque não há o que decidir. Mostrar a diferença dela é da Spec 08.
 - **O que entra na soma.** As cobranças com o `billId` da fatura, os ajustes manuais do cartão e as calculadas já confirmadas. Uma cobrança sem `billId` só entra se o banco ainda a envia (AD-065). Se alguma cobrança da fatura pode ser cópia de outra, nada é decidido.

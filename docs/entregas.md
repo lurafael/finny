@@ -75,7 +75,7 @@ Referências no canvas: [Pix](../design/finny-canvas/project/Finny-4c-Lancamento
 - **S2** completa as parcelas que continuam e que o banco ainda não enviou;
 - **S3** confere a fatura fechada com o total do banco e confirma ou descarta o que foi calculado.
 
-O [plano](../.specs/features/fatura-certa-sem-pluggy/plan.md) foi aprovado em 22/12/2026. A [S1](#s1--pôr-cada-compra-na-fatura-certa) foi conferida pelo usuário com a fatura real em 22/12/2026. A [S2](#s2--completar-as-parcelas-que-o-banco-ainda-não-enviou) foi conferida pelo usuário com a fatura real em 22/12/2026. A [S3](#s3--conferir-com-o-total-do-banco) está implementada e aguarda a conferência do usuário.
+O [plano](../.specs/features/fatura-certa-sem-pluggy/plan.md) foi aprovado em 22/12/2026. A [S1](#s1--pôr-cada-compra-na-fatura-certa) foi conferida pelo usuário com a fatura real em 22/12/2026. A [S2](#s2--completar-as-parcelas-que-o-banco-ainda-não-enviou) foi conferida pelo usuário com a fatura real em 22/12/2026. A [S3](#s3--conferir-com-o-total-do-banco) está implementada e o usuário aprovou a spec em 22/12/2026.
 
 ### Selecionar vários lançamentos
 
