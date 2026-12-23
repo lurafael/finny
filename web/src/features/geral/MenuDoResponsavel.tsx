@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import type { Lancamento, PedidoDeParcelas, Responsavel } from '../../shared/api/fatura';
+import type { Escolha, Lancamento, PedidoDeParcelas, Responsavel } from '../../shared/api/fatura';
 import { Marca, Menu, Seta, useCliqueFora } from '../../shared/ui/Menu';
-import { Pessoa, semAcento } from '../../shared/ui/Pessoa';
+import { idsDoNome, Pessoa, semAcento } from '../../shared/ui/Pessoa';
 import { AlcanceDoGasto } from './AlcanceDoGasto';
 import { centavosDe, metade, podeDividir } from './divisao';
 import type { GrupoDaLista } from './CartaoDaFatura';
@@ -118,6 +118,35 @@ export function MenuDoResponsavel({ item, cartao, responsaveis, bloqueado, salva
           : void enviar({ ...rascunho.edicao.individual, alcance }, rascunho.compra)} /> : <JanelaDoAlcance compra={rascunho.compra} edicao={rascunho.edicao}
         bloqueado={bloqueado} gravarTodas={editarParcelas} soEsta={() => editarSoEsta(rascunho)}
         recusarNome={motivo => recusarNome(rascunho.edicao.individual, motivo)} reler={reler} fechar={fechar} />)}
+    </div>
+  );
+}
+
+/** O responsável de uma compra com estornos. A troca vale para todas as parcelas e estornos dela, por isso não há divisão. */
+export function MenuDaCompra({ compra, responsaveis, bloqueado, atribuir: gravar }: {
+  compra: Lancamento; responsaveis: Responsavel[]; bloqueado: boolean; atribuir: (compra: Lancamento, escolha: Escolha) => void;
+}) {
+  const [aberto, definirAberto] = useState(false);
+  const celula = useRef<HTMLDivElement>(null);
+  const botao = useRef<HTMLButtonElement>(null);
+  const ids = idsDoNome(compra.responsavel, responsaveis);
+  const atual = ids.length === 1 ? ids[0] : undefined;
+  useCliqueFora(celula, aberto, () => definirAberto(false));
+  useEffect(() => { if (bloqueado) definirAberto(false); }, [bloqueado]);
+
+  function fechar() { definirAberto(false); botao.current?.focus(); }
+  function escolher(escolha: Escolha) { fechar(); gravar(compra, escolha); }
+
+  return (
+    <div className="responsavel" ref={celula}>
+      <button className="responsavel-botao" type="button" ref={botao} aria-haspopup="menu" aria-expanded={aberto} aria-disabled={bloqueado}
+        aria-label={`Responsável por ${compra.descricao}: ${compra.responsavel}`} onClick={() => { if (!bloqueado) definirAberto(!aberto); }}>
+        <Pessoa nome={compra.responsavel} ids={ids} responsaveis={responsaveis} />
+        <Seta />
+      </button>
+      {aberto && <Opcoes rotulo={`Responsável por ${compra.descricao}`} responsaveis={responsaveis} atual={atual} bloqueado={bloqueado}
+        selecionar={responsavelId => responsavelId === atual ? fechar() : escolher({ responsavelId })} criar={nome => escolher({ nome })}
+        fechar={fechar} sair={() => definirAberto(false)} />}
     </div>
   );
 }

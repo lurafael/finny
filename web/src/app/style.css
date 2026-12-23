@@ -545,20 +545,43 @@ button.lancamento-nome[aria-expanded="true"]::before { transform: none; }
   .valor:not(.valor-indisponivel) { font-size: clamp(30px, 10vw, 44px); }
 }
 
-.marcar-lote, .marcar-linha { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; }
-.marcar-lote input, .marcar-linha input { width: 20px; height: 20px; margin: 0; accent-color: #ae8b48; cursor: pointer; }
+.marcar-lote, .marcar-linha, .marcar-grupo { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; }
+:is(.marcar-lote, .marcar-linha, .marcar-grupo) input { width: 20px; height: 20px; margin: 0; accent-color: #ae8b48; cursor: pointer; }
 .filtros > .marcar-lote { margin-inline-start: auto; }
-.barra-lote { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 12px 16px;
+/* A caixa fica acima do botão que cobre o cabeçalho, com 44 px de alvo. */
+.marcar-grupo { position: relative; z-index: 1; flex: none; margin: -12px; padding: 12px; cursor: pointer; }
+.marcados-no-grupo { margin-left: 4px; padding: 2px 8px; border-radius: 6px; background: var(--cor-ouro-claro); color: var(--cor-ouro-texto); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.barra-lote { position: sticky; top: 8px; z-index: 15; padding: 0 16px;
   border: 1px solid var(--cor-linha); border-radius: 8px; background: var(--cor-superficie); font-size: 14px; }
+/* Com estornos ou encargos marcados, cada tipo tem a própria linha. */
+.linha-lote { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; min-height: 44px; padding: 12px 0; }
+/* A barra fica presa no alto. Os cabeçalhos rolam com a lista para não se esconderem atrás dela. */
+.revisao:has(.barra-lote) .cartao-topo { position: relative; }
+.linha-lote + .linha-lote { border-top: 1px solid var(--cor-linha); }
 .contagem-lote { flex: 1 0 auto; font-variant-numeric: tabular-nums; }
 .barra-lote .tentar { display: inline-flex; align-items: center; gap: 8px; }
-.barra-lote .tentar[aria-disabled="true"] { opacity: .55; cursor: default; }
-.barra-lote small { flex-basis: 100%; color: var(--cor-cinza); }
+.contagem-lote > span { white-space: nowrap; }
 .lanc.lanc-selecionavel { grid-template: "data marcar nome valor campos" auto "itens itens itens itens itens" auto / 40px 20px minmax(0, 1fr) auto 346px; }
 .marcar-linha { grid-area: marcar; align-self: center; }
 .janela-lote footer { flex-wrap: wrap; gap: 8px; }
 @media (max-width: 700px) {
   .lanc.lanc-selecionavel { grid-template: "data marcar nome valor" auto "data campos campos campos" auto "itens itens itens itens" auto / 30px 20px minmax(0, 1fr) auto; }
   .marcar-linha { align-self: start; }
-  .barra-lote .contagem-lote, .barra-lote .marcar-lote { flex-basis: 100%; }
+  .barra-lote:has(.linha-lote + .linha-lote) { position: static; }
+  .linha-lote:first-child .contagem-lote { flex-basis: 100%; }
+  .linha-lote + .linha-lote .contagem-lote { flex: 1 1 0; }
+  .cartao-topo:has(> .marcar-grupo) { grid-template-columns: 20px minmax(0, 1fr) auto 16px; column-gap: 10px; }
+  .cartao-topo:has(> .marcar-grupo) > :is(h4, .cartao-dono, .banco-selos) { grid-column: 2; }
+  .cartao-topo > .marcar-grupo { grid-area: 1 / 1 / span 3; align-self: start; }
+  .cartao-topo:has(> .marcar-grupo) > .cartao-total { grid-column: 3; }
+  .cartao-topo:has(> .marcar-grupo) > .icone-menu { grid-column: 4; }
 }
+
+.resumo-ocultos:empty { display: none; }
+.fora-do-total-resumo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; color: #ffffffd9; font-size: 14px; }
+.fora-do-total-resumo .desfazer-ajuste { color: inherit; }
+.lanc-oculto { background: #f2f2f6; }
+.lanc-oculto > :is(.data, .lanc-campos) { opacity: .48; }
+.lanc-oculto > .lanc-valor, .lanc-oculto > .lanc-nome > .lancamento-nome { color: var(--cor-cinza); text-decoration: line-through; }
+.linha-fora-do-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; color: var(--cor-cinza); font-size: 13px; }
+.linha-fora-do-total .icone-canvas, .barra-lote .icone-canvas { width: 16px; height: 16px; align-self: center; }

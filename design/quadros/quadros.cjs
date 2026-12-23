@@ -40,6 +40,13 @@ function compraComEstorno(falta) {
   return emFoco('loja', estado);
 }
 
+/* Três ocultos, com dois marcados para voltar ao total. */
+function emOcultos() {
+  const estado = dezembro({ cat: 'ocultos', sel: ['mercado', 'farmacia'] });
+  ['mercado', 'farmacia', 'livraria'].forEach(id => alterar(estado, id, { oculto: true }));
+  return emFoco('mercado', estado);
+}
+
 const BRUNO = { id: 'v', n: 'Bruno' }, MAE = { id: 'm', n: 'Mãe' };
 
 module.exports = [
@@ -76,8 +83,11 @@ module.exports = [
       ['Finny-2i-Busca-Por-Valor', '2i · Busca por valor', dezembro({ busca: '80' })],
       ['Finny-2m-Busca-Vazia', '2m · Busca sem resultado', dezembro({ busca: 'padoca' })],
       ['Finny-2n-Selecao-Em-Lote', '2n · Filtro com seleção em lote', dezembro({ cat: 'mes', sel: ['livraria', 'mercado'] })],
+      ['Finny-2w-Selecao-Com-Estornos', '2w · Seleção com estornos e encargos', dezembro({ paineis: { Nubank: true, Santander: true }, sel: ['mercado', 'farmacia', 'notebook', 'iof', 'estorno'] })],
+      ['Finny-2x-Compra-Com-Estornos', '2x · Compra com estornos selecionada inteira', { ...compraComEstorno(false), sel: ['loja', 'livraria'] }],
       ['Finny-2t-Lista-Longa', '2t · Cartão com muitos lançamentos', D.listaLonga()],
-      ['Finny-2u-Fora-Do-Total', '2u · Lançamento oculto, fora do total', emFoco('mercado', alterar(dezembro(), 'mercado', { oculto: true }))]
+      ['Finny-2u-Fora-Do-Total', '2u · Lançamento oculto, fora do total', emFoco('mercado', alterar(dezembro(), 'mercado', { oculto: true }))],
+      ['Finny-2y-Filtro-Ocultos', '2y · Filtro Ocultos com seleção', emOcultos()]
     ], [
       ['Finny-2f-Menu-Pessoa', '2f · Menu aberto, dividir com alguém', emFoco('academia', dezembro(menuDe('academia')))],
       ['Finny-2v-Criar-Responsavel', '2v · Criar responsável ao digitar', emFoco('academia', dezembro(menuDe('academia', { t: 'Joana' })))],

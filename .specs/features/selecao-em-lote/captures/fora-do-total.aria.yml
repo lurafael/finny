@@ -95,6 +95,7 @@
       - button "Parcelados e recorrentes 7"
       - button "Compras do mês 9"
       - button "Estornos e encargos 2"
+      - button "Ocultos 1"
     - button "Novo"
     - searchbox "Buscar por valor ou lançamento"
     - group "Origem":
@@ -104,15 +105,18 @@
     - checkbox "Selecionar todos"
     - text: Selecionar todos
     - region "Santander":
+      - checkbox "Selecionar Santander"
       - heading "Santander" [level=3]:
         - button "Santander"
       - text: 2 cartões
       - strong: R$ 590,60
     - region "Nubank":
+      - checkbox "Selecionar Nubank"
       - heading "Nubank" [level=3]:
         - button "Nubank" [expanded]
       - text: 2 cartões
       - strong: R$ 446,57
+      - checkbox "Selecionar Final 5530"
       - heading "Final 5530" [level=4]:
         - button "Final 5530" [expanded]
       - text: Seu cartão · vence em 28/12
@@ -138,6 +142,7 @@
           - checkbox "Selecionar Notebook"
           - text: Notebook total R$ 3.200,00 R$ 320,00 Parcela 4/10
           - 'button "Responsável por Notebook: Você"': Você
+      - checkbox "Selecionar Final 6120"
       - heading "Final 6120" [level=4]:
         - button "Final 6120"
       - text: Vence em 28/12
@@ -145,16 +150,19 @@
         - /url: Finny-1-Cartoes.dc.html
       - strong: R$ 72,00
     - region "Itaú":
+      - checkbox "Selecionar Itaú"
       - heading "Itaú" [level=3]:
         - button "Itaú"
       - text: 2 cartões
       - strong: R$ 414,40
     - region "Inter":
+      - checkbox "Selecionar Inter"
       - heading "Inter" [level=3]:
         - button "Inter"
       - text: 1 cartão
       - strong: R$ 30,00
     - region "Pix e outros":
+      - checkbox "Selecionar Pix e outros"
       - heading "Pix e outros" [level=3]:
         - button "Pix e outros"
       - text: À parte da fatura

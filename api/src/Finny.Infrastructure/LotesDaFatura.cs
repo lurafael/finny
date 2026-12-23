@@ -23,7 +23,7 @@ public sealed partial class LeiturasFatura
         await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
         var anterior = await OperacaoAsync(conta, comando.OperacaoId, cancelamento);
         if (anterior is not null)
-            return anterior.Referencia == comando.Referencia ? Responder(anterior) : ConflitoDoLote("Este identificador j? foi usado.");
+            return anterior.Referencia == comando.Referencia ? Responder(anterior) : ConflitoDoLote("Este identificador já foi usado.");
 
         if (await LerAsync(conta, cancelamento) is not { } leitura) return LoteNaoEncontrado;
         var resposta = SelecionarLancamentos.Planejar(leitura, previa.Pedido, previa.Completa, atualizando);
@@ -32,30 +32,61 @@ public sealed partial class LeiturasFatura
         if (antes != JsonSerializer.Serialize(previa.Plano))
             return ConflitoDoLote("O alcance ou os lançamentos mudaram. Confira a seleção e tente de novo.");
 
-        var destino = AtribuirCompra.Resolver(previa.Pedido.Escolha, leitura.Responsaveis)!;
-        CadastrarSeForNovo(conta, leitura, destino);
-        var estado = new EstadoDaParcela(destino.Id, null);
-        var alterados = new List<AlvoDoLote>();
-        foreach (var alvo in plano.Alvos)
-        {
-            var versao = await GravarEstadoAsync(conta, alvo.Id, estado, cancelamento);
-            alterados.Add(alvo with { Estado = estado, Versao = versao });
-        }
-        foreach (var proximo in plano.Proximos)
-            GravarProximos(await RecorrenciaAsync(conta, proximo.Id, cancelamento), estado);
+        var depois = plano.Acao == PedidoDePrevia.Atribuir
+            ? await AtribuirLoteAsync(conta, leitura, previa.Pedido.Escolha, plano, cancelamento)
+            : await OcultarOuMostrarAsync(conta, plano, cancelamento);
 
         var registro = new OperacaoDeLancamentos
         {
             ContaId = conta.Valor, Id = comando.OperacaoId, Referencia = comando.Referencia, Antes = antes,
-            Depois = JsonSerializer.Serialize(plano with
-            {
-                Alvos = [.. alterados], Proximos = [.. plano.Proximos.Select(item => item with { Estado = estado, Versao = item.Versao + 1 })],
-            }),
+            Depois = JsonSerializer.Serialize(depois),
         };
         banco.OperacoesDeLancamentos.Add(registro);
         await banco.SaveChangesAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);
         return Responder(registro);
+    }
+
+    private async Task<PlanoDoLote> AtribuirLoteAsync(ContaId conta, LeituraPersistida leitura,
+        EscolhaDeResponsavel escolha, PlanoDoLote plano, CancellationToken cancelamento)
+    {
+        var destino = AtribuirCompra.Resolver(escolha, leitura.Responsaveis)!;
+        CadastrarSeForNovo(conta, leitura, destino);
+        var estado = new EstadoDaParcela(destino.Id, null);
+        var compras = leitura.Cobrancas.Where(AtribuirCompra.Aceita).Select(item => item.Id).ToHashSet();
+        var alterados = new List<AlvoDoLote>();
+        foreach (var alvo in plano.Alvos)
+        {
+            var gravado = estado with { Propria = !compras.Contains(alvo.Id) };
+            var versao = await GravarEstadoAsync(conta, alvo.Id, gravado, cancelamento);
+            alterados.Add(alvo with { Estado = gravado, Versao = versao });
+        }
+        foreach (var proximo in plano.Proximos)
+            GravarProximos(await RecorrenciaAsync(conta, proximo.Id, cancelamento), estado);
+        return plano with
+        {
+            Alvos = [.. alterados],
+            Proximos = [.. plano.Proximos.Select(item => item with { Estado = estado, Versao = item.Versao + 1 })],
+        };
+    }
+
+    private async Task<PlanoDoLote> OcultarOuMostrarAsync(ContaId conta, PlanoDoLote plano, CancellationToken cancelamento)
+    {
+        var ocultar = plano.Acao == PedidoDePrevia.Ocultar;
+        var alterados = new List<AlvoDoLote>();
+        foreach (var alvo in plano.Alvos)
+        {
+            var versao = await GravarOcultacaoAsync(conta, alvo.Id, ocultar, cancelamento);
+            alterados.Add(alvo with { OcultaDoTotal = ocultar, Versao = versao });
+        }
+        return plano with { Alvos = [.. alterados] };
+    }
+
+    private async Task<int> GravarOcultacaoAsync(ContaId conta, Guid id, bool ocultar, CancellationToken cancelamento)
+    {
+        var revisao = await AvancarVersaoAsync(conta, id, cancelamento);
+        revisao.OcultaDoTotal = ocultar;
+        return revisao.Versao;
     }
 
     public async Task<RespostaDeParcelas<GravacaoDeParcelas>> DesfazerLoteAsync(ContaId conta, Guid id,
@@ -68,9 +99,13 @@ public sealed partial class LeiturasFatura
         if (await LerAsync(conta, cancelamento) is not { } leitura) return LoteNaoEncontrado;
 
         var gravado = JsonSerializer.Deserialize<PlanoDoLote>(registro.Depois)!;
-        var cobrancas = leitura.Cobrancas.ToDictionary(item => item.Id);
-        if (gravado.Alvos.Any(alvo => !cobrancas.TryGetValue(alvo.Id, out var item) ||
-                (!item.ForaDoCartao && SerieDeParcelas.Situar(leitura, item) != SituacaoDaParcela.Editavel) ||
+        var atribuicao = gravado.Acao == PedidoDePrevia.Atribuir;
+        var doRecorte = ConsultarFaturas.LancamentosDoRecorte(leitura).ToArray();
+        var permitidas = (atribuicao
+            ? leitura.Cobrancas.Where(item => item.ForaDoCartao || SerieDeParcelas.Situar(leitura, item) == SituacaoDaParcela.Editavel)
+                .Concat(doRecorte.Where(item => !AtribuirCompra.Aceita(item)))
+            : doRecorte.Concat(PixEOutros.DoMes(leitura))).DistinctBy(item => item.Id).ToDictionary(item => item.Id);
+        if (gravado.Alvos.Any(alvo => !permitidas.TryGetValue(alvo.Id, out var item) ||
                 SelecionarLancamentos.Retratar(leitura, item) != alvo) ||
             gravado.Proximos.Any(alvo => !leitura.Recorrencias.TryGetValue(alvo.Id, out var item) ||
                 SelecionarLancamentos.Retratar(item) != alvo))
@@ -78,7 +113,10 @@ public sealed partial class LeiturasFatura
 
         var antes = JsonSerializer.Deserialize<PlanoDoLote>(registro.Antes)!;
         foreach (var alvo in antes.Alvos)
-            await GravarEstadoAsync(conta, alvo.Id, alvo.Estado, cancelamento);
+        {
+            if (atribuicao) await GravarEstadoAsync(conta, alvo.Id, alvo.Estado, cancelamento);
+            else await GravarOcultacaoAsync(conta, alvo.Id, alvo.OcultaDoTotal, cancelamento);
+        }
         foreach (var proximo in antes.Proximos)
             GravarProximos(await RecorrenciaAsync(conta, proximo.Id, cancelamento), proximo.Estado);
         registro.Desfeita = true;

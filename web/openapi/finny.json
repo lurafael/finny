@@ -3521,6 +3521,10 @@
                 "$ref": "#/components/schemas/EstadoNaSelecao"
               }
             ]
+          },
+          "ocultaDoTotal": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -3889,6 +3893,16 @@
           },
           "subtotalVisivel": {
             "$ref": "#/components/schemas/ValorExibido"
+          },
+          "ocultos": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ForaDoTotal"
+              }
+            ]
           }
         }
       },
@@ -4682,7 +4696,8 @@
           "versao",
           "versaoTipo",
           "estado",
-          "recorrenciaId"
+          "recorrenciaId",
+          "ocultaDoTotal"
         ],
         "type": "object",
         "properties": {
@@ -4733,6 +4748,9 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "ocultaDoTotal": {
+            "type": "boolean"
           }
         }
       },
@@ -4811,6 +4829,10 @@
                 "$ref": "#/components/schemas/Divisao"
               }
             ]
+          },
+          "propria": {
+            "default": false,
+            "type": "boolean"
           }
         }
       },
@@ -4819,7 +4841,8 @@
           "versao",
           "versaoTipo",
           "centavos",
-          "podeAtribuir"
+          "ehCompra",
+          "ocultaDoTotal"
         ],
         "type": "object",
         "properties": {
@@ -4847,7 +4870,10 @@
             ],
             "format": "int64"
           },
-          "podeAtribuir": {
+          "ehCompra": {
+            "type": "boolean"
+          },
+          "ocultaDoTotal": {
             "type": "boolean"
           }
         }
@@ -5009,6 +5035,26 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "ForaDoTotal": {
+        "required": [
+          "quantidade",
+          "valor"
+        ],
+        "type": "object",
+        "properties": {
+          "quantidade": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "valor": {
+            "$ref": "#/components/schemas/ValorExibido"
           }
         }
       }

@@ -20,7 +20,7 @@ public sealed record ResumoPessoal(
     internal static ResumoPessoal Projetar(
         Guid pessoa, IReadOnlyList<Ocorrencia> recorte, DistribuicaoPorResponsavel distribuicao, bool leituraCompleta)
     {
-        var partes = recorte.SelectMany(distribuicao.Partes, (item, parte) =>
+        var partes = recorte.SelectMany(distribuicao.PartesNoTotal, (item, parte) =>
             (Categoria: CategoriaDaFatura.De(item), parte.Responsavel, Centavos: (decimal)parte.Centavos)).ToArray();
 
         var saldos = partes.ToLookup(parte => parte.Responsavel, parte => parte.Centavos);

@@ -274,7 +274,12 @@ internal sealed class AtribuicaoPersistida
     public Guid? ResponsavelId { get; set; }
     public int Versao { get; set; }
 
-    public Atribuicao ParaDominio() => new(ResponsavelId ?? Responsavel.Voce.Id, Versao);
+    public bool OcultaDoTotal { get; set; }
+
+    /// <summary>A ADM escolheu a pessoa deste estorno ou encargo.</summary>
+    public bool Propria { get; set; }
+
+    public Atribuicao ParaDominio() => new(ResponsavelId ?? Responsavel.Voce.Id, Versao, Propria);
 }
 
 internal sealed class DivisaoPersistida

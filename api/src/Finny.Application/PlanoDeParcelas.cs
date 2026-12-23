@@ -2,8 +2,11 @@ using Finny.Domain;
 
 namespace Finny.Application;
 
-/// <summary>A quem cabe uma parcela. Na divisão, o responsável é quem recebe o valor de volta ao desfazer.</summary>
-public sealed record EstadoDaParcela(Guid ResponsavelId, Divisao? Divisao);
+/// <summary>
+/// A quem cabe um lançamento. Na divisão, o responsável é quem recebe o valor de volta ao desfazer. <c>Propria</c> só vale
+/// para estornos e encargos, como em <see cref="Atribuicao"/>.
+/// </summary>
+public sealed record EstadoDaParcela(Guid ResponsavelId, Divisao? Divisao, bool Propria = false);
 
 /// <summary>Uma parcela editável, com o estado que a edição encontra e o que ela propõe.</summary>
 public sealed record AlvoDaSerie(Ocorrencia Ocorrencia, EstadoDaParcela Atual, EstadoDaParcela Proposto)

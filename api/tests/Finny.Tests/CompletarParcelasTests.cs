@@ -66,7 +66,7 @@ public sealed partial class FaturaApiTests
         Assert.Equal("1", await Escalar("SELECT COUNT(*) FROM lancamentos"));
         using var gabi = await cliente.PostAsJsonAsync("/api/responsaveis", new { nome = "Gabi" });
         Assert.Equal(HttpStatusCode.OK, gabi.StatusCode);
-        await Escalar("INSERT INTO atribuicoes_lancamento SELECT l.ContaId, l.Id, r.Id, 3 FROM lancamentos l, responsaveis r");
+        await Escalar("INSERT INTO atribuicoes_lancamento (ContaId, LancamentoId, ResponsavelId, Versao) SELECT l.ContaId, l.Id, r.Id, 3 FROM lancamentos l, responsaveis r");
         await Escalar("INSERT INTO divisoes_lancamento SELECT ContaId, LancamentoId, ResponsavelId, NULL, 3000, 2000 FROM atribuicoes_lancamento");
         await Escalar("INSERT INTO tipos_lancamento SELECT ContaId, LancamentoId, 'recorrente', 1 FROM atribuicoes_lancamento");
 

@@ -17,11 +17,12 @@ function referenciaDaVisao({ totalDaVisao, situacaoDaVisao }: Fatura) {
 }
 
 /** Na aba de uma pessoa, o cartão mostra só o essencial: a hora da leitura, o valor e quanto é de cada um. */
-export function ResumoFatura({ fatura, atualizando, bloqueado, atualizar }: {
+export function ResumoFatura({ fatura, atualizando, bloqueado, atualizar, lugarDosOcultos }: {
   fatura: Fatura;
   atualizando: boolean;
   bloqueado: boolean;
   atualizar: () => void;
+  lugarDosOcultos: (elemento: HTMLDivElement | null) => void;
 }) {
   const recortada = selecaoDe(fatura) !== undefined;
   const pessoal = fatura.resumoPessoal;
@@ -55,6 +56,7 @@ export function ResumoFatura({ fatura, atualizando, bloqueado, atualizar }: {
         </strong>
         {!pessoal && fatura.total && fatura.vencimento && <p>Os valores podem mudar até o fechamento.</p>}
       </div>
+      <div className="resumo-ocultos" ref={lugarDosOcultos} />
       {pessoal && <TotaisNoCartao resumo={pessoal} />}
     </section>
   );

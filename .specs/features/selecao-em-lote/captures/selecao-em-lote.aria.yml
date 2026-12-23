@@ -105,20 +105,22 @@
       - button "Limpar filtros"
     - region "Ações da seleção":
       - status: 2 selecionados · R$ 376,90
-      - checkbox "Selecionar todos dos 2 cartões" [checked=mixed]
-      - text: Selecionar todos dos 2 cartões
       - button "Atribuir a"
       - button "Ocultar do total"
       - button "Limpar seleção"
+      - text: 2 compras · R$ 376,90
+      - button "Desmarcar 2 compras": Desmarcar
     - region "Nubank":
+      - checkbox "Selecionar Nubank" [checked=mixed]
       - heading "Nubank" [level=3]:
         - button "Nubank" [expanded]
-      - text: 2 cartões
+      - text: 2 cartões 1 de 3
       - strong: R$ 433,10
       - text: de R$ 758,97
+      - checkbox "Selecionar Final 5530" [checked=mixed]
       - heading "Final 5530" [level=4]:
         - button "Final 5530" [expanded]
-      - text: Seu cartão · vence em 28/12
+      - text: Seu cartão · vence em 28/12 1 de 2
       - strong: R$ 361,10
       - text: de R$ 686,97
       - list "Lançamentos de Nubank · Final 5530":
@@ -134,6 +136,7 @@
           - text: Farmácia Popular R$ 48,70
           - 'button "Tipo de Farmácia Popular: Compra do mês"': Compra do mês
           - 'button "Responsável por Farmácia Popular: Mãe"': Mãe
+      - checkbox "Selecionar Final 6120"
       - heading "Final 6120" [level=4]:
         - button "Final 6120" [expanded]
       - text: Vence em 28/12
@@ -148,11 +151,13 @@
           - 'button "Tipo de Papelaria Aurora: Compra do mês"': Compra do mês
           - 'button "Responsável por Papelaria Aurora: Você"': Você
     - region "Santander":
+      - checkbox "Selecionar Santander"
       - heading "Santander" [level=3]:
         - button "Santander" [expanded]
       - text: 2 cartões
       - strong: R$ 275,30
       - text: de R$ 590,60
+      - checkbox "Selecionar Final 7788"
       - heading "Final 7788" [level=4]:
         - button "Final 7788" [expanded]
       - text: Cartão de Mãe · vence em 28/12
@@ -165,6 +170,7 @@
           - text: Feira de sábado R$ 95,30
           - 'button "Tipo de Feira de sábado: Compra do mês"': Compra do mês
           - 'button "Responsável por Feira de sábado: Mãe"': Mãe
+      - checkbox "Selecionar Final 4021"
       - heading "Final 4021" [level=4]:
         - button "Final 4021" [expanded]
       - text: Seu cartão · vence em 28/12
@@ -178,14 +184,16 @@
           - 'button "Tipo de Posto Avenida: Compra do mês"': Compra do mês
           - 'button "Responsável por Posto Avenida: Você"': Você
     - region "Itaú":
+      - checkbox "Selecionar Itaú" [checked=mixed]
       - heading "Itaú" [level=3]:
         - button "Itaú" [expanded]
-      - text: 1 cartão
+      - text: 1 cartão 1 de 2
       - strong: R$ 144,50
       - text: de R$ 414,40
+      - checkbox "Selecionar Final 2345" [checked=mixed]
       - heading "Final 2345" [level=4]:
         - button "Final 2345" [expanded]
-      - text: Seu cartão · vence em 28/12
+      - text: Seu cartão · vence em 28/12 1 de 2
       - strong: R$ 144,50
       - text: de R$ 334,40
       - list "Lançamentos de Itaú · Final 2345":
@@ -202,10 +210,12 @@
           - 'button "Tipo de Livraria Central: Compra do mês"': Compra do mês
           - 'button "Responsável por Livraria Central: Você"': Você
     - region "Inter":
+      - checkbox "Selecionar Inter"
       - heading "Inter" [level=3]:
         - button "Inter" [expanded]
       - text: 1 cartão
       - strong: R$ 30,00
+      - checkbox "Selecionar Final 3456"
       - heading "Final 3456" [level=4]:
         - button "Final 3456" [expanded]
       - text: Cartão de Gabi · vence em 28/12
@@ -218,6 +228,7 @@
           - 'button "Tipo de Padaria do Bairro: Compra do mês"': Compra do mês
           - 'button "Responsável por Padaria do Bairro: Gabi"': Gabi
     - region "Pix e outros":
+      - checkbox "Selecionar Pix e outros"
       - heading "Pix e outros" [level=3]:
         - button "Pix e outros" [expanded]
       - text: À parte da fatura

@@ -68,7 +68,7 @@ public sealed partial class AtribuirCompraApiTests : IDisposable
         await Executar("""
             DROP TABLE atribuicoes_lancamento;
             DROP TABLE responsaveis;
-            DELETE FROM __EFMigrationsHistory WHERE MigrationId = '202612210009_AtribuicaoDeCompras';
+            DELETE FROM __EFMigrationsHistory WHERE MigrationId IN ('202612210009_AtribuicaoDeCompras', '202612220020_OcultacaoDeLancamentos', '202612230021_AtribuicaoDeEstornos');
             """);
 
         await using var atualizado = Host();

@@ -116,6 +116,6 @@ public static class PixEOutros
             Somar(linhas), Somar(visiveis), linhas.Count, visiveis.Length, [.. visiveis.Select(linha => linha.Exibida)]);
 
         ValorExibido Somar(IEnumerable<LinhaDaRevisao> somadas) => Exibicao.Dinheiro(somadas.SelectMany(linha => linha.Itens)
-            .SelectMany(distribuicao.Partes).Where(parte => aba is null || parte.Responsavel.Id == aba).Sum(parte => (decimal)parte.Centavos));
+            .SelectMany(distribuicao.PartesNoTotal).Where(parte => aba is null || parte.Responsavel.Id == aba).Sum(parte => (decimal)parte.Centavos));
     }
 }

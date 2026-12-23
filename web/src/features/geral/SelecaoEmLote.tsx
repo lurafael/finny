@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 're
 import { PedidoRecusado } from '../../shared/api/cliente';
 import { desfazerLote, gravarLote, prepararLote, type ConfirmacaoDoLote, type Criterios, type Escolha,
   type Fatura, type Lancamento, type PedidoDePrevia, type PreviaDoLote, type Responsavel } from '../../shared/api/fatura';
+import { IconeCanvas } from '../../shared/ui/IconeCanvas';
 import { AvisoDeGravacao } from '../../shared/ui/AvisoDeGravacao';
 import { Seta, useCliqueFora } from '../../shared/ui/Menu';
 import { Opcoes } from './MenuDoResponsavel';
@@ -10,29 +11,67 @@ import { selecaoDe } from './recorte';
 const reais = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
 export interface Marcacao {
+  /** As linhas da lista. A compra com estorno é uma linha só. */
   ids: ReadonlySet<string>;
   bloqueada: boolean;
+  /** No filtro Ocultos, as caixas marcam o que está fora do total. */
+  soOcultos: boolean;
   alternar: (itens: Lancamento[], marcar: boolean) => void;
 }
 
-export function Marcar({ itens, marcacao, rotulo, linha }: {
-  itens: Lancamento[]; marcacao: Marcacao; rotulo: string; linha?: boolean;
+const contar = (quantidade: number, um: string, varios: string) => `${quantidade} ${quantidade === 1 ? um : varios}`;
+const somar = (linhas: Lancamento[], soOcultos: boolean) => reais.format((soOcultos ? foraDoTotal : noTotal)(linhas).reduce((soma, item) => soma + Number(item.selecao!.centavos), 0) / 100);
+
+/** O que a linha reúne: ela mesma ou as parcelas e os estornos da compra, que mudam sempre juntos. */
+const ocorrenciasDe = (linhas: Lancamento[]) => linhas.flatMap(linha => linha.itens ?? [linha]).filter(item => item.selecao);
+const noTotal = (linhas: Lancamento[]) => ocorrenciasDe(linhas).filter(item => !item.ocultaDoTotal);
+const foraDoTotal = (linhas: Lancamento[]) => ocorrenciasDe(linhas).filter(item => item.ocultaDoTotal);
+export const temNoTotal = (linha: Lancamento) => noTotal([linha]).length > 0;
+export const temOculto = (linha: Lancamento) => foraDoTotal([linha]).length > 0;
+/** A linha oculta só ganha caixa no filtro Ocultos, para nunca se misturar com as visíveis. */
+export const selecionavel = (linha: Lancamento, soOcultos: boolean) => soOcultos ? temOculto(linha) : temNoTotal(linha);
+const selecionaveis = (linhas: Lancamento[], soOcultos = false) => linhas.filter(linha => selecionavel(linha, soOcultos));
+const ehCompra = (linha: Lancamento) => Boolean(linha.itens) || linha.selecao!.ehCompra;
+
+/** A caixa no cabeçalho de um banco, cartão ou Pix e outros. Marca o que está visível nele, mesmo fechado. */
+export function MarcarGrupo({ linhas, nome, marcacao }: { linhas: Lancamento[]; nome: string; marcacao?: Marcacao }) {
+  const itens = selecionaveis(linhas, marcacao?.soOcultos);
+  return marcacao && itens.length > 0 && <Marcar itens={itens} marcacao={marcacao} rotulo={`Selecionar ${nome}`} lugar="grupo" />;
+}
+
+/** Quantos estão marcados no grupo, para a seleção aparecer com ele fechado. */
+export function MarcadosNoGrupo({ linhas, marcacao }: { linhas: Lancamento[]; marcacao?: Marcacao }) {
+  const itens = selecionaveis(linhas, marcacao?.soOcultos);
+  const marcados = itens.filter(item => marcacao?.ids.has(item.id)).length;
+  return marcados > 0 && <span className="marcados-no-grupo">{marcados} de {itens.length}<span className="visualmente-oculto"> selecionados</span></span>;
+}
+
+export function Marcar({ itens, marcacao, rotulo, lugar }: {
+  itens: Lancamento[]; marcacao: Marcacao; rotulo: string; lugar?: 'linha' | 'grupo';
 }) {
   const campo = useRef<HTMLInputElement>(null);
   const quantidade = itens.filter(item => marcacao.ids.has(item.id)).length;
   useLayoutEffect(() => { campo.current!.indeterminate = quantidade > 0 && quantidade < itens.length; }, [quantidade, itens.length]);
-  return <label className={linha ? 'marcar-linha' : 'marcar-lote'}>
+  return <label className={`marcar-${lugar ?? 'lote'}`}>
     <input type="checkbox" ref={campo} checked={quantidade === itens.length} disabled={marcacao.bloqueada}
-      aria-label={linha ? rotulo : undefined} onChange={evento => marcacao.alternar(itens, evento.target.checked)} />
-    {!linha && rotulo}
+      aria-label={lugar && rotulo} onChange={evento => marcacao.alternar(itens, evento.target.checked)} />
+    {!lugar && rotulo}
   </label>;
 }
+
+type AcaoDoLote = 'atribuir' | 'ocultar' | 'mostrar';
+interface EnvioDoLote { comando: ConfirmacaoDoLote; acao: AcaoDoLote; linhas: string[] }
+
+const MENSAGENS: Record<AcaoDoLote, string> = {
+  atribuir: 'Atribuição em lote salva', ocultar: 'Lançamentos fora do total', mostrar: 'Lançamentos de volta ao total',
+};
 
 interface ContextoDoLote {
   exibida: Fatura;
   criterios: Criterios;
   responsavelId?: string;
   mudancaDosCartoes: number;
+  soOcultos: boolean;
   pronta: boolean;
   bloqueada: boolean;
   contexto: RefObject<AbortController | undefined>;
@@ -41,24 +80,26 @@ interface ContextoDoLote {
   aoConflitoDoLote: () => Promise<boolean>;
 }
 
-export function useSelecaoEmLote({ exibida, criterios, responsavelId, mudancaDosCartoes, pronta,
+export function useSelecaoEmLote({ exibida, criterios, responsavelId, mudancaDosCartoes, soOcultos, pronta,
   bloqueada, contexto, aoGravarLote, aoConcluirLote, aoConflitoDoLote }: ContextoDoLote) {
   const [marcas, definirMarcas] = useState<ReadonlySet<string>>(new Set());
   const [previa, definirPrevia] = useState<PreviaDoLote>();
   const [falha, definirFalha] = useState<string>();
-  const [pendente, definirPendente] = useState<ConfirmacaoDoLote>();
+  const [pendente, definirPendente] = useState<EnvioDoLote>();
   const [confirmada, definirConfirmada] = useState<{ id: string; mensagem: string }>();
   const emAndamento = useRef(false);
+  const linhasDaPrevia = useRef<string[]>([]);
+  /** O botão que abriu o menu, para devolver o foco a ele. */
+  const origem = useRef<HTMLElement>(null);
   const cartoes = selecaoDe(exibida);
   const chave = JSON.stringify(cartoes ?? []);
-  const grupos = [...exibida.cartoes.map(cartao => cartao.lancamentos), exibida.pixEOutros?.lancamentos ?? []]
-    .map(linhas => linhas.flatMap(item => item.itens ?? [item]).filter(item => item.selecao));
-  const todos = grupos.flat();
+  const linhas = [...exibida.cartoes.flatMap(cartao => cartao.lancamentos), ...exibida.pixEOutros?.lancamentos ?? []];
+  const ocultos = linhas.filter(temOculto);
+  const todos = selecionaveis(linhas, soOcultos);
   const selecionados = todos.filter(item => marcas.has(item.id));
-  const temPixMarcado = grupos.at(-1)!.some(item => marcas.has(item.id));
-  const gruposMarcados = grupos.filter(grupo => grupo.some(item => marcas.has(item.id)));
   const bloqueio = !pronta || bloqueada || Boolean(pendente);
-  const impedidos = selecionados.filter(item => !item.selecao!.podeAtribuir);
+  const compras = selecionados.filter(ehCompra);
+  const creditosEEncargos = selecionados.filter(linha => !ehCompra(linha));
 
   useEffect(() => { definirMarcas(new Set()); definirPrevia(undefined); }, [chave, mudancaDosCartoes]);
   useEffect(() => {
@@ -86,7 +127,7 @@ export function useSelecaoEmLote({ exibida, criterios, responsavelId, mudancaDos
       await acao(signal);
     } catch (erro) {
       if (signal.aborted) return;
-      if (erro instanceof PedidoRecusado) {
+      if (erro instanceof PedidoRecusado && erro.status < 500) {
         definirPendente(undefined);
         definirPrevia(undefined);
         definirFalha(erro.detalhe ?? Object.values(erro.campos).flat()[0] ?? 'Não deu para concluir a edição em lote.');
@@ -98,14 +139,15 @@ export function useSelecaoEmLote({ exibida, criterios, responsavelId, mudancaDos
     }
   }
 
-  async function gravar(pedido: ConfirmacaoDoLote, signal: AbortSignal) {
-    definirPendente(pedido);
-    const gravada = await gravarLote(pedido, signal);
+  async function gravar(envio: EnvioDoLote, signal: AbortSignal) {
+    definirPendente(envio);
+    const gravada = await gravarLote(envio.comando, signal);
     if (signal.aborted) return;
     definirPendente(undefined);
     definirPrevia(undefined);
-    definirMarcas(new Set());
-    definirConfirmada({ id: gravada.operacaoId, mensagem: 'Atribuição em lote salva' });
+    // O que estava marcado e não entrou nesta edição continua marcado.
+    definirMarcas(antes => new Set([...antes].filter(id => !envio.linhas.includes(id))));
+    definirConfirmada({ id: gravada.operacaoId, mensagem: MENSAGENS[envio.acao] });
     await aoConcluirLote(gravada.fatura);
   }
 
@@ -113,26 +155,39 @@ export function useSelecaoEmLote({ exibida, criterios, responsavelId, mudancaDos
     return { referencia, confirmada, operacaoId: crypto.randomUUID() };
   }
 
-  function atribuir(escolha: Escolha) {
-    if (bloqueio || impedidos.length || !selecionados.length) return;
+  function preparar(acao: AcaoDoLote, alteradas: Lancamento[], escolha?: Escolha) {
+    const itens = acao === 'mostrar' ? foraDoTotal(alteradas) : noTotal(alteradas);
+    if (bloqueio || !itens.length) return;
+    const ids = alteradas.map(linha => linha.id);
+    linhasDaPrevia.current = ids;
+    origem.current = document.activeElement as HTMLElement | null;
     const pedido: PedidoDePrevia = {
-      ...escolha, acao: 'atribuir', filtros: { ...criterios, responsavelId: responsavelId ?? null, cartoes: cartoes ?? null },
-      itens: selecionados.map(item => ({ id: item.id, estado: item.selecao! })),
+      ...escolha, acao, filtros: { ...criterios, responsavelId: responsavelId ?? null, cartoes: cartoes ?? null },
+      itens: itens.map(item => ({ id: item.id, estado: item.selecao! })),
     };
     void operar(async signal => {
       const resposta = await prepararLote(pedido, signal);
       if (signal.aborted) return;
       if (resposta.exigeConfirmacao) definirPrevia(resposta);
-      else await gravar(comando(resposta.nesteMes.referencia, false), signal);
+      else await gravar({ comando: comando(resposta.nesteMes.referencia, false), acao, linhas: ids }, signal);
     });
   }
 
   return {
-    todos, selecionados, gruposMarcados, temPixMarcado, impedidos, falha, previa, pendente, confirmada, bloqueada,
-    marcacao: { ids: marcas, bloqueada: bloqueio, alternar } satisfies Marcacao,
-    limpar: () => definirMarcas(new Set()), atribuir,
-    fecharPrevia: () => definirPrevia(undefined),
-    aplicar: (referencia: string) => void operar(signal => gravar(comando(referencia, true), signal)),
+    todos, ocultos, selecionados, compras, creditosEEncargos, falha, previa, pendente, confirmada, bloqueada,
+    marcacao: { ids: marcas, bloqueada: bloqueio, soOcultos, alternar } satisfies Marcacao,
+    limpar: () => definirMarcas(new Set()),
+    atribuir: (escolha: Escolha) => preparar('atribuir', selecionados, escolha),
+    atribuirCompra: (compra: Lancamento, escolha: Escolha) => preparar('atribuir', [compra], escolha),
+    ocultar: () => preparar('ocultar', selecionados),
+    mostrarMarcados: () => preparar('mostrar', selecionados),
+    mostrar: (linhas: Lancamento[]) => preparar('mostrar', linhas),
+    fecharPrevia: () => {
+      definirPrevia(undefined);
+      requestAnimationFrame(() => origem.current?.focus());
+    },
+    aplicar: (referencia: string) => void operar(signal =>
+      gravar({ comando: comando(referencia, true), acao: 'atribuir', linhas: linhasDaPrevia.current }, signal)),
     repetir: () => { if (pendente) void operar(signal => gravar(pendente, signal)); },
     fecharAviso: () => definirConfirmada(undefined),
     desfazer: () => {
@@ -148,7 +203,7 @@ export function useSelecaoEmLote({ exibida, criterios, responsavelId, mudancaDos
 }
 
 export function BarraDaSelecao({ lote, responsaveis }: { lote: ReturnType<typeof useSelecaoEmLote>; responsaveis: Responsavel[] }) {
-  const { selecionados, gruposMarcados, impedidos, marcacao, previa, pendente, confirmada, falha } = lote;
+  const { selecionados, compras, creditosEEncargos, marcacao, previa, pendente, confirmada, falha } = lote;
   const [menu, definirMenu] = useState(false);
   const ancora = useRef<HTMLDivElement>(null);
   const botao = useRef<HTMLButtonElement>(null);
@@ -157,33 +212,38 @@ export function BarraDaSelecao({ lote, responsaveis }: { lote: ReturnType<typeof
 
   function fecharMenu() { definirMenu(false); botao.current?.focus(); }
   function escolher(escolha: Escolha) { fecharMenu(); lote.atribuir(escolha); }
-  const quantidade = selecionados.length;
-  const total = reais.format(selecionados.reduce((soma, item) => soma + Number(item.selecao!.centavos), 0) / 100);
-  const grupos = gruposMarcados.length;
+  // As linhas por tipo continuam enquanto há mais de um marcado, mesmo que sejam do mesmo tipo.
+  const separada = selecionados.length > 1;
 
   return <>
-    {quantidade > 0 && <section className="barra-lote" aria-label="Ações da seleção">
-      <span className="contagem-lote" role="status"><strong>{quantidade} {quantidade === 1 ? 'selecionado' : 'selecionados'}</strong> · {total}</span>
-      <Marcar itens={gruposMarcados.flat()} marcacao={marcacao} rotulo={grupos === 1 ? (lote.temPixMarcado ? 'Selecionar todos de Pix e outros' : 'Selecionar todos do cartão')
-        : `Selecionar todos dos ${grupos} ${lote.temPixMarcado ? 'grupos' : 'cartões'}`} />
-      <div className="responsavel" ref={ancora}>
-        <button ref={botao} type="button" className="tentar" aria-haspopup="menu" aria-expanded={menu}
-          aria-disabled={marcacao.bloqueada || impedidos.length > 0} aria-describedby={impedidos.length ? 'recusa-do-lote' : undefined}
-          onClick={() => { if (!marcacao.bloqueada && !impedidos.length) definirMenu(!menu); }}>Atribuir a <Seta /></button>
-        {menu && <Opcoes rotulo="Atribuir a" responsaveis={responsaveis} bloqueado={marcacao.bloqueada}
-          selecionar={responsavelId => escolher({ responsavelId })} criar={nome => escolher({ nome })}
-          fechar={fecharMenu} sair={() => definirMenu(false)} />}
+    {selecionados.length > 0 && <section className="barra-lote" aria-label="Ações da seleção">
+      <div className="linha-lote">
+        <span className="contagem-lote" role="status">
+          <strong>{contar(selecionados.length, 'selecionado', 'selecionados')}</strong> · <span>{somar(selecionados, marcacao.soOcultos)}</span>
+        </span>
+        {marcacao.soOcultos ? <button type="button" className="tentar" disabled={marcacao.bloqueada}
+          onClick={lote.mostrarMarcados}><IconeCanvas nome="mostrar" /> Mostrar no total</button> : <>
+        <div className="responsavel" ref={ancora}>
+          <button ref={botao} type="button" className="tentar" aria-haspopup="menu" aria-expanded={menu} disabled={marcacao.bloqueada}
+            onClick={() => definirMenu(!menu)}>Atribuir a <Seta /></button>
+          {menu && <Opcoes rotulo="Atribuir a" responsaveis={responsaveis} bloqueado={marcacao.bloqueada}
+            selecionar={responsavelId => escolher({ responsavelId })} criar={nome => escolher({ nome })}
+            fechar={fecharMenu} sair={() => definirMenu(false)} />}
+        </div>
+        <button type="button" className="tentar" disabled={marcacao.bloqueada} onClick={lote.ocultar}>
+          <IconeCanvas nome="ocultar" /> Ocultar do total
+        </button></>}
+        <button type="button" className="tentar" disabled={lote.bloqueada} onClick={() => {
+          lote.limpar();
+          document.getElementById('lancamentos')?.focus({ preventScroll: true });
+        }}>Limpar seleção</button>
       </div>
-      <button type="button" className="tentar" disabled={lote.bloqueada} onClick={() => {
-        lote.limpar();
-        document.getElementById('lancamentos')?.focus({ preventScroll: true });
-      }}>Limpar seleção</button>
-      {impedidos.length > 0 && <small id="recusa-do-lote">Desmarque {impedidos.map(item => item.descricao).join(', ')} para atribuir.</small>}
+      {separada && <>
+        {compras.length > 0 && <LinhaDoTipo itens={compras} um="compra" varios="compras" marcacao={marcacao} />}
+        {creditosEEncargos.length > 0 && <LinhaDoTipo itens={creditosEEncargos} um="estorno ou encargo" varios="estornos e encargos" marcacao={marcacao} />}
+      </>}
     </section>}
-    {previa && <AvisoDeAlcance previa={previa} lote={lote} voltar={() => {
-      lote.fecharPrevia();
-      requestAnimationFrame(() => botao.current?.focus());
-    }} />}
+    {previa && <AvisoDeAlcance previa={previa} lote={lote} voltar={lote.fecharPrevia} />}
     {!previa && falha && <div className="aviso aviso-erro" role="alert">{falha}
       {pendente && <button type="button" className="tentar" disabled={lote.bloqueada} onClick={lote.repetir}>Tentar de novo</button>}
     </div>}
@@ -191,6 +251,16 @@ export function BarraDaSelecao({ lote, responsaveis }: { lote: ReturnType<typeof
       <button type="button" disabled={lote.bloqueada} onClick={lote.desfazer}>Desfazer</button>
     </AvisoDeGravacao>}
   </>;
+}
+
+/** Quantos deste tipo estão marcados, com o atalho para tirar todos da seleção. */
+function LinhaDoTipo({ itens, um, varios, marcacao }: { itens: Lancamento[]; um: string; varios: string; marcacao: Marcacao }) {
+  const contagem = contar(itens.length, um, varios);
+  return <div className="linha-lote">
+    <span className="contagem-lote">{contagem} · <span>{somar(itens, marcacao.soOcultos)}</span></span>
+    <button type="button" className="tentar" aria-label={`Desmarcar ${contagem}`} disabled={marcacao.bloqueada}
+      onClick={() => marcacao.alternar(itens, false)}>Desmarcar</button>
+  </div>;
 }
 
 function AvisoDeAlcance({ previa, lote, voltar }: {

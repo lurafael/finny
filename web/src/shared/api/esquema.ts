@@ -2199,6 +2199,8 @@ export interface components {
             vencimentoConfirmado: boolean;
             repeticao?: null | string;
             selecao?: null | components["schemas"]["EstadoNaSelecao"];
+            /** @default false */
+            ocultaDoTotal: boolean;
         };
         ParteDoCartao: {
             tipo: string;
@@ -2286,6 +2288,7 @@ export interface components {
             quantidadeVisivel: number | string;
             categorias: components["schemas"]["ContagemDaCategoria"][];
             subtotalVisivel: components["schemas"]["ValorExibido"];
+            ocultos?: null | components["schemas"]["ForaDoTotal"];
         };
         DesfazimentoDaDivisao: {
             /** Format: int32 */
@@ -2488,6 +2491,7 @@ export interface components {
             estado: components["schemas"]["EstadoDaParcela"];
             /** Format: uuid */
             recorrenciaId: null | string;
+            ocultaDoTotal: boolean;
         };
         ConfirmacaoDoLote: {
             /** Format: uuid */
@@ -2509,6 +2513,8 @@ export interface components {
             /** Format: uuid */
             responsavelId: string;
             divisao: null | components["schemas"]["Divisao"];
+            /** @default false */
+            propria: boolean;
         };
         EstadoNaSelecao: {
             /** Format: int32 */
@@ -2517,7 +2523,8 @@ export interface components {
             versaoTipo: number | string;
             /** Format: int64 */
             centavos: number | string;
-            podeAtribuir: boolean;
+            ehCompra: boolean;
+            ocultaDoTotal: boolean;
         };
         FiltrosDoLote: {
             /** Format: uuid */
@@ -2552,6 +2559,11 @@ export interface components {
             completa: null | components["schemas"]["OpcaoDoLote"];
             exigeConfirmacao: boolean;
             motivoDoAlcance: null | string;
+        };
+        ForaDoTotal: {
+            /** Format: int32 */
+            quantidade: number | string;
+            valor: components["schemas"]["ValorExibido"];
         };
     };
     responses: never;

@@ -1,7 +1,7 @@
 # Spec 07.4 · Selecionar vários lançamentos
 
 **Approved**: 2026-12-22 - user: "aprova tudo"
-**Break the plan:** round 1 - critical: 2, high: 4 - A prévia inclui as divisões das parcelas alcançadas e valida as versões de todos os alvos. O contrato identifica tentativas repetidas. A seleção usa as ocorrências elegíveis do resultado mesmo em grupos de compra e estorno. A ocultação acompanha a substituição confirmada no ciclo. Cada ação tem sua própria elegibilidade e a atribuição do Pix recorrente exige alcance.
+**Break the plan:** round 1 - critical: 2, high: 4 - A prévia inclui as divisões das parcelas alcançadas e valida as versões de todos os alvos. O contrato identifica tentativas repetidas. A compra com estornos entra inteira na seleção (AD-072). A ocultação acompanha a substituição confirmada no ciclo. Cada ação tem sua própria elegibilidade e a atribuição do Pix recorrente exige alcance.
 
 ## Problem
 
@@ -91,12 +91,12 @@ stateDiagram-v2
 **Acceptance Criteria**
 
 1. WHEN a ADM marca a primeira linha editável THEN o Finny SHALL mostrar a barra branca **Ações da seleção**, com contagem, soma em centavos e botões de contorno, conforme [Seleção em lote](captures/selecao-em-lote.png) ([estrutura](captures/selecao-em-lote.aria.yml)).
-2. WHEN a ADM marca **Selecionar todos** ou **Selecionar visíveis** THEN o Finny SHALL marcar as ocorrências elegíveis do resultado confirmado, inclusive as dos cartões recolhidos. Um agrupamento de compra e estorno expõe as cobranças elegíveis separadamente, e um filtro que encontra só o estorno jamais seleciona a compra. Desmarcar o controle limpa a seleção.
-3. WHEN a ADM usa **Selecionar todos de …** na barra THEN o Finny SHALL marcar somente os resultados editáveis dos cartões ou grupos que já têm algum item marcado. O controle indica seleção parcial quando só parte do grupo está marcada.
+2. WHEN a ADM marca **Selecionar todos** ou **Selecionar visíveis** THEN o Finny SHALL marcar as ocorrências elegíveis do resultado confirmado, inclusive as dos cartões recolhidos. A compra que reúne parcelas e estornos é uma linha só, com uma caixa, e entra sempre inteira, mesmo quando o filtro encontra só uma parte dela, conforme [Compra com estornos](captures/compra-com-estornos.png) ([estrutura](captures/compra-com-estornos.aria.yml)). O servidor recusa com 409 um lote que leve só parte dela (AD-072). Desmarcar o controle limpa a seleção.
+3. WHEN a ADM usa a caixa no cabeçalho de um banco, de um cartão ou de **Pix e outros** THEN o Finny SHALL marcar ou desmarcar os resultados editáveis daquele grupo, mesmo fechado, sem abrir nem fechar o grupo. A caixa indica seleção parcial, e o cabeçalho mostra quantos estão marcados, como **3 de 4** (AD-069).
 4. WHEN a ADM usa **Limpar seleção** ou desmarca a última linha THEN o Finny SHALL fechar a barra e deixar a lista disponível. Os controles de seleção funcionam pelo teclado em 1280 × 900 e 375 × 844.
 5. WHEN a ADM muda de visão ou recorte de cartões THEN o Finny SHALL limpar as marcas. Com busca, categoria ou origem novas, o Finny SHALL desabilitar o lote durante a consulta e considerar somente as marcas que aparecem no novo resultado confirmado.
-6. WHEN a ADM abre **Atribuir a** THEN o Finny SHALL permitir encontrar um responsável existente ou escolher **Criar “nome”** com a busca usada pelo menu da linha, também em **Pix e outros**. Se a seleção contém estorno ou encargo, o controle explica quais itens precisam ser desmarcados antes de atribuir.
-7. WHEN a ADM escolhe o destino de lançamentos inteiros THEN o Finny SHALL gravar o mesmo responsável para cada selecionado e atualizar a lista e os totais do recorte.
+6. WHEN a ADM abre **Atribuir a** THEN o Finny SHALL permitir encontrar um responsável existente ou escolher **Criar “nome”** com a busca usada pelo menu da linha, também em **Pix e outros**. **Atribuir a** vale para tudo o que está marcado, inclusive estornos e encargos. Com dois ou mais marcados, a barra mostra uma linha para cada tipo presente, mesmo que seja um só. A compra com estornos conta como uma compra, pelo valor líquido (AD-072), conforme [Seleção com estornos e encargos](captures/selecao-com-estornos.png) ([estrutura](captures/selecao-com-estornos.aria.yml)). **Desmarcar** tira da seleção todos os daquele tipo (AD-071).
+7. WHEN a ADM escolhe o destino de lançamentos inteiros THEN o Finny SHALL gravar o mesmo responsável para cada lançamento selecionado e atualizar a lista e os totais do recorte. No estorno ou encargo, a pessoa escolhida prevalece sobre a da compra a que ele está ligado, muda só naquela fatura e continua depois de atualizar os dados. **Desfazer** volta à regra anterior (AD-071). Na compra com estornos, o menu de responsável fica na linha principal, sem **Dividir**, e troca todas as parcelas e estornos dela. As linhas de dentro mostram o responsável sem caixa nem menu e mantêm **Confirmar** e **Desfazer** do estorno (AD-072).
 8. WHEN a seleção inclui lançamentos parcelados, recorrentes ou divididos THEN o Finny SHALL abrir um único aviso que resume o efeito antes da gravação. **Confirmar** atribui as parcelas editáveis em faturas abertas e as próximas elegíveis da série, além da ocorrência selecionada e das próximas dos gastos recorrentes. **Aplicar só neste mês** atribui somente as ocorrências selecionadas nesta fatura ou neste mês. **Cancelar** volta à seleção sem gravar. Cada série é planejada uma vez.
 9. WHEN uma ocorrência dividida recebe o novo responsável dentro do alcance escolhido THEN o Finny SHALL atribuir o valor inteiro à pessoa e encerrar a divisão daquela ocorrência. **Desfazer** restaura as atribuições e partes anteriores de toda a operação quando as revisões ainda são as esperadas.
 10. IF um alvo ficou indisponível, perdeu permissão ou mudou desde a revisão confirmada THEN o Finny SHALL recusar a mudança inteira, sinalizar a falha, manter a seleção ainda válida e permitir nova tentativa. Repetir o mesmo comando com o mesmo ID retorna o resultado gravado. Uma sessão sem permissão recebe 401 ou 403 conforme a autenticação.
@@ -108,13 +108,21 @@ stateDiagram-v2
 
 12. WHEN a ADM aciona **Ocultar do total** THEN o Finny SHALL guardar a ocultação e mostrar a linha riscada e cinza, com **Fora do total** e **Mostrar**, conforme [Fora do total](captures/fora-do-total.png) ([estrutura](captures/fora-do-total.aria.yml)) e o ajuste visual da AD-068.
 13. WHILE um lançamento está oculto o Finny SHALL retirar sua contribuição dos subtotais do cartão, do banco, da fatura e dos totais por responsável. Em **Pix e outros**, a contribuição sai do total correspondente. Ocultar um crédito de R$ 10,00 aumenta em R$ 10,00 o total em que ele contribuía.
-14. WHEN a ADM oculta uma parcela THEN o Finny SHALL gravar a ocultação somente naquela ocorrência, preservar a atribuição e a divisão e mantê-la ao recarregar ou reler a mesma ocorrência. Quando o Finny confirma que o banco substituiu um ajuste manual pela cobrança equivalente no mesmo ciclo, a ocorrência que passa a valer herda a ocultação. A conferência com o total oficial da 07.3 segue os valores bancários de origem.
+14. WHEN a ADM oculta uma parcela THEN o Finny SHALL gravar a ocultação somente naquela ocorrência, preservar a atribuição e a divisão e mantê-la ao recarregar ou reler a mesma ocorrência. Quando o Finny confirma que o banco substituiu um ajuste manual pela cobrança equivalente no mesmo ciclo, a ocorrência que passa a valer herda a ocultação. A compra com estornos é ocultada e mostrada inteira, e o estorno confirmado depois segue a ocultação dela (AD-072). A conferência com o total oficial da 07.3 segue os valores bancários de origem.
 15. WHILE o resultado confirmado da lista inclui linhas ocultas o Finny SHALL mostrar a quantidade e a soma com sinal desses lançamentos junto de **Mostrar todos** no cartão-resumo. A busca e a categoria continuam filtrando a lista. O total da fatura segue o recorte de visão e cartões.
 16. WHEN a ADM aciona **Mostrar** na linha THEN o Finny SHALL devolver aquela ocorrência aos seus totais, com a composição que já estava gravada. O botão usa a variante ghost de **Desfazer**.
 17. WHEN a ADM aciona **Mostrar todos** THEN o Finny SHALL restaurar somente os ocultos que aparecem no resultado confirmado da visão, dos cartões, da origem, da categoria e da busca ativos.
     - Nubank e Inter têm ocultos. Com Nubank selecionado e busca por «mercado», só os ocultos do Nubank que correspondem à busca voltam ao total.
     - Durante uma mudança de filtro, o botão aguarda o novo resultado confirmado.
 18. IF a gravação falha ou a ADM usa **Desfazer** após outra edição dos mesmos itens THEN o Finny SHALL manter a consistência de todo o lote, preservando edições posteriores e exibindo o erro quando houver conflito.
+
+### S3: Devolver ao total pelo filtro Ocultos (P1)
+
+**Acceptance Criteria**
+
+19. WHILE há lançamentos ocultos no recorte o Finny SHALL mostrar o filtro **Ocultos** junto das categorias, com a quantidade. Ele lista só os ocultos, combina com a busca, a origem e os cartões, e não cria coluna em **Totais**. Quando o último oculto volta, o filtro some e a lista volta para **Todos** (AD-073).
+20. WHILE o filtro **Ocultos** está ativo o Finny SHALL mostrar caixas nas linhas ocultas, no cartão, no banco, em **Pix e outros** e em **Selecionar todos**, conforme [Filtro Ocultos](captures/filtro-ocultos.png) ([estrutura](captures/filtro-ocultos.aria.yml)). A barra mostra a soma dos ocultos marcados e **Mostrar no total**, sem **Atribuir a** nem **Ocultar do total**. Fora do filtro, a linha oculta continua sem caixa (AD-073).
+21. WHEN a ADM aciona **Mostrar no total** THEN o Finny SHALL devolver somente os marcados, em uma operação que **Desfazer** reverte (AD-073).
 
 ## Out of scope
 
@@ -125,7 +133,7 @@ stateDiagram-v2
 
 ## Assumptions
 
-O lote reaproveita a elegibilidade individual de atribuição. Estornos e encargos podem ser ocultados, e a atribuição fica indisponível enquanto houver um item inelegível marcado. A verificação visual usa os dados fictícios das capturas conforme o padrão da AD-007.
+O lote atribui e oculta compras, estornos e encargos. Sem uma escolha da ADM, o estorno continua a acompanhar a compra ligada a ele (AD-011), e os demais estornos e encargos ficam com **Você**. Quando o banco substitui um estorno manual na mesma fatura, o crédito do banco recebe a pessoa escolhida para o ajuste. A verificação visual usa os dados fictícios das capturas conforme o padrão da AD-007.
 
 **Open questions:** none
 
@@ -136,6 +144,10 @@ O lote reaproveita a elegibilidade individual de atribuição. Estornos e encarg
 - Atribuição em lote — “Acho que nao precisa disso, é só seguir para todos, quem esta recorrente altera todos, quem está dividido para de dividir como se tivesse feito a alteração na mao e assim por diante. Pode ser um aviso em tela que parcelados e recorrentes e divididos serão alterados junto, Confirma, Cancela, Marcar somente para esse mês, algo assim, oq acha? Faz sentido com o desenho de sistema q temos?” — criteria 8, 9. A proposta reaproveita os alcances de parcelas e de recorrência, e faz o equivalente a desfazer a divisão e atribuir o valor inteiro em uma transação. A atribuição individual direta hoje recusa uma ocorrência ainda dividida.
 - Restauração — “2 - botão mostrar todos? Q botao e esse?” — criteria 15, 17. O controle está no quadro **Fora do total**, junto da quantidade e da soma dos ocultos no cartão da fatura.
 - Fechamento da documentação — “Ok. show, entendi é isso ai se to filtrando nubank só eles vao ser desmarcados, segue o filtro ceritnho do que o cara ta vendo na tela. Esse mostrar quero q seja um botão ghost tbm igual o desfazer la. Pode finalizar a documentação” — criteria 8, 9, 12, 15, 16, 17 e AD-066 a AD-068.
+- Barra e seleção por cartão, em 23/12/2026 — “o C perdao” sobre a barra separada por tipo, “só n entendi esse botao só este nao quero isso” e “atualiza canva e doc ok” — criteria 3, 6, 7, AD-069 e AD-070.
+- Estornos e encargos em **Atribuir a**, em 23/12/2026 — “tira e deixa um atribuir a e desmarcar, para compras e estorno, posso querer levar junto entende” e, diante da barra com um **Atribuir a** só, “Isso ai pode fazer, atualiza tudo em” — criteria 6, 7 e AD-071.
+- Compra com estornos, em 23/12/2026 — “essa compra é a compra inteira”, “precisam ser selecionadas inteiras”, “nao faça sumir o negocio se tiver 2 selecoes ainda”, “pq o dono nao pode ser torcado ali na linha principal?” e, diante da proposta, “Isso a sugestao e o desfazer continuam. Pode implementar, ajustar doc e canva” — criteria 2, 6, 7, 14 e AD-072.
+- Filtro **Ocultos**, em 23/12/2026 — “se eu oculto tudo perco o checkbox, ai tenho q clicar em mostrar um a um”, “Nao da pra ter algo como marcar ocultos ou mesmo um filtro em algum lugar?” e, diante do resumo “só o filtro e a seleção dentro dele”, “ok” — criteria 19 a 21 e AD-073.
 
 ## Differences from the source
 
@@ -144,6 +156,7 @@ O lote reaproveita a elegibilidade individual de atribuição. Estornos e encarg
 | Seletor de alcance para parceladas | Um aviso único resume o alcance e o efeito sobre recorrências e divisões e oferece **Confirmar**, **Aplicar só neste mês** e **Cancelar** | y - AD-066 |
 | **Mostrar todos** restaura os ocultos da amostra | A ação restaura os ocultos do resultado dos filtros ativos | y - AD-067 |
 | **Mostrar** usa botão de contorno | **Mostrar** usa o estilo ghost de **Desfazer** | y - AD-068 |
+| **Responsável** com menu em estornos e encargos | O responsável do estorno ou encargo avulso aparece sem menu na linha, como já era no app, e muda pela seleção. A compra com estornos tem menu na linha principal | n - diferença anterior a esta spec |
 
 ## Sources
 
@@ -151,3 +164,6 @@ O lote reaproveita a elegibilidade individual de atribuição. Estornos e encarg
 - [Quadro de seleção](../../../design/finny-canvas/project/Finny-2n-Selecao-Em-Lote.dc.html) e [quadro de ocultação](../../../design/finny-canvas/project/Finny-2u-Fora-Do-Total.dc.html) — binding — exportação local do canvas.
 - ![Seleção em lote](captures/selecao-em-lote.png) — binding — controles de seleção e barra branca.
 - ![Fora do total](captures/fora-do-total.png) — binding — linha oculta e aviso no cartão-resumo.
+- ![Seleção com estornos e encargos](captures/selecao-com-estornos.png) — binding — barra separada por tipo e caixas no banco e no cartão.
+- ![Compra com estornos](captures/compra-com-estornos.png) — binding — caixa e responsável na linha principal da compra.
+- ![Filtro Ocultos](captures/filtro-ocultos.png) — binding — filtro, caixas e **Mostrar no total**.

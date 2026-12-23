@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import type { Cartao, Fatura, Lancamento, PedidoDeParcelas, Responsavel } from '../../shared/api/fatura';
+import type { Cartao, Escolha, Fatura, Lancamento, PedidoDeParcelas, Responsavel } from '../../shared/api/fatura';
+import { IconeCanvas } from '../../shared/ui/IconeCanvas';
 import { idsDoNome, Pessoa } from '../../shared/ui/Pessoa';
 import { AlcanceDoGasto } from './AlcanceDoGasto';
 import { DataEmDestaque } from './DataEmDestaque';
-import { MenuDoResponsavel } from './MenuDoResponsavel';
+import { MenuDaCompra, MenuDoResponsavel } from './MenuDoResponsavel';
 import { MenuDoTipo } from './MenuDoTipo';
 import { FREQUENCIAS } from './gastos';
 import type { EdicaoComAlcance } from './parcelas';
-import { Marcar, type Marcacao } from './SelecaoEmLote';
+import { Marcar, selecionavel, temNoTotal, temOculto, type Marcacao } from './SelecaoEmLote';
 import { sinaisDe, temSinal } from './sinais';
 import { corDoTipo, type Tipo } from './tipos';
 import type { Acompanhamento, Edicao, Envio } from './useAtribuicoes';
@@ -22,6 +23,9 @@ export type GrupoDaLista = Pick<Cartao, 'nome' | 'lancamentos' | 'partes'> & { f
 export interface AcoesDaFatura {
   responsaveis: Responsavel[];
   marcacao?: Marcacao;
+  mostrarNoTotal?: (linha: Lancamento) => void;
+  /** Troca o responsável de todas as parcelas e estornos da compra. */
+  atribuirCompra?: (compra: Lancamento, escolha: Escolha) => void;
   bloqueado: boolean;
   salvando: string | null;
   falha: string | null;
@@ -106,26 +110,54 @@ function RemoverGasto({ item, acoes }: { item: Lancamento; acoes: AcoesDaFatura 
   </>;
 }
 
-/** `data` fica ausente nos itens de uma compra agrupada, que já mostra a data dela. */
+/** A linha fora do total. O botão só vem na linha da lista, porque uma compra com estornos volta inteira. */
+const ForaDoTotal = ({ linha, acoes, botao }: { linha: Lancamento; acoes: AcoesDaFatura; botao: boolean }) =>
+  <div className="linha-fora-do-total">
+    <IconeCanvas nome="ocultar" /><span>Fora do total</span>
+    {botao && <button type="button" className="desfazer-ajuste" disabled={acoes.marcacao?.bloqueada}
+      aria-label={`Mostrar ${linha.descricao} no total`} onClick={() => acoes.mostrarNoTotal?.(linha)}>Mostrar</button>}
+  </div>;
+
+/**
+ * Os itens de uma compra agrupada não têm `data`, que a compra já mostra. A seleção e o responsável também ficam na linha dela,
+ * e aqui só dá para confirmar ou desfazer um estorno.
+ */
 function LinhaDoLancamento({ item, cartao, acoes, data }: {
   item: Lancamento; cartao: GrupoDaLista; acoes: AcoesDaFatura; data?: ReactNode;
 }) {
   const classes = ['lanc', !data && 'item-compra', item.sugestao && 'estorno-sugerido', item.emConferencia && 'ajuste-em-conferencia',
-    item.selecao && acoes.marcacao && 'lanc-selecionavel', item.id === acoes.recem && 'recem'];
+    (item.selecao || item.ocultaDoTotal || (!data && item.sugestao)) && acoes.marcacao && 'lanc-selecionavel', item.id === acoes.recem && 'recem'];
   const detalhe = detalheDe(item);
   const salvando = acoes.salvando === item.id;
   const acompanhamento = acoes.acompanhamentos[item.id];
   const semResultado = acompanhamento?.situacao === 'indeterminada' || acompanhamento?.situacao === 'conferindo';
+  const desfazerEstorno = item.manual && <button className="desfazer-ajuste" type="button" disabled={acoes.bloqueado}
+    onClick={() => acoes.desfazer(item.id)}>{salvando ? 'Desfazendo…' : 'Desfazer'}</button>;
+  if (item.ocultaDoTotal) return (
+    <li className={classes.concat('lanc-oculto').filter(Boolean).join(' ')}>
+      {data}
+      {data && item.selecao && acoes.marcacao?.soOcultos && <Marcar itens={[item]} marcacao={acoes.marcacao} rotulo={`Selecionar ${item.descricao}`} lugar="linha" />}
+      <div className="lanc-nome">
+        <span className="lancamento-nome">{item.descricao}</span>{item.manual && <span className="estorno-manual">Manual</span>}
+        <ForaDoTotal linha={item} acoes={acoes} botao={Boolean(data && item.selecao)} />
+        {!data && desfazerEstorno}
+      </div>
+      <Valor valor={item.valor} />
+      <div className="lanc-campos">
+        <span className="lanc-tipo"><span className={'etiqueta ' + corDoTipo(item.tipo)}>{item.tipo}</span></span>
+        <div className="lanc-resp"><ResponsavelFixo item={item} acoes={acoes} /></div>
+      </div>
+    </li>
+  );
   return (
     <li className={classes.filter(Boolean).join(' ')}>
       {data}
-      {item.selecao && acoes.marcacao && <Marcar itens={[item]} marcacao={acoes.marcacao}
-        rotulo={`Selecionar ${item.descricao}`} linha />}
+      {data && item.selecao && acoes.marcacao && <Marcar itens={[item]} marcacao={acoes.marcacao}
+        rotulo={`Selecionar ${item.descricao}`} lugar="linha" />}
       <div className="lanc-nome">
         <span className="lancamento-nome">{item.descricao}</span>{item.manual && <span className="estorno-manual">Manual</span>}
         {detalhe && <div className="lancamento-info">{detalhe}</div>}
-        {cartao.foraDoCartao ? <RemoverGasto item={item} acoes={acoes} /> : item.manual && <button className="desfazer-ajuste" type="button" disabled={acoes.bloqueado}
-          onClick={() => acoes.desfazer(item.id)}>{salvando ? 'Desfazendo…' : 'Desfazer'}</button>}
+        {cartao.foraDoCartao ? <RemoverGasto item={item} acoes={acoes} /> : desfazerEstorno}
         {item.vencimentoConfirmado && <button className="desfazer-ajuste" type="button" disabled={acoes.bloqueado}
           onClick={() => acoes.desfazerVencimento(item.id)}>{salvando ? 'Desfazendo…' : 'Desfazer'}</button>}
         {acoes.falha === item.id && <small role="alert">Não deu para salvar. Recarregue a Geral e tente de novo.</small>}
@@ -138,7 +170,7 @@ function LinhaDoLancamento({ item, cartao, acoes, data }: {
           {item.sugestao
             ? <button className="confirmar-estorno" type="button" disabled={acoes.bloqueado}
                 onClick={() => acoes.confirmar(item.id)}>{salvando ? 'Confirmando…' : 'Confirmar'}</button>
-            : item.atribuicao || item.divisao
+            : data && (item.atribuicao || item.divisao)
               ? <MenuDoResponsavel item={item} cartao={cartao} responsaveis={acoes.responsaveis} bloqueado={acoes.bloqueado || semResultado}
                   salvando={acompanhamento?.situacao === 'salvando'} editar={acoes.editar}
                   editarParcelas={acoes.editarParcelas} reler={acoes.reler} />
@@ -154,15 +186,24 @@ function CompraAgrupada({ compra, cartao, acoes, data }: { compra: Lancamento; c
   useEffect(() => {
     if (compra.pendente) definirAberta(true);
   }, [compra.pendente]);
+  const podeMarcar = acoes.marcacao && selecionavel(compra, acoes.marcacao.soOcultos);
+  const podeAtribuir = acoes.marcacao && !acoes.marcacao.soOcultos && temNoTotal(compra);
+  const oculta = compra.ocultaDoTotal;
   return (
-    <li className="lanc compra-agrupada">
+    <li className={['lanc compra-agrupada', acoes.marcacao && (podeMarcar || oculta) && 'lanc-selecionavel', oculta && 'lanc-oculto'].filter(Boolean).join(' ')}>
       {data}
+      {podeMarcar && <Marcar itens={[compra]} marcacao={acoes.marcacao!} rotulo={`Selecionar ${compra.descricao}`} lugar="linha" />}
       <div className="lanc-nome">
         <button className="lancamento-nome" type="button" aria-expanded={aberta} onClick={() => definirAberta(!aberta)}>{compra.descricao}</button>
         <div className="lancamento-info"><span>{compra.tipo}</span>{!compra.dia && <span>{compra.data}</span>}</div>
+        {temOculto(compra) && <ForaDoTotal linha={compra} acoes={acoes} botao />}
       </div>
       <Valor valor={compra.valor} />
-      <div className="lanc-campos"><div className="lanc-resp"><ResponsavelFixo item={compra} acoes={acoes} /></div></div>
+      <div className="lanc-campos"><div className="lanc-resp">
+        {podeAtribuir && acoes.atribuirCompra
+          ? <MenuDaCompra compra={compra} responsaveis={acoes.responsaveis} bloqueado={acoes.bloqueado || acoes.marcacao!.bloqueada} atribuir={acoes.atribuirCompra} />
+          : <ResponsavelFixo item={compra} acoes={acoes} />}
+      </div></div>
       {aberta && <ul className="itens-compra" aria-label={`Parcelas e estornos de ${compra.descricao}`}>
         {compra.itens!.map(item => <LinhaDoLancamento key={item.id} item={item} cartao={cartao} acoes={acoes} />)}
       </ul>}

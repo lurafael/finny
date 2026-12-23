@@ -323,7 +323,7 @@ public sealed partial class AtribuirCompraApiTests
     private async Task AjustarSeguinte(bool dividida)
     {
         var id = Texto(Assert.Single(await Ids("Parcela = 4")));
-        await Executar($"INSERT INTO atribuicoes_lancamento VALUES ('{Texto(ContaLocal)}', '{id}', {(dividida ? "NULL" : $"'{Texto(Bia)}'")}, 1)");
+        await Executar($"INSERT INTO atribuicoes_lancamento (ContaId, LancamentoId, ResponsavelId, Versao) VALUES ('{Texto(ContaLocal)}', '{id}', {(dividida ? "NULL" : $"'{Texto(Bia)}'")}, 1)");
         if (dividida)
             await Executar($"INSERT INTO divisoes_lancamento VALUES ('{Texto(ContaLocal)}', '{id}', NULL, '{Texto(Bia)}', 801, 200)");
     }

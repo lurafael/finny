@@ -45,8 +45,9 @@ public sealed partial class LeiturasFatura(
             .ToDictionary(item => item.Id, item => item.ParaDominio(meses[item.Id]));
         var origens = await banco.Origens.AsNoTracking().Where(item => item.ContaId == conta.Valor).ToListAsync(cancelamento);
         var responsaveis = await banco.Responsaveis.AsNoTracking().Where(item => item.ContaId == conta.Valor).ToListAsync(cancelamento);
-        var atribuicoes = await banco.Atribuicoes.AsNoTracking().Where(item => item.ContaId == conta.Valor)
-            .ToDictionaryAsync(item => item.LancamentoId, item => item.ParaDominio(), cancelamento);
+        var revisoes = await banco.Atribuicoes.AsNoTracking().Where(item => item.ContaId == conta.Valor)
+            .ToDictionaryAsync(item => item.LancamentoId, cancelamento);
+        var atribuicoes = revisoes.ToDictionary(item => item.Key, item => item.Value.ParaDominio());
         var divisoes = await banco.Divisoes.AsNoTracking().Where(item => item.ContaId == conta.Valor)
             .ToDictionaryAsync(item => item.LancamentoId, item => item.ParaDominio(), cancelamento);
         var tipos = await banco.Tipos.AsNoTracking().Where(item => item.ContaId == conta.Valor)
@@ -55,7 +56,10 @@ public sealed partial class LeiturasFatura(
             item => new ChaveDoCartao(item.Conexao, item.Credito, item.FinalNormalizado), item => item.ParaDominio(), cancelamento);
         var leitura = new LeituraPersistida(estado.UltimaLeituraUtil, ciclos.Select(item => item.ParaDominio()).ToArray(),
             cobrancas.Select(item => item.ParaDominio() with
-                { Classificacao = tipos.GetValueOrDefault(item.Id, ClassificacaoDaCompra.Inicial) }).ToArray(), origens.Select(item => item.ParaDominio()).ToArray(),
+                {
+                    Classificacao = tipos.GetValueOrDefault(item.Id, ClassificacaoDaCompra.Inicial),
+                    OcultaDoTotal = revisoes.GetValueOrDefault(item.Id)?.OcultaDoTotal == true,
+                }).ToArray(), origens.Select(item => item.ParaDominio()).ToArray(),
             estado.HouveDadosNaTentativa, estado.UltimaTentativa,
             responsaveis.Select(item => new Responsavel(item.Id, item.Nome)).ToArray(), atribuicoes, divisoes, vinculos)
             { Hoje = PixEOutros.Hoje(relogio), Recorrencias = recorrencias };
@@ -90,10 +94,10 @@ public sealed partial class LeiturasFatura(
         if (leitura is null) return false;
         if (leitura.Cobrancas.Any(item => item is { Manual: true, ForaDoCartao: false } && item.Id == sugestao)) return true;
 
-        var pendente = ConsultarFaturas.SugestoesDoRecorte(leitura).SingleOrDefault(item => item.Id == sugestao);
-        if (pendente is null) return false;
+        var compra = ConsultarFaturas.ComprasComSugestao(leitura).SingleOrDefault(bloco => bloco.Itens.Any(item => item.Id == sugestao));
+        if (compra is null) return false;
 
-        var origem = pendente.Cobranca;
+        var origem = compra.Itens.Single(item => item.Id == sugestao).Cobranca;
         var manual = await banco.Cobrancas.SingleOrDefaultAsync(item => item.ContaId == conta.Valor && item.Id == sugestao, cancelamento);
         if (manual is null)
         {
@@ -108,9 +112,29 @@ public sealed partial class LeiturasFatura(
         manual.MotivoPendente = null;
         manual.Desfecho = null;
         manual.CreditoSubstitutoId = null;
+        await AcompanharCompraAsync(conta, leitura, compra, sugestao, cancelamento);
         await banco.SaveChangesAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);
         return true;
+    }
+
+    /// <summary>
+    /// O estorno confirmado entra na compra como ela está: com a pessoa escolhida para os outros estornos e fora do total,
+    /// quando ela toda está. Uma edição que ele guardava de uma confirmação desfeita deixa de valer.
+    /// </summary>
+    private async Task AcompanharCompraAsync(ContaId conta, LeituraPersistida leitura, EstornosParcelados.Bloco compra,
+        Guid estorno, CancellationToken cancelamento)
+    {
+        var pessoas = compra.Contabilizados.Where(item => item.Cobranca.Natureza == Natureza.Estorno)
+            .Select(item => leitura.Atribuicoes.GetValueOrDefault(item.Id, Atribuicao.Inicial))
+            .Select(item => item.Propria ? item.ResponsavelId : (Guid?)null).Distinct().ToArray();
+        var estado = pessoas is [{ } pessoa] ? new EstadoDaParcela(pessoa, null, Propria: true) : new(Responsavel.Voce.Id, null);
+        var oculta = compra.Contabilizados.All(item => item.OcultaDoTotal);
+        var anterior = await banco.Atribuicoes.AsNoTracking().SingleOrDefaultAsync(
+            item => item.ContaId == conta.Valor && item.LancamentoId == estorno, cancelamento);
+        if (anterior is null && !estado.Propria && !oculta) return;
+        await GravarEstadoAsync(conta, estorno, estado, cancelamento);
+        await GravarOcultacaoAsync(conta, estorno, oculta, cancelamento);
     }
 
     public async Task<bool> DesfazerEstornoAsync(ContaId conta, Guid ajuste, CancellationToken cancelamento)
@@ -248,7 +272,7 @@ public sealed partial class LeiturasFatura(
             edicao = new() { ContaId = conta.Valor, LancamentoId = gasto };
             banco.EdicoesDeRecorrencia.Add(edicao);
         }
-        var (dono, divisao) = repeticao.Proximos;
+        var (dono, divisao, _) = repeticao.Proximos;
         edicao.VersaoConfirmada = versao;
         edicao.ResponsavelAnteriorId = ParaBanco(responsavelAnterior);
         edicao.ProximosResponsavelId = ParaBanco(dono);
@@ -264,7 +288,7 @@ public sealed partial class LeiturasFatura(
     private static void GravarProximos(RecorrenciaPersistida recorrencia, EstadoDaParcela proximos)
     {
         recorrencia.VersaoDosProximos++;
-        var (dono, divisao) = proximos;
+        var (dono, divisao, _) = proximos;
         recorrencia.ResponsavelId = ParaBanco(dono);
         recorrencia.PrimeiroResponsavelId = divisao is null ? null : ParaBanco(divisao.PrimeiroResponsavelId);
         recorrencia.SegundoResponsavelId = divisao is null ? null : ParaBanco(divisao.SegundoResponsavelId);
@@ -554,6 +578,7 @@ public sealed partial class LeiturasFatura(
     {
         var atribuicao = await AvancarVersaoAsync(conta, lancamento, cancelamento);
         atribuicao.ResponsavelId = ParaBanco(estado.ResponsavelId);
+        atribuicao.Propria = estado.Propria;
         if (estado.Divisao is { } partes)
             await GravarPartesAsync(conta, lancamento, partes, cancelamento);
         else if (await banco.Divisoes.SingleOrDefaultAsync(
@@ -595,8 +620,10 @@ public sealed partial class LeiturasFatura(
     /// <summary>Atribuir, dividir e desfazer usam a mesma versão, por isso uma edição sempre percebe a outra.</summary>
     private async Task<AtribuicaoPersistida> AvancarVersaoAsync(ContaId conta, Guid lancamento, CancellationToken cancelamento)
     {
-        var atribuicao = await banco.Atribuicoes.SingleOrDefaultAsync(
-            item => item.ContaId == conta.Valor && item.LancamentoId == lancamento, cancelamento);
+        // A mesma gravação pode editar o lançamento duas vezes antes de salvar, e a consulta não vê o que ainda não foi salvo.
+        var atribuicao = banco.Atribuicoes.Local.SingleOrDefault(item => item.ContaId == conta.Valor && item.LancamentoId == lancamento)
+            ?? await banco.Atribuicoes.SingleOrDefaultAsync(
+                item => item.ContaId == conta.Valor && item.LancamentoId == lancamento, cancelamento);
         if (atribuicao is null)
         {
             atribuicao = new() { ContaId = conta.Valor, LancamentoId = lancamento };
@@ -789,9 +816,9 @@ public sealed partial class LeiturasFatura(
             .Select(item => (item.Conexao, (string?)item.Credito))).ToHashSet();
         var planejadas = await calculadas.CompletarAsync(cobrancas, faturas, contasComFaturasConhecidas, cancelamento);
         // Vem antes da conferência, para o ajuste manual e o crédito do banco não entrarem juntos na soma.
-        SubstituirEstornosManuais(cobrancas.Values, [.. recebidasAgora.Select(id => cobrancas[id]).Where(item =>
+        await SubstituirEstornosManuaisAsync(conta, cobrancas.Values, [.. recebidasAgora.Select(id => cobrancas[id]).Where(item =>
             item is { Natureza: Natureza.Estorno, MotivoPendente: null } &&
-            EstornosParcelados.Identificar(item.ParaDominio().Cobranca) is not null).Select(item => item.Id)]);
+            EstornosParcelados.Identificar(item.ParaDominio().Cobranca) is not null).Select(item => item.Id)], cancelamento);
         Registrar(CalculadasPersistidas.Conferir(cobrancas, recebidasAgora, faturas, contasComFaturasConhecidas));
         var completadas = planejadas.Where(item => item.Desfecho is null);
         // A resposta da pessoa abre o cartão só na consulta, por isso não conta aqui.
@@ -850,7 +877,8 @@ public sealed partial class LeiturasFatura(
                 cartao.Final, cartao.Bandeira, mes, conta.Vencimento is { } dia && Recorrencia.MesDe(dia) == mes ? dia : null)));
         })];
 
-    private static void SubstituirEstornosManuais(IEnumerable<CobrancaPersistida> cobrancas, HashSet<Guid> estornosRecebidos)
+    private async Task SubstituirEstornosManuaisAsync(ContaId conta, IEnumerable<CobrancaPersistida> cobrancas,
+        HashSet<Guid> estornosRecebidos, CancellationToken cancelamento)
     {
         var manuais = cobrancas.Where(item => item is { Manual: true, ForaDoCartao: false, Desfecho: null }).ToArray();
         if (manuais.Length == 0) return;
@@ -866,12 +894,26 @@ public sealed partial class LeiturasFatura(
             if (correspondencias.Length == 1 && estornosRecebidos.Contains(correspondencias[0].Id))
             {
                 manual.Desfecho = DesfechoDoAjuste.Substituido;
-                manual.CreditoSubstitutoId = correspondencias[0].Id;
+                var substituto = correspondencias[0];
+                manual.CreditoSubstitutoId = substituto.Id;
+                if (manual.Mes == substituto.Mes)
+                    await TransferirRevisaoAsync(conta, manual.Id, substituto.Id, cancelamento);
                 manual.MotivoPendente = null;
             }
             else
                 manual.MotivoPendente = correspondencias.Length > 0 ? "identidade" : null;
         }
+    }
+
+    /// <summary>O crédito do banco continua oculto e com a pessoa que a ADM escolheu para o ajuste manual.</summary>
+    private async Task TransferirRevisaoAsync(ContaId conta, Guid manual, Guid substituto, CancellationToken cancelamento)
+    {
+        var revisao = await banco.Atribuicoes.AsNoTracking().SingleOrDefaultAsync(
+            item => item.ContaId == conta.Valor && item.LancamentoId == manual, cancelamento);
+        if (revisao?.Propria == true)
+            await GravarEstadoAsync(conta, substituto, new(revisao.ParaDominio().ResponsavelId, null, Propria: true), cancelamento);
+        if (revisao?.OcultaDoTotal == true)
+            await GravarOcultacaoAsync(conta, substituto, true, cancelamento);
     }
 
     private static void AtualizarCobranca(CobrancaPersistida item, CobrancaBancaria origem, bool identidadePendente)

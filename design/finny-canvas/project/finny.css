@@ -69,8 +69,8 @@ body{margin:0;background:var(--cor-nevoa)}
 .chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:var(--radius);font:600 12px/1 Inter,sans-serif;background:var(--cor-neutro);color:var(--cor-texto);white-space:nowrap}
 .chip .ic{width:13px;height:13px}
 
-.compra-agrupada .chev{width:14px;height:14px;margin-right:6px;transform:rotate(-90deg)}
-.compra-agrupada [aria-expanded="true"] .chev{transform:none}
+.compra-agrupada .lancamento-nome .chev{width:14px;height:14px;margin-right:6px;transform:rotate(-90deg)}
+.compra-agrupada .lancamento-nome[aria-expanded="true"] .chev{transform:none}
 .lanc.estorno-a-confirmar{background:#FFFDF6;outline:1.5px dashed #B78632;outline-offset:-5px}
 .lanc.estorno-a-confirmar{padding-block:18px}
 .estorno-a-confirmar .lanc-valor{color:var(--cor-cinza)}
@@ -322,9 +322,12 @@ main#conteudo:has(.quem-menu,.cal-pop){position:relative;z-index:21}
 .lanc.oculto :is(.data,.lanc-campos){opacity:.5;filter:grayscale(1)}
 .fora-do-total{display:flex;align-items:center;gap:6px;color:var(--cor-cinza)}.fora-do-total .ic{width:15px;height:15px}.fora-do-total .btn{height:28px;margin-left:4px;padding:0 10px}
 .bl-ocultos{margin:10px 0 0;font-size:14px;color:#C9C9D1}.bl-ocultos .ver{color:inherit;text-decoration:underline}
-.filtro-estado,.lote{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:8px 8px 8px 16px;border-radius:var(--radius);font-size:14px}
+.filtro-estado,.lote-linha{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:8px 8px 8px 16px;font-size:14px}
+.filtro-estado,.lote{border-radius:var(--radius)}
 .filtro-estado{background:var(--cor-superficie);border:1px solid var(--cor-linha-forte)}
 .lote{background:var(--cor-superficie);border:1px solid var(--cor-linha-forte);position:sticky;top:8px;z-index:15}
+.lote-linha+.lote-linha{border-top:1px solid var(--cor-linha)}.lote-linha .tn{white-space:nowrap}
+.cb-grupo{position:relative;z-index:1}
 /* Painel do banco: o topo fica preso enquanto a lista aberta rola */
 .cardsec{scroll-margin-top:16px}
 .cardsec.banco{overflow:visible}
@@ -355,6 +358,7 @@ main#conteudo:has(.quem-menu,.cal-pop){position:relative;z-index:21}
 .cartao-bloco:has(.quem-menu){position:relative;z-index:12}
 .cartao-topo{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:4px 10px;min-height:52px;padding:7px 14px;border-radius:7px;background:var(--cor-superficie)}
 .revisao:has(.lote) .cartao-topo{top:58px}
+.revisao:has(.lote.separada) :is(.banco-topo,.cartao-topo){position:relative;top:0}
 .cartao-topo h4{margin:0;font-size:inherit;line-height:1.2}
 .cartao-abre{padding:0;border:0;background:none;color:var(--bx);font:600 15px/1.2 Inter,sans-serif;white-space:nowrap;cursor:pointer}
 .cartao-abre::after{content:'';position:absolute;inset:0;border-radius:var(--radius)}
@@ -421,7 +425,7 @@ button.lancamento-nome:focus-visible{outline:2px solid var(--cor-ouro);outline-o
 .alcance .mut{font-size:12px;line-height:1.4}
 .lanc.recem{background:var(--cor-ouro-fundo)}
 .itens-compra{grid-area:det}
-.itens-compra{margin:8px -18px -9px;border-radius:0 0 7px 7px;overflow:hidden}
+.itens-compra{margin:8px -14px -9px;border-radius:0 0 7px 7px;overflow:hidden}
 .item-compra{background:#FAFAFC;border-top:1px solid var(--cor-divisoria)}
 /* Totais e lista em telas estreitas: cada linha vira um bloco, sem rolagem lateral */
 @media(max-width:700px){
@@ -436,7 +440,7 @@ button.lancamento-nome:focus-visible{outline:2px solid var(--cor-ouro);outline-o
 .empilha td.nada{display:none}
 .empilha td.col-fora{border:0}
 .empilha tfoot tr{background:var(--cor-suave)}
-.banco-cabeca{flex-wrap:wrap;column-gap:10px;padding-inline:14px}.banco-quem{flex:1 1 0}.banco-selos{order:1;flex-basis:100%}.banco-selos a.chip::after{content:"";position:absolute;inset:-10px 0}.cartoes-do-banco{gap:8px;padding:8px}.cartao-topo{display:grid;grid-template-columns:minmax(0,1fr) auto 16px;gap:0 8px;padding:10px}.cartao-topo>:is(h4,.cartao-dono,.banco-selos){grid-column:1}.cartao-dono{margin-top:4px}.cartao-topo>.banco-selos{margin-top:6px}.cartao-total{grid-area:1/2/span 3}.cartao-topo>.chev{grid-area:1/3/span 3}.banco .em{display:none}.cartao-bloco .lanc{padding-inline:8px}.colunas-da-lista{display:none}
+.banco-cabeca{flex-wrap:wrap;column-gap:10px;padding-inline:14px}.banco-quem{flex:1 1 0}.banco-selos{order:1;flex-basis:100%}.banco-selos a.chip::after{content:"";position:absolute;inset:-10px 0}.cartoes-do-banco{gap:8px;padding:8px}.cartao-topo{display:grid;grid-template-columns:minmax(0,1fr) auto 16px;gap:0 8px;padding:10px}.cartao-topo>:is(h4,.cartao-dono,.banco-selos){grid-column:1}.cartao-dono{margin-top:4px}.cartao-topo>.banco-selos{margin-top:6px}.cartao-total{grid-area:1/2/span 3}.cartao-topo>.chev{grid-area:1/3/span 3}.cartao-topo:has(>.cb-grupo){grid-template-columns:20px minmax(0,1fr) auto 16px;column-gap:10px}.cartao-topo:has(>.cb-grupo)>:is(h4,.cartao-dono,.banco-selos){grid-column:2}.cartao-topo>.cb-grupo{grid-area:1/1/span 3;align-self:start}.cartao-topo:has(>.cb-grupo)>.cartao-total{grid-column:3}.cartao-topo:has(>.cb-grupo)>.chev{grid-column:4}.banco .em{display:none}.cartao-bloco .lanc{padding-inline:8px}.colunas-da-lista{display:none}
 .lanc{grid-template-columns:30px auto minmax(0,1fr) auto;grid-template-areas:"data caixa nome valor" "data campos campos campos" "det det det det";gap:8px;padding:12px 14px}
 .lancs:has(.cb-area)>.lanc{grid-template-columns:30px 20px minmax(0,1fr) auto}
 .lancs:has(.cb-area) .item-compra{grid-template-columns:30px 20px minmax(0,1fr) auto}
@@ -444,7 +448,7 @@ button.lancamento-nome:focus-visible{outline:2px solid var(--cor-ouro);outline-o
 .lanc-valor{justify-self:end}.lanc-campos{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.lanc>.cb-area{align-self:start;margin-top:-10px}
 .lanc .quem>.selb{height:44px;gap:4px;padding:0 6px 0 4px}.lanc .quem.tipo>.selb{gap:2px;padding:0 6px}.lanc .quem>.selb .chev{width:14px;height:14px}.lanc .pessoa+.pessoa{margin-left:-9px}
 .lanc .so-largo{display:none}.lanc .so-celular{display:inline}
-.itens-compra{margin:8px -14px -12px}
+.itens-compra{margin:8px -8px -12px}
 .lote .quem>.selb,.revisao .sm,.alert .btn,.resumo-navegacao .btn,.filtros .revisao-escopo-opcoes .btn,.cal-meses .btn,.cal-topo .btn,.pergunta .btn,.fora-do-total .btn,.bl-sinc .btn,.toast .btn,.acesso .selb{height:44px}
 .cal-abre,.bl-sinc .btn,.cal-topo .btn,.ib{width:44px;height:44px}
 button.lancamento-nome{position:relative}button.lancamento-nome::after{content:"";position:absolute;inset:-12px 0 -10px}
@@ -458,7 +462,7 @@ button.lancamento-nome{position:relative}button.lancamento-nome::after{content:"
 .fora-do-total{flex-wrap:wrap}.fora-do-total .btn{margin-left:0}
 .pergunta{flex-wrap:wrap}.respostas{flex-basis:100%}.respostas .btn{flex:1}
 .filtro-estado{padding:12px}.filtro-estado .btn{width:100%}
-.revisao:has(.lote) :is(.banco-topo,.cartao-topo){position:static}.lote{padding:12px}.lote .grow{flex-basis:100%}
+.revisao:has(.lote) :is(.banco-topo,.cartao-topo){position:relative;top:0}.lote.separada{position:static}.lote-linha{padding:12px}.lote-linha:first-child .grow{flex-basis:100%}.lote-linha+.lote-linha .grow{flex:1 1 0}
 .alert{flex-wrap:wrap}.alert>.grow{flex:1 1 0;min-width:75%}.alert .btn{width:100%}
 .perde{grid-template-columns:minmax(0,1fr);gap:2px}.perde dd+dt{margin-top:8px}
 .cartoes-filtro{margin:0;padding:0;border:0;width:100%}.cartoes-filtro>.btn{width:100%}
