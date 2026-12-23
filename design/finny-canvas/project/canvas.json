@@ -61,7 +61,7 @@
    "x": 2720,
    "y": 0,
    "w": 1280,
-   "h": 4964,
+   "h": 4985,
    "title": "Componentes da Geral",
    "expand": "fill",
    "is_interactive": true
@@ -191,8 +191,8 @@
    "x": 4080,
    "y": 1596,
    "w": 1280,
-   "h": 1275,
-   "title": "3 · Visão Gabi, sem limite",
+   "h": 1636,
+   "title": "3 · Visão Gabi, compra dividida em outro cartão e Pix",
    "expand": "fill",
    "is_interactive": true
   },
@@ -201,8 +201,8 @@
    "x": 5440,
    "y": 1596,
    "w": 1280,
-   "h": 1003,
-   "title": "3 · Visão Mãe, nada em Pix e outros",
+   "h": 1276,
+   "title": "3 · Visão Mãe, compra em outro cartão e sem Pix",
    "expand": "fill",
    "is_interactive": true
   },
@@ -219,7 +219,7 @@
   "Finny-3-Geral-Incompleta.dc.html": {
    "page": "g",
    "x": 0,
-   "y": 3212,
+   "y": 3352,
    "w": 1280,
    "h": 1476,
    "title": "3 · Leitura parcial, faltam cartões",
@@ -229,7 +229,7 @@
   "Finny-3e-Indisponivel.dc.html": {
    "page": "g",
    "x": 1360,
-   "y": 3212,
+   "y": 3352,
    "w": 1280,
    "h": 1082,
    "title": "3e · Falha ao carregar, total indisponível",
@@ -239,7 +239,7 @@
   "Finny-3f-Primeira-Leitura.dc.html": {
    "page": "g",
    "x": 2720,
-   "y": 3212,
+   "y": 3352,
    "w": 1280,
    "h": 900,
    "title": "3f · Primeira leitura",
@@ -249,7 +249,7 @@
   "Finny-3g-Atualizando.dc.html": {
    "page": "g",
    "x": 4080,
-   "y": 3212,
+   "y": 3352,
    "w": 1280,
    "h": 1476,
    "title": "3g · Atualizando com dados na tela",
@@ -259,7 +259,7 @@
   "Finny-3h-Sem-Lancamentos.dc.html": {
    "page": "g",
    "x": 5440,
-   "y": 3212,
+   "y": 3352,
    "w": 1280,
    "h": 900,
    "title": "3h · Fatura zerada e lista vazia",
@@ -269,7 +269,7 @@
   "Finny-3i-Estorno-A-Confirmar.dc.html": {
    "page": "g",
    "x": 0,
-   "y": 4808,
+   "y": 4948,
    "w": 1280,
    "h": 1745,
    "title": "3i · Compra agrupada, estorno a confirmar",
@@ -279,7 +279,7 @@
   "Finny-3j-Ajuste-Manual.dc.html": {
    "page": "g",
    "x": 2206,
-   "y": 4808,
+   "y": 4948,
    "w": 434,
    "h": 2901,
    "title": "3j · Compra agrupada, ajuste confirmado",
@@ -289,7 +289,7 @@
   "Finny-3k-Sem-Vencimento.dc.html": {
    "page": "g",
    "x": 2720,
-   "y": 4808,
+   "y": 4948,
    "w": 1280,
    "h": 1727,
    "title": "3k · Compras sem vencimento, esperando resposta",

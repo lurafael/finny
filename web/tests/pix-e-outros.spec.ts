@@ -44,7 +44,8 @@ class Servidor {
             .map(id => ({ responsavelId: id, nome: nomeDe(id), valor: dinheiro(parteDe(item, id)) })) },
         } : { responsavel: nomeDe(item.responsavelId), divisao: null, atribuicao: { responsavelId: item.responsavelId, versao: item.versao ?? 1 } }) })) } : null;
     const dela = (id: string) => doMes.filter(item => parteDe(item, id));
-    const comPix = { ...base, pixEOutros, totaisPorResponsavel: base.totaisPorResponsavel.map(item => ({ ...item,
+    const outrosCartoes = base.outrosCartoes && { ...base.outrosCartoes, totalComPix: soma(linhas), totalVisivelComPix: soma(visiveis) };
+    const comPix = { ...base, pixEOutros, outrosCartoes, totaisPorResponsavel: base.totaisPorResponsavel.map(item => ({ ...item,
       pixEOutros: dela(item.responsavel.id).length ? soma(dela(item.responsavel.id), item.responsavel.id) : null })) };
     const semCartoes = busca !== '' || origem === 'pix-e-outros';
     comPix.revisao = { ...base.revisao, quantidadeTotal: 14 + linhas.length, quantidadeVisivel: (semCartoes ? 0 : 14) + visiveis.length };
@@ -452,7 +453,7 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
     await expect(card(page)).toContainText('R$ 120,00');
 
     await page.getByRole('button', { name: 'Gabi', exact: true }).first().click();
-    await expect(faixa(page).locator('.gasto')).toHaveText([/^Parcelados e recorrentes/, /^Compras do mês/, /^Pix e outros\s*Ver\s*R\$ 40,00$/]);
+    await expect(faixa(page).locator('.gasto')).toHaveText([/^Parcelados e recorrentes/, /^Compras do mês/, /^Outros cartões e Pix\s*Ver\s*R\$ 40,00$/]);
     if (largura > 760) {
       const alturas = await faixa(page).locator('.gasto-valor').evaluateAll(itens => itens.map(item => item.getBoundingClientRect().top));
       expect(Math.max(...alturas) - Math.min(...alturas)).toBeLessThan(0.5);
@@ -461,7 +462,7 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
     expect(topos).toBe(largura > 760 ? 1 : 3);
     await semRolagemLateral(page);
     await expect(card(page)).toHaveCount(0);
-    await faixa(page).getByRole('button', { name: 'Ver os lançamentos de Pix e outros' }).click();
+    await faixa(page).getByRole('button', { name: 'Ver os lançamentos de Outros cartões e Pix' }).click();
     await expect(grupo(page)).toBeFocused();
     await expect(grupo(page).locator('.lanc')).toHaveCount(1);
     await expect(linha(page, 'Presente')).toContainText('R$ 100,00');
@@ -474,13 +475,13 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
     expect(servidor.mudancas).toEqual(['divisao', 'divisao', 'divisao/desfazer']);
   });
 
-test('14 sem gasto no mês a faixa fica como antes, e quem não tem parte vê zero sem Ver', async ({ page }) => {
+test('14 sem gasto no mês, e quando a pessoa não tem parte, a faixa mostra zero sem Ver', async ({ page }) => {
   const servidor = new Servidor();
   await servidor.instalar(page, '/?responsavel=' + gabi.id);
-  await expect(faixa(page).locator('.gasto')).toHaveCount(2);
+  await expect(faixa(page).locator('.gasto').nth(2)).toHaveText(/^Outros cartões e Pix\s*R\$ 0,00$/);
   servidor.gastos = [gasto('Feira', 2000)];
   await page.reload();
-  await expect(faixa(page).locator('.gasto').nth(2)).toHaveText(/^Pix e outros\s*R\$ 0,00$/);
+  await expect(faixa(page).locator('.gasto').nth(2)).toHaveText(/^Outros cartões e Pix\s*R\$ 0,00$/);
   await expect(faixa(page).getByRole('button')).toHaveCount(0);
   await expect(grupo(page)).toHaveCount(0);
 });
@@ -489,9 +490,9 @@ test('15 atribuir um gasto na aba leva a parte para a outra pessoa', async ({ pa
   const servidor = new Servidor();
   servidor.gastos = [gasto('Presente', 9000, gabi)];
   await servidor.instalar(page, '/?responsavel=' + gabi.id);
-  await faixa(page).getByRole('button', { name: 'Ver os lançamentos de Pix e outros' }).click();
+  await faixa(page).getByRole('button', { name: 'Ver os lançamentos de Outros cartões e Pix' }).click();
   await responsavelDe(page, 'Presente').click();
-  await page.getByRole('menuitemradio', { name: 'Você' }).click();
+  await page.getByRole('menuitemradio', { name: 'Lucas' }).click();
   await expect(grupo(page)).toHaveCount(0);
   await expect(faixa(page)).toContainText('R$ 0,00');
   await expect(page.getByRole('alert')).toHaveCount(0);
@@ -587,10 +588,11 @@ test('21 na aba da pessoa, o gasto que saiu ainda pode voltar pelo aviso', async
   const servidor = new Servidor();
   servidor.gastos = [recorrente('Aluguel', 90000, gabi)];
   await servidor.instalar(page, '/?responsavel=' + gabi.id);
-  await faixa(page).getByRole('button', { name: 'Ver os lançamentos de Pix e outros' }).click();
+  await faixa(page).getByRole('button', { name: 'Ver os lançamentos de Outros cartões e Pix' }).click();
   await responsavelDe(page, 'Aluguel').click();
-  await page.getByRole('menuitemradio', { name: 'Você' }).click();
+  await page.getByRole('menuitemradio', { name: 'Lucas' }).click();
   await opcao(page, 'Este e os próximos').click();
+  await expect(aviso(page)).toContainText('Aluguel e os próximos agora são de Lucas');
   await expect(grupo(page)).toHaveCount(0);
   await aviso(page).getByRole('button', { name: 'Desfazer' }).click();
   await expect(faixa(page)).toContainText('R$ 900,00');
@@ -662,7 +664,7 @@ test('27 na aba da pessoa, o gasto que virou recorrente passa a perguntar o alca
   const servidor = new Servidor();
   servidor.gastos = [gasto('Violão', 12000, gabi)];
   await servidor.instalar(page, '/?responsavel=' + gabi.id);
-  await faixa(page).getByRole('button', { name: 'Ver os lançamentos de Pix e outros' }).click();
+  await faixa(page).getByRole('button', { name: 'Ver os lançamentos de Outros cartões e Pix' }).click();
   await tipoDo(page, 'Violão').click();
   await page.getByRole('menuitemradio', { name: 'Recorrente' }).click();
   await expect(tipoDo(page, 'Violão')).toHaveText('Recorrente');

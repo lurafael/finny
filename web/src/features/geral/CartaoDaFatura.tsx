@@ -65,7 +65,7 @@ function TipoDoLancamento({ item, acoes }: { item: Lancamento; acoes: AcoesDaFat
 }
 
 /** Quem responde por um lançamento que não aceita edição. O estorno de uma compra dividida também é das duas pessoas. */
-const ResponsavelFixo = ({ item: { responsavel }, acoes: { responsaveis } }: { item: Lancamento; acoes: AcoesDaFatura }) =>
+export const ResponsavelFixo = ({ item: { responsavel }, acoes: { responsaveis } }: { item: Pick<Lancamento, 'responsavel'>; acoes: AcoesDaFatura }) =>
   <span className="responsavel-fixo"><Pessoa nome={responsavel} ids={idsDoNome(responsavel, responsaveis)} responsaveis={responsaveis} /></span>;
 
 function AvisoDaAtribuicao({ acompanhamento: { envio, situacao }, acoes }: {
@@ -88,7 +88,7 @@ function AvisoDaAtribuicao({ acompanhamento: { envio, situacao }, acoes }: {
   );
 }
 
-const Valor = ({ valor }: { valor: Lancamento['valor'] }) =>
+export const Valor = ({ valor }: { valor: Lancamento['valor'] }) =>
   <strong className={valor.decimal.startsWith('-') ? 'lanc-valor negativo' : 'lanc-valor'}>{valor.formatado}</strong>;
 
 /** Tira um gasto da lista. O que se repete pergunta antes se os próximos saem junto. */
@@ -213,16 +213,26 @@ function CompraAgrupada({ compra, cartao, acoes, data }: { compra: Lancamento; c
 
 export const contar = (quantidade: number) => `${quantidade} ${quantidade === 1 ? 'lançamento' : 'lançamentos'}`;
 
-/** A lista de um cartão, com as compras primeiro e as parcelas no fim. Ela começa com 10 lançamentos, e a busca mostra todos. */
-export function CartaoDaFatura({ cartao, acoes, filtrado, vencimento, completa, completar }: {
-  cartao: GrupoDaLista; acoes: AcoesDaFatura; filtrado: boolean; vencimento: Fatura['vencimento'];
-  completa: boolean; completar: (completa: boolean) => void;
+/** A lista de um cartão. Um lançamento com algo a resolver fica sempre à vista. */
+export function CartaoDaFatura({ cartao, acoes, ...lista }: ModoDaLista & { cartao: GrupoDaLista; acoes: AcoesDaFatura }) {
+  return <ListaComDatas {...lista} nome={cartao.nome} linhas={cartao.lancamentos} partes={cartao.partes} sinalizado={item => temSinal(item, acoes)}
+    desenhar={(item, data) => item.itens ? <CompraAgrupada key={'compra-' + item.id} compra={item} cartao={cartao} acoes={acoes} data={data} />
+      : <LinhaDoLancamento key={item.id} item={item} cartao={cartao} acoes={acoes} data={data} />} />;
+}
+
+interface ModoDaLista { filtrado: boolean; vencimento: Fatura['vencimento']; completa: boolean; completar: (completa: boolean) => void }
+
+/** As linhas de um grupo, com as compras primeiro e as parcelas no fim. A lista começa com 10 lançamentos, e a busca mostra todos. */
+export function ListaComDatas<Linha extends { id: string; dia?: string | null }>({ nome, linhas, partes, sinalizado, desenhar, filtrado, vencimento, completa, completar }: ModoDaLista & {
+  nome: string; linhas: Linha[]; partes: Cartao['partes'];
+  /** A linha que escapa do corte. */
+  sinalizado?: (linha: Linha) => boolean;
+  desenhar: (linha: Linha, data: ReactNode) => ReactNode;
 }) {
-  const linhas = cartao.lancamentos;
-  const parcelas = cartao.partes.find(({ tipo }) => tipo === 'parcelas')?.lancamentoIds ?? [];
+  const parcelas = partes.find(({ tipo }) => tipo === 'parcelas')?.lancamentoIds ?? [];
   // Um lançamento sinalizado escapa do corte. Ele continua à vista depois de resolvido, para a ADM ver o resultado.
   const mantidos = useRef(new Set<string>()).current;
-  linhas.filter(item => temSinal(item, acoes)).forEach(item => mantidos.add(item.id));
+  if (sinalizado) linhas.filter(sinalizado).forEach(item => mantidos.add(item.id));
   const visiveis = filtrado || completa ? linhas : linhas.filter((item, posicao) => posicao < NO_COMECO || mantidos.has(item.id));
   const botaoMostrar = useRef<HTMLButtonElement>(null);
 
@@ -233,17 +243,15 @@ export function CartaoDaFatura({ cartao, acoes, filtrado, vencimento, completa, 
   }
 
   return (
-    <section aria-label={cartao.nome}>
+    <section aria-label={nome}>
       {linhas.length > 0 && <div className="colunas-da-lista" aria-hidden="true">
         <span>Data</span><span>Compra</span><span>Valor</span><span>Tipo</span><span>Responsável</span>
       </div>}
-      {linhas.length ? <ul className="lancs" aria-label={`Lançamentos de ${cartao.nome}`}>
+      {linhas.length ? <ul className="lancs" aria-label={`Lançamentos de ${nome}`}>
         {visiveis.map((item, posicao) => {
           // Nas compras, a data aparece uma vez por dia. Cada parcela mostra a própria data de compra.
           const repetida = !parcelas.includes(item.id) && item.dia === visiveis[posicao - 1]?.dia;
-          const data = <DataEmDestaque dia={item.dia} vencimento={vencimento} repetida={repetida} />;
-          return item.itens ? <CompraAgrupada key={'compra-' + item.id} compra={item} cartao={cartao} acoes={acoes} data={data} />
-            : <LinhaDoLancamento key={item.id} item={item} cartao={cartao} acoes={acoes} data={data} />;
+          return desenhar(item, <DataEmDestaque dia={item.dia} vencimento={vencimento} repetida={repetida} />);
         })}
       </ul> : <p className="vazio">Os lançamentos deste cartão ainda não chegaram. O valor dele está fora do subtotal.</p>}
       {!filtrado && (completa ? linhas.length > NO_COMECO : visiveis.length < linhas.length) &&

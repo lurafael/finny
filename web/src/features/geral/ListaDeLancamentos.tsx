@@ -6,14 +6,14 @@ import { contar, type AcoesDaFatura } from './CartaoDaFatura';
 import { ListaPorBanco } from './ListaPorBanco';
 import { useSelecaoEmLote, BarraDaSelecao, Marcar } from './SelecaoEmLote';
 import { Novo } from './Novo';
-import { lancamentosDe, PIX_E_OUTROS, temGastos, type AlvoDoPix } from './gastos';
+import { lancamentosDe, nomeDoGrupo, temGastos, temGastosVisiveis, type AlvoDoPix } from './gastos';
 import { selecaoDe } from './recorte';
 import { OCULTOS, temFiltro, useRevisao } from './useRevisao';
 
 /** Permite levar o foco à lista quando a compra não está à vista. */
 export const ID_DA_LISTA = 'lancamentos';
 
-const ORIGENS: [Origem, string][] = [['tudo', 'Tudo'], ['cartoes', 'Cartões'], ['pix-e-outros', PIX_E_OUTROS]];
+const origensDe = (fatura: Fatura): [Origem, string][] => [['tudo', 'Tudo'], ['cartoes', 'Cartões'], ['pix-e-outros', nomeDoGrupo(fatura)]];
 
 /** Os lançamentos por banco e cartão, com a busca e as categorias. Digitar atualiza só os controles. */
 export function ListaDeLancamentos({ integral, responsavelId, acoes, contexto, aoConsultar, aoReler, aoPerderRecorte, mostrarTodos, alvo, aoMostrar, adicionarLancamento, adicionarResponsavel, mudancaDosCartoes, trocandoCartoes, gravandoLote, lugarDosOcultos, aoGravarLote, aoConcluirLote, aoConflitoDoLote }: {
@@ -46,8 +46,8 @@ export function ListaDeLancamentos({ integral, responsavelId, acoes, contexto, a
   const [procurado, definirProcurado] = useState<string>();
   const exibida = resultado?.fatura ?? integral;
   const { revisao, pixEOutros } = exibida;
-  // Sem o total da fatura e sem Pix e outros, não há o que listar nem buscar.
-  const temLista = Boolean(exibida.total || pixEOutros);
+  // Sem o total da fatura e sem nada à parte dela, não há o que listar nem buscar.
+  const temLista = Boolean(exibida.total || pixEOutros || temGastos(exibida));
   const filtro = resultado && `${resultado.criterios.origem}:${resultado.criterios.categoria}:${resultado.criterios.busca}`;
   const lote = useSelecaoEmLote({
     exibida, criterios, responsavelId, mudancaDosCartoes, contexto,
@@ -67,7 +67,7 @@ export function ListaDeLancamentos({ integral, responsavelId, acoes, contexto, a
   const oculto = alteracaoOculta(integral, situacao === 'falha' ? undefined : exibida, acoes);
 
   useEffect(() => {
-    if (!alvo || (alvo === 'grupo' && situacao === 'pronta' && pixEOutros?.lancamentos.length)) return;
+    if (!alvo || (alvo === 'grupo' && situacao === 'pronta' && temGastosVisiveis(exibida))) return;
     if (temFiltro(criterios)) limpar();
   }, [alvo]);
 
@@ -102,7 +102,7 @@ export function ListaDeLancamentos({ integral, responsavelId, acoes, contexto, a
               autoComplete="off" disabled={gravandoLote || Boolean(lote.pendente)} value={criterios.busca} onChange={evento => digitar(evento.target.value)} />
           </div>
           {temGastos(integral) && <div className="origens" role="group" aria-label="Origem">
-            {ORIGENS.map(([chave, nome]) => <button key={chave} type="button" aria-pressed={criterios.origem === chave}
+            {origensDe(integral).map(([chave, nome]) => <button key={chave} type="button" aria-pressed={criterios.origem === chave}
               disabled={gravandoLote || Boolean(lote.pendente)} onClick={() => escolherOrigem(chave)}>{nome}</button>)}
           </div>}
           {lote.todos.length > 0 && <Marcar itens={lote.todos} marcacao={lote.marcacao}
@@ -133,7 +133,7 @@ export function ListaDeLancamentos({ integral, responsavelId, acoes, contexto, a
       {temLista && <div className="lista-cartoes" aria-busy={situacao === 'consultando'} hidden={situacao === 'falha'}>
         <ListaPorBanco fatura={exibida} acoes={acoesDaLista} filtro={filtro} procurado={procurado} aoEncontrar={() => definirProcurado(undefined)}
           alvo={alvo} aoMostrar={aoMostrar} />
-        {!filtro && exibida.total && !exibida.bancos?.length && !pixEOutros?.lancamentos.length && <div className="revisao-vazia" role="status"><div>
+        {!filtro && exibida.total && !exibida.bancos?.length && !temGastosVisiveis(exibida) && <div className="revisao-vazia" role="status"><div>
           <strong>Sem lançamentos neste vencimento</strong><p>Os lançamentos aparecem aqui quando chegarem do banco.</p></div></div>}
       </div>}
     </section>
@@ -160,13 +160,14 @@ function alteracaoOculta(integral: Fatura, visivel: Fatura | undefined, { acompa
   return undefined;
 }
 
-/** Quanto a lista mostra. O subtotal da fatura e o de Pix e outros ficam separados, e cada um só aparece com lançamentos à vista. */
+/** Quanto a lista mostra. O subtotal da fatura e o do que fica à parte dela ficam separados, e cada um só aparece com lançamentos à vista. */
 function Situacao({ consultando, fatura, criterios: { busca, categoria, origem }, limpar }: {
   consultando: boolean; fatura: Fatura; criterios: Criterios; limpar: () => void;
 }) {
-  const { pixEOutros } = fatura;
+  const { pixEOutros, outrosCartoes } = fatura;
   const revisao = fatura.revisao!;
-  const gastos = Number(pixEOutros?.quantidadeVisivel ?? 0);
+  const foraDaFatura = Number(pixEOutros?.quantidadeVisivel ?? 0) + Number(outrosCartoes?.quantidadeVisivel ?? 0);
+  const visivelForaDaFatura = outrosCartoes ? outrosCartoes.totalVisivelComPix : pixEOutros?.totalVisivel;
   const botao = <button className="tentar" type="button" onClick={limpar}>Limpar filtros</button>;
   if (consultando)
     return <div className="situacao-revisao"><p role="status"><span className="giro" aria-hidden="true" />Buscando lançamentos…</p>{botao}</div>;
@@ -185,8 +186,8 @@ function Situacao({ consultando, fatura, criterios: { busca, categoria, origem }
     <div className="situacao-revisao">
       <p role="status">Mostrando <strong>{revisao.quantidadeVisivel} de {contar(Number(revisao.quantidadeTotal))}</strong>
         {categoria === OCULTOS ? revisao.ocultos && <> · <strong>{revisao.ocultos.valor.formatado}</strong> fora do total</> : <>
-        {Number(revisao.quantidadeVisivel) > gastos && <> · subtotal visível na fatura <strong>{revisao.subtotalVisivel.formatado}</strong></>}
-        {gastos > 0 && <> · {PIX_E_OUTROS} <strong>{pixEOutros!.totalVisivel.formatado}</strong></>}</>}</p>
+        {Number(revisao.quantidadeVisivel) > foraDaFatura && <> · subtotal visível na fatura <strong>{revisao.subtotalVisivel.formatado}</strong></>}
+        {foraDaFatura > 0 && <> · {nomeDoGrupo(fatura)} <strong>{visivelForaDaFatura!.formatado}</strong></>}</>}</p>
       {botao}
     </div>
   );

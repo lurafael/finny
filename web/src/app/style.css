@@ -228,11 +228,18 @@ tfoot :is(th, td) { border-top-color: var(--cor-linha-forte); background: var(--
 .lanc-nome { grid-area: nome; min-width: 0; overflow-wrap: anywhere; }
 .lancamento-nome { color: var(--cor-texto); font-weight: 500; line-height: 1.35; }
 .lancamento-info { display: flex; flex-wrap: wrap; gap: 0 10px; color: var(--cor-cinza); font-size: 13px; line-height: 1.45; }
+/* A linha só para consulta, sem caixa, recua o nome como na folha do canvas. */
+.cartao-bloco .lanc-consulta { padding-block: 10px; }
+.lanc-consulta > .lanc-nome { padding-left: 14px; }
+.nome-curto { display: none; }
+.lancamento-info strong { color: var(--cor-forte); font-weight: 600; }
 .lanc-nome > small { display: block; margin-top: 3px; font-size: 13px; }
 .lanc-valor { grid-area: valor; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* Tipo e responsável em duas colunas. Na largura estreita, ficam lado a lado embaixo do nome. */
 .lanc-campos { grid-area: campos; display: grid; grid-template-columns: 160px 172px; align-items: center; gap: 14px; }
 .lanc-tipo, .lanc-resp { min-width: 0; font-size: 13px; }
+/* O resumo de uma compra com estornos pode ser maior que a coluna. */
+.lanc-tipo > .etiqueta { height: auto; min-height: 26px; padding-block: 4px; line-height: 1.2; white-space: normal; }
 .lanc-resp { grid-column: 2; }
 .lanc-resp > .confirmar-estorno { height: 34px; padding-block: 0; font-weight: 600; }
 .responsavel-fixo { display: inline-flex; max-width: 100%; color: var(--cor-texto); font-weight: 500; }
@@ -505,6 +512,10 @@ button.lancamento-nome[aria-expanded="true"]::before { transform: none; }
   .colunas-da-lista { display: none; }
   .lanc { grid-template: "data nome valor" auto "data campos campos" auto "itens itens itens" auto / 30px minmax(0, 1fr) auto; gap: 8px; padding: 12px 14px; }
   .cartao-bloco .lanc { padding-inline: 8px; }
+  .cartao-bloco .lanc-consulta { padding-block: 12px; }
+  .lanc-consulta > .lanc-nome { padding-left: 8px; }
+  .nome-curto { display: inline; }
+  .nome-da-pessoa:has(+ .nome-curto) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .data { align-self: start; }
   .lanc-valor { justify-self: end; }
   .lanc-campos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }

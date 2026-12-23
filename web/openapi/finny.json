@@ -3392,6 +3392,16 @@
                 "$ref": "#/components/schemas/PixEOutrosExibido"
               }
             ]
+          },
+          "outrosCartoes": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OutrosCartoesExibido"
+              }
+            ]
           }
         }
       },
@@ -4409,7 +4419,8 @@
         "required": [
           "distribuicao",
           "restante",
-          "gastos"
+          "gastos",
+          "total"
         ],
         "type": "object",
         "properties": {
@@ -4434,6 +4445,16 @@
             "items": {
               "$ref": "#/components/schemas/GastoDaPessoa"
             }
+          },
+          "total": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ValorExibido"
+              }
+            ]
           }
         }
       },
@@ -5055,6 +5076,140 @@
           },
           "valor": {
             "$ref": "#/components/schemas/ValorExibido"
+          }
+        }
+      },
+      "OutrosCartoesExibido": {
+        "required": [
+          "mesExibicao",
+          "total",
+          "totalVisivel",
+          "totalComPix",
+          "totalVisivelComPix",
+          "quantidadeTotal",
+          "quantidadeVisivel",
+          "lancamentos",
+          "partes"
+        ],
+        "type": "object",
+        "properties": {
+          "mesExibicao": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "total": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ValorExibido"
+              }
+            ]
+          },
+          "totalVisivel": {
+            "$ref": "#/components/schemas/ValorExibido"
+          },
+          "totalComPix": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ValorExibido"
+              }
+            ]
+          },
+          "totalVisivelComPix": {
+            "$ref": "#/components/schemas/ValorExibido"
+          },
+          "quantidadeTotal": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "quantidadeVisivel": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "lancamentos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParteEmOutroCartao"
+            }
+          },
+          "partes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ParteDoCartao"
+            }
+          }
+        }
+      },
+      "ParteEmOutroCartao": {
+        "required": [
+          "id",
+          "descricao",
+          "data",
+          "dia",
+          "tipo",
+          "valor",
+          "valorDaCompra",
+          "responsavel",
+          "cartao"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "data": {
+            "type": "string"
+          },
+          "dia": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "valor": {
+            "$ref": "#/components/schemas/ValorExibido"
+          },
+          "valorDaCompra": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ValorExibido"
+              }
+            ]
+          },
+          "responsavel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cartao": {
+            "type": "string"
           }
         }
       }

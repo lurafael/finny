@@ -62,8 +62,8 @@ module.exports = [
       ['Finny-3-Dois-Limites', '3 · Visão Você, dois limites', dezembro({ visao: 'v' })],
       ['Finny-3-Mais-Pessoas', '3 · Visão Você, seis pessoas e balão aberto', D.comMaisPessoas({ menu: { q: 'resto', id: 'resto' } })],
       ['Finny-3-Um-Limite', '3 · Visão Gabi, um limite', dezembro({ visao: 'g', limites: { ...D.LIMITES, g: { fixos: 20000 } } })],
-      ['Finny-3-Sem-Limite', '3 · Visão Gabi, sem limite', dezembro({ visao: 'g' })],
-      ['Finny-3-Mae', '3 · Visão Mãe, nada em Pix e outros', dezembro({ visao: 'm' })],
+      ['Finny-3-Sem-Limite', '3 · Visão Gabi, compra dividida em outro cartão e Pix', dezembro({ visao: 'g', paineis: { 'Pix e outros': true } })],
+      ['Finny-3-Mae', '3 · Visão Mãe, compra em outro cartão e sem Pix', dezembro({ visao: 'm', paineis: { 'Pix e outros': true } })],
       ['Finny-3-Geral-Parcial', '3 · Recorte de cartões', dezembro({ recorte: ['nu6120', 'sa4021', 'c69012'] })]
     ], [
       ['Finny-3-Geral-Incompleta', '3 · Leitura parcial, faltam cartões', D.semResposta(dezembro(), ['sa4021', 'in3456'])],

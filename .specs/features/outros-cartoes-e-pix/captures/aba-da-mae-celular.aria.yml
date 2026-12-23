@@ -1,0 +1,114 @@
+- banner:
+  - strong: Finny
+  - navigation "Principal":
+    - link "Geral":
+      - /url: Finny-3-Geral.dc.html
+    - link "Configurações":
+      - /url: Finny-1-Cartoes.dc.html
+  - button "Sair"
+- main:
+  - heading "Geral" [level=1]
+  - text: Vencimento
+  - link "Dezembro":
+    - /url: Finny-3-Geral.dc.html
+  - text: Janeiro
+  - link "Fevereiro":
+    - /url: Finny-3b-Fevereiro.dc.html
+  - button "Escolher outro vencimento"
+  - text: Visão dos cartões
+  - group "Visão dos cartões":
+    - button "Geral"
+    - button "Você"
+    - button "Gabi"
+    - button "Mãe"
+    - button "Todos os cartões"
+  - region "Faturas em aberto":
+    - heading "Faturas em aberto" [level=2]
+    - status:
+      - text: "Dados do banco: 23/12/2026 às 10:58"
+      - button "Atualizar dados do banco"
+    - text: R$ 3.929,90
+    - button "Copiar resumo"
+  - region "Gastos de Mãe":
+    - heading "Parcelados e recorrentes" [level=2]
+    - text: R$ 0,00
+    - heading "Compras do mês" [level=2]
+    - text: R$ 0,00
+    - heading "Outros cartões e Pix" [level=2]
+    - button "Ver os lançamentos de Outros cartões e Pix": Ver
+    - text: R$ 159,85
+  - region "Últimas parcelas":
+    - heading "Últimas parcelas" [level=2]
+    - paragraph: 1 parcela termina em agosto e sai da fatura de setembro
+    - text: R$ 1.897,10
+    - table "Últimas parcelas de agosto":
+      - rowgroup:
+        - row "Lançamento Cartão Valor":
+          - columnheader "Lançamento"
+          - columnheader "Cartão"
+          - columnheader "Valor"
+      - rowgroup:
+        - row "Geladeira Parcela 10/10 Itaú · Final 1234 R$ 1.897,10":
+          - rowheader "Geladeira Parcela 10/10":
+            - strong: Geladeira
+            - text: Parcela 10/10
+          - cell "Itaú · Final 1234"
+          - cell "R$ 1.897,10"
+  - region "Lançamentos":
+    - heading "Lançamentos" [level=2]
+    - group "Categoria":
+      - button "Todos 6" [pressed]
+      - button "Parcelados e recorrentes 1"
+      - button "Compras do mês 5"
+      - button "Estornos e encargos 0"
+    - button "Novo"
+    - searchbox "Buscar por valor ou lançamento"
+    - group "Origem":
+      - button "Tudo" [pressed]
+      - button "Cartões"
+      - button "Outros cartões e Pix"
+    - checkbox "Selecionar todos"
+    - text: Selecionar todos
+    - region "Itaú":
+      - checkbox "Selecionar Itaú"
+      - heading "Itaú" [level=3]:
+        - button "Itaú"
+      - text: 2 cartões
+      - strong: R$ 2.697,10
+    - region "Santander":
+      - checkbox "Selecionar Santander"
+      - heading "Santander" [level=3]:
+        - button "Santander"
+      - text: 1 cartão
+      - strong: R$ 1.232,80
+    - region "Outros cartões e Pix":
+      - checkbox "Selecionar Outros cartões e Pix"
+      - heading "Outros cartões e Pix" [level=3]:
+        - button "Outros cartões e Pix" [expanded]
+      - text: À parte da fatura
+      - strong: R$ 159,85
+      - heading "Em outros cartões" [level=4]:
+        - button "Em outros cartões" [expanded]
+      - text: Fatura de janeiro
+      - strong: R$ 109,85
+      - list "Lançamentos de Pix e outros":
+        - listitem:
+          - text: 15 dez 26 Farmácia Popular Compra de
+          - strong: R$ 99,70
+          - text: Inter · Final 3456 R$ 49,85 Compra do mês Dividida
+        - listitem:
+          - text: 12 dez 26 Mercado do Bairro Compra de
+          - strong: R$ 120,00
+          - text: Nubank · Final 5530 R$ 60,00 Compra do mês Dividida
+      - heading "Pix e outros" [level=4]:
+        - button "Pix e outros" [expanded]
+      - text: Gastos de dezembro
+      - strong: R$ 50,00
+      - list "Lançamentos de Pix e outros":
+        - listitem:
+          - text: 20 dez 26
+          - checkbox "Selecionar Presente"
+          - text: Presente Manual R$ 50,00
+          - 'button "Tipo de Presente: Compra do mês"': Compra do mês
+          - 'button "Responsável por Presente: Mãe"': Mãe
+- status

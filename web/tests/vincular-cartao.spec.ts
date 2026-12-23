@@ -175,7 +175,7 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
     await expect(page.getByRole('region', { name: 'Nubank', exact: true }).locator('.cartao-dono')).toHaveText('Cartão de Gabi');
     await expect(page.getByText('Mercado')).toHaveCount(0);
     // A compra continua inteira na fatura do cartão, com a divisão registrada.
-    await expect(page.getByRole('group', { name: 'Totais' })).toContainText(/Gabi.*R\$ 40,00.*Você.*R\$ 60,00/);
+    await expect(page.getByRole('group', { name: 'Totais' })).toContainText(/Gabi.*R\$ 40,00.*Lucas.*R\$ 60,00/);
     await page.reload();
     await expect(aba(page, 'Gabi')).toHaveAttribute('aria-current', 'true');
     await expect(page.getByText('Farmácia')).toBeVisible();

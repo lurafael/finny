@@ -116,7 +116,7 @@ public sealed record CartaoDaVisao(string Id, string Nome, bool Selecionado);
 /// <summary>
 /// A fatura dos cartões selecionados na Geral ou em uma aba. <c>Abas</c> traz quem tem cartão neste vencimento, e
 /// <c>AbaAtiva</c> fica nula na Geral. <c>TotalDaVisao</c> e <c>SituacaoDaVisao</c> consideram todos os <c>CartoesDaVisao</c>.
-/// <c>ResumoPessoal</c> só vem na aba de uma pessoa.
+/// <c>ResumoPessoal</c> e <c>OutrosCartoes</c> só vêm na aba de uma pessoa.
 /// </summary>
 public sealed record FaturaAberta(
     string Situacao, string? Vencimento, string? VencimentoExibicao, DateTimeOffset? UltimaLeituraUtil,
@@ -128,7 +128,8 @@ public sealed record FaturaAberta(
     RevisaoExibida? Revisao = null, IReadOnlyList<Responsavel>? Abas = null, Guid? AbaAtiva = null,
     IReadOnlyList<CartaoDaVisao>? CartoesDaVisao = null, ValorExibido? TotalDaVisao = null, string? SituacaoDaVisao = null,
     ResumoPessoal? ResumoPessoal = null, IReadOnlyList<BancoDaLista>? Bancos = null,
-    IReadOnlyList<CompraSemVencimento>? SemVencimento = null, PixEOutrosExibido? PixEOutros = null);
+    IReadOnlyList<CompraSemVencimento>? SemVencimento = null, PixEOutrosExibido? PixEOutros = null,
+    OutrosCartoesExibido? OutrosCartoes = null);
 
 /// <summary>A visão pedida. Sem responsável, é a Geral. Sem cartões, vale a visão inteira.</summary>
 public sealed record RecorteDaFatura(Guid? Responsavel = null, IReadOnlyCollection<string>? Cartoes = null)
@@ -212,8 +213,10 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
         var instante = cobertura.UltimaLeituraUtil;
         var gastos = PixEOutros.Linhas(leitura, aba, distribuicao);
         var pixEOutros = PixEOutros.Projetar(leitura, aba, gastos, criterios, distribuicao);
+        var partes = aba is { } dono ? OutrosCartoes.Linhas(leitura, dono, itens, distribuicao) : [];
+        var outrosCartoes = aba is { } daAba ? OutrosCartoes.Projetar(leitura, daAba, itens, partes, gastos, criterios, distribuicao) : null;
         var totais = total is null ? [] : TotalizarPorResponsavel(recorte, distribuicao);
-        var (revisao, visiveis, bancos) = RevisaoDaFatura.Projetar(cartoes, gastos, criterios, Dinheiro);
+        var (revisao, visiveis, bancos) = RevisaoDaFatura.Projetar(cartoes, [.. gastos, .. partes], criterios, Dinheiro);
         return new(situacao, mes,
             exibicao is null ? null : Portugues.TextInfo.ToTitleCase(exibicao).Replace(" De ", " de "),
             instante, ExibirInstante(instante), cobertura.Origens, total, visiveis,
@@ -221,9 +224,10 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
             TotalizarCategorias(totais), responsaveis, ExibirTotais(totais, total is not null, PixEOutros.DoMes(leitura).SelectMany(distribuicao.PartesNoTotal)), revisao, Abas(leitura), aba,
             [.. daVisao.Select(ciclo => new CartaoDaVisao(ChaveDoCartao.De(ciclo).Id, NomeDoCartao(ciclo), chaves.Contains(ChaveDoCartao.De(ciclo))))],
             visao.Total, visao.Situacao,
-            aba is { } pessoa ? ResumoPessoal.Projetar(pessoa, recorte, distribuicao, situacao == "completa") : null, bancos,
+            aba is { } pessoa ? ResumoPessoal.Projetar(responsaveis.First(item => item.Id == pessoa), recorte, distribuicao, situacao == "completa",
+                total is not null, recortada ? 0 : OutrosCartoes.SomarComPix(partes, gastos, pessoa, distribuicao)) : null, bancos,
             ComprasSemVencimento.Exibir(leitura, mes, cartao => recortada ? chaves.Contains(cartao)
-                : aba is null || leitura.Vinculos.GetValueOrDefault(cartao)?.ResponsavelId == aba), pixEOutros);
+                : aba is null || leitura.Vinculos.GetValueOrDefault(cartao)?.ResponsavelId == aba), pixEOutros, outrosCartoes);
     }
 
     /// <summary>O valor de um conjunto de cartões e o que a cobertura permite afirmar sobre ele.</summary>
@@ -242,7 +246,7 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
         return Ordenar(leitura.Responsaveis.Append(Responsavel.Voce).Where(responsavel => donos.Contains(responsavel.Id)));
     }
 
-    private static Guid? DonoDoCartao(LeituraPersistida leitura, CicloBancario ciclo) =>
+    internal static Guid? DonoDoCartao(LeituraPersistida leitura, CicloBancario ciclo) =>
         leitura.Vinculos.GetValueOrDefault(ChaveDoCartao.De(ciclo))?.ResponsavelId;
 
     /// <summary>Os cartões do vencimento aberto, na ordem do filtro e de Configurações.</summary>
@@ -292,15 +296,17 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
     {
         var blocos = EstornosParcelados.Organizar(OrdenarLancamentos(cobrancas))
             .Concat(emConferencia.Select(item => new EstornosParcelados.Bloco([item])));
-        var linhas = ListaPorBanco.OrdenarLinhas(blocos.Select(bloco =>
-        {
-            var dia = ListaPorBanco.DiaDaLinha(bloco);
-            var exibida = bloco.Agrupado ? ExibirCompra(bloco, distribuicao) : ExibirLancamento(bloco.Itens[0], distribuicao);
-            return new LinhaDaRevisao(exibida with { Dia = dia ?? bloco.Itens[0].Cobranca.DataCompra }, bloco.Itens, dia);
-        }));
+        var linhas = ListaPorBanco.OrdenarLinhas(blocos.Select(bloco => PrepararLinha(bloco, distribuicao)));
         return new(new(ChaveDoCartao.De(ciclo).Id, NomeDoCartao(ciclo), ciclo.Banco, ciclo.Final, dono, ciclo.Bandeira,
             subtotal, situacao,
             ciclo.Vencimento?.ToString("dd/MM/yyyy", Portugues), [.. linhas.Select(linha => linha.Exibida)], [], dono is null), linhas);
+    }
+
+    internal static LinhaDaRevisao PrepararLinha(EstornosParcelados.Bloco bloco, DistribuicaoPorResponsavel distribuicao)
+    {
+        var dia = ListaPorBanco.DiaDaLinha(bloco);
+        var exibida = bloco.Agrupado ? ExibirCompra(bloco, distribuicao) : ExibirLancamento(bloco.Itens[0], distribuicao);
+        return new(exibida with { Dia = dia ?? bloco.Itens[0].Cobranca.DataCompra }, bloco.Itens, dia);
     }
 
     private static LancamentoExibido ExibirCompra(EstornosParcelados.Bloco bloco, DistribuicaoPorResponsavel distribuicao)

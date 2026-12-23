@@ -308,8 +308,10 @@ public sealed partial class PixEOutrosTests : IDisposable
         Assert.Equal(("Presente", "100.00"), (Nomes(aba).Single(), Decimal(Gastos(aba)[0].GetProperty("valor"))));
         foreach (var campo in new[] { "total", "categorias", "cartoes", "bancos" })
             Assert.Equal(antes.GetProperty(campo).GetRawText(), dividido.GetProperty(campo).GetRawText());
-        foreach (var campo in new[] { "total", "resumoPessoal", "cartoes" })
+        foreach (var campo in new[] { "total", "cartoes" })
             Assert.Equal(abaAntes.GetProperty(campo).GetRawText(), aba.GetProperty(campo).GetRawText());
+        // Só o total da aba recebe a parte dela no gasto.
+        Assert.Equal(("1793.97", "1833.97"), (Decimal(abaAntes.GetProperty("resumoPessoal").GetProperty("total")), Decimal(aba.GetProperty("resumoPessoal").GetProperty("total"))));
 
         var desfeito = (await Enviar(cliente, rota + "/desfazer", new { versao = 3, valorDoLancamentoCentavos = 10000 })).GetProperty("fatura");
         Assert.Equal([("Você", "1793.97", "120.00")], Totais(desfeito));

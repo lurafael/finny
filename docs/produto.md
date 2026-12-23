@@ -14,6 +14,8 @@ A [Spec 07](../.specs/features/fatura-por-responsavel/plan.md) entrega a consult
 
 O vínculo em **Configurações** determina em qual aba o cartão aparece. A coluna **Responsável** determina quanto cabe a cada pessoa. Se uma compra de R$ 100 em um cartão de Você foi dividida e R$ 40 ficaram com Gabi, a compra continua no cartão de Você e os R$ 40 entram na linha da Gabi em **Totais** na Geral com todos os cartões. Mover o cartão mantém as partes da compra.
 
+A [Spec 07.5](../.specs/features/outros-cartoes-e-pix/plan.md), ainda não implementada, leva essa parte para a aba da pessoa. Os R$ 40 da Gabi vão aparecer na aba dela, em **Outros cartões e Pix**, à parte da fatura dos cartões dela.
+
 ## Atribuição e divisão
 
 - Uma compra começa atribuída a **Você**, inclusive em um cartão novo. O selo **Sem responsável** aparece no cabeçalho do cartão até o vínculo ser configurado.

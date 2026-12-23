@@ -2,7 +2,7 @@ import { memo, useEffect, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { useSearchParams } from 'react-router';
 import { PedidoRecusado } from '../../shared/api/cliente';
-import { atualizarFatura, confirmarEstornoSugerido, consultarFatura, desfazerEstorno, responderVencimento, type CadastroDeGasto, type Categoria, type Fatura } from '../../shared/api/fatura';
+import { atualizarFatura, avisoDaAba, confirmarEstornoSugerido, consultarFatura, desfazerEstorno, responderVencimento, type CadastroDeGasto, type Categoria, type Fatura } from '../../shared/api/fatura';
 import { AvisoDeGravacao } from '../../shared/ui/AvisoDeGravacao';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
 import { Pessoa } from '../../shared/ui/Pessoa';
@@ -563,7 +563,7 @@ function FaturaDaVisao({ responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerder
         {gastoGravado.desfazer && <button type="button" disabled={ocupado}
           onClick={() => void mudarGasto(gastoGravado.desfazer!, gastoGravado.gasto)}>Desfazer</button>}
       </AvisoDeGravacao>}
-      {atribuicoes.confirmada && <AvisoDeGravacao mensagem={atribuicoes.confirmada.mensagem} fechar={atribuicoes.fecharConfirmada}>
+      {atribuicoes.confirmada && <AvisoDeGravacao mensagem={avisoDaAba(atribuicoes.confirmada.mensagem, responsavelId)} fechar={atribuicoes.fecharConfirmada}>
         {podeReverter(atribuicoes.confirmada) && <button type="button" disabled={ocupado}
           onClick={() => reverter(atribuicoes.confirmada!)}>Desfazer</button>}
       </AvisoDeGravacao>}

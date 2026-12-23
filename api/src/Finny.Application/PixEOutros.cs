@@ -113,9 +113,11 @@ public static class PixEOutros
         if (!DoMes(leitura).Any()) return null;
         var visiveis = linhas.Where(linha => linha.Correspondentes(criterios).Length > 0).ToArray();
         return new(leitura.Hoje.ToString("yyyy-MM", Exibicao.Portugues), leitura.Hoje.ToString("MMMM", Exibicao.Portugues),
-            Somar(linhas), Somar(visiveis), linhas.Count, visiveis.Length, [.. visiveis.Select(linha => linha.Exibida)]);
-
-        ValorExibido Somar(IEnumerable<LinhaDaRevisao> somadas) => Exibicao.Dinheiro(somadas.SelectMany(linha => linha.Itens)
-            .SelectMany(distribuicao.PartesNoTotal).Where(parte => aba is null || parte.Responsavel.Id == aba).Sum(parte => (decimal)parte.Centavos));
+            Exibicao.Dinheiro(Somar(linhas, aba, distribuicao)), Exibicao.Dinheiro(Somar(visiveis, aba, distribuicao)), linhas.Count, visiveis.Length, [.. visiveis.Select(linha => linha.Exibida)]);
     }
+
+    /// <summary>Os centavos que cabem à visão nas linhas informadas.</summary>
+    internal static decimal Somar(IEnumerable<LinhaDaRevisao> linhas, Guid? aba, DistribuicaoPorResponsavel distribuicao) =>
+        linhas.SelectMany(linha => linha.Itens).SelectMany(distribuicao.PartesNoTotal)
+            .Where(parte => aba is null || parte.Responsavel.Id == aba).Sum(parte => (decimal)parte.Centavos);
 }

@@ -2168,6 +2168,7 @@ export interface components {
             bancos?: null | components["schemas"]["BancoDaLista"][];
             semVencimento?: null | components["schemas"]["CompraSemVencimento"][];
             pixEOutros?: null | components["schemas"]["PixEOutrosExibido"];
+            outrosCartoes?: null | components["schemas"]["OutrosCartoesExibido"];
         };
         LancamentoExibido: {
             /** Format: uuid */
@@ -2414,6 +2415,7 @@ export interface components {
             distribuicao: components["schemas"]["ParteExibida"][];
             restante: null | components["schemas"]["RestanteDaDistribuicao"];
             gastos: components["schemas"]["GastoDaPessoa"][];
+            total: null | components["schemas"]["ValorExibido"];
         };
         RestanteDaDistribuicao: {
             /** Format: int32 */
@@ -2564,6 +2566,32 @@ export interface components {
             /** Format: int32 */
             quantidade: number | string;
             valor: components["schemas"]["ValorExibido"];
+        };
+        OutrosCartoesExibido: {
+            mesExibicao: null | string;
+            total: null | components["schemas"]["ValorExibido"];
+            totalVisivel: components["schemas"]["ValorExibido"];
+            totalComPix: null | components["schemas"]["ValorExibido"];
+            totalVisivelComPix: components["schemas"]["ValorExibido"];
+            /** Format: int32 */
+            quantidadeTotal: number | string;
+            /** Format: int32 */
+            quantidadeVisivel: number | string;
+            lancamentos: components["schemas"]["ParteEmOutroCartao"][];
+            partes: components["schemas"]["ParteDoCartao"][];
+        };
+        ParteEmOutroCartao: {
+            /** Format: uuid */
+            id: string;
+            descricao: string;
+            data: string;
+            /** Format: date */
+            dia: null | string;
+            tipo: string;
+            valor: components["schemas"]["ValorExibido"];
+            valorDaCompra: null | components["schemas"]["ValorExibido"];
+            responsavel: null | string;
+            cartao: string;
         };
     };
     responses: never;

@@ -1,12 +1,13 @@
 import type { Fatura } from '../../shared/api/fatura';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
+import { quantosForaDaFatura } from './gastos';
 import { selecaoDe } from './recorte';
 import { TotaisNoCartao } from './ResumoPessoal';
 
-/** A lista pode estar filtrada, por isso a contagem integral decide. Ela inclui Pix e outros, que não faz parte da fatura. */
+/** A lista pode estar filtrada, por isso a contagem integral decide. Ela inclui o que fica à parte da fatura. */
 export function faturaSemLancamentos(fatura: Fatura) {
   return fatura.situacao === 'completa' && fatura.total?.decimal === '0.00'
-    && (fatura.revisao ? Number(fatura.revisao.quantidadeTotal) === Number(fatura.pixEOutros?.quantidadeTotal ?? 0)
+    && (fatura.revisao ? Number(fatura.revisao.quantidadeTotal) === quantosForaDaFatura(fatura)
       : fatura.cartoes?.every(cartao => !cartao.lancamentos?.length));
 }
 
@@ -26,7 +27,9 @@ export function ResumoFatura({ fatura, atualizando, bloqueado, atualizar, lugarD
 }) {
   const recortada = selecaoDe(fatura) !== undefined;
   const pessoal = fatura.resumoPessoal;
-  const classe = 'fatura fatura-resumo' + (pessoal ? ' fatura-pessoal' : '') + (faturaSemLancamentos(fatura) ? ' fatura-zerada' : '');
+  // Na aba, o servidor já soma Outros cartões e Pix à fatura dos cartões da pessoa.
+  const total = pessoal?.total ?? fatura.total;
+  const classe = 'fatura fatura-resumo' + (pessoal ? ' fatura-pessoal' : '') + (faturaSemLancamentos(fatura) && total?.decimal === '0.00' ? ' fatura-zerada' : '');
 
   return (
     <section className={classe} aria-label="Faturas em aberto">
@@ -51,8 +54,8 @@ export function ResumoFatura({ fatura, atualizando, bloqueado, atualizar, lugarD
         </div>
       </div>
       <div className="fatura-valor">
-        <strong className={fatura.total ? 'valor' : 'valor valor-indisponivel'}>
-          {fatura.total?.formatado ?? 'Total indisponível'}
+        <strong className={total ? 'valor' : 'valor valor-indisponivel'}>
+          {total?.formatado ?? 'Total indisponível'}
         </strong>
         {!pessoal && fatura.total && fatura.vencimento && <p>Os valores podem mudar até o fechamento.</p>}
       </div>

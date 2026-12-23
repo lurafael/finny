@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
 import type { Fatura, ResumoPessoal } from '../../shared/api/fatura';
 import { useCliqueFora } from '../../shared/ui/Menu';
-import { ValorDePixEOutros } from './PixEOutros';
+import { nomeDoGrupo, temGastos } from './gastos';
+import { ValorForaDaFatura } from './PixEOutros';
 
 /** Quanto é de cada um, dentro do cartão da fatura. A API já escolhe quem aparece, a ordem e a soma do restante. */
 export function TotaisNoCartao({ resumo: { distribuicao, restante } }: { resumo: ResumoPessoal }) {
@@ -64,21 +65,23 @@ function MaisPessoas({ restante: { quantidade, valor, pessoas } }: { restante: N
 }
 
 /**
- * Quanto cabe à pessoa da aba em cada categoria dos cartões marcados e em Pix e outros, que não depende dos cartões.
+ * Quanto cabe à pessoa da aba em cada categoria dos cartões marcados e em Outros cartões e Pix, que não depende deles.
  * A busca e a categoria da lista não mudam a faixa.
  */
 export function GastosDaPessoa({ fatura, gastos, verPix }: { fatura: Fatura; gastos: ResumoPessoal['gastos']; verPix: () => void }) {
-  const pix = fatura.pixEOutros;
+  const outros = fatura.outrosCartoes;
   const pessoa = fatura.abas?.find(aba => aba.id === fatura.abaAtiva)?.nome;
   return (
-    <section className={pix ? 'painel gastos com-pix' : 'painel gastos'} aria-label={'Gastos de ' + pessoa}>
+    <section className={outros ? 'painel gastos com-pix' : 'painel gastos'} aria-label={'Gastos de ' + pessoa}>
       {gastos.map(({ nome, valor }) => (
         <div className="gasto" key={nome}>
           <h2>{nome}</h2>
           <span className={valor ? 'gasto-valor' : 'gasto-valor sem-valor'}>{valor?.formatado ?? 'Indisponível'}</span>
         </div>
       ))}
-      {pix && <div className="gasto"><ValorDePixEOutros pix={pix} ver={verPix} /></div>}
+      {outros && <div className="gasto">
+        <ValorForaDaFatura nome={nomeDoGrupo(fatura)} valor={outros.totalComPix} temGrupo={temGastos(fatura)} ver={verPix} />
+      </div>}
     </section>
   );
 }
