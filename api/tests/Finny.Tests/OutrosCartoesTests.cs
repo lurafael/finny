@@ -151,6 +151,30 @@ public sealed class OutrosCartoesTests
         Assert.Equal(["Mercado"], Nomes(fatura));
     }
 
+    [Fact(DisplayName = "19 o total da aba soma a fatura dos cartões da pessoa, a parte em outros cartões e o Pix, e a divisão fecha com ele")]
+    public void SomarAoTotalDaAba()
+    {
+        Dividir(Comprar("No Itaú", 10000, "itau"), 4000);
+        Dividir(Comprar("Mercado", 12000), 6000);
+        Pix("Presente", 5000, Mãe);
+        Pix("Só da Gabi", 7000, Gabi);
+        var fatura = Consultar();
+        Assert.Equal(("100.00", "210.00"), (fatura.Total!.Decimal, fatura.ResumoPessoal!.Total!.Decimal));
+        Assert.Equal([("Mãe", "150.00"), ("Você", "60.00")], fatura.ResumoPessoal.Distribuicao.Select(item => (item.Nome, item.Valor.Decimal)));
+        Assert.Equal("210.00", Consultar(criterios: new("nada", null)).ResumoPessoal!.Total!.Decimal);
+    }
+
+    [Fact(DisplayName = "19 com só alguns cartões marcados, o total fica apenas com eles")]
+    public void SomarSoOsMarcados()
+    {
+        donos["c6"] = Mãe;
+        Dividir(Comprar("Mercado", 12000), 6000);
+        Comprar("No Itaú", 1000, "itau");
+        Comprar("No C6", 2000, "c6");
+        Assert.Equal("90.00", Consultar().ResumoPessoal!.Total!.Decimal);
+        Assert.Equal("20.00", Consultar(Mãe, cartoes: ["item/c6/9012"]).ResumoPessoal!.Total!.Decimal);
+    }
+
     [Theory(DisplayName = "14 a busca encontra o nome, a parte e o valor da compra, e o total não muda")]
     [InlineData("60", "Mercado do Bairro", "60.00")]
     [InlineData("120", "Mercado do Bairro", "60.00")]

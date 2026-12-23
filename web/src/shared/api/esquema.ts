@@ -2415,6 +2415,7 @@ export interface components {
             distribuicao: components["schemas"]["ParteExibida"][];
             restante: null | components["schemas"]["RestanteDaDistribuicao"];
             gastos: components["schemas"]["GastoDaPessoa"][];
+            total: null | components["schemas"]["ValorExibido"];
         };
         RestanteDaDistribuicao: {
             /** Format: int32 */

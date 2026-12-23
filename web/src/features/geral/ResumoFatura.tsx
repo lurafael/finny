@@ -27,7 +27,9 @@ export function ResumoFatura({ fatura, atualizando, bloqueado, atualizar, lugarD
 }) {
   const recortada = selecaoDe(fatura) !== undefined;
   const pessoal = fatura.resumoPessoal;
-  const classe = 'fatura fatura-resumo' + (pessoal ? ' fatura-pessoal' : '') + (faturaSemLancamentos(fatura) ? ' fatura-zerada' : '');
+  // Na aba, o servidor já soma Outros cartões e Pix à fatura dos cartões da pessoa.
+  const total = pessoal?.total ?? fatura.total;
+  const classe = 'fatura fatura-resumo' + (pessoal ? ' fatura-pessoal' : '') + (faturaSemLancamentos(fatura) && total?.decimal === '0.00' ? ' fatura-zerada' : '');
 
   return (
     <section className={classe} aria-label="Faturas em aberto">
@@ -52,8 +54,8 @@ export function ResumoFatura({ fatura, atualizando, bloqueado, atualizar, lugarD
         </div>
       </div>
       <div className="fatura-valor">
-        <strong className={fatura.total ? 'valor' : 'valor valor-indisponivel'}>
-          {fatura.total?.formatado ?? 'Total indisponível'}
+        <strong className={total ? 'valor' : 'valor valor-indisponivel'}>
+          {total?.formatado ?? 'Total indisponível'}
         </strong>
         {!pessoal && fatura.total && fatura.vencimento && <p>Os valores podem mudar até o fechamento.</p>}
       </div>

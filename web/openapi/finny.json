@@ -4419,7 +4419,8 @@
         "required": [
           "distribuicao",
           "restante",
-          "gastos"
+          "gastos",
+          "total"
         ],
         "type": "object",
         "properties": {
@@ -4444,6 +4445,16 @@
             "items": {
               "$ref": "#/components/schemas/GastoDaPessoa"
             }
+          },
+          "total": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ValorExibido"
+              }
+            ]
           }
         }
       },

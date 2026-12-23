@@ -492,7 +492,7 @@ test('15 atribuir um gasto na aba leva a parte para a outra pessoa', async ({ pa
   await servidor.instalar(page, '/?responsavel=' + gabi.id);
   await faixa(page).getByRole('button', { name: 'Ver os lançamentos de Outros cartões e Pix' }).click();
   await responsavelDe(page, 'Presente').click();
-  await page.getByRole('menuitemradio', { name: 'Você' }).click();
+  await page.getByRole('menuitemradio', { name: 'Lucas' }).click();
   await expect(grupo(page)).toHaveCount(0);
   await expect(faixa(page)).toContainText('R$ 0,00');
   await expect(page.getByRole('alert')).toHaveCount(0);
@@ -590,8 +590,9 @@ test('21 na aba da pessoa, o gasto que saiu ainda pode voltar pelo aviso', async
   await servidor.instalar(page, '/?responsavel=' + gabi.id);
   await faixa(page).getByRole('button', { name: 'Ver os lançamentos de Outros cartões e Pix' }).click();
   await responsavelDe(page, 'Aluguel').click();
-  await page.getByRole('menuitemradio', { name: 'Você' }).click();
+  await page.getByRole('menuitemradio', { name: 'Lucas' }).click();
   await opcao(page, 'Este e os próximos').click();
+  await expect(aviso(page)).toContainText('Aluguel e os próximos agora são de Lucas');
   await expect(grupo(page)).toHaveCount(0);
   await aviso(page).getByRole('button', { name: 'Desfazer' }).click();
   await expect(faixa(page)).toContainText('R$ 900,00');

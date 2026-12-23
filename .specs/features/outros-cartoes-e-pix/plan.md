@@ -115,7 +115,7 @@ A ADM abre a aba da Mãe e encontra o valor e a lista das partes dela que estão
     - dividida → **Mercado do Bairro**, Compra de **R$ 120,00**, Nubank · Final 5530, e R$ 60,00 em **Valor**
     - inteira de R$ 48,70 → nome, Nubank · Final 5530, e R$ 48,70 em **Valor**
 6. IF a leitura de algum cartão de outra pessoa está incompleta e não há valor conhecido da pessoa em outros cartões nem em **Pix e outros** THEN a coluna SHALL mostrar **Indisponível**. Com algum valor conhecido, SHALL mostrar a soma conhecida, sem etiqueta (AD-061) e sem aviso na aba (AD-078).
-7. O cartão preto, a distribuição dentro dele, **Parcelados e recorrentes**, **Compras do mês** e os bancos da lista SHALL continuar só com os cartões vinculados à pessoa.
+7. (Cartão preto e distribuição revistos pela AD-080, que soma **Outros cartões e Pix**.) O cartão preto, a distribuição dentro dele, **Parcelados e recorrentes**, **Compras do mês** e os bancos da lista SHALL continuar só com os cartões vinculados à pessoa.
 8. WHILE a aba mostra todos os cartões da pessoa e a leitura está completa, a parte dela nos próprios cartões, somada à parte em outros cartões, SHALL ser igual ao valor das faturas na linha dela em **Totais** da **Geral**. A conta inclui estornos e encargos, que não têm coluna na faixa.
     - Mãe: R$ 0,00 nos próprios cartões + R$ 109,85 em outros = R$ 109,85 na **Geral**
 9. Na **Geral**, o nome continua **Pix e outros**, e a coluna, o grupo, a origem e **Totais** SHALL ficar como estão.

@@ -224,7 +224,8 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
             TotalizarCategorias(totais), responsaveis, ExibirTotais(totais, total is not null, PixEOutros.DoMes(leitura).SelectMany(distribuicao.PartesNoTotal)), revisao, Abas(leitura), aba,
             [.. daVisao.Select(ciclo => new CartaoDaVisao(ChaveDoCartao.De(ciclo).Id, NomeDoCartao(ciclo), chaves.Contains(ChaveDoCartao.De(ciclo))))],
             visao.Total, visao.Situacao,
-            aba is { } pessoa ? ResumoPessoal.Projetar(pessoa, recorte, distribuicao, situacao == "completa") : null, bancos,
+            aba is { } pessoa ? ResumoPessoal.Projetar(responsaveis.First(item => item.Id == pessoa), recorte, distribuicao, situacao == "completa",
+                total is not null, recortada ? 0 : OutrosCartoes.SomarComPix(partes, gastos, pessoa, distribuicao)) : null, bancos,
             ComprasSemVencimento.Exibir(leitura, mes, cartao => recortada ? chaves.Contains(cartao)
                 : aba is null || leitura.Vinculos.GetValueOrDefault(cartao)?.ResponsavelId == aba), pixEOutros, outrosCartoes);
     }

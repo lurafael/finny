@@ -40,7 +40,8 @@ class Servidor {
     const doCartao = this.semTotalDaMae ? 0 : daPessoa ? 1 : 14;
     const revisao = { ...base.revisao, quantidadeTotal: doCartao + pix.length + partes.length,
       quantidadeVisivel: (comCartoes ? doCartao : 0) + pixVisivel.length + partesVisiveis.length, subtotalVisivel: comCartoes ? base.revisao.subtotalVisivel : dinheiro(0) };
-    return { ...base, abas: [voce, mae], pixEOutros, outrosCartoes, revisao, ...(!comCartoes && { cartoes: [], bancos: [] }),
+    const resumoPessoal = base.resumoPessoal && { ...base.resumoPessoal, total: this.semTotalDaMae ? null : dinheiro(5000 + soma(partes) + soma(pix)) };
+    return { ...base, resumoPessoal, abas: [voce, mae], pixEOutros, outrosCartoes, revisao, ...(!comCartoes && { cartoes: [], bancos: [] }),
       ...(this.semTotalDaMae && { situacao: 'indisponivel', total: null, cartoes: [], bancos: [] }) };
   }
 
@@ -71,7 +72,7 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
     await expect(coluna(page)).toHaveText(/^Outros cartões e Pix\s*Ver\s*R\$ 208,55$/);
     await ver(page).click();
     await expect(grupo(page)).toBeFocused();
-    await expect(grupo(page).locator('.banco-topo')).toContainText('À parte da fatura');
+    await expect(grupo(page).locator('.banco-topo')).toContainText('Somado ao total da aba');
     await expect(grupo(page).locator('.banco-topo')).toContainText('R$ 208,55');
     await expect(bloco(page, 'Em outros cartões').locator('.cartao-topo')).toHaveText(/Em outros cartões\s*Fatura de janeiro\s*R\$ 158,55/);
     await expect(bloco(page, 'Pix e outros').locator('.cartao-topo')).toHaveText(/Pix e outros\s*Gastos de dezembro\s*R\$ 50,00/);
@@ -80,7 +81,7 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
     await expect(linha(page, 'Mercado do Bairro').locator('.lancamento-info strong')).toHaveCSS('font-weight', '600');
     await expect(linha(page, 'Mercado do Bairro').locator('.lanc-valor')).toHaveText('R$ 60,00');
     await expect(linha(page, 'Mercado do Bairro').locator('.data')).toContainText('12');
-    await expect(linha(page, 'Mercado do Bairro').locator('.lanc-campos')).toContainText(/Compra do mês\s*Você e Mãe/);
+    await expect(linha(page, 'Mercado do Bairro').locator('.lanc-campos')).toContainText(/Compra do mês\s*Lucas e Mãe/);
     await expect(linha(page, 'Mercado do Bairro').locator('.nome-curto')).toBeVisible({ visible: largura < 700 });
     const [nome, lista] = await Promise.all([linha(page, 'Mercado do Bairro').locator('.lancamento-nome').boundingBox(), linha(page, 'Mercado do Bairro').boundingBox()]);
     expect(Math.round(nome!.x - lista!.x)).toBe(largura < 700 ? 54 : 82);
@@ -144,11 +145,10 @@ test('6 sem valor conhecido e com um cartão sem leitura, a coluna mostra Indisp
   await expect(coluna(page)).toContainText('R$ 50,00');
 });
 
-test('7 os bancos e o cartão preto ficam só com o cartão da Mãe', async ({ page }) => {
+test('7 e 19 os bancos ficam só com o cartão da Mãe, e o cartão preto soma Outros cartões e Pix', async ({ page }) => {
   await new Servidor().instalar(page);
   await expect(page.locator('.banco:not(.grupo-pix) .banco-nome')).toHaveText(['Santander']);
-  await expect(page.getByRole('region', { name: 'Faturas em aberto' })).toContainText('R$ 50,00');
-  await expect(page.getByRole('region', { name: 'Faturas em aberto' })).not.toContainText('109,85');
+  await expect(page.getByRole('region', { name: 'Faturas em aberto' }).locator('.valor')).toHaveText('R$ 209,85');
 });
 
 test('9 a Geral continua com Pix e outros', async ({ page }) => {

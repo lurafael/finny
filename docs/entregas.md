@@ -708,3 +708,15 @@ Pedido do usuário em 23/12/2026, ao comparar a fatura aberta com os apps dos ba
 **Verificação.** Passaram 502 testes do servidor com dados fictícios. Em uma cópia do banco real, com 3.029 lançamentos, só quatro parcelas mudaram de mês, e Inter e Nubank ficam iguais aos apps dos bancos. Em 23/12/2026, o usuário conferiu no app e aprovou.
 
 **Leitura do código.** A regra é `Repete`, em [MesDaFatura.cs](../api/src/Finny.Application/MesDaFatura.cs). Os testes são os **FC-08**, em [MesDaFaturaTests.cs](../api/tests/Finny.Tests/MesDaFaturaTests.cs).
+
+### Ajuste · Outros cartões e Pix no total da aba
+
+Pedido do usuário em 23/12/2026. Muda o servidor e a interface, sem migração (AD-080).
+
+- **Total.** Na aba de uma pessoa, o cartão preto soma a fatura dos cartões dela com **Outros cartões e Pix**. A parte dela na divisão recebe o mesmo valor.
+- **Filtro de cartões.** Com só alguns cartões marcados, o total fica apenas com eles.
+- **Sem mudança.** A **Geral**, os bancos da lista e a coluna **Outros cartões e Pix** mostram os mesmos valores.
+
+**Verificação.** Passaram 504 testes do servidor e 246 da interface, com dados fictícios, além da checagem TypeScript e do build da web. O contrato gerado pelo servidor é igual a `web/openapi/finny.json`. Em uma cópia do banco real, sem consultar a Pluggy, o total de cada aba, a divisão dele e a linha da pessoa na **Geral** conferem.
+
+**Leitura do código.** Comece por `Projetar`, em [ResumoPessoal.cs](../api/src/Finny.Application/ResumoPessoal.cs). A regra está nos testes **19**, em [OutrosCartoesTests.cs](../api/tests/Finny.Tests/OutrosCartoesTests.cs).

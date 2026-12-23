@@ -58,6 +58,10 @@ function comLucas(fatura: Fatura): Fatura {
   return { ...trocada, abas: fatura.abas };
 }
 
+/** O aviso de uma gravação usa a resposta da Geral, então troca o nome aqui. */
+export const avisoDaAba = (mensagem: string, responsavelId?: string) =>
+  responsavelId && responsavelId !== VOCE ? mensagem.replace(/(?<= (?:de|com|para) )Você$/, 'Lucas') : mensagem;
+
 /** O recorte define os valores e a lista. Com critérios, só a lista muda. */
 export async function consultarFatura(signal: AbortSignal, { responsavelId, cartoes, criterios }: Recorte & { criterios?: Criterios } = {}) {
   const { origem = 'tudo', ...daLista } = criterios ?? {};

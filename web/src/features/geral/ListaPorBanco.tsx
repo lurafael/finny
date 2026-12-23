@@ -7,6 +7,7 @@ import { idsDoNome, Pessoa } from '../../shared/ui/Pessoa';
 import { CartaoDaFatura, type AcoesDaFatura } from './CartaoDaFatura';
 import { BlocosForaDaFatura } from './OutrosCartoes';
 import { GrupoForaDaFatura, LancamentosDePixEOutros } from './PixEOutros';
+import { selecaoDe } from './recorte';
 import { nomeDoGrupo, PIX_E_OUTROS, temGastosVisiveis, type AlvoDoPix } from './gastos';
 import { MarcadosNoGrupo, MarcarGrupo } from './SelecaoEmLote';
 import { sinaisDe } from './sinais';
@@ -93,7 +94,7 @@ export const ListaPorBanco = memo(function ListaPorBanco({ fatura, acoes, filtro
       escolhas={escolhas} escolher={escolher} />
   ))}
     {total && visivel && temGastosVisiveis(fatura) && <GrupoForaDaFatura key={PIX_E_OUTROS + (filtro ?? '')} nome={nome}
-      detalhe={outros ? 'À parte da fatura' : `Gastos de ${pix!.mesExibicao}, à parte da fatura`} lancamentos={pix?.lancamentos ?? []} total={total} visivel={visivel}
+      detalhe={outros ? (selecaoDe(fatura) ? 'À parte dos cartões marcados' : 'Somado ao total da aba') : `Gastos de ${pix!.mesExibicao}, à parte da fatura`} lancamentos={pix?.lancamentos ?? []} total={total} visivel={visivel}
       filtrado={filtro !== undefined} acoes={acoes} aberto={pixAberto} alvo={alvo} aoMostrar={aoMostrar}
       alternar={() => escolher({ paineis: { ...escolhas.paineis, [PIX_E_OUTROS]: !pixAberto }, completos: { ...escolhas.completos, [PIX_E_OUTROS]: false } })}>
       {outros ? <BlocosForaDaFatura outros={outros} pix={pix} vencimento={fatura.vencimento} filtrado={filtro !== undefined} acoes={acoes}

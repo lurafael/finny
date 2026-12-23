@@ -20,8 +20,8 @@ public sealed record OutrosCartoesExibido(
     IReadOnlyList<ParteDoCartao> Partes);
 
 /// <summary>
-/// Reúne o que cabe a uma pessoa em cartões de outras pessoas ou sem responsável, dentro da fatura em aberto. Nada daqui entra
-/// no total da fatura dela, e o que está oculto do total não aparece.
+/// Reúne o que cabe a uma pessoa em cartões de outras pessoas ou sem responsável, dentro da fatura em aberto. O total da
+/// aba soma isso à fatura dos cartões dela, e o que está oculto do total não aparece.
 /// </summary>
 internal static class OutrosCartoes
 {
@@ -39,16 +39,19 @@ internal static class OutrosCartoes
         var temPixNoTotal = gastos.Any(gasto => gasto.Itens.Any(item => !item.OcultaDoTotal));
         var total = linhas.Sum(linha => linha.Centavos);
         var visivel = visiveis.Sum(linha => linha.Centavos);
-        var doPix = PixEOutros.Somar(gastos, pessoa, distribuicao);
         var visiveisDoPix = PixEOutros.Somar(gastos.Where(gasto => gasto.Correspondentes(criterios).Length > 0), pessoa, distribuicao);
         return new(
             mes is null ? null : DateOnly.ParseExact(mes + "-01", "yyyy-MM-dd").ToString("MMMM", Exibicao.Portugues),
             linhas.Count > 0 || leituraCompleta ? Exibicao.Dinheiro(total) : null, Exibicao.Dinheiro(visivel),
-            linhas.Count > 0 || temPixNoTotal || leituraCompleta ? Exibicao.Dinheiro(total + doPix) : null,
+            linhas.Count > 0 || temPixNoTotal || leituraCompleta ? Exibicao.Dinheiro(SomarComPix(linhas, gastos, pessoa, distribuicao)) : null,
             Exibicao.Dinheiro(visivel + visiveisDoPix),
             linhas.Count, visiveis.Length, [.. visiveis.Select(linha => Exibir(linha, nomes))],
             ListaPorBanco.Separar(visiveis.Select(linha => (linha, linha.Centavos)), Exibicao.Dinheiro));
     }
+
+    /// <summary>Os centavos conhecidos da pessoa em outros cartões e em Pix e outros.</summary>
+    public static decimal SomarComPix(IReadOnlyList<LinhaDaRevisao> linhas, IReadOnlyList<LinhaDaRevisao> gastos, Guid pessoa,
+        DistribuicaoPorResponsavel distribuicao) => linhas.Sum(linha => linha.Centavos) + PixEOutros.Somar(gastos, pessoa, distribuicao);
 
     /// <summary>Os cartões da fatura em aberto que não são da pessoa, inclusive os sem responsável.</summary>
     private static CicloBancario[] Cartoes(LeituraPersistida leitura, Guid pessoa) =>
