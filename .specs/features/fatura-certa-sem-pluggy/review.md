@@ -1,4 +1,5 @@
-﻿verified_sha: 29bcdfa353be0595117151c0d72d51494db8ed46
+verified_sha: 29bcdfa353be0595117151c0d72d51494db8ed46
+fix_pass_sha: 130f57003f5f3a8518e8456c412a8afdca658bfa
 
 Veredito: três falhas de comportamento confirmadas na Spec 07.3. Duas permitem descartar parcelas durante uma leitura parcial. A terceira deixa parcelas calculadas no total após a remoção da última conexão.
 
