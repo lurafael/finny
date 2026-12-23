@@ -1,0 +1,233 @@
+- banner:
+  - strong: Finny
+  - navigation "Principal":
+    - link "Geral":
+      - /url: Finny-3-Geral.dc.html
+    - link "Configurações":
+      - /url: Finny-1-Cartoes.dc.html
+  - button "Sair"
+- main:
+  - heading "Geral" [level=1]
+  - text: Vencimento Dezembro
+  - link "Janeiro":
+    - /url: Finny-3b-Proxima-Fatura.dc.html
+  - link "Fevereiro":
+    - /url: Finny-3b-Fevereiro.dc.html
+  - button "Escolher outro vencimento"
+  - text: Visão dos cartões
+  - group "Visão dos cartões":
+    - button "Geral"
+    - button "Você"
+    - button "Gabi"
+    - button "Mãe"
+    - button "Todos os cartões"
+  - region "Faturas em aberto":
+    - heading "Faturas em aberto" [level=2]
+    - status:
+      - text: "Dados do banco: hoje às 14:02"
+      - button "Atualizar dados do banco"
+    - text: 16 lançamentos em 7 de 8 cartões R$ 1.793,97
+    - button "Copiar resumo"
+  - region "Pix e outros":
+    - heading "Pix e outros" [level=2]
+    - button "Ver os lançamentos de Pix e outros": Ver
+    - text: R$ 85,00
+    - paragraph: 2 lançamentos, à parte da fatura
+  - status:
+    - text: "Cartão novo: Nubank · Final 6120. As compras dele já entram como Você. Falta dizer quem é o responsável pelo cartão."
+    - link "Definir em Configurações":
+      - /url: Finny-1-Cartoes.dc.html
+  - region "Totais":
+    - heading "Totais" [level=2]
+    - table "Totais por responsável":
+      - rowgroup:
+        - row "Responsável Parcelados e recorrentes Compras do mês Estornos e encargos Total das faturas Pix e outros":
+          - columnheader "Responsável"
+          - columnheader "Parcelados e recorrentes"
+          - columnheader "Compras do mês"
+          - columnheader "Estornos e encargos"
+          - columnheader "Total das faturas"
+          - columnheader "Pix e outros"
+      - rowgroup:
+        - row "Você R$ 649,80 R$ 708,90 -R$ 38,73 R$ 1.319,97 R$ 25,00":
+          - rowheader "Você"
+          - cell "R$ 649,80"
+          - cell "R$ 708,90"
+          - cell "-R$ 38,73"
+          - cell "R$ 1.319,97":
+            - strong: R$ 1.319,97
+          - cell "R$ 25,00":
+            - strong: R$ 25,00
+        - row "Gabi R$ 90,00 R$ 30,00 — R$ 120,00 R$ 60,00":
+          - rowheader "Gabi"
+          - cell "R$ 90,00"
+          - cell "R$ 30,00"
+          - cell "—"
+          - cell "R$ 120,00":
+            - strong: R$ 120,00
+          - cell "R$ 60,00":
+            - strong: R$ 60,00
+        - row "Mãe R$ 210,00 R$ 144,00 — R$ 354,00 —":
+          - rowheader "Mãe"
+          - cell "R$ 210,00"
+          - cell "R$ 144,00"
+          - cell "—"
+          - cell "R$ 354,00":
+            - strong: R$ 354,00
+          - cell "—"
+      - rowgroup:
+        - row "Total R$ 949,80 R$ 882,90 -R$ 38,73 R$ 1.793,97 R$ 85,00":
+          - rowheader "Total"
+          - cell "R$ 949,80"
+          - cell "R$ 882,90"
+          - cell "-R$ 38,73"
+          - cell "R$ 1.793,97":
+            - strong: R$ 1.793,97
+          - cell "R$ 85,00":
+            - strong: R$ 85,00
+  - region "Lançamentos":
+    - heading "Lançamentos" [level=2]
+    - group "Categoria":
+      - button "Todos 18"
+      - button "Parcelados e recorrentes 7"
+      - button "Compras do mês 9" [pressed]
+      - button "Estornos e encargos 2"
+    - button "Novo"
+    - searchbox "Buscar por valor ou lançamento"
+    - group "Origem":
+      - button "Tudo" [pressed]
+      - button "Cartões"
+      - button "Pix e outros"
+    - checkbox "Selecionar visíveis" [checked=mixed]
+    - text: Selecionar visíveis
+    - status:
+      - text: Mostrando 9 de 18 lançamentos · subtotal visível na fatura R$ 882,90 · Pix e outros R$ 60,00
+      - button "Limpar filtros"
+    - region "Ações da seleção":
+      - status: 2 selecionados · R$ 376,90
+      - checkbox "Selecionar todos dos 2 cartões" [checked=mixed]
+      - text: Selecionar todos dos 2 cartões
+      - button "Atribuir a"
+      - button "Ocultar do total"
+      - button "Limpar seleção"
+    - region "Nubank":
+      - heading "Nubank" [level=3]:
+        - button "Nubank" [expanded]
+      - text: 2 cartões
+      - strong: R$ 433,10
+      - text: de R$ 758,97
+      - heading "Final 5530" [level=4]:
+        - button "Final 5530" [expanded]
+      - text: Seu cartão · vence em 28/12
+      - strong: R$ 361,10
+      - text: de R$ 686,97
+      - list "Lançamentos de Nubank · Final 5530":
+        - listitem:
+          - text: 17 dez
+          - checkbox "Selecionar Mercado da Vila" [checked]
+          - text: Mercado da Vila R$ 312,40
+          - 'button "Tipo de Mercado da Vila: Compra do mês"': Compra do mês
+          - 'button "Responsável por Mercado da Vila: Você"': Você
+        - listitem:
+          - text: 14 dez
+          - checkbox "Selecionar Farmácia Popular"
+          - text: Farmácia Popular R$ 48,70
+          - 'button "Tipo de Farmácia Popular: Compra do mês"': Compra do mês
+          - 'button "Responsável por Farmácia Popular: Mãe"': Mãe
+      - heading "Final 6120" [level=4]:
+        - button "Final 6120" [expanded]
+      - text: Vence em 28/12
+      - link "Sem responsável":
+        - /url: Finny-1-Cartoes.dc.html
+      - strong: R$ 72,00
+      - list "Lançamentos de Nubank · Final 6120":
+        - listitem:
+          - text: 16 dez
+          - checkbox "Selecionar Papelaria Aurora"
+          - text: Papelaria Aurora R$ 72,00
+          - 'button "Tipo de Papelaria Aurora: Compra do mês"': Compra do mês
+          - 'button "Responsável por Papelaria Aurora: Você"': Você
+    - region "Santander":
+      - heading "Santander" [level=3]:
+        - button "Santander" [expanded]
+      - text: 2 cartões
+      - strong: R$ 275,30
+      - text: de R$ 590,60
+      - heading "Final 7788" [level=4]:
+        - button "Final 7788" [expanded]
+      - text: Cartão de Mãe · vence em 28/12
+      - strong: R$ 95,30
+      - text: de R$ 305,30
+      - list "Lançamentos de Santander · Final 7788":
+        - listitem:
+          - text: 13 dez
+          - checkbox "Selecionar Feira de sábado"
+          - text: Feira de sábado R$ 95,30
+          - 'button "Tipo de Feira de sábado: Compra do mês"': Compra do mês
+          - 'button "Responsável por Feira de sábado: Mãe"': Mãe
+      - heading "Final 4021" [level=4]:
+        - button "Final 4021" [expanded]
+      - text: Seu cartão · vence em 28/12
+      - strong: R$ 180,00
+      - text: de R$ 285,30
+      - list "Lançamentos de Santander · Final 4021":
+        - listitem:
+          - text: 12 dez
+          - checkbox "Selecionar Posto Avenida"
+          - text: Posto Avenida R$ 180,00
+          - 'button "Tipo de Posto Avenida: Compra do mês"': Compra do mês
+          - 'button "Responsável por Posto Avenida: Você"': Você
+    - region "Itaú":
+      - heading "Itaú" [level=3]:
+        - button "Itaú" [expanded]
+      - text: 1 cartão
+      - strong: R$ 144,50
+      - text: de R$ 414,40
+      - heading "Final 2345" [level=4]:
+        - button "Final 2345" [expanded]
+      - text: Seu cartão · vence em 28/12
+      - strong: R$ 144,50
+      - text: de R$ 334,40
+      - list "Lançamentos de Itaú · Final 2345":
+        - listitem:
+          - text: 19 dez
+          - checkbox "Selecionar Restaurante da Praça"
+          - text: Restaurante da Praça Manual R$ 80,00
+          - 'button "Tipo de Restaurante da Praça: Compra do mês"': Compra do mês
+          - 'button "Responsável por Restaurante da Praça: Você"': Você
+        - listitem:
+          - text: 18 dez
+          - checkbox "Selecionar Livraria Central" [checked]
+          - text: Livraria Central R$ 64,50
+          - 'button "Tipo de Livraria Central: Compra do mês"': Compra do mês
+          - 'button "Responsável por Livraria Central: Você"': Você
+    - region "Inter":
+      - heading "Inter" [level=3]:
+        - button "Inter" [expanded]
+      - text: 1 cartão
+      - strong: R$ 30,00
+      - heading "Final 3456" [level=4]:
+        - button "Final 3456" [expanded]
+      - text: Cartão de Gabi · vence em 28/12
+      - strong: R$ 30,00
+      - list "Lançamentos de Inter · Final 3456":
+        - listitem:
+          - text: 15 dez
+          - checkbox "Selecionar Padaria do Bairro"
+          - text: Padaria do Bairro R$ 30,00
+          - 'button "Tipo de Padaria do Bairro: Compra do mês"': Compra do mês
+          - 'button "Responsável por Padaria do Bairro: Gabi"': Gabi
+    - region "Pix e outros":
+      - heading "Pix e outros" [level=3]:
+        - button "Pix e outros" [expanded]
+      - text: À parte da fatura
+      - strong: R$ 60,00
+      - text: de R$ 85,00
+      - list "Lançamentos de Pix e outros":
+        - listitem:
+          - text: 18 dez
+          - checkbox "Selecionar Conserto da bicicleta"
+          - text: Conserto da bicicleta Manual Pix · gasto em 18/12 R$ 60,00
+          - 'button "Tipo de Conserto da bicicleta: Compra do mês"': Compra do mês
+          - 'button "Responsável por Conserto da bicicleta: Gabi"': Gabi
+- status

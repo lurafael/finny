@@ -79,7 +79,7 @@ O [plano](../.specs/features/fatura-certa-sem-pluggy/plan.md) foi aprovado em 22
 
 ### Selecionar vários lançamentos
 
-**Spec 07.4.** Entra depois da 07.3 e antes da Spec 08 (AD-063). A seleção age sobre os lançamentos e o total da fatura em aberto, que a 07.3 ainda está completando. O desenho está no canvas e ainda não chegou ao app. A spec precisa de um plano aprovado antes de começar.
+**Spec 07.4.** Entra depois da 07.3 e antes da Spec 08 (AD-063). A seleção age sobre os lançamentos e o total da fatura em aberto. O [plano](../.specs/features/selecao-em-lote/plan.md) liga os quadros do canvas aos critérios de seleção, atribuição, ocultação e restauração. A implementação começa após o aceite do plano.
 
 - **Selecionar.** Marcar lançamentos um a um, todos os da lista ou só os visíveis com um filtro. A barra branca mostra quantos estão marcados e a soma deles (AD-048).
 - **Atribuir a.** Passar todos os marcados para a mesma pessoa.
