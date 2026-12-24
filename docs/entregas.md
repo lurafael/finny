@@ -107,7 +107,7 @@ A S1 entrega o valor e a lista, e a S2, a busca, a origem e a seleção. Referê
 
 ### Virada da fatura e últimas parcelas
 
-**Spec 08.** [Plano](../.specs/features/faturas-e-meses/plan.md) aprovado pelo usuário em 23/12/2026. A [S1](#s1--acompanhar-a-virada-e-voltar-para-pagar), a [S2](#s2--arrumar-cada-mês) e a [S3](#s3--saber-quanto-as-próximas-faturas-aliviam) estão implementadas e aprovadas. Faltam a S4 e a S5, que aguardam a aprovação dele. Os [pagamentos de fatura](#pagamentos-de-fatura-reconhecidos-em-qualquer-banco) já estão feitos.
+**Spec 08.** [Plano](../.specs/features/faturas-e-meses/plan.md) aprovado pelo usuário em 23/12/2026. A [S1](#s1--acompanhar-a-virada-e-voltar-para-pagar), a [S2](#s2--arrumar-cada-mês) e a [S3](#s3--saber-quanto-as-próximas-faturas-aliviam) estão implementadas e aprovadas. A [S4](#s4--combinar-limites-por-pessoa) está implementada e aguarda a conferência com a fatura real. Falta a S5, que aguarda a aprovação dele. Os [pagamentos de fatura](#pagamentos-de-fatura-reconhecidos-em-qualquer-banco) já estão feitos.
 
 - **Virada.** O banco que fecha mostra **Fechada** e continua no total, com um botão para o mês seguinte. As setas trocam de mês, que passa a ter o nome das compras (AD-081 e AD-082).
 - **Edição.** Atribuir e dividir valem na fatura fechada e no mês seguinte.
@@ -773,3 +773,17 @@ Implementada em 24/12/2026 na branch local `feat/spec-08-s3-ultimas-parcelas`, c
 **Verificação.** Passaram 570 testes do servidor e 267 da interface, com dados fictícios, além da checagem TypeScript e do build da web. O contrato gerado pelo servidor é o de `web/openapi/finny.json`. A jornada foi feita com o servidor e dados fictícios em 1280 × 900 e 375 × 844: abrir a linha, com uma parcela calculada em janeiro, comparar com as capturas, atualizar com todos os bancos fechados e ir para janeiro.
 
 **Leitura do código.** Comece por [UltimasParcelas.cs](../api/src/Finny.Application/UltimasParcelas.cs), que escolhe as compras e calcula o valor. Quem decide se a linha aparece é `Projetar`, em [FaturaAberta.cs](../api/src/Finny.Application/FaturaAberta.cs). Na tela, ela está em [UltimasParcelas.tsx](../web/src/features/geral/UltimasParcelas.tsx). A regra principal está em [UltimasParcelasTests.cs](../api/tests/Finny.Tests/UltimasParcelasTests.cs), e a jornada, em [virada-da-fatura.spec.ts](../web/tests/virada-da-fatura.spec.ts).
+
+### S4 · Combinar limites por pessoa
+
+Implementada em 24/12/2026 na branch local `feat/spec-08-s4-limites-por-pessoa`, critérios 28 a 37 do [plano](../.specs/features/faturas-e-meses/plan.md). Aguarda a conferência do usuário com a fatura real. A migração `202612240022_LimitesDoResponsavel` cria uma tabela vazia e entra no banco real quando o app reiniciar.
+
+- **Definir.** Em **Configurações**, a engrenagem de quem tem cartão vinculado abre um limite para **Parcelados e recorrentes** e outro para **Compras do mês**. Em branco, a categoria fica sem limite. O valor vale para todos os meses.
+- **Sem cartão.** Quem não tem cartão vinculado não tem aba nem opção de limite. Ao perder o último cartão, os limites ficam guardados e voltam com o próximo.
+- **Acompanhar.** Na aba da pessoa, a barra diz quanto resta, **Quase no limite** a partir de 90% ou **Estourou**. **Inclui R$ X em outros cartões** mostra a parte dela que não está no valor da coluna. **Pix e outros** não conta.
+- **Estorno.** O estorno que o Finny liga a uma compra devolve o valor ao limite, e a coluna não muda. Isso alcança só as compras parceladas. O estorno à vista não muda o limite, porque o banco não diz de qual compra ele é.
+- **Filtro de cartões.** Com só parte dos cartões marcada, as barras não aparecem.
+
+**Verificação.** Passaram 594 testes do servidor e 276 da interface, com dados fictícios, além da checagem TypeScript e do build da web. O contrato gerado pelo servidor é o de `web/openapi/finny.json`. A jornada foi feita com o servidor e dados fictícios em 1280 × 900 e 375 × 844: definir, ver quanto resta, chegar perto, estourar e tirar o limite. As telas foram comparadas com os quadros do canvas. Em uma cópia do banco real, a migração passou e os valores das colunas continuaram iguais depois de definir limites.
+
+**Leitura do código.** Comece por [LimitesDoResponsavel.cs](../api/src/Finny.Application/LimitesDoResponsavel.cs), que compara o gasto com o limite, e siga para [ResumoPessoal.cs](../api/src/Finny.Application/ResumoPessoal.cs), que soma o que conta. A gravação está em [LimitesDosResponsaveis.cs](../api/src/Finny.Infrastructure/LimitesDosResponsaveis.cs). Na tela, a barra está em [UsoDoLimite.tsx](../web/src/features/geral/UsoDoLimite.tsx), e a gaveta, em [EditarLimites.tsx](../web/src/features/configuracoes/EditarLimites.tsx). A regra principal está em [LimitesPorPessoaTests.cs](../api/tests/Finny.Tests/LimitesPorPessoaTests.cs), a gravação, em [DefinirLimitesApiTests.cs](../api/tests/Finny.Tests/DefinirLimitesApiTests.cs), e a jornada, em [limites-por-pessoa.spec.ts](../web/tests/limites-por-pessoa.spec.ts).

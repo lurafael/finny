@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } f
 import { PedidoRecusado } from '../../shared/api/cliente';
 import type { CadastroDeGasto, Responsavel } from '../../shared/api/fatura';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
-import { lerReais } from './divisao';
+import { lerReais } from '../../shared/ui/dinheiro';
 import { FREQUENCIAS, hojeEmSaoPaulo, lerData, paraCampoDeData } from './gastos';
 import type { Tipo } from './tipos';
 

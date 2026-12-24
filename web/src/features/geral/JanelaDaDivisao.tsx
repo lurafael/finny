@@ -3,7 +3,8 @@ import type { Lancamento, Responsavel } from '../../shared/api/fatura';
 import { classeDoBanco } from '../../shared/ui/Banco';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
 import type { GrupoDaLista } from './CartaoDaFatura';
-import { centavosDe, lerReais, metade, mesmasPartes, paraCampo, partesDe, reais, type Partes } from './divisao';
+import { centavosDe, lerReais, paraCampo } from '../../shared/ui/dinheiro';
+import { metade, mesmasPartes, partesDe, reais, type Partes } from './divisao';
 
 /** Edita as partes de uma compra dividida. O rascunho fica só aqui até **Aplicar**. */
 export function JanelaDaDivisao({ compra, cartao, responsaveis, bloqueado, aplicar, desfazer, fechar }: {

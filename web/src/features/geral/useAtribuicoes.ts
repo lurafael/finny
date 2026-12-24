@@ -3,7 +3,8 @@ import { PedidoRecusado } from '../../shared/api/cliente';
 import { atribuirResponsavel, consultarFatura, desfazerAlcance, desfazerDivisao, desfazerParcelas, dividirLancamento,
   editarParcelas as gravarParcelas,
   type Escolha, type Fatura, type Lancamento, type PedidoDeParcelas } from '../../shared/api/fatura';
-import { centavosDe, mesmasPartes, partesDe, versaoDe, type Partes } from './divisao';
+import { centavosDe } from '../../shared/ui/dinheiro';
+import { mesmasPartes, partesDe, versaoDe, type Partes } from './divisao';
 import { lancamentosDe, type Alcance } from './gastos';
 import { contarParcelas, type EdicaoComAlcance } from './parcelas';
 

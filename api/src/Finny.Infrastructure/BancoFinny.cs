@@ -22,6 +22,7 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
     internal DbSet<RecorrenciaPersistida> Recorrencias => Set<RecorrenciaPersistida>();
     internal DbSet<EdicaoDaRecorrenciaPersistida> EdicoesDeRecorrencia => Set<EdicaoDaRecorrenciaPersistida>();
     internal DbSet<VinculoPersistido> Vinculos => Set<VinculoPersistido>();
+    internal DbSet<LimitesPersistidos> Limites => Set<LimitesPersistidos>();
     internal DbSet<SessaoPersistida> Sessoes => Set<SessaoPersistida>();
 
     protected override void OnModelCreating(ModelBuilder modelo)
@@ -106,6 +107,16 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
             vinculo.HasOne<ResponsavelPersistido>().WithMany()
                 .HasForeignKey(item => new { item.ContaId, item.ResponsavelId }).OnDelete(DeleteBehavior.Restrict);
         });
+        modelo.Entity<LimitesPersistidos>(limites =>
+        {
+            limites.ToTable("limites_do_responsavel").HasKey(item => new { item.ContaId, item.ResponsavelId });
+            limites.Property(item => item.ContaId).HasColumnName("conta_id");
+            limites.Property(item => item.ResponsavelId).HasColumnName("responsavel_id");
+            limites.Property(item => item.ParceladosCentavos).HasColumnName("parcelados_centavos");
+            limites.Property(item => item.ComprasDoMesCentavos).HasColumnName("compras_do_mes_centavos");
+            limites.Property(item => item.Versao).HasColumnName("versao");
+            limites.HasOne<ContaPersistida>().WithMany().HasForeignKey(item => item.ContaId).OnDelete(DeleteBehavior.Restrict);
+        });
         modelo.Entity<CicloPersistido>().Property(item => item.UltimaLeituraUtil).HasColumnName("ultima_leitura_util");
         modelo.Entity<CicloPersistido>().Property(item => item.UltimaLeituraConfirmada).HasColumnName("ultima_leitura_confirmada");
         modelo.Entity<SessaoPersistida>().ToTable("sessoes").HasKey(item => item.Chave);
@@ -177,6 +188,18 @@ internal sealed class VinculoPersistido
     public int Versao { get; set; }
 
     public VinculoDoCartao ParaDominio() => new(Vinculado ? ResponsavelId ?? Responsavel.Voce.Id : null, Versao);
+}
+
+internal sealed class LimitesPersistidos
+{
+    public Guid ContaId { get; set; }
+    /// <summary>Você também tem uma linha, com o identificador fixo.</summary>
+    public Guid ResponsavelId { get; set; }
+    public long? ParceladosCentavos { get; set; }
+    public long? ComprasDoMesCentavos { get; set; }
+    public int Versao { get; set; }
+
+    public LimitesDoResponsavel ParaDominio() => new(ParceladosCentavos, ComprasDoMesCentavos, Versao);
 }
 
 internal static class DesfechoDoAjuste

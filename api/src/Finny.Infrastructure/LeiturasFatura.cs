@@ -54,6 +54,8 @@ public sealed partial class LeiturasFatura(
             .ToDictionaryAsync(item => item.LancamentoId, item => item.ParaDominio(), cancelamento);
         var vinculos = await banco.Vinculos.AsNoTracking().Where(item => item.ContaId == conta.Valor).ToDictionaryAsync(
             item => new ChaveDoCartao(item.Conexao, item.Credito, item.FinalNormalizado), item => item.ParaDominio(), cancelamento);
+        var limites = await banco.Limites.AsNoTracking().Where(item => item.ContaId == conta.Valor)
+            .ToDictionaryAsync(item => item.ResponsavelId, item => item.ParaDominio(), cancelamento);
         var leitura = new LeituraPersistida(estado.UltimaLeituraUtil, ciclos.Select(item => item.ParaDominio()).ToArray(),
             cobrancas.Select(item => item.ParaDominio() with
                 {
@@ -62,7 +64,7 @@ public sealed partial class LeiturasFatura(
                 }).ToArray(), origens.Select(item => item.ParaDominio()).ToArray(),
             estado.HouveDadosNaTentativa, estado.UltimaTentativa,
             responsaveis.Select(item => new Responsavel(item.Id, item.Nome)).ToArray(), atribuicoes, divisoes, vinculos)
-            { Hoje = PixEOutros.Hoje(relogio), Recorrencias = recorrencias, Faturas = faturas, Conexoes = configuracao.Conexoes };
+            { Hoje = PixEOutros.Hoje(relogio), Recorrencias = recorrencias, Faturas = faturas, Conexoes = configuracao.Conexoes, Limites = limites };
         // O mês aberto depende das calculadas que ainda contam, por isso elas saem antes de qualquer outra regra.
         return ComprasSemVencimento.AbrirCartoesConfirmados(ParcelasCalculadas.SemAsVencidas(leitura, faturas, configuracao.Conexoes));
     }

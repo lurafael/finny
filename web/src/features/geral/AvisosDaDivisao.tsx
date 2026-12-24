@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { Lancamento } from '../../shared/api/fatura';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
-import { centavosDe, reais } from './divisao';
+import { centavosDe } from '../../shared/ui/dinheiro';
+import { reais } from './divisao';
 import type { DesfazimentoPendente, Envio, Lote } from './useAtribuicoes';
 
 /** O lote continua como estava ou o resultado não chegou. */

@@ -68,6 +68,8 @@ public sealed record LeituraPersistida(
     public IReadOnlyDictionary<Guid, Recorrencia> Recorrencias { get; init; } = new Dictionary<Guid, Recorrencia>();
     /// <summary>As faturas que cada banco já fechou.</summary>
     public FaturasDoBanco Faturas { get; init; } = new([]);
+    /// <summary>Só quem já teve um limite gravado. O de quem ficou sem cartão continua aqui e não aparece.</summary>
+    public IReadOnlyDictionary<Guid, LimitesDoResponsavel> Limites { get; init; } = new Dictionary<Guid, LimitesDoResponsavel>();
     /// <summary>As conexões configuradas. Vazia, a configuração não está disponível e nenhuma é recusada.</summary>
     public IReadOnlyCollection<string> Conexoes { get; init; } = [];
 
@@ -246,7 +248,8 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
             [.. daVisao.Select(cartao => cartao.Ciclo).Select(ciclo => new CartaoDaVisao(ChaveDoCartao.De(ciclo).Id, NomeDoCartao(ciclo), chaves.Contains(ChaveDoCartao.De(ciclo))))],
             visao.Total, visao.Situacao,
             aba is { } pessoa ? ResumoPessoal.Projetar(responsaveis.First(item => item.Id == pessoa), recorte, distribuicao, situacao == "completa",
-                total is not null, recortada ? 0 : OutrosCartoes.SomarComPix(partes, gastos, pessoa, distribuicao)) : null, bancos,
+                total is not null, recortada ? 0 : OutrosCartoes.SomarComPix(partes, gastos, pessoa, distribuicao),
+                recortada ? null : leitura.Limites.GetValueOrDefault(pessoa), partes) : null, bancos,
             ComprasSemVencimento.Exibir(leitura, mes, cartao => recortada ? chaves.Contains(cartao)
                 : aba is null || leitura.Vinculos.GetValueOrDefault(cartao)?.ResponsavelId == aba), pixEOutros, outrosCartoes, ultimasParcelas);
     }

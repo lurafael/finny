@@ -16,6 +16,9 @@ public sealed class DistribuicaoPorResponsavel(LeituraPersistida leitura, IReadO
 
     public bool EstaDividida(Ocorrencia compra) => leitura.Divisoes.ContainsKey(compra.Id);
 
+    /// <summary>A compra que o estorno devolve ou nulo quando o Finny não sabe qual é.</summary>
+    public Ocorrencia? CompraEstornada(Ocorrencia estorno) => comprasEstornadas.GetValueOrDefault(estorno.Id);
+
     /// <summary>
     /// A compra segue a escolha da ADM, inteira ou em duas partes. O estorno ou encargo que ela atribuiu fica com a pessoa
     /// escolhida. Sem essa escolha, o estorno segue a parcela que ele devolve, na mesma proporção, e o restante fica com Você.
@@ -26,7 +29,7 @@ public sealed class DistribuicaoPorResponsavel(LeituraPersistida leitura, IReadO
         var ehCompra = item.Cobranca.Natureza == Natureza.Compra;
         if (!ehCompra && Atribuicao(item) is { Propria: true } escolhida)
             return [new(Encontrar(escolhida.ResponsavelId), centavos)];
-        var compra = ehCompra ? item : comprasEstornadas.GetValueOrDefault(item.Id);
+        var compra = ehCompra ? item : CompraEstornada(item);
         if (compra is null) return [new(Responsavel.Voce, centavos)];
         if (!leitura.Divisoes.TryGetValue(compra.Id, out var divisao))
             return [new(Encontrar(Atribuicao(compra).ResponsavelId), centavos)];

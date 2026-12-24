@@ -4,7 +4,8 @@ import type { Escolha, Lancamento, PedidoDeParcelas, Responsavel } from '../../s
 import { Marca, Menu, Seta, useCliqueFora } from '../../shared/ui/Menu';
 import { idsDoNome, Pessoa, semAcento } from '../../shared/ui/Pessoa';
 import { AlcanceDoGasto } from './AlcanceDoGasto';
-import { centavosDe, metade, podeDividir } from './divisao';
+import { centavosDe } from '../../shared/ui/dinheiro';
+import { metade, podeDividir } from './divisao';
 import type { GrupoDaLista } from './CartaoDaFatura';
 import type { Alcance } from './gastos';
 import { JanelaDaDivisao } from './JanelaDaDivisao';

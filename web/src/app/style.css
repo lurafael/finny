@@ -8,7 +8,7 @@
   /* Linhas e fundos neutros */
   --cor-borda-ativa: #c4c4ca; --cor-linha-forte: #dcdce1; --cor-linha: #e3e3ea; --cor-divisoria: #ededf1; --cor-suave: #f4f4f8; --cor-neutro: #ededf2;
   /* Ação e situação */
-  --cor-ouro: #b39049; --cor-ouro-claro: #f4ecd9; --cor-ouro-fundo: #fbf6ea; --cor-ouro-texto: #6a4f1c; --cor-sucesso: #216343; --cor-dentro: #2f7d4f; --cor-erro: #c4352b; --cor-erro-texto: #b4342a;
+  --cor-ouro: #b39049; --cor-ouro-claro: #f4ecd9; --cor-ouro-fundo: #fbf6ea; --cor-ouro-texto: #6a4f1c; --cor-sucesso: #216343; --cor-dentro: #2f7d4f; --cor-atencao: #d08a1e; --cor-erro: #c4352b; --cor-erro-texto: #b4342a;
 }
 :root {
   font: 400 15px/1.5 "Inter Variable", Inter, system-ui, sans-serif;
@@ -446,6 +446,18 @@ button.lancamento-nome[aria-expanded="true"]::before { transform: none; }
 .painel.gastos h2 { padding: 0; font: 600 15px/1.7 "Inter Variable", Inter, sans-serif; }
 .gasto-valor { display: block; margin-top: 4px; font: 600 26px/1.2 "Inter Tight Variable", Inter, sans-serif; font-variant-numeric: tabular-nums; }
 .gasto-valor.sem-valor { color: var(--cor-cinza); font-size: 20px; line-height: 31px; }
+/* Medidas de .bar, .chip e .gasto-limite na folha do canvas. */
+.etiqueta-limite { display: inline-flex; align-items: center; flex: none; height: 24px; padding: 0 9px; border-radius: 8px; font: 600 12px/1 "Inter Variable", Inter, sans-serif; white-space: nowrap; }
+.etiqueta-limite.quase { background: #fcefd9; color: #7e4505; }
+.etiqueta-limite.estourou { background: #fbe5e2; color: #962a20; }
+.barra-limite { height: 6px; margin: 12px 0 8px; border-radius: 8px; background: #e9e9ee; overflow: hidden; }
+.barra-limite > div { height: 100%; border-radius: 8px; background: var(--cor-dentro); }
+.quase > .barra-limite > div { background: var(--cor-atencao); }
+.estourou > .barra-limite > div { background: var(--cor-erro); }
+.uso-do-limite p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; margin: 0; color: var(--cor-cinza); font-size: 13px; font-variant-numeric: tabular-nums; }
+.uso-do-limite strong { color: var(--cor-dentro); font-weight: 600; }
+.uso-do-limite.quase strong { color: #9a5408; }
+.uso-do-limite.estourou strong { color: var(--cor-erro); }
 .resumo-pix { grid-template-columns: minmax(0, 1fr); align-content: start; }
 .gasto-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ver { display: inline-flex; align-items: center; gap: 4px; margin: -4px -8px -4px 0; padding: 4px 8px; border: 0; border-radius: 8px; background: none; color: var(--cor-ouro-texto); font: 600 13px/1.5 "Inter Variable", Inter, sans-serif; cursor: pointer; }

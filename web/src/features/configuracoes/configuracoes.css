@@ -11,7 +11,18 @@
 .donos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 24px; }
 .dono { display: grid; gap: 16px; padding: 18px; }
 .dono-topo { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.dono-topo h2 { min-width: 0; }
+.dono-topo h2 { flex: 1; min-width: 0; }
+.dono-configurar { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border: 1px solid var(--cor-linha-forte); border-radius: 8px; background: var(--cor-superficie); color: var(--cor-forte); cursor: pointer; }
+.dono-configurar:hover { border-color: var(--cor-borda-ativa); background: #f8f8fa; }
+.dono-configurar:focus-visible { outline: 2px solid var(--cor-ouro); outline-offset: 2px; }
+.dono-limites { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; margin: 0; padding-top: 14px; border-top: 1px solid var(--cor-divisoria); }
+.dono-limites dt { color: var(--cor-cinza); }
+.dono-limites dd { margin: 0; font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
+.gaveta-limites .janela-corpo { gap: 22px; }
+.limites-do-mes { min-width: 0; margin: 0; padding: 0; border: 0; }
+.limites-do-mes legend { padding: 0; font-size: 15px; font-weight: 600; line-height: 1.2; }
+.limites-do-mes > p { margin: 3px 0 12px; color: var(--cor-cinza); font-size: 13px; }
+.gaveta-limites .limites-do-mes .partes { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 12px; }
 .dono-total { display: grid; gap: 2px; }
 .dono-total strong { font: 600 28px/1.1 "Inter Tight Variable", Inter, sans-serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .dono-total .dono-indisponivel { font-size: 20px; }
@@ -48,6 +59,8 @@ button.faixa:hover { transform: translateY(-2px); box-shadow: 0 10px 22px #0e0e1
 @media (max-width: 900px) {
   .sem-dono, .donos { grid-template-columns: minmax(0, 1fr); }
   .sem-dono-cartoes { justify-content: flex-start; max-width: none; }
+  .dono-configurar { width: 44px; height: 44px; }
+  .gaveta-limites .limites-do-mes .partes { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 700px) {
   .faixa { grid-template-columns: 24px minmax(0, 1fr); }
