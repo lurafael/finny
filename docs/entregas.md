@@ -107,7 +107,7 @@ A S1 entrega o valor e a lista, e a S2, a busca, a origem e a seleção. Referê
 
 ### Virada da fatura e últimas parcelas
 
-**Spec 08.** [Plano](../.specs/features/faturas-e-meses/plan.md) aprovado pelo usuário em 23/12/2026. A [S1](#s1--acompanhar-a-virada-e-voltar-para-pagar) e a [S2](#s2--arrumar-cada-mês) estão implementadas e aprovadas. A [S3](#s3--saber-quanto-as-próximas-faturas-aliviam) está implementada e aguarda a conferência do usuário com a fatura real. Faltam a S4 e a S5, que aguardam a aprovação dele. Os [pagamentos de fatura](#pagamentos-de-fatura-reconhecidos-em-qualquer-banco) já estão feitos.
+**Spec 08.** [Plano](../.specs/features/faturas-e-meses/plan.md) aprovado pelo usuário em 23/12/2026. A [S1](#s1--acompanhar-a-virada-e-voltar-para-pagar), a [S2](#s2--arrumar-cada-mês) e a [S3](#s3--saber-quanto-as-próximas-faturas-aliviam) estão implementadas e aprovadas. Faltam a S4 e a S5, que aguardam a aprovação dele. Os [pagamentos de fatura](#pagamentos-de-fatura-reconhecidos-em-qualquer-banco) já estão feitos.
 
 - **Virada.** O banco que fecha mostra **Fechada** e continua no total, com um botão para o mês seguinte. As setas trocam de mês, que passa a ter o nome das compras (AD-081 e AD-082).
 - **Edição.** Atribuir e dividir valem na fatura fechada e no mês seguinte.
@@ -763,7 +763,7 @@ Implementada em 24/12/2026 na branch local `feat/spec-08-s2-arrumar-cada-mes`, c
 
 ### S3 · Saber quanto as próximas faturas aliviam
 
-Implementada em 24/12/2026 na branch local `feat/spec-08-s3-ultimas-parcelas`, critérios 21 a 27 do [plano](../.specs/features/faturas-e-meses/plan.md). Aguarda a conferência do usuário com a fatura real. Não há migração.
+Implementada em 24/12/2026 na branch local `feat/spec-08-s3-ultimas-parcelas`, critérios 21 a 27 do [plano](../.specs/features/faturas-e-meses/plan.md). Conferida com a fatura real e aprovada pelo usuário em 24/12/2026. Não há migração.
 
 - **Linha.** Na aba da pessoa, **Últimas parcelas** diz quanto alivia cada uma das próximas duas faturas. Ela começa fechada e abre com as compras que terminam em cada mês, da maior para a menor.
 - **Valor.** Conta só a parte da pessoa, nos cartões dela e nos de outras pessoas, com o estorno da parcela descontado. A parcela oculta e a toda estornada ficam fora. A calculada pelo Finny conta como a do banco. Nenhum total muda.

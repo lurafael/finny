@@ -289,7 +289,7 @@ Na aba, a ADM esconde o que é só de outras pessoas e confere os lançamentos d
 5. **S4.** Limites por pessoa, critérios 28 a 37. Entra depois da S3 e antes da revisão independente, que cobre a spec inteira. Só começa depois de aprovada.
 6. **S5.** Filtro da pessoa, critérios 38 a 44, depois da S4 e antes da revisão. O quadro do canvas é atualizado antes do código, com a aprovação do usuário.
 
-Em 24/12/2026, o usuário aprovou a S1 e pediu o PR dela antes das outras: "ja fiz a etapa 1, pode aprovar e fazer o pr". No mesmo dia, aprovou a S2 e liberou a S3: "pode finalizar qdo puder e ir para a s3, a s2 esta show". O reconhecimento dos pagamentos em qualquer banco já está [feito](../../../docs/entregas.md#pagamentos-de-fatura-reconhecidos-em-qualquer-banco).
+Em 24/12/2026, o usuário aprovou a S1 e pediu o PR dela antes das outras: "ja fiz a etapa 1, pode aprovar e fazer o pr". No mesmo dia, aprovou a S2 e liberou a S3: "pode finalizar qdo puder e ir para a s3, a s2 esta show". Depois de conferir a S3 com a fatura real, também a aprovou: "Bateu, aprovo". O reconhecimento dos pagamentos em qualquer banco já está [feito](../../../docs/entregas.md#pagamentos-de-fatura-reconhecidos-em-qualquer-banco).
 
 ## Verification
 
