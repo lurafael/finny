@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 
 namespace Finny.Application;
@@ -12,6 +13,14 @@ public sealed record MesVizinho(string Id, string Nome);
 /// </summary>
 public sealed record MesDaTela(string Id, string Nome, string NomeComAno, string Vencimento,
     MesVizinho? Anterior, MesVizinho? Proximo, bool Inicial, bool TodasFechadas);
+
+/// <summary>Recusa com 400 o mês do endereço que não está no formato. Sem mês, vale o inicial.</summary>
+[AttributeUsage(AttributeTargets.Parameter)]
+public sealed class MesValidoAttribute : ValidationAttribute
+{
+    protected override ValidationResult? IsValid(object? valor, ValidationContext contexto) =>
+        MesesDaFatura.Recusar(valor as string) is { } recusa ? new(recusa.Motivo, [recusa.Campo]) : ValidationResult.Success;
+}
 
 /// <summary>Diz quais meses podem ser abertos, qual é o inicial e o nome de cada um.</summary>
 public static class MesesDaFatura
@@ -59,6 +68,6 @@ public static class MesesDaFatura
         return char.ToUpper(nome[0], Exibicao.Portugues) + nome[1..];
     }
 
-    private static string Escrever(string mes, string formato) =>
+    internal static string Escrever(string mes, string formato) =>
         DateOnly.ParseExact(mes + "-01", "yyyy-MM-dd").ToString(formato, Exibicao.Portugues);
 }

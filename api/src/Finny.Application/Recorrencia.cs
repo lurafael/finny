@@ -20,7 +20,7 @@ public sealed record Recorrencia(Guid Id, string Descricao, long Centavos, DateO
 
     public static string MesDe(DateOnly data) => data.ToString("yyyy-MM", CultureInfo.InvariantCulture);
 
-    /// <summary>As datas que ainda não têm lançamento, até o mês atual. Um mês mais curto usa o último dia dele.</summary>
+    /// <summary>As datas que ainda não têm lançamento, até o mês de hoje. Um mês mais curto usa o último dia dele.</summary>
     public IEnumerable<DateOnly> Faltam(DateOnly hoje)
     {
         var ultimo = UltimoMes is { } encerrada && string.CompareOrdinal(encerrada, MesDe(hoje)) < 0 ? encerrada : MesDe(hoje);

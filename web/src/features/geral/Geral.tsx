@@ -21,6 +21,7 @@ import { mesPorExtenso, PIX_E_OUTROS, temParte, type AlvoDoPix, type Gasto } fro
 import { mesmaSelecao, selecaoDe } from './recorte';
 import { faturaSemLancamentos, ResumoFatura } from './ResumoFatura';
 import { GastosDaPessoa } from './ResumoPessoal';
+import { UltimasParcelas } from './UltimasParcelas';
 import { AvisoDoTipo } from './AvisoDoTipo';
 import { idDoControle } from './MenuDoResponsavel';
 import { focarTipo } from './MenuDoTipo';
@@ -160,6 +161,9 @@ export function Geral() {
     definirParametros({ ...(visao.responsavelId && { responsavel: visao.responsavelId }), ...(visao.mes && { mes: visao.mes }) }, { replace: substituir });
   }
 
+  // Quando a atualização muda o mês inicial, a tela continua no que mostrava. Trocar de aba também.
+  const mesDaVisao = mes ?? (navegacao?.mes?.inicial === false ? navegacao.mes.id : undefined);
+
   function escolher(visao: { responsavelId?: string; mes?: string }) {
     definirGastoGravado(undefined);
     definirAlvoDoPix(undefined);
@@ -170,11 +174,11 @@ export function Geral() {
     <main className="largura geral">
       <h1 className="visualmente-oculto">Geral</h1>
       {navegacao && <NavegacaoDaFatura navegacao={navegacao} ativa={responsavelId} bloqueada={ocupado}
-        mes={mes} escolherMes={id => escolher({ responsavelId, mes: id })} escolher={id => escolher({ responsavelId: id, mes })} lugarDoFiltro={definirLugarDoFiltro} />}
+        mes={mes} escolherMes={id => escolher({ responsavelId, mes: id })} escolher={id => escolher({ responsavelId: id, mes: mesDaVisao })} lugarDoFiltro={definirLugarDoFiltro} />}
       {/* Cada aba e cada mês começam do zero, sem mostrar os dados nem receber as respostas da visão anterior. */}
       <FaturaDaVisao key={`${mes ?? 'inicial'}:${responsavelId ?? 'geral'}`} mes={mes} responsavelId={responsavelId} lugarDoFiltro={lugarDoFiltro} aoLer={definirNavegacao} aoOcupar={definirOcupado}
         aoPerderAba={() => abrir({ mes }, true)} aoPerderMes={() => abrir({ responsavelId }, true)}
-        irParaGeral={() => abrir({ mes })} abrirMes={id => escolher({ responsavelId, mes: id })}
+        irParaGeral={() => abrir({ mes: mesDaVisao })} abrirMes={id => escolher({ responsavelId, mes: id })}
         gastoGravado={gastoGravado} aoGravarGasto={definirGastoGravado} alvoDoPix={alvoDoPix} mostrarPix={definirAlvoDoPix} />
     </main>
   );
@@ -192,7 +196,7 @@ const mesIndisponivel = (erro: unknown) => erro instanceof PedidoRecusado
 
 function FaturaDaVisao({ mes, responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoPerderAba, aoPerderMes, irParaGeral, abrirMes,
   gastoGravado, aoGravarGasto, alvoDoPix, mostrarPix }: {
-  /** Ausente no mês inicial. */
+  /** O mês do endereço. Sem ele, o servidor escolhe o inicial. */
   mes?: string;
   /** Ausente na Geral. */
   responsavelId?: string;
@@ -211,6 +215,7 @@ function FaturaDaVisao({ mes, responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoP
 }) {
   // A leitura do recorte sem busca nem categoria. Ela também diz quais cartões estão confirmados.
   const [integral, definirIntegral] = useState<Fatura>();
+  const mesDaTela = mes ?? integral?.mes?.id;
   // A consulta filtrada também traz os valores integrais, mais novos que os da última leitura integral.
   const [filtrada, definirFiltrada] = useState<Fatura>();
   const confirmada = integral && selecaoDe(integral);
@@ -228,10 +233,10 @@ function FaturaDaVisao({ mes, responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoP
   const contexto = useRef<AbortController>(undefined);
   const consulta = useRef<AbortController>(undefined);
   const botaoDoFiltro = useRef<HTMLButtonElement>(null);
-  const atribuicoes = useAtribuicoes(contexto, exibirResposta);
+  const atribuicoes = useAtribuicoes(contexto, exibirResposta, mesDaTela);
   // A falha desta releitura aparece junto da confirmação do tipo.
-  const tipos = useTipos(contexto, () => consultarRecorte(() => {}));
-  const gastos = useGastos(contexto, exibirResposta);
+  const tipos = useTipos(contexto, () => consultarRecorte(() => {}), mesDaTela);
+  const gastos = useGastos(contexto, exibirResposta, mesDaTela);
   const [adicionando, definirAdicionando] = useState<'lancamento' | 'responsavel'>();
   const [responsavelAdicionado, definirResponsavelAdicionado] = useState<string>();
   const [lugarDosOcultos, definirLugarDosOcultos] = useState<HTMLDivElement | null>(null);
@@ -256,10 +261,12 @@ function FaturaDaVisao({ mes, responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoP
     aoLer(leitura);
   }
 
-  /** Quem atualiza ou edita recebe a Geral do mês inicial. Em um mês, aba ou seleção de cartões, a tela consulta o recorte de novo. */
+  /** Quem atualiza ou edita recebe a Geral do mês da tela. Em uma aba ou seleção de cartões, a tela consulta o recorte de novo. */
   function exibirResposta(leitura: Fatura): void | Promise<void> {
     consulta.current?.abort();
-    if (mes || responsavelId || selecao.current.marcada) return consultarRecorte().then(() => {});
+    // Um mês que deixou de abrir volta como o inicial. A consulta descobre isso e leva a tela para ele.
+    const outroMes = mesDaTela !== undefined && leitura.mes?.id !== mesDaTela;
+    if (outroMes || responsavelId || selecao.current.marcada) return consultarRecorte().then(() => {});
     exibirIntegral(leitura);
     definirSelecaoComFalha(undefined);
     definirErro(false);
@@ -273,7 +280,7 @@ function FaturaDaVisao({ mes, responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoP
     const signal = AbortSignal.any([contexto.current!.signal, atual.signal]);
     const cartoes = selecao.current.marcada;
     try {
-      const leitura = await consultarFatura(signal, { mes, responsavelId, cartoes });
+      const leitura = await consultarFatura(signal, { mes: mesDaTela, responsavelId, cartoes });
       if (signal.aborted) return true;
       exibirIntegral(leitura);
       marcar(selecaoDe(leitura));
@@ -355,7 +362,7 @@ function FaturaDaVisao({ mes, responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoP
     definirAtualizando(true);
     limparAvisos();
     try {
-      const leitura = await atualizarFatura(signal);
+      const leitura = await atualizarFatura(signal, mesDaTela);
       if (signal.aborted) return;
       const consulta = exibirResposta(leitura);
       if (consulta) await consulta;
@@ -368,13 +375,13 @@ function FaturaDaVisao({ mes, responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoP
     }
   }
 
-  async function ajustar(id: string, salvar: (id: string, signal: AbortSignal) => Promise<Fatura>) {
+  async function ajustar(id: string, salvar: (id: string, signal: AbortSignal, mes?: string) => Promise<Fatura>) {
     const signal = contexto.current?.signal;
     if (ocupado || !signal) return;
     definirAjustando(id);
     limparAvisos();
     try {
-      const leitura = await salvar(id, signal);
+      const leitura = await salvar(id, signal, mesDaTela);
       if (signal.aborted) return;
       const consulta = exibirResposta(leitura);
       if (consulta) await consulta;
@@ -391,7 +398,7 @@ function FaturaDaVisao({ mes, responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoP
   async function responder(id: string, daFatura: boolean | null) {
     const vencimento = integral?.vencimento;
     if (ocupado || !vencimento) return;
-    await ajustar(id, (compra, signal) => responderVencimento(compra, { vencimento, daFatura }, signal));
+    await ajustar(id, (compra, signal, mes) => responderVencimento(compra, { vencimento, daFatura }, signal, mes));
     definirFocoDaResposta(true);
   }
 
@@ -453,6 +460,11 @@ function FaturaDaVisao({ mes, responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoP
     return atribuicoes.editar(envio);
   }
 
+  function gravarLote(gravando: boolean) {
+    if (gravando) limparAvisos();
+    definirGravandoLote(gravando);
+  }
+
   function desfazerLote(lote: Lote) {
     if (ocupado) return;
     limparAvisos();
@@ -496,8 +508,7 @@ function FaturaDaVisao({ mes, responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoP
   const proximoMes = fatura?.mes?.proximo;
   const acoes: AcoesDaFatura = {
     responsaveis: fatura?.responsaveis ?? [],
-    // Fora do mês inicial, as compras ainda são só para consulta.
-    bloqueado: ocupado || fatura?.mes?.inicial === false,
+    bloqueado: ocupado,
     proximoMes: proximoMes ? { nome: proximoMes.nome, bloqueado: ocupado, abrir: () => abrirMes(proximoMes.id) } : undefined,
     salvando: ajustando ?? gastos.salvando ?? null,
     falha: falhaDoAjuste,
@@ -552,7 +563,7 @@ function FaturaDaVisao({ mes, responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoP
             <AvisoDoRecorte fatura={fatura} bloqueado={ocupado} mostrarTodos={mostrarTodos} />
             {atribuicoes.saiuDaFatura && <section className="aviso aviso-parcial" role="alert">
               <IconeCanvas nome="aviso" />
-              <div><strong>A compra saiu da fatura em aberto.</strong> Estes são os valores atuais.</div>
+              <div><strong>A compra saiu desta fatura.</strong> Estes são os valores atuais.</div>
             </section>}
             {divisoesComFalha.map(({ envio, atual }) => <FalhaDaDivisao key={envio.id} envio={envio} atual={atual}
               bloqueado={ocupado} repetir={acoes.repetir} />)}
@@ -567,11 +578,12 @@ function FaturaDaVisao({ mes, responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoP
             {tipos.resultado && <AvisoDoTipo resultado={tipos.resultado} bloqueado={ocupado} repetir={troca => trocarTipo(troca, true)}
               conferir={tipos.conferir} recarregar={tipos.recarregar} />}
             {fatura.resumoPessoal ? <GastosDaPessoa fatura={fatura} gastos={fatura.resumoPessoal.gastos} verPix={() => mostrarPix('grupo')} /> : <Totais fatura={fatura} />}
+            {fatura.ultimasParcelas && <UltimasParcelas grupos={fatura.ultimasParcelas} />}
             <ComprasSemVencimento fatura={fatura} bloqueado={ocupado} salvando={ajustando} falha={falhaDoAjuste}
               responder={(id, daFatura) => void responder(id, daFatura)} />
-            {fatura.situacao !== 'primeiraLeitura' && integral && <ListaDeLancamentos integral={integral} mes={mes} responsavelId={responsavelId} acoes={acoes} contexto={contexto}
+            {fatura.situacao !== 'primeiraLeitura' && integral && <ListaDeLancamentos integral={integral} mes={mesDaTela} responsavelId={responsavelId} acoes={acoes} contexto={contexto}
               lugarDosOcultos={lugarDosOcultos} gravandoLote={gravandoLote} mudancaDosCartoes={mudancaDosCartoes} trocandoCartoes={!mesmaSelecao(marcados, confirmada)}
-              aoGravarLote={definirGravandoLote} aoConcluirLote={exibirResposta} aoConflitoDoLote={consultarRecorte}
+              aoGravarLote={gravarLote} aoConcluirLote={exibirResposta} aoConflitoDoLote={consultarRecorte}
               aoConsultar={definirFiltrada} aoReler={exibirReleitura}
               aoPerderRecorte={() => void consultarRecorte()} mostrarTodos={mostrarTodos}
               alvo={alvoDoPix} aoMostrar={() => mostrarPix(undefined)} adicionarLancamento={() => definirAdicionando('lancamento')}

@@ -73,7 +73,7 @@ class Servidor {
       gravar();
       return route.fulfill({ json: this.responsaveis.at(-1) });
     });
-    await page.route('**/api/pix-e-outros', route => {
+    await page.route('**/api/pix-e-outros*', route => {
       const pedido: Pedido = route.request().postDataJSON();
       expect(route.request().headers()['x-finny-antifalsificacao']).toBe('token');
       this.pedidos.push(pedido);
@@ -82,7 +82,7 @@ class Servidor {
       gravar();
       return route.fulfill({ json: this.ler() });
     });
-    await page.route('**/api/pix-e-outros/*/*', route => {
+    await page.route('**/api/pix-e-outros/*/**', route => {
       const [id, mudanca] = new URL(route.request().url()).pathname.split('/').slice(-2);
       this.mudancas.push(mudanca);
       if (mudanca === 'remover') this.alcances.push(route.request().postDataJSON().alcance);
@@ -91,7 +91,7 @@ class Servidor {
       gravar();
       return route.fulfill({ json: this.ler() });
     });
-    await page.route('**/api/pix-e-outros/*/alcance/desfazer', route => {
+    await page.route('**/api/pix-e-outros/*/alcance/desfazer*', route => {
       const id = new URL(route.request().url()).pathname.split('/').at(-3);
       const item = this.gastos.find(gravado => gravado.id === id)!;
       expect(route.request().postDataJSON()).toEqual({ versao: item.versao });
@@ -804,7 +804,7 @@ test('26 Novo só aparece depois da primeira leitura', async ({ page }) => {
   servidor.situacao = 'primeiraLeitura';
   let liberar = () => {};
   const leitura = new Promise<void>(resolve => { liberar = resolve; });
-  await page.route('**/api/pluggy/atualizacoes', async route => {
+  await page.route('**/api/pluggy/atualizacoes*', async route => {
     await leitura;
     servidor.situacao = 'completa';
     await route.fulfill({ json: servidor.ler() });

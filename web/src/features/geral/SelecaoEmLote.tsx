@@ -70,6 +70,7 @@ interface ContextoDoLote {
   exibida: Fatura;
   criterios: Criterios;
   responsavelId?: string;
+  mes?: string;
   mudancaDosCartoes: number;
   soOcultos: boolean;
   pronta: boolean;
@@ -80,7 +81,7 @@ interface ContextoDoLote {
   aoConflitoDoLote: () => Promise<boolean>;
 }
 
-export function useSelecaoEmLote({ exibida, criterios, responsavelId, mudancaDosCartoes, soOcultos, pronta,
+export function useSelecaoEmLote({ exibida, criterios, responsavelId, mes, mudancaDosCartoes, soOcultos, pronta,
   bloqueada, contexto, aoGravarLote, aoConcluirLote, aoConflitoDoLote }: ContextoDoLote) {
   const [marcas, definirMarcas] = useState<ReadonlySet<string>>(new Set());
   const [previa, definirPrevia] = useState<PreviaDoLote>();
@@ -107,6 +108,9 @@ export function useSelecaoEmLote({ exibida, criterios, responsavelId, mudancaDos
     const ids = new Set(todos.map(item => item.id));
     definirMarcas(antes => [...antes].every(id => ids.has(id)) ? antes : new Set([...antes].filter(id => ids.has(id))));
   }, [exibida, pronta]);
+
+  // Outra operação da tela retira o aviso do lote, que ficaria embaixo do dela.
+  useEffect(() => { if (bloqueada && !emAndamento.current) definirConfirmada(undefined); }, [bloqueada]);
 
   function alternar(itens: Lancamento[], marcar: boolean) {
     if (bloqueio) return;
@@ -141,7 +145,7 @@ export function useSelecaoEmLote({ exibida, criterios, responsavelId, mudancaDos
 
   async function gravar(envio: EnvioDoLote, signal: AbortSignal) {
     definirPendente(envio);
-    const gravada = await gravarLote(envio.comando, signal);
+    const gravada = await gravarLote(envio.comando, signal, mes);
     if (signal.aborted) return;
     definirPendente(undefined);
     definirPrevia(undefined);
@@ -162,7 +166,7 @@ export function useSelecaoEmLote({ exibida, criterios, responsavelId, mudancaDos
     linhasDaPrevia.current = ids;
     origem.current = document.activeElement as HTMLElement | null;
     const pedido: PedidoDePrevia = {
-      ...escolha, acao, filtros: { ...criterios, responsavelId: responsavelId ?? null, cartoes: cartoes ?? null },
+      ...escolha, acao, filtros: { ...criterios, responsavelId: responsavelId ?? null, cartoes: cartoes ?? null, mes: mes ?? null },
       itens: itens.map(item => ({ id: item.id, estado: item.selecao! })),
     };
     void operar(async signal => {
@@ -193,7 +197,7 @@ export function useSelecaoEmLote({ exibida, criterios, responsavelId, mudancaDos
     desfazer: () => {
       if (!confirmada) return;
       void operar(async signal => {
-        const resposta = await desfazerLote(confirmada.id, signal);
+        const resposta = await desfazerLote(confirmada.id, signal, mes);
         if (signal.aborted) return;
         definirConfirmada(undefined);
         await aoConcluirLote(resposta.fatura);

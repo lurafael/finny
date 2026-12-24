@@ -43,7 +43,7 @@ public static class AtribuirCompra
                 ?? new(Guid.NewGuid(), Responsavel.Aparar(nome))
             : cadastrados.Append(Responsavel.Voce).FirstOrDefault(item => item.Id == escolha.ResponsavelId);
 
-    /// <summary>A compra está na fatura em aberto, ou o gasto é do mês atual.</summary>
-    public static bool EstaNoRecorte(LeituraPersistida leitura, Guid lancamento) =>
-        ConsultarFaturas.LancamentosDoRecorte(leitura).Concat(PixEOutros.DoMes(leitura)).Any(item => item.Id == lancamento && Aceita(item));
+    /// <summary>A compra ou o gasto está em um mês que pode ser aberto e aceita edição.</summary>
+    public static bool PodeEditar(LeituraPersistida leitura, Guid lancamento) =>
+        LancamentosEditaveis.De(leitura).Any(item => item.Id == lancamento && Aceita(item));
 }

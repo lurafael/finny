@@ -51,10 +51,10 @@ export interface DesfazimentoPendente { lote: Lote; motivo?: string }
 type Acompanhamentos = Record<string, Acompanhamento | undefined>;
 
 /**
- * Grava atribuições e divisões e descobre o estado confirmado quando a resposta não basta. As respostas trazem a fatura
- * da Geral. `exibir` devolve uma promessa quando a tela precisa de outra consulta para mostrar o resultado.
+ * Grava atribuições e divisões e descobre o estado confirmado quando a resposta não basta. As respostas trazem a
+ * Geral do mês da tela. `exibir` devolve uma promessa quando a tela precisa de outra consulta para mostrar o resultado.
  */
-export function useAtribuicoes(contexto: RefObject<AbortController | undefined>, exibir: (fatura: Fatura) => void | Promise<void>) {
+export function useAtribuicoes(contexto: RefObject<AbortController | undefined>, exibir: (fatura: Fatura) => void | Promise<void>, mes?: string) {
   const [acompanhamentos, definirAcompanhamentos] = useState<Acompanhamentos>({});
   const [saiuDaFatura, definirSaiuDaFatura] = useState(false);
   const [confirmada, definirConfirmada] = useState<GravacaoConfirmada>();
@@ -97,7 +97,7 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
 
   async function consultarEstado(envio: Envio, signal: AbortSignal, erro?: PedidoRecusado) {
     try {
-      const fatura = await consultarFatura(signal);
+      const fatura = await consultarFatura(signal, { mes });
       if (signal.aborted) return;
       const consulta = receber(fatura);
       if (consulta) await consulta;
@@ -116,7 +116,7 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
     limparAvisos();
     acompanhar(envio, 'salvando');
     try {
-      const { fatura, versaoConfirmada, quantidade, comProximos } = await gravar(envio, signal);
+      const { fatura, versaoConfirmada, quantidade, comProximos } = await gravar(envio, signal, mes);
       if (signal.aborted) return;
       const consulta = receber(fatura);
       if (consulta) await consulta;
@@ -147,7 +147,7 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
     limparAvisos();
     definirSalvandoParcelas(true);
     try {
-      const { fatura, quantidadeAlterada, estado, operacaoId } = await gravarParcelas(id, pedido, signal);
+      const { fatura, quantidadeAlterada, estado, operacaoId } = await gravarParcelas(id, pedido, signal, mes);
       if (signal.aborted) return;
       const consulta = receber(fatura);
       if (consulta) await consulta;
@@ -168,7 +168,7 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
     limparAvisos();
     definirSalvandoParcelas(true);
     try {
-      const { fatura, quantidadeAlterada } = await desfazerParcelas(lote.operacao, signal);
+      const { fatura, quantidadeAlterada } = await desfazerParcelas(lote.operacao, signal, mes);
       if (signal.aborted) return;
       const consulta = receber(fatura);
       if (consulta) await consulta;
@@ -188,7 +188,7 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
   async function reler() {
     const signal = contexto.current?.signal;
     if (!signal) return;
-    const fatura = await consultarFatura(signal).catch(() => undefined);
+    const fatura = await consultarFatura(signal, { mes }).catch(() => undefined);
     if (fatura && !signal.aborted) await receber(fatura);
   }
 
@@ -205,18 +205,18 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
     fecharConfirmada: () => definirConfirmada(undefined) };
 }
 
-async function gravar({ id, versao, compra, edicao }: Envio, signal: AbortSignal):
+async function gravar({ id, versao, compra, edicao }: Envio, signal: AbortSignal, mes?: string):
   Promise<{ fatura: Fatura; versaoConfirmada?: Envio['versao']; quantidade?: number | string; comProximos?: boolean }> {
   if (edicao.tipo === 'atribuir') {
-    const fatura = await atribuirResponsavel(id, { versao, ...edicao.escolha, alcance: edicao.alcance }, signal);
+    const fatura = await atribuirResponsavel(id, { versao, ...edicao.escolha, alcance: edicao.alcance }, signal, mes);
     // Só o gasto que se repete tem aviso ao trocar o responsável. A resposta não traz a versão, que sempre avança um.
     return { fatura, versaoConfirmada: edicao.alcance && Number(versao) + 1 };
   }
   if (edicao.tipo === 'desfazer-alcance')
-    return { fatura: await desfazerAlcance(id, { versao }, signal), versaoConfirmada: Number(versao) + 1, comProximos: true };
+    return { fatura: await desfazerAlcance(id, { versao }, signal, mes), versaoConfirmada: Number(versao) + 1, comProximos: true };
   const exibida = { versao, valorDoLancamentoCentavos: centavosDe(compra.valor) };
   return edicao.tipo === 'dividir'
-    ? dividirLancamento(id, { ...exibida, ...edicao.partes, alcance: edicao.alcance }, signal) : desfazerDivisao(id, exibida, signal);
+    ? dividirLancamento(id, { ...exibida, ...edicao.partes, alcance: edicao.alcance }, signal, mes) : desfazerDivisao(id, exibida, signal, mes);
 }
 
 function confirmar({ id, compra: anterior, edicao }: Envio, compra: Lancamento, versao: Envio['versao'], quantidade: number,

@@ -92,7 +92,9 @@ export interface paths {
         put?: never;
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    mes?: string;
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -149,7 +151,9 @@ export interface paths {
         };
         delete: {
             parameters: {
-                query?: never;
+                query?: {
+                    mes?: string;
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -220,7 +224,9 @@ export interface paths {
         put?: never;
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    mes?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -236,6 +242,17 @@ export interface paths {
                         "text/plain": components["schemas"]["FaturaAberta"];
                         "application/json": components["schemas"]["FaturaAberta"];
                         "text/json": components["schemas"]["FaturaAberta"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -531,7 +548,9 @@ export interface paths {
         put?: never;
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    mes?: string;
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -631,7 +650,9 @@ export interface paths {
         put?: never;
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    mes?: string;
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -731,7 +752,9 @@ export interface paths {
         put?: never;
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    mes?: string;
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -931,7 +954,9 @@ export interface paths {
         put?: never;
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    mes?: string;
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -1031,7 +1056,9 @@ export interface paths {
         put?: never;
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    mes?: string;
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -1282,7 +1309,9 @@ export interface paths {
         put?: never;
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    mes?: string;
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -1371,7 +1400,9 @@ export interface paths {
         put?: never;
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    mes?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -1469,7 +1500,9 @@ export interface paths {
         put?: never;
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    mes?: string;
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -1569,7 +1602,9 @@ export interface paths {
         put?: never;
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    mes?: string;
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -1658,7 +1693,9 @@ export interface paths {
         put?: never;
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    mes?: string;
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -1926,7 +1963,9 @@ export interface paths {
         put?: never;
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    mes?: string;
+                };
                 header?: never;
                 path?: never;
                 cookie?: never;
@@ -2024,7 +2063,9 @@ export interface paths {
         put?: never;
         post: {
             parameters: {
-                query?: never;
+                query?: {
+                    mes?: string;
+                };
                 header?: never;
                 path: {
                     id: string;
@@ -2042,6 +2083,17 @@ export interface paths {
                         "text/plain": components["schemas"]["OperacaoDeParcelas"];
                         "application/json": components["schemas"]["OperacaoDeParcelas"];
                         "text/json": components["schemas"]["OperacaoDeParcelas"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidationProblemDetails"];
+                        "application/json": components["schemas"]["ValidationProblemDetails"];
+                        "text/json": components["schemas"]["ValidationProblemDetails"];
                     };
                 };
                 /** @description Unauthorized */
@@ -2172,6 +2224,7 @@ export interface components {
             pixEOutros?: null | components["schemas"]["PixEOutrosExibido"];
             outrosCartoes?: null | components["schemas"]["OutrosCartoesExibido"];
             mes: null | components["schemas"]["MesDaTela"];
+            ultimasParcelas?: null | components["schemas"]["GrupoDeUltimasParcelas"][];
         };
         LancamentoExibido: {
             /** Format: uuid */
@@ -2538,6 +2591,7 @@ export interface components {
             busca: null | string;
             categoria: null | string;
             origem: null | string;
+            mes?: null | string;
         };
         ItemSelecionado: {
             /** Format: uuid */
@@ -2612,6 +2666,18 @@ export interface components {
         MesVizinho: {
             id: string;
             nome: string;
+        };
+        GrupoDeUltimasParcelas: {
+            terminamEm: string;
+            alivia: string;
+            total: components["schemas"]["ValorExibido"];
+            compras: components["schemas"]["UltimaParcela"][];
+        };
+        UltimaParcela: {
+            /** Format: uuid */
+            id: string;
+            descricao: string;
+            valor: components["schemas"]["ValorExibido"];
         };
     };
     responses: never;

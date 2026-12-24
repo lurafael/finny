@@ -87,7 +87,7 @@ class Servidor {
   async instalar(page: Page, endereco = '/configuracoes') {
     await page.route('**/api/auth/sessao', route => route.fulfill({ json: { estado: this.sessao ? 'autenticada' : 'ausente',
       expiraEm: this.sessao ? new Date(Date.now() + 3_600_000).toISOString() : null, antifalsificacao: 'token' } }));
-    await page.route('**/api/pluggy/atualizacoes', route => {
+    await page.route('**/api/pluggy/atualizacoes*', route => {
       this.escritasNoBanco++;
       return route.fulfill({ json: this.fatura() });
     });
@@ -115,7 +115,7 @@ class Servidor {
       gravar();
       return route.fulfill({ json: { cartaoId: cartao.id, responsavelId: cartao.dono ?? null, versao: cartao.versao } });
     });
-    await page.route('**/lancamentos/*/atribuicao', route => {
+    await page.route('**/lancamentos/*/atribuicao*', route => {
       const cartao = this.cartao(route.request().url().split('/compra-')[1].split('/')[0]);
       cartao.deGabi = route.request().postDataJSON().responsavelId === gabi.id ? cartao.centavos : 0;
       cartao.versaoDaCompra++;

@@ -26,7 +26,7 @@ export function ListaDeLancamentos({ integral, mes, responsavelId, acoes, contex
   aoGravarLote: (gravando: boolean) => void;
   aoConcluirLote: (fatura: Fatura) => void | Promise<void>;
   aoConflitoDoLote: () => Promise<boolean>;
-  /** O mês do endereço. Ausente no mês inicial. */
+  /** O mês da tela. */
   mes?: string;
   responsavelId?: string;
   acoes: AcoesDaFatura;
@@ -52,7 +52,7 @@ export function ListaDeLancamentos({ integral, mes, responsavelId, acoes, contex
   const temLista = Boolean(exibida.total || pixEOutros || temGastos(exibida));
   const filtro = resultado && `${resultado.criterios.origem}:${resultado.criterios.categoria}:${resultado.criterios.busca}`;
   const lote = useSelecaoEmLote({
-    exibida, criterios, responsavelId, mudancaDosCartoes, contexto,
+    exibida, criterios, responsavelId, mes, mudancaDosCartoes, contexto,
     soOcultos: resultado?.criterios.categoria === OCULTOS,
     pronta: situacao === 'pronta' && !desatualizada && !trocandoCartoes && !relendoIntegral && (!temFiltro(criterios) || resultado?.criterios === criterios),
     bloqueada: acoes.bloqueado, aoGravarLote, aoConcluirLote, aoConflitoDoLote,

@@ -94,7 +94,7 @@ public sealed partial class LeiturasFatura(
         if (leitura is null) return false;
         if (leitura.Cobrancas.Any(item => item is { Manual: true, ForaDoCartao: false } && item.Id == sugestao)) return true;
 
-        var compra = ConsultarFaturas.ComprasComSugestao(leitura).SingleOrDefault(bloco => bloco.Itens.Any(item => item.Id == sugestao));
+        var compra = LancamentosEditaveis.ComprasComSugestao(leitura).SingleOrDefault(bloco => bloco.Itens.Any(item => item.Id == sugestao));
         if (compra is null) return false;
 
         var origem = compra.Itens.Single(item => item.Id == sugestao).Cobranca;
@@ -163,21 +163,27 @@ public sealed partial class LeiturasFatura(
             return ResultadoDaAtribuicao.NaoEncontrada;
 
         var atual = leitura.Atribuicoes.GetValueOrDefault(lancamento, Atribuicao.Inicial);
-        if (!AtribuirCompra.EstaNoRecorte(leitura, lancamento) || atual.Versao != escolha.Versao ||
+        if (!AtribuirCompra.PodeEditar(leitura, lancamento) || atual.Versao != escolha.Versao ||
             leitura.Divisoes.ContainsKey(lancamento))
             return ResultadoDaAtribuicao.Conflito;
         var repeticao = PixEOutros.Repeticao(leitura, lancamento);
         if (AlcanceDoGasto.Conferir(repeticao, escolha.Alcance) is { } recusa) return recusa;
         var proximos = escolha.Alcance == AlcanceDoGasto.EsteEProximos ? new EstadoDaParcela(responsavel.Id, null) : null;
-        if (atual.ResponsavelId == responsavel.Id && (proximos is null || proximos == repeticao!.Proximos))
+        // Com a repetição parada não há pergunta. Se ela voltar, os próximos ficam como o gasto ficou.
+        var alvo = proximos is null ? PixEOutros.RepeticaoParada(leitura, lancamento) : repeticao;
+        var criados = alvo is null ? [] : await PosterioresAsync((await GastoAsync(conta, lancamento, cancelamento))!, cancelamento);
+        if (atual.ResponsavelId == responsavel.Id && (proximos is null ||
+            (proximos == repeticao!.Proximos && criados.All(item => SelecionarLancamentos.Retratar(leitura, item.ParaDominio()).Estado == proximos))))
             return ResultadoDaAtribuicao.Salva;
 
         CadastrarSeForNovo(conta, leitura, responsavel);
         var atribuicao = await AvancarVersaoAsync(conta, lancamento, cancelamento);
         atribuicao.ResponsavelId = ParaBanco(responsavel.Id);
-        // Com a repetição parada não há pergunta. Se ela voltar, os próximos nascem como o gasto ficou.
-        if ((proximos is null ? PixEOutros.RepeticaoParada(leitura, lancamento) : repeticao) is { } alvo)
+        if (alvo is not null)
+        {
             await EditarProximosAsync(conta, lancamento, alvo, new(responsavel.Id, null), atual.ResponsavelId, atribuicao.Versao, cancelamento);
+            await EditarJaCriadosAsync(conta, leitura, lancamento, atribuicao.Versao, criados, _ => new(responsavel.Id, null), cancelamento);
+        }
         await banco.SaveChangesAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);
         return ResultadoDaAtribuicao.Salva;
@@ -199,7 +205,7 @@ public sealed partial class LeiturasFatura(
         var repeticao = PixEOutros.Repeticao(leitura, lancamento);
         if (AlcanceDoGasto.Conferir(repeticao, escolha.Alcance) is { } recusa) return new(recusa);
         var comProximos = escolha.Alcance == AlcanceDoGasto.EsteEProximos;
-        // Editar uma divisão vale só para o mês aberto.
+        // Editar uma divisão vale só para o mês da tela.
         if (comProximos && leitura.Divisoes.ContainsKey(lancamento)) return new(ResultadoDaAtribuicao.Conflito);
         if (leitura.Divisoes.GetValueOrDefault(lancamento) == partes)
             return new(ResultadoDaAtribuicao.Salva, escolha.Versao);
@@ -212,6 +218,9 @@ public sealed partial class LeiturasFatura(
             var dono = leitura.Atribuicoes.GetValueOrDefault(lancamento, Atribuicao.Inicial).ResponsavelId;
             // O dono deste mês pode ter sido escolhido com Só este. Os próximos conservam o deles, salvo com a repetição parada.
             await EditarProximosAsync(conta, lancamento, alvo, new(comProximos ? alvo.Proximos.ResponsavelId : dono, partes), dono, atribuicao.Versao, cancelamento);
+            var criados = await PosterioresAsync((await GastoAsync(conta, lancamento, cancelamento))!, cancelamento);
+            await EditarJaCriadosAsync(conta, leitura, lancamento, atribuicao.Versao, criados,
+                estado => new(comProximos ? estado.ResponsavelId : dono, partes), cancelamento);
         }
         await banco.SaveChangesAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);
@@ -236,15 +245,18 @@ public sealed partial class LeiturasFatura(
             await GravarEstadoAsync(conta, id, new(dono, null), cancelamento);
         }
         var repeticao = PixEOutros.Repeticao(leitura, lancamento);
-        var proximos = repeticao is null ? null : await ProximosAntesDaDivisaoAsync(conta, lancamento, repeticao, pedido.Versao, cancelamento);
+        var parada = PixEOutros.RepeticaoParada(leitura, lancamento);
+        var proximos = repeticao is not null ? await ProximosAntesDaDivisaoAsync(conta, lancamento, repeticao, pedido.Versao, cancelamento)
+            : parada is not null ? new(leitura.Atribuicoes.GetValueOrDefault(lancamento, Atribuicao.Inicial).ResponsavelId, null) : null;
         if (proximos is not null)
-            GravarProximos(await RecorrenciaAsync(conta, repeticao!.Id, cancelamento), proximos);
-        else if (PixEOutros.RepeticaoParada(leitura, lancamento) is { } parada)
-            GravarProximos(await RecorrenciaAsync(conta, parada.Id, cancelamento),
-                new(leitura.Atribuicoes.GetValueOrDefault(lancamento, Atribuicao.Inicial).ResponsavelId, null));
+        {
+            var alvo = (repeticao ?? parada)!;
+            GravarProximos(await RecorrenciaAsync(conta, alvo.Id, cancelamento), proximos);
+            await DevolverJaCriadosAsync(conta, leitura, lancamento, pedido.Versao, alvo, proximos, cancelamento);
+        }
         await banco.SaveChangesAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);
-        return new(ResultadoDaAtribuicao.Salva, pedido.Versao + 1, divididas.Length + 1, proximos is not null);
+        return new(ResultadoDaAtribuicao.Salva, pedido.Versao + 1, divididas.Length + 1, repeticao is not null && proximos is not null);
     }
 
     /// <summary>
@@ -303,12 +315,14 @@ public sealed partial class LeiturasFatura(
         if (leitura is null || !await ConheceAsync(conta, leitura, gasto, cancelamento)) return ResultadoDaAtribuicao.NaoEncontrada;
         var edicao = await banco.EdicoesDeRecorrencia.SingleOrDefaultAsync(
             item => item.ContaId == conta.Valor && item.LancamentoId == gasto && item.VersaoConfirmada == versao, cancelamento);
-        if (edicao is null || PixEOutros.Repeticao(leitura, gasto) is not { } repeticao || !AtribuirCompra.EstaNoRecorte(leitura, gasto) ||
-            leitura.Atribuicoes.GetValueOrDefault(gasto, Atribuicao.Inicial).Versao != versao)
+        if (edicao is null || PixEOutros.Repeticao(leitura, gasto) is not { } repeticao || !AtribuirCompra.PodeEditar(leitura, gasto) ||
+            leitura.Atribuicoes.GetValueOrDefault(gasto, Atribuicao.Inicial).Versao != versao ||
+            await JaCriadoMudouAsync(conta, leitura, gasto, versao, cancelamento))
             return ResultadoDaAtribuicao.Conflito;
 
         await GravarEstadoAsync(conta, gasto, new(edicao.ResponsavelAnteriorId ?? Responsavel.Voce.Id, null), cancelamento);
         GravarProximos(await RecorrenciaAsync(conta, repeticao.Id, cancelamento), edicao.ProximosAnteriores());
+        await DevolverJaCriadosAsync(conta, leitura, gasto, versao, repeticao, edicao.ProximosAnteriores(), cancelamento);
         await banco.SaveChangesAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);
         return ResultadoDaAtribuicao.Salva;
@@ -475,7 +489,7 @@ public sealed partial class LeiturasFatura(
             if (alcance == AlcanceDoGasto.EsteEProximos)
             {
                 recorrencia.UltimoMes = MesAnterior(gravado);
-                foreach (var posterior in await PosterioresAsync(gravado, null, cancelamento)) posterior.Desfecho = DesfechoDoAjuste.Encerrado;
+                await EncerrarProximosAsync(gravado, cancelamento);
             }
         }
         gravado.Desfecho = DesfechoDoAjuste.Removido;
@@ -494,7 +508,7 @@ public sealed partial class LeiturasFatura(
             ultimo == MesAnterior(gravado))
         {
             recorrencia.UltimoMes = null;
-            foreach (var posterior in await PosterioresAsync(gravado, DesfechoDoAjuste.Encerrado, cancelamento)) posterior.Desfecho = null;
+            await RetomarProximosAsync(gravado, cancelamento);
         }
         gravado.Desfecho = null;
         await banco.SaveChangesAsync(cancelamento);
@@ -507,11 +521,6 @@ public sealed partial class LeiturasFatura(
 
     /// <summary>O último mês da repetição quando a ADM remove este gasto e os próximos.</summary>
     private static string MesAnterior(CobrancaPersistida gasto) => Recorrencia.MesDe(gasto.Data.AddMonths(-1));
-
-    /// <summary>Os meses já gravados depois deste. Só existem quando a tela ficou aberta na virada do mês.</summary>
-    private Task<List<CobrancaPersistida>> PosterioresAsync(CobrancaPersistida gasto, string? desfecho, CancellationToken cancelamento) =>
-        banco.Cobrancas.Where(item => item.ContaId == gasto.ContaId && item.RecorrenciaId == gasto.RecorrenciaId &&
-            item.Data > gasto.Data && item.Desfecho == desfecho).ToListAsync(cancelamento);
 
     public async Task<GravacaoDoTipo> ClassificarAsync(
         ContaId conta, Guid lancamento, EscolhaDeTipo escolha, CancellationToken cancelamento)
@@ -537,9 +546,12 @@ public sealed partial class LeiturasFatura(
         if (await GastoAsync(conta, lancamento, cancelamento) is { } gasto)
         {
             if (escolha.Tipo == ClassificacaoDaCompra.Recorrente) await RepetirAsync(conta, leitura, gasto, cancelamento);
-            // O mês do gasto continua, e o seguinte não vem.
+            // O mês do gasto continua. Os que já vieram depois dele saem, e o seguinte não vem.
             else if (PixEOutros.Repeticao(leitura, lancamento) is { } repeticao)
+            {
                 (await RecorrenciaAsync(conta, repeticao.Id, cancelamento)).UltimoMes = Recorrencia.MesDe(gasto.Data);
+                await EncerrarProximosAsync(gasto, cancelamento);
+            }
         }
         await banco.SaveChangesAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);
@@ -548,15 +560,19 @@ public sealed partial class LeiturasFatura(
 
     /// <summary>
     /// Passa a repetir o gasto todo mês, com o responsável e a divisão que ele tem agora. Uma repetição parada neste mesmo
-    /// gasto volta como era, com a frequência e os próximos dela, porque é assim que o aviso desfaz a troca.
+    /// gasto volta como era, com a frequência e os próximos dela, porque é assim que o aviso desfaz a troca. Se ela só parou
+    /// depois, os meses seguintes já existem, e uma repetição nova criaria cada um de novo.
     /// </summary>
     private async Task RepetirAsync(ContaId conta, LeituraPersistida leitura, CobrancaPersistida gasto, CancellationToken cancelamento)
     {
         if (PixEOutros.RepeticaoParada(leitura, gasto.Id) is { } parada)
         {
             (await RecorrenciaAsync(conta, parada.Id, cancelamento)).UltimoMes = null;
+            await RetomarProximosAsync(gasto, cancelamento);
             return;
         }
+        if (gasto.RecorrenciaId is { } id && leitura.Recorrencias[id] is var atual &&
+            (atual.Repete || string.CompareOrdinal(atual.UltimoMes, Recorrencia.MesDe(gasto.Data)) > 0)) return;
         var atribuicao = leitura.Atribuicoes.GetValueOrDefault(gasto.Id, Atribuicao.Inicial);
         var nova = new RecorrenciaPersistida
         {
@@ -612,10 +628,11 @@ public sealed partial class LeiturasFatura(
         });
     }
 
+    /// <summary>A conta tem o lançamento, e o mês dele pode ser aberto. O gasto removido também é conhecido.</summary>
     private async Task<bool> ConheceAsync(
         ContaId conta, LeituraPersistida leitura, Guid lancamento, CancellationToken cancelamento) =>
-        await banco.Cobrancas.AnyAsync(item => item.ContaId == conta.Valor && item.Id == lancamento, cancelamento) ||
-        ConsultarFaturas.SugestoesDoRecorte(leitura).Any(item => item.Id == lancamento);
+        !LancamentosEditaveis.EmMesIndisponivel(leitura, lancamento) && await banco.Cobrancas.AnyAsync(item => item.ContaId == conta.Valor && item.Id == lancamento, cancelamento) ||
+        LancamentosEditaveis.ComprasComSugestao(leitura).SelectMany(bloco => bloco.Itens).Any(item => item.Sugestao && item.Id == lancamento);
 
     /// <summary>Atribuir, dividir e desfazer usam a mesma versão, por isso uma edição sempre percebe a outra.</summary>
     private async Task<AtribuicaoPersistida> AvancarVersaoAsync(ContaId conta, Guid lancamento, CancellationToken cancelamento)

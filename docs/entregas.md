@@ -24,7 +24,7 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | 07.3 · [Fatura certa quando a Pluggy falha](#fatura-certa-quando-a-pluggy-falha) | Ver no Santander as parcelas que continuam em janeiro, cada compra na fatura certa e o painel de compras sem vencimento vazio. Entra após a 07.2 e antes da Spec 08. |
 | 07.4 · [Selecionar vários lançamentos](#selecionar-vários-lançamentos) | Marcar vários lançamentos, atribuir todos de uma vez ou ocultá-los do total, e depois mostrá-los de novo. Entra após a 07.3 e antes da Spec 08. |
 | 07.5 · [Outros cartões e Pix na aba da pessoa](#outros-cartões-e-pix-na-aba-da-pessoa) | Abrir a aba da Mãe e encontrar a parte dela nas compras feitas em cartões de outras pessoas, com o mesmo valor da linha dela na **Geral**. Entra após a 07.4. |
-| 08 · [Virada da fatura e últimas parcelas](#virada-da-fatura-e-últimas-parcelas) | Com um banco fechado e outro aberto, conferir que o total de dezembro não muda, dividir uma compra em janeiro, voltar a dezembro para pagar e ver quanto as próximas duas faturas aliviam. Entra após a 07.5 e antes da Spec 09. |
+| 08 · [Virada da fatura e últimas parcelas](#virada-da-fatura-e-últimas-parcelas) | Com um banco fechado e outro aberto, conferir que o total de dezembro não muda, dividir uma compra em janeiro, voltar a dezembro para pagar, ver quanto as próximas duas faturas aliviam e, com um limite definido para a pessoa, quanto resta dele. Entra após a 07.5 e antes da Spec 09. |
 | 09 · Compartilhar por responsável para leitura | A conta ADM concede e revoga a leitura por responsável. Com uma segunda conta, confira os cartões vinculados, os valores atribuídos em outras faturas e o bloqueio após a revogação. |
 | 10 · Delegar a revisão por responsável | A conta ADM concede a edição dos cartões de um responsável e verifica que a pessoa pode atribuir ou dividir lançamentos no recorte concedido. |
 | 11 · Animar a interface conforme o canvas | Conferir as animações e transições de elementos, menus, botões, campos, carregamento, janelas, painel lateral e avisos nas telas entregues. Com a redução de movimento ativa no sistema, as telas funcionam sem animação. [Folha de estilo do canvas](../design/finny-canvas/project/finny.css) |
@@ -107,13 +107,15 @@ A S1 entrega o valor e a lista, e a S2, a busca, a origem e a seleção. Referê
 
 ### Virada da fatura e últimas parcelas
 
-**Spec 08.** [Plano](../.specs/features/faturas-e-meses/plan.md) aprovado pelo usuário em 23/12/2026. A [S1](#s1--acompanhar-a-virada-e-voltar-para-pagar) está implementada, e faltam a S2 e a S3. Os [pagamentos de fatura](#pagamentos-de-fatura-reconhecidos-em-qualquer-banco) já estão feitos.
+**Spec 08.** [Plano](../.specs/features/faturas-e-meses/plan.md) aprovado pelo usuário em 23/12/2026. A [S1](#s1--acompanhar-a-virada-e-voltar-para-pagar), a [S2](#s2--arrumar-cada-mês) e a [S3](#s3--saber-quanto-as-próximas-faturas-aliviam) estão implementadas e aprovadas. Faltam a S4 e a S5, que aguardam a aprovação dele. Os [pagamentos de fatura](#pagamentos-de-fatura-reconhecidos-em-qualquer-banco) já estão feitos.
 
 - **Virada.** O banco que fecha mostra **Fechada** e continua no total, com um botão para o mês seguinte. As setas trocam de mês, que passa a ter o nome das compras (AD-081 e AD-082).
 - **Edição.** Atribuir e dividir valem na fatura fechada e no mês seguinte.
 - **Últimas parcelas.** Na aba da pessoa, uma linha diz quanto as próximas duas faturas aliviam (AD-084).
+- **Limites.** Na S4, a ADM define em **Configurações** um limite para **Parcelados e recorrentes** e outro para **Compras do mês**. A conta inclui a parte da pessoa em cartões de outras pessoas (AD-089). A aba mostra quanto resta, **Quase no limite** ou **Estourou** (AD-088). [Critérios](../.specs/features/faturas-e-meses/plan.md#s4-combinar-limites-por-pessoa-e-ver-quanto-resta-p1)
 - **Sem regra nova.** Nada sai da soma sozinho, e a tela não bloqueia ação na fatura fechada (AD-086 e AD-087).
-- **Fora.** O aviso de diferença com o valor oficial (AD-083) e os limites por pessoa, que viram outra spec.
+- **Só o que é da pessoa.** Na S5, o filtro da aba passa a oferecer **Tudo** e **Somente meus lançamentos** (AD-090). [Critérios](../.specs/features/faturas-e-meses/plan.md#s5-ver-só-o-que-é-da-pessoa-p1)
+- **Fora.** O aviso de diferença com o valor oficial (AD-083).
 
 Referência: [Dezembro com banco fechado](../.specs/features/faturas-e-meses/captures/dezembro-com-banco-fechado.png) · [Janeiro](../.specs/features/faturas-e-meses/captures/janeiro.png) · [Últimas parcelas](../.specs/features/faturas-e-meses/captures/ultimas-parcelas.png)
 
@@ -739,8 +741,35 @@ Implementada em 23/12/2026 na branch local `fix/pagamentos-de-fatura`, critério
 - **Mês.** O topo mostra **Dezembro**, com **vence em janeiro**, e as setas trocam de mês. O mês fica no endereço, junto com a aba da pessoa.
 - **Banco fechado.** Continua na lista, no total e nas abas, com **Fechada em 30/12** e **Ver janeiro**. Com tudo fechado, o título é **Faturas fechadas**.
 - **Virada.** As compras ficam em dezembro até a fatura e as cobranças do banco baterem, em qualquer ordem de chegada.
-- **Até a S2.** Fora do mês inicial, a tela é só para consulta, e **Pix e outros** aparece só no mês inicial.
+- **Só consulta fora do mês inicial.** A [S2](#s2--arrumar-cada-mês) liberou a edição e levou **Pix e outros** para cada mês.
 
 **Verificação.** Passaram 531 testes do servidor e 258 da interface, com dados fictícios, além da checagem TypeScript. O contrato gerado pelo servidor é o de `web/openapi/finny.json`. As telas em 1280 × 900 e 375 × 844 foram comparadas com as capturas do plano. O usuário conferiu com a fatura real e aprovou em 24/12/2026.
 
 **Leitura do código.** Comece por `Projetar`, em [FaturaAberta.cs](../api/src/Finny.Application/FaturaAberta.cs), e siga para [MesesDaFatura.cs](../api/src/Finny.Application/MesesDaFatura.cs) e [CartoesDoMes.cs](../api/src/Finny.Application/CartoesDoMes.cs). Na tela, o mês entra em [Geral.tsx](../web/src/features/geral/Geral.tsx). A regra da virada está em [ViradaDaFaturaTests.cs](../api/tests/Finny.Tests/ViradaDaFaturaTests.cs), e a navegação, em [virada-da-fatura.spec.ts](../web/tests/virada-da-fatura.spec.ts).
+
+### S2 · Arrumar cada mês
+
+Implementada em 24/12/2026 na branch local `feat/spec-08-s2-arrumar-cada-mes`, critérios 13 a 20 do [plano](../.specs/features/faturas-e-meses/plan.md). Aprovada pelo usuário em 24/12/2026. Não há migração.
+
+- **Edição em cada mês.** Atribuir, dividir, trocar o tipo, ocultar e mexer em estornos valem na fatura fechada e na seguinte. A tela continua no mês e na aba, com **Desfazer**.
+- **Todas as parcelas.** A partir de uma fatura fechada, mudam a parcela escolhida e as que estão em faturas abertas.
+- **Pix e outros.** Cada mês mostra os gastos com data nele. Em um recorrente, **Este e os próximos** também muda os meses já criados, e **Desfazer** devolve todos.
+- **Atualizar dados do banco.** Se a leitura fecha o mês que está na tela, a tela continua nele.
+- **Avisos e celular.** Ao ocultar logo depois de outra edição, os dois avisos ficavam sobrepostos. Com um lançamento oculto, a lista passava da largura do celular. Os dois casos vinham da seleção em lote e foram corrigidos.
+
+**Verificação.** Passaram 554 testes do servidor e 263 da interface, com dados fictícios, além da checagem TypeScript e do build da web. O contrato gerado pelo servidor é o de `web/openapi/finny.json`. A jornada foi feita com o servidor e dados fictícios em 1280 × 900 e 375 × 844: dividir, ocultar, desfazer, cadastrar gastos de dois meses e atualizar em dezembro já fechado.
+
+**Leitura do código.** Comece por [LancamentosEditaveis.cs](../api/src/Finny.Application/LancamentosEditaveis.cs), que diz o que pode ser editado, e siga para [ProximosJaCriados.cs](../api/src/Finny.Infrastructure/ProximosJaCriados.cs), dos recorrentes. Na tela, o mês enviado é `mesDaTela`, em [Geral.tsx](../web/src/features/geral/Geral.tsx). A regra principal está em [ArrumarCadaMesTests.cs](../api/tests/Finny.Tests/ArrumarCadaMesTests.cs), com as parcelas em [ArrumarParcelasFechadasTests.cs](../api/tests/Finny.Tests/ArrumarParcelasFechadasTests.cs) e o Pix em [PixEOutrosPorMesTests.cs](../api/tests/Finny.Tests/PixEOutrosPorMesTests.cs).
+
+### S3 · Saber quanto as próximas faturas aliviam
+
+Implementada em 24/12/2026 na branch local `feat/spec-08-s3-ultimas-parcelas`, critérios 21 a 27 do [plano](../.specs/features/faturas-e-meses/plan.md). Conferida com a fatura real e aprovada pelo usuário em 24/12/2026. Não há migração.
+
+- **Linha.** Na aba da pessoa, **Últimas parcelas** diz quanto alivia cada uma das próximas duas faturas. Ela começa fechada e abre com as compras que terminam em cada mês, da maior para a menor.
+- **Valor.** Conta só a parte da pessoa, nos cartões dela e nos de outras pessoas, com o estorno da parcela descontado. A parcela oculta e a toda estornada ficam fora. A calculada pelo Finny conta como a do banco. Nenhum total muda.
+- **Cartões marcados.** Com o filtro de cartões, a linha considera só os marcados. A busca e a categoria não mudam a linha.
+- **Quando some.** Na **Geral**, sem compra terminando nos dois meses ou com todas as faturas do mês fechadas.
+
+**Verificação.** Passaram 570 testes do servidor e 267 da interface, com dados fictícios, além da checagem TypeScript e do build da web. O contrato gerado pelo servidor é o de `web/openapi/finny.json`. A jornada foi feita com o servidor e dados fictícios em 1280 × 900 e 375 × 844: abrir a linha, com uma parcela calculada em janeiro, comparar com as capturas, atualizar com todos os bancos fechados e ir para janeiro.
+
+**Leitura do código.** Comece por [UltimasParcelas.cs](../api/src/Finny.Application/UltimasParcelas.cs), que escolhe as compras e calcula o valor. Quem decide se a linha aparece é `Projetar`, em [FaturaAberta.cs](../api/src/Finny.Application/FaturaAberta.cs). Na tela, ela está em [UltimasParcelas.tsx](../web/src/features/geral/UltimasParcelas.tsx). A regra principal está em [UltimasParcelasTests.cs](../api/tests/Finny.Tests/UltimasParcelasTests.cs), e a jornada, em [virada-da-fatura.spec.ts](../web/tests/virada-da-fatura.spec.ts).

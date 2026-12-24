@@ -100,11 +100,9 @@ public sealed partial class LeiturasFatura
 
         var gravado = JsonSerializer.Deserialize<PlanoDoLote>(registro.Depois)!;
         var atribuicao = gravado.Acao == PedidoDePrevia.Atribuir;
-        var doRecorte = ConsultarFaturas.LancamentosDoRecorte(leitura).ToArray();
-        var permitidas = (atribuicao
-            ? leitura.Cobrancas.Where(item => item.ForaDoCartao || SerieDeParcelas.Situar(leitura, item) == SituacaoDaParcela.Editavel)
-                .Concat(doRecorte.Where(item => !AtribuirCompra.Aceita(item)))
-            : doRecorte.Concat(PixEOutros.DoMes(leitura))).DistinctBy(item => item.Id).ToDictionary(item => item.Id);
+        // A atribuição também alcança o próximo gasto recorrente e a parcela aberta que está além dos meses da tela.
+        var permitidas = LancamentosEditaveis.De(leitura).Concat(leitura.Cobrancas.Where(item => atribuicao &&
+            (item.ForaDoCartao || SerieDeParcelas.Situar(leitura, item) == SituacaoDaParcela.Editavel))).DistinctBy(item => item.Id).ToDictionary(item => item.Id);
         if (gravado.Alvos.Any(alvo => !permitidas.TryGetValue(alvo.Id, out var item) ||
                 SelecionarLancamentos.Retratar(leitura, item) != alvo) ||
             gravado.Proximos.Any(alvo => !leitura.Recorrencias.TryGetValue(alvo.Id, out var item) ||

@@ -60,7 +60,12 @@ function fatura({ busca = '', categoria = 'todos', itens = compras, dono = voce,
   };
 }
 
-const criterios = (route: Route) => Object.fromEntries(new URL(route.request().url()).searchParams);
+/** A leitura do mês, sem busca nem categoria. */
+const LEITURA_INTEGRAL = /\/api\/faturas\/aberta(\?mes=[^&]*)?$/;
+const criterios = (route: Route) => {
+  const { mes: _, ...pedidos } = Object.fromEntries(new URL(route.request().url()).searchParams);
+  return pedidos;
+};
 const busca = (page: Page) => page.getByRole('searchbox', { name: 'Buscar por valor ou lançamento' });
 const categoria = (page: Page, nome: string) => page.getByRole('group', { name: 'Categoria' }).getByRole('button', { name: nome });
 const lancamentos = (page: Page) => page.getByRole('region', { name: 'Lançamentos', exact: true });
@@ -71,7 +76,7 @@ const totalDaFatura = (page: Page) => page.getByRole('region', { name: 'Faturas 
 async function abrir(page: Page, responder = (route: Route) => route.fulfill({ json: fatura(criterios(route)) })) {
   const pedidos: Record<string, string>[] = [];
   await page.route('**/api/faturas/aberta?*', route => { pedidos.push(criterios(route)); return responder(route); });
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura() }));
+  await page.route(LEITURA_INTEGRAL, route => route.fulfill({ json: fatura() }));
   await page.goto('/');
   await abrirBancos(page);
   await expect(linhas(page)).toHaveCount(5);
@@ -230,8 +235,8 @@ test('BUS-09 atribuir com filtro ativo reaplica os critérios aos dados novos', 
   let dono = voce;
   const estado = () => ({ dono, versao: dono === voce ? 0 : 1 });
   const pedidos = await abrir(page, route => route.fulfill({ json: fatura({ ...criterios(route), ...estado() }) }));
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura(estado()) }));
-  await page.route('**/lancamentos/mercado/atribuicao', route => { dono = gabi; return route.fulfill({ json: fatura(estado()) }); });
+  await page.route(LEITURA_INTEGRAL, route => route.fulfill({ json: fatura(estado()) }));
+  await page.route('**/lancamentos/mercado/atribuicao*', route => { dono = gabi; return route.fulfill({ json: fatura(estado()) }); });
   await busca(page).fill('mercado');
   await expect(linhas(page)).toHaveCount(1);
   const responsavel = page.getByRole('button', { name: 'Responsável por Mercado do Bairro' });
@@ -252,8 +257,8 @@ test('BUS-09 a atribuição sem resposta é conferida na fatura integral, mesmo 
   let liberar = () => {};
   const espera = new Promise<void>(resolve => { liberar = resolve; });
   await abrir(page, route => route.fulfill({ json: fatura({ ...criterios(route), ...estado() }) }));
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura(estado()) }));
-  await page.route('**/lancamentos/mercado/atribuicao', async route => { gravada = true; await espera; await route.abort(); });
+  await page.route(LEITURA_INTEGRAL, route => route.fulfill({ json: fatura(estado()) }));
+  await page.route('**/lancamentos/mercado/atribuicao*', async route => { gravada = true; await espera; await route.abort(); });
   const responsavel = page.getByRole('button', { name: 'Responsável por Mercado do Bairro' });
   await responsavel.click();
   await page.getByRole('menuitemradio', { name: 'Gabi' }).click();
@@ -261,7 +266,7 @@ test('BUS-09 a atribuição sem resposta é conferida na fatura integral, mesmo 
   await expect(linhas(page)).toHaveText([/^Fone de ouvido/]);
   liberar();
   await expect(page.getByRole('button', { name: 'Atualizar dados do banco' })).toBeEnabled();
-  await expect(page.getByText('A compra saiu da fatura em aberto.')).toHaveCount(0);
+  await expect(page.getByText('A compra saiu desta fatura.')).toHaveCount(0);
   await expect(linhas(page)).toHaveText([/^Fone de ouvido/]);
   await page.getByRole('button', { name: 'Limpar filtros' }).click();
   await expect(responsavel).toHaveText('Gabi');
@@ -272,7 +277,7 @@ test('BUS-09 atualizar os dados do banco mantém o filtro e mostra a compra nova
   const nova = [...compras, { id: 'mercado-2', cartao: 1, descricao: 'Mercado Novo', centavos: 1000, categoria: 1 }];
   let itens = compras;
   await abrir(page, route => route.fulfill({ json: fatura({ ...criterios(route), itens }) }));
-  await page.route('**/api/pluggy/atualizacoes', route => { itens = nova; return route.fulfill({ json: fatura({ itens }) }); });
+  await page.route('**/api/pluggy/atualizacoes*', route => { itens = nova; return route.fulfill({ json: fatura({ itens }) }); });
   await busca(page).fill('mercado');
   await expect(linhas(page)).toHaveCount(1);
   await page.getByRole('button', { name: 'Atualizar dados do banco' }).click();
@@ -289,7 +294,7 @@ test('BUS-11 o grupo encontrado pelos detalhes abre, inclusive depois de fechado
       itens: [parcela, credito] }]) }]) };
   };
   await page.route('**/api/faturas/aberta?*', route => route.fulfill({ json: comGrupo(!criterios(route).busca.startsWith('loja')) }));
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: comGrupo(false) }));
+  await page.route(LEITURA_INTEGRAL, route => route.fulfill({ json: comGrupo(false) }));
   await page.goto('/');
   const grupo = page.getByRole('button', { name: 'Loja Teste' });
   await expect(grupo).toHaveAttribute('aria-expanded', 'false');
@@ -351,7 +356,7 @@ const comMercadoNovo = [...compras, { id: 'mercado-2', cartao: 1, descricao: 'Me
 test('BUS-06 limpar não volta a uma fatura anterior à que a busca mostrou', async ({ page }) => {
   let itens = compras;
   await abrir(page, route => route.fulfill({ json: fatura({ ...criterios(route), itens }) }));
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura({ itens }) }));
+  await page.route(LEITURA_INTEGRAL, route => route.fulfill({ json: fatura({ itens }) }));
   itens = comMercadoNovo;
   await busca(page).fill('mercado');
   await expect(linhas(page)).toHaveCount(2);
@@ -364,7 +369,7 @@ test('BUS-09 a falha de uma alteração escondida pelo filtro aparece acima da l
   let liberar = () => {};
   const espera = new Promise<void>(resolve => { liberar = resolve; });
   await abrir(page);
-  await page.route('**/lancamentos/mercado/atribuicao', async route => { await espera; await route.fulfill({ status: 404 }); });
+  await page.route('**/lancamentos/mercado/atribuicao*', async route => { await espera; await route.fulfill({ status: 404 }); });
   await page.getByRole('button', { name: 'Responsável por Mercado do Bairro' }).click();
   await page.getByRole('menuitemradio', { name: 'Gabi' }).click();
   await busca(page).fill('fone');
@@ -380,7 +385,7 @@ test('BUS-09 a falha de uma alteração escondida pelo filtro aparece acima da l
 test('BUS-11 as contagens acompanham a atualização mesmo quando a busca falha', async ({ page }) => {
   let falhar = false;
   await abrir(page, route => falhar ? route.fulfill({ status: 500 }) : route.fulfill({ json: fatura(criterios(route)) }));
-  await page.route('**/api/pluggy/atualizacoes', route => { falhar = true; return route.fulfill({ json: fatura({ itens: comMercadoNovo }) }); });
+  await page.route('**/api/pluggy/atualizacoes*', route => { falhar = true; return route.fulfill({ json: fatura({ itens: comMercadoNovo }) }); });
   await busca(page).fill('mercado');
   await expect(linhas(page)).toHaveCount(1);
   await page.getByRole('button', { name: 'Atualizar dados do banco' }).click();
@@ -393,7 +398,7 @@ test('BUS-13 uma atualização que termina durante a digitação respeita a paus
   const pedidos = await abrir(page);
   let liberar = () => {};
   const espera = new Promise<void>(resolve => { liberar = resolve; });
-  await page.route('**/api/pluggy/atualizacoes', async route => { await espera; await route.fulfill({ json: fatura({ itens: comMercadoNovo }) }); });
+  await page.route('**/api/pluggy/atualizacoes*', async route => { await espera; await route.fulfill({ json: fatura({ itens: comMercadoNovo }) }); });
   await page.getByRole('button', { name: 'Atualizar dados do banco' }).click();
   await page.clock.pauseAt(Date.now() + 60_000);
   await busca(page).fill('mer');
@@ -414,7 +419,7 @@ test('BUS-09 confirmar um estorno sugerido com filtro ativo reaplica os critéri
       item.id === 'estorno' ? { ...item, sugestao: !confirmado, manual: confirmado } : item) })) };
   };
   const pedidos = await abrir(page, route => route.fulfill({ json: comSugestao(criterios(route)) }));
-  await page.route('**/estornos-sugeridos/estorno', route => { confirmado = true; return route.fulfill({ json: comSugestao() }); });
+  await page.route('**/estornos-sugeridos/estorno*', route => { confirmado = true; return route.fulfill({ json: comSugestao() }); });
   await categoria(page, 'Estornos e encargos').click();
   await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Desfazer' })).toBeEnabled();

@@ -63,7 +63,7 @@ public sealed record LeituraPersistida(
     IReadOnlyList<Responsavel> Responsaveis, IReadOnlyDictionary<Guid, Atribuicao> Atribuicoes,
     IReadOnlyDictionary<Guid, Divisao> Divisoes, IReadOnlyDictionary<ChaveDoCartao, VinculoDoCartao> Vinculos)
 {
-    /// <summary>O dia da consulta em São Paulo. O mês dele define os gastos de <see cref="PixEOutros"/>.</summary>
+    /// <summary>O dia da consulta em São Paulo. Ele diz quais meses de um gasto recorrente já chegaram.</summary>
     public DateOnly Hoje { get; init; }
     public IReadOnlyDictionary<Guid, Recorrencia> Recorrencias { get; init; } = new Dictionary<Guid, Recorrencia>();
     /// <summary>As faturas que cada banco já fechou.</summary>
@@ -123,7 +123,8 @@ public sealed record CartaoDaVisao(string Id, string Nome, bool Selecionado);
 /// <summary>
 /// A fatura de um mês, com os cartões selecionados na Geral ou em uma aba. <c>Abas</c> traz quem tem cartão neste mês, e
 /// <c>AbaAtiva</c> fica nula na Geral. <c>TotalDaVisao</c> e <c>SituacaoDaVisao</c> consideram todos os <c>CartoesDaVisao</c>.
-/// <c>ResumoPessoal</c> e <c>OutrosCartoes</c> só vêm na aba de uma pessoa.
+/// <c>ResumoPessoal</c> e <c>OutrosCartoes</c> só vêm na aba de uma pessoa. <c>UltimasParcelas</c> também, enquanto o mês tem
+/// alguma fatura aberta e alguma compra dela termina nele ou no seguinte.
 /// </summary>
 public sealed record FaturaAberta(
     string Situacao, string? Vencimento, MesDaTela? Mes, DateTimeOffset? UltimaLeituraUtil,
@@ -136,7 +137,7 @@ public sealed record FaturaAberta(
     IReadOnlyList<CartaoDaVisao>? CartoesDaVisao = null, ValorExibido? TotalDaVisao = null, string? SituacaoDaVisao = null,
     ResumoPessoal? ResumoPessoal = null, IReadOnlyList<BancoDaLista>? Bancos = null,
     IReadOnlyList<CompraSemVencimento>? SemVencimento = null, PixEOutrosExibido? PixEOutros = null,
-    OutrosCartoesExibido? OutrosCartoes = null);
+    OutrosCartoesExibido? OutrosCartoes = null, IReadOnlyList<GrupoDeUltimasParcelas>? UltimasParcelas = null);
 
 /// <summary>A visão pedida. Sem responsável, é a Geral. Sem cartões, vale a visão inteira. Sem mês, vale o inicial.</summary>
 public sealed record RecorteDaFatura(Guid? Responsavel = null, IReadOnlyCollection<string>? Cartoes = null, string? Mes = null)
@@ -153,6 +154,14 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
 
     /// <summary>A fatura integral, com a lista completa.</summary>
     public async Task<FaturaAberta> ExecutarAsync(ContaId conta, CancellationToken cancelamento) =>
+        await ExecutarAsync(conta, mes: null, cancelamento);
+
+    /// <summary>
+    /// A fatura integral do mês em que a ADM está, para responder a uma gravação. Se o mês não puder mais ser aberto, vale o
+    /// inicial, porque a gravação já aconteceu.
+    /// </summary>
+    public async Task<FaturaAberta> ExecutarAsync(ContaId conta, string? mes, CancellationToken cancelamento) =>
+        (await ExecutarAsync(conta, new(Mes: mes), CriteriosDaRevisao.Nenhum, cancelamento)).Fatura ??
         (await ExecutarAsync(conta, RecorteDaFatura.Geral, CriteriosDaRevisao.Nenhum, cancelamento)).Fatura!;
 
     /// <summary>
@@ -195,8 +204,6 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
         CartaoDoMes[] ciclos, CriteriosDaRevisao criterios)
     {
         var fatura = LancamentosDoMes(leitura, mes, doMes).ToArray();
-        // Pix e outros só acompanha o mês inicial até a Spec 08 S2. O gasto de um mês não pode entrar no valor de outro.
-        var comPix = mes == MesesDaFatura.Inicial(leitura);
         // A distribuição parte da fatura inteira, para uma compra ter as mesmas partes em qualquer recorte.
         var distribuicao = new DistribuicaoPorResponsavel(leitura, fatura);
         var itens = fatura.ToLookup(item => ChaveDoCartao.De(item.Cobranca));
@@ -222,23 +229,26 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
         }), responsaveis, ciclo => DonoDoCartao(leitura, ciclo));
 
         var instante = cobertura.UltimaLeituraUtil;
-        var gastos = comPix ? PixEOutros.Linhas(leitura, aba, distribuicao) : [];
-        var pixEOutros = !comPix ? null : PixEOutros.Projetar(leitura, aba, gastos, criterios, distribuicao);
+        var gastos = PixEOutros.Linhas(leitura, mes, aba, distribuicao);
+        var pixEOutros = PixEOutros.Projetar(leitura, mes, aba, gastos, criterios, distribuicao);
         var partes = aba is { } dono ? OutrosCartoes.Linhas(leitura, dono, doMes, itens, distribuicao) : [];
         var outrosCartoes = aba is { } daAba ? OutrosCartoes.Projetar(leitura, daAba, mes, doMes, itens, partes, gastos, criterios, distribuicao) : null;
+        var mesDaTela = mes is null ? null : MesesDaFatura.Exibir(leitura, mes, doMes);
+        var ultimasParcelas = aba is { } pessoaDaAba && mesDaTela is { TodasFechadas: false }
+            ? UltimasParcelas.Projetar(leitura, pessoaDaAba, mesDaTela.Id, recortada ? chaves : null) : null;
         var totais = total is null ? [] : TotalizarPorResponsavel(recorte, distribuicao);
         var (revisao, visiveis, bancos) = RevisaoDaFatura.Projetar(cartoes, [.. gastos, .. partes], criterios, Dinheiro);
         return new(situacao, mes,
-            mes is null ? null : MesesDaFatura.Exibir(leitura, mes, doMes),
+            mesDaTela,
             instante, ExibirInstante(instante), cobertura.Origens, total, visiveis,
             ExibirCobertura(situacao, recorte.Length, [.. cartoes.Select(cartao => cartao.Exibido)], recortada), ExibirInstante(leitura.UltimaTentativa),
-            TotalizarCategorias(totais), responsaveis, ExibirTotais(totais, total is not null, (comPix ? PixEOutros.DoMes(leitura) : []).SelectMany(distribuicao.PartesNoTotal)), revisao, Abas(leitura, doMes), aba,
+            TotalizarCategorias(totais), responsaveis, ExibirTotais(totais, total is not null, PixEOutros.DoMes(leitura, mes).SelectMany(distribuicao.PartesNoTotal)), revisao, Abas(leitura, doMes), aba,
             [.. daVisao.Select(cartao => cartao.Ciclo).Select(ciclo => new CartaoDaVisao(ChaveDoCartao.De(ciclo).Id, NomeDoCartao(ciclo), chaves.Contains(ChaveDoCartao.De(ciclo))))],
             visao.Total, visao.Situacao,
             aba is { } pessoa ? ResumoPessoal.Projetar(responsaveis.First(item => item.Id == pessoa), recorte, distribuicao, situacao == "completa",
                 total is not null, recortada ? 0 : OutrosCartoes.SomarComPix(partes, gastos, pessoa, distribuicao)) : null, bancos,
             ComprasSemVencimento.Exibir(leitura, mes, cartao => recortada ? chaves.Contains(cartao)
-                : aba is null || leitura.Vinculos.GetValueOrDefault(cartao)?.ResponsavelId == aba), pixEOutros, outrosCartoes);
+                : aba is null || leitura.Vinculos.GetValueOrDefault(cartao)?.ResponsavelId == aba), pixEOutros, outrosCartoes, ultimasParcelas);
     }
 
     /// <summary>O valor de um conjunto de cartões e o que a cobertura permite afirmar sobre ele.</summary>
@@ -278,29 +288,15 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
     public static string? MesAberto(LeituraPersistida leitura) =>
         leitura.Ciclos.Where(ciclo => ciclo.Aberto && leitura.Acompanha(ciclo.Conexao)).Select(ciclo => ciclo.Mes).Order(StringComparer.Ordinal).FirstOrDefault();
 
-    /// <summary>As ocorrências que somam no mês inicial, o único que aceita edição até a Spec 08 S2.</summary>
-    public static IEnumerable<Ocorrencia> LancamentosDoRecorte(LeituraPersistida leitura)
-    {
-        var mes = MesesDaFatura.Inicial(leitura);
-        return LancamentosDoMes(leitura, mes, CartoesDoMes.De(leitura, mes));
-    }
-
     /// <summary>As ocorrências que somam nos cartões do mês, com a fatura aberta ou fechada.</summary>
+    internal static IEnumerable<Ocorrencia> LancamentosDoMes(LeituraPersistida leitura, string? mes) =>
+        LancamentosDoMes(leitura, mes, CartoesDoMes.De(leitura, mes));
+
     private static IEnumerable<Ocorrencia> LancamentosDoMes(LeituraPersistida leitura, string? mes, CartaoDoMes[] doMes)
     {
         var cartoes = doMes.Select(cartao => ChaveDoCartao.De(cartao.Ciclo)).ToHashSet();
         return leitura.Cobrancas.Where(item => CartoesDoMes.Conta(item, mes) && cartoes.Contains(ChaveDoCartao.De(item.Cobranca)));
     }
-
-    /// <summary>Os créditos que a fatura em aberto mostra para confirmar. Eles ainda não são cobranças gravadas.</summary>
-    public static IEnumerable<Ocorrencia> SugestoesDoRecorte(LeituraPersistida leitura) =>
-        ComprasComSugestao(leitura).SelectMany(bloco => bloco.Itens).Where(item => item.Sugestao);
-
-    /// <summary>As compras agrupadas que têm um crédito para confirmar.</summary>
-    public static IEnumerable<EstornosParcelados.Bloco> ComprasComSugestao(LeituraPersistida leitura) =>
-        LancamentosDoRecorte(leitura)
-            .GroupBy(item => (item.Cobranca.Conexao, item.Cobranca.Credito, item.Cobranca.Final))
-            .SelectMany(cartao => EstornosParcelados.Organizar(OrdenarLancamentos(cartao))).Where(bloco => bloco.Pendente);
 
     public static Ocorrencia[] OrdenarLancamentos(IEnumerable<Ocorrencia> cobrancas) =>
         cobrancas.OrderByDescending(item => item.Cobranca.Data).ThenBy(item => item.Id).ToArray();

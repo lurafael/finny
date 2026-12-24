@@ -161,6 +161,13 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "mes",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -258,6 +265,13 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "mes",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -410,8 +424,37 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "mes",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/api/auth/sessao": {
@@ -604,6 +647,13 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "mes",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -764,6 +814,13 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "mes",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -923,6 +980,13 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "mes",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -1244,6 +1308,13 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "mes",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -1403,6 +1474,13 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "mes",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -1762,6 +1840,13 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "mes",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -2034,7 +2119,16 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "mes",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/api/pix-e-outros/{id}/alcance/desfazer": {
@@ -2050,6 +2144,13 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "mes",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -2211,6 +2312,13 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "mes",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -2370,6 +2478,13 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "mes",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -2901,7 +3016,16 @@
               }
             }
           }
-        }
+        },
+        "parameters": [
+          {
+            "name": "mes",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/api/faturas/aberta/lancamentos/lote/{id}/desfazer": {
@@ -2917,6 +3041,13 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "mes",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -3017,6 +3148,26 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
                 }
               }
             }
@@ -3433,6 +3584,15 @@
                 "$ref": "#/components/schemas/MesDaTela"
               }
             ]
+          },
+          "ultimasParcelas": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/GrupoDeUltimasParcelas"
+            }
           }
         }
       },
@@ -4973,6 +5133,12 @@
               "null",
               "string"
             ]
+          },
+          "mes": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -5323,6 +5489,52 @@
           },
           "nome": {
             "type": "string"
+          }
+        }
+      },
+      "GrupoDeUltimasParcelas": {
+        "required": [
+          "terminamEm",
+          "alivia",
+          "total",
+          "compras"
+        ],
+        "type": "object",
+        "properties": {
+          "terminamEm": {
+            "type": "string"
+          },
+          "alivia": {
+            "type": "string"
+          },
+          "total": {
+            "$ref": "#/components/schemas/ValorExibido"
+          },
+          "compras": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UltimaParcela"
+            }
+          }
+        }
+      },
+      "UltimaParcela": {
+        "required": [
+          "id",
+          "descricao",
+          "valor"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "valor": {
+            "$ref": "#/components/schemas/ValorExibido"
           }
         }
       }

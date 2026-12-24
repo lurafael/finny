@@ -39,7 +39,8 @@ public sealed partial class FaturaController
     [ProducesResponseType(403)]
     [ProducesResponseType(404)]
     [ProducesResponseType<ProblemDetails>(409)]
-    public async Task<ActionResult<OperacaoDeParcelas>> AplicarLote(ConfirmacaoDoLote comando, CancellationToken cancelamento)
+    public async Task<ActionResult<OperacaoDeParcelas>> AplicarLote(
+        ConfirmacaoDoLote comando, [FromQuery, MesValido] string? mes, CancellationToken cancelamento)
     {
         if (comando.OperacaoId == Guid.Empty) return Recusar(("operacaoId", "Informe o identificador da operação."));
         if (LerPrevia(comando.Referencia) is not { } previa) return Recusar(("referencia", "Solicite uma nova prévia."));
@@ -47,21 +48,23 @@ public sealed partial class FaturaController
         if (previa.Plano.ExigeConfirmacao && !comando.Confirmada)
             return Recusar(("confirmada", "Confirme o alcance da edição."));
         return await ResponderLote(comando.OperacaoId, await lotes.GravarLoteAsync(conta.Id, comando, previa,
-            atualizacoes.EmAndamento(conta.Id), cancelamento), cancelamento);
+            atualizacoes.EmAndamento(conta.Id), cancelamento), mes, cancelamento);
     }
 
     [HttpPost("/api/faturas/aberta/lancamentos/lote/{id:guid}/desfazer")]
     [ProducesResponseType<OperacaoDeParcelas>(200)]
+    [ProducesResponseType<ValidationProblemDetails>(400)]
     [ProducesResponseType(401)]
     [ProducesResponseType(403)]
     [ProducesResponseType(404)]
     [ProducesResponseType<ProblemDetails>(409)]
-    public async Task<ActionResult<OperacaoDeParcelas>> DesfazerLote(Guid id, CancellationToken cancelamento) =>
-        await ResponderLote(id, await lotes.DesfazerLoteAsync(conta.Id, id, atualizacoes.EmAndamento(conta.Id), cancelamento), cancelamento);
+    public async Task<ActionResult<OperacaoDeParcelas>> DesfazerLote(
+        Guid id, [FromQuery, MesValido] string? mes, CancellationToken cancelamento) =>
+        await ResponderLote(id, await lotes.DesfazerLoteAsync(conta.Id, id, atualizacoes.EmAndamento(conta.Id), cancelamento), mes, cancelamento);
 
     private async Task<ActionResult<OperacaoDeParcelas>> ResponderLote(Guid id, RespostaDeParcelas<GravacaoDeParcelas> resposta,
-        CancellationToken cancelamento) => resposta.Valor is { } gravacao
-            ? new OperacaoDeParcelas(id, gravacao.Estado, gravacao.QuantidadeAlterada, await consultar.ExecutarAsync(conta.Id, cancelamento))
+        string? mes, CancellationToken cancelamento) => resposta.Valor is { } gravacao
+            ? new OperacaoDeParcelas(id, gravacao.Estado, gravacao.QuantidadeAlterada, await consultar.ExecutarAsync(conta.Id, mes, cancelamento))
             : RecusarLote(resposta.Resultado, resposta.Motivo);
 
     private ActionResult RecusarLote(ResultadoDaAtribuicao resultado, string? motivo) =>
