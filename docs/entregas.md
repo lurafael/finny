@@ -107,7 +107,7 @@ A S1 entrega o valor e a lista, e a S2, a busca, a origem e a seleção. Referê
 
 ### Virada da fatura e últimas parcelas
 
-**Spec 08.** [Plano](../.specs/features/faturas-e-meses/plan.md) aprovado pelo usuário em 23/12/2026. A [S1](#s1--acompanhar-a-virada-e-voltar-para-pagar) e a [S2](#s2--arrumar-cada-mês) estão implementadas e aprovadas. Faltam a S3, que é a próxima, a S4 e a S5, e as duas últimas aguardam a aprovação do usuário. Os [pagamentos de fatura](#pagamentos-de-fatura-reconhecidos-em-qualquer-banco) já estão feitos.
+**Spec 08.** [Plano](../.specs/features/faturas-e-meses/plan.md) aprovado pelo usuário em 23/12/2026. A [S1](#s1--acompanhar-a-virada-e-voltar-para-pagar) e a [S2](#s2--arrumar-cada-mês) estão implementadas e aprovadas. A [S3](#s3--saber-quanto-as-próximas-faturas-aliviam) está implementada e aguarda a conferência do usuário com a fatura real. Faltam a S4 e a S5, que aguardam a aprovação dele. Os [pagamentos de fatura](#pagamentos-de-fatura-reconhecidos-em-qualquer-banco) já estão feitos.
 
 - **Virada.** O banco que fecha mostra **Fechada** e continua no total, com um botão para o mês seguinte. As setas trocam de mês, que passa a ter o nome das compras (AD-081 e AD-082).
 - **Edição.** Atribuir e dividir valem na fatura fechada e no mês seguinte.
@@ -760,3 +760,16 @@ Implementada em 24/12/2026 na branch local `feat/spec-08-s2-arrumar-cada-mes`, c
 **Verificação.** Passaram 554 testes do servidor e 263 da interface, com dados fictícios, além da checagem TypeScript e do build da web. O contrato gerado pelo servidor é o de `web/openapi/finny.json`. A jornada foi feita com o servidor e dados fictícios em 1280 × 900 e 375 × 844: dividir, ocultar, desfazer, cadastrar gastos de dois meses e atualizar em dezembro já fechado.
 
 **Leitura do código.** Comece por [LancamentosEditaveis.cs](../api/src/Finny.Application/LancamentosEditaveis.cs), que diz o que pode ser editado, e siga para [ProximosJaCriados.cs](../api/src/Finny.Infrastructure/ProximosJaCriados.cs), dos recorrentes. Na tela, o mês enviado é `mesDaTela`, em [Geral.tsx](../web/src/features/geral/Geral.tsx). A regra principal está em [ArrumarCadaMesTests.cs](../api/tests/Finny.Tests/ArrumarCadaMesTests.cs), com as parcelas em [ArrumarParcelasFechadasTests.cs](../api/tests/Finny.Tests/ArrumarParcelasFechadasTests.cs) e o Pix em [PixEOutrosPorMesTests.cs](../api/tests/Finny.Tests/PixEOutrosPorMesTests.cs).
+
+### S3 · Saber quanto as próximas faturas aliviam
+
+Implementada em 24/12/2026 na branch local `feat/spec-08-s3-ultimas-parcelas`, critérios 21 a 27 do [plano](../.specs/features/faturas-e-meses/plan.md). Aguarda a conferência do usuário com a fatura real. Não há migração.
+
+- **Linha.** Na aba da pessoa, **Últimas parcelas** diz quanto alivia cada uma das próximas duas faturas. Ela começa fechada e abre com as compras que terminam em cada mês, da maior para a menor.
+- **Valor.** Conta só a parte da pessoa, nos cartões dela e nos de outras pessoas, com o estorno da parcela descontado. A parcela oculta e a toda estornada ficam fora. A calculada pelo Finny conta como a do banco. Nenhum total muda.
+- **Cartões marcados.** Com o filtro de cartões, a linha considera só os marcados. A busca e a categoria não mudam a linha.
+- **Quando some.** Na **Geral**, sem compra terminando nos dois meses ou com todas as faturas do mês fechadas.
+
+**Verificação.** Passaram 570 testes do servidor e 267 da interface, com dados fictícios, além da checagem TypeScript e do build da web. O contrato gerado pelo servidor é o de `web/openapi/finny.json`. A jornada foi feita com o servidor e dados fictícios em 1280 × 900 e 375 × 844: abrir a linha, com uma parcela calculada em janeiro, comparar com as capturas, atualizar com todos os bancos fechados e ir para janeiro.
+
+**Leitura do código.** Comece por [UltimasParcelas.cs](../api/src/Finny.Application/UltimasParcelas.cs), que escolhe as compras e calcula o valor. Quem decide se a linha aparece é `Projetar`, em [FaturaAberta.cs](../api/src/Finny.Application/FaturaAberta.cs). Na tela, ela está em [UltimasParcelas.tsx](../web/src/features/geral/UltimasParcelas.tsx). A regra principal está em [UltimasParcelasTests.cs](../api/tests/Finny.Tests/UltimasParcelasTests.cs), e a jornada, em [virada-da-fatura.spec.ts](../web/tests/virada-da-fatura.spec.ts).

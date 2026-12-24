@@ -10,6 +10,7 @@ export type CompraSemVencimento = components['schemas']['CompraSemVencimento'];
 type EscolhaDoVencimento = components['schemas']['EscolhaDoVencimento'];
 export type Lancamento = components['schemas']['LancamentoExibido'];
 export type ResumoPessoal = components['schemas']['ResumoPessoal'];
+export type GrupoDeUltimasParcelas = components['schemas']['GrupoDeUltimasParcelas'];
 export type Categoria = components['schemas']['CategoriaExibida'];
 export type Responsavel = components['schemas']['Responsavel'];
 /** Um responsável já disponível ou o nome de um novo. */

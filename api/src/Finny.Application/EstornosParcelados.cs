@@ -34,6 +34,15 @@ public static class EstornosParcelados
     public static string Loja(CobrancaBancaria cobranca)
     {
         var texto = Regex.Replace(TextoBancario.Normalizar(cobranca.DescricaoOrigem ?? cobranca.Descricao), @"^EST PCJ\s+|^ESTORNO\s+(?:DE\s+)?", "");
+        return SemParcela(texto, cobranca);
+    }
+
+    /// <summary>O nome da compra como o banco escreve, sem o número da parcela.</summary>
+    public static string NomeSemParcela(CobrancaBancaria cobranca) =>
+        SemParcela(cobranca.Descricao.Trim(), cobranca) is { Length: > 0 } nome ? nome : cobranca.Descricao;
+
+    private static string SemParcela(string texto, CobrancaBancaria cobranca)
+    {
         var loja = Regex.Replace(texto, @"\s+-?\d+/\d+$", "");
         return loja == texto ? SemNumeroGrudado(loja, cobranca) : loja;
     }

@@ -2224,6 +2224,7 @@ export interface components {
             pixEOutros?: null | components["schemas"]["PixEOutrosExibido"];
             outrosCartoes?: null | components["schemas"]["OutrosCartoesExibido"];
             mes: null | components["schemas"]["MesDaTela"];
+            ultimasParcelas?: null | components["schemas"]["GrupoDeUltimasParcelas"][];
         };
         LancamentoExibido: {
             /** Format: uuid */
@@ -2665,6 +2666,18 @@ export interface components {
         MesVizinho: {
             id: string;
             nome: string;
+        };
+        GrupoDeUltimasParcelas: {
+            terminamEm: string;
+            alivia: string;
+            total: components["schemas"]["ValorExibido"];
+            compras: components["schemas"]["UltimaParcela"][];
+        };
+        UltimaParcela: {
+            /** Format: uuid */
+            id: string;
+            descricao: string;
+            valor: components["schemas"]["ValorExibido"];
         };
     };
     responses: never;

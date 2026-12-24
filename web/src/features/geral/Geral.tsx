@@ -21,6 +21,7 @@ import { mesPorExtenso, PIX_E_OUTROS, temParte, type AlvoDoPix, type Gasto } fro
 import { mesmaSelecao, selecaoDe } from './recorte';
 import { faturaSemLancamentos, ResumoFatura } from './ResumoFatura';
 import { GastosDaPessoa } from './ResumoPessoal';
+import { UltimasParcelas } from './UltimasParcelas';
 import { AvisoDoTipo } from './AvisoDoTipo';
 import { idDoControle } from './MenuDoResponsavel';
 import { focarTipo } from './MenuDoTipo';
@@ -577,6 +578,7 @@ function FaturaDaVisao({ mes, responsavelId, lugarDoFiltro, aoLer, aoOcupar, aoP
             {tipos.resultado && <AvisoDoTipo resultado={tipos.resultado} bloqueado={ocupado} repetir={troca => trocarTipo(troca, true)}
               conferir={tipos.conferir} recarregar={tipos.recarregar} />}
             {fatura.resumoPessoal ? <GastosDaPessoa fatura={fatura} gastos={fatura.resumoPessoal.gastos} verPix={() => mostrarPix('grupo')} /> : <Totais fatura={fatura} />}
+            {fatura.ultimasParcelas && <UltimasParcelas grupos={fatura.ultimasParcelas} />}
             <ComprasSemVencimento fatura={fatura} bloqueado={ocupado} salvando={ajustando} falha={falhaDoAjuste}
               responder={(id, daFatura) => void responder(id, daFatura)} />
             {fatura.situacao !== 'primeiraLeitura' && integral && <ListaDeLancamentos integral={integral} mes={mesDaTela} responsavelId={responsavelId} acoes={acoes} contexto={contexto}

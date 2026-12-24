@@ -349,3 +349,64 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
     expect(await seta(page, 'Próximo mês: janeiro').boundingBox()).toMatchObject({ width: lado, height: lado });
     await page.screenshot({ path: info.outputPath(`mes-${largura}.png`), fullPage: true });
   });
+
+const parcela = (descricao: string, centavos: number) => ({ id: descricao, descricao, valor: dinheiro(centavos) });
+const terminam = (terminamEm: string, alivia: string, ...compras: ReturnType<typeof parcela>[]) => ({ terminamEm, alivia, compras,
+  total: dinheiro(compras.reduce((total, { valor: { decimal } }) => total + Math.round(Number(decimal) * 100), 0)) });
+const emDezembro = terminam('dezembro', 'janeiro', parcela('Curso online', 15000), parcela('Fone de ouvido', 5000));
+const emJaneiro = terminam('janeiro', 'fevereiro', parcela('Mesa de escritório', 12000));
+const ultimas = (page: Page) => page.getByRole('region', { name: 'Últimas parcelas' });
+
+test('21 e 22 a linha diz quanto alivia, começa fechada e mostra as compras por mês', async ({ page }) => {
+  const servidor = new Servidor();
+  servidor.ajustar = dados => ({ ...dados, ultimasParcelas: dados.abaAtiva ? [emDezembro, emJaneiro] : null });
+  await servidor.instalar(page, '/?responsavel=' + voce.id);
+  const linha = ultimas(page).getByRole('button');
+  await expect(linha).toHaveText('Últimas parcelas: janeiro alivia R$ 200,00, fevereiro mais R$ 120,00');
+  await expect(linha).toHaveAttribute('aria-expanded', 'false');
+  await expect(ultimas(page).getByRole('listitem')).toHaveCount(0);
+  await linha.focus();
+  await page.keyboard.press('Enter');
+  await expect(ultimas(page).getByRole('region', { name: 'Terminam em dezembro' }).getByRole('listitem'))
+    .toHaveText(['Curso onlineR$ 150,00', 'Fone de ouvidoR$ 50,00']);
+  await expect(ultimas(page).getByRole('region', { name: 'Terminam em janeiro' }).getByRole('listitem')).toHaveText(['Mesa de escritórioR$ 120,00']);
+
+  const topo = async (alvo: ReturnType<Page['locator']>) => (await alvo.boundingBox())!.y;
+  expect(await topo(ultimas(page))).toBeGreaterThan(await topo(page.getByRole('region', { name: 'Gastos de Você' })));
+  expect(await topo(ultimas(page))).toBeLessThan(await topo(banco(page, 'Itaú')));
+
+  // A busca refaz a lista, e a linha continua aberta.
+  await page.getByRole('searchbox').fill('mercado');
+  await expect.poll(() => servidor.consultas.at(-1)!.get('busca')).toBe('mercado');
+  await expect(linha).toHaveAttribute('aria-expanded', 'true');
+  await linha.click();
+  await expect(ultimas(page).getByRole('listitem')).toHaveCount(0);
+
+  await aba(page, 'Geral').click();
+  await expect(aba(page, 'Geral')).toHaveAttribute('aria-current', 'true');
+  await expect(banco(page, 'Itaú')).toBeVisible();
+  await expect(ultimas(page)).toHaveCount(0);
+});
+
+test('21 e 26 só com janeiro, a frase começa por fevereiro, e sem grupos a linha não aparece', async ({ page }) => {
+  const servidor = new Servidor();
+  servidor.ajustar = dados => ({ ...dados, ultimasParcelas: dados.mes.id === DEZEMBRO ? [emJaneiro] : null });
+  await servidor.instalar(page, '/?responsavel=' + voce.id);
+  await expect(ultimas(page).getByRole('button')).toHaveText('Últimas parcelas: fevereiro alivia R$ 120,00');
+  await seta(page, 'Próximo mês: janeiro').click();
+  await expect(banco(page, 'Itaú')).toBeVisible();
+  await expect(ultimas(page)).toHaveCount(0);
+});
+
+for (const [largura, altura] of [[1280, 900], [375, 844]])
+  test(`27 em ${largura} px, a linha aberta cabe na tela, mesmo com um nome longo`, async ({ page }) => {
+    await page.setViewportSize({ width: largura, height: altura });
+    const servidor = new Servidor();
+    servidor.ajustar = dados => ({ ...dados, ultimasParcelas: [terminam('dezembro', 'janeiro', parcela('Loja'.repeat(30), 123456789)), emJaneiro] });
+    await servidor.instalar(page, '/?responsavel=' + voce.id);
+    await ultimas(page).getByRole('button').click();
+    await expect(ultimas(page).getByRole('listitem')).toHaveCount(2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    for (const item of await ultimas(page).getByRole('listitem').all())
+      expect(await item.evaluate(linha => linha.scrollWidth <= linha.clientWidth)).toBe(true);
+  });

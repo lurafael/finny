@@ -3584,6 +3584,15 @@
                 "$ref": "#/components/schemas/MesDaTela"
               }
             ]
+          },
+          "ultimasParcelas": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/GrupoDeUltimasParcelas"
+            }
           }
         }
       },
@@ -5480,6 +5489,52 @@
           },
           "nome": {
             "type": "string"
+          }
+        }
+      },
+      "GrupoDeUltimasParcelas": {
+        "required": [
+          "terminamEm",
+          "alivia",
+          "total",
+          "compras"
+        ],
+        "type": "object",
+        "properties": {
+          "terminamEm": {
+            "type": "string"
+          },
+          "alivia": {
+            "type": "string"
+          },
+          "total": {
+            "$ref": "#/components/schemas/ValorExibido"
+          },
+          "compras": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UltimaParcela"
+            }
+          }
+        }
+      },
+      "UltimaParcela": {
+        "required": [
+          "id",
+          "descricao",
+          "valor"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "valor": {
+            "$ref": "#/components/schemas/ValorExibido"
           }
         }
       }

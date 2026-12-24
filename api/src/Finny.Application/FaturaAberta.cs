@@ -123,7 +123,8 @@ public sealed record CartaoDaVisao(string Id, string Nome, bool Selecionado);
 /// <summary>
 /// A fatura de um mês, com os cartões selecionados na Geral ou em uma aba. <c>Abas</c> traz quem tem cartão neste mês, e
 /// <c>AbaAtiva</c> fica nula na Geral. <c>TotalDaVisao</c> e <c>SituacaoDaVisao</c> consideram todos os <c>CartoesDaVisao</c>.
-/// <c>ResumoPessoal</c> e <c>OutrosCartoes</c> só vêm na aba de uma pessoa.
+/// <c>ResumoPessoal</c> e <c>OutrosCartoes</c> só vêm na aba de uma pessoa. <c>UltimasParcelas</c> também, enquanto o mês tem
+/// alguma fatura aberta e alguma compra dela termina nele ou no seguinte.
 /// </summary>
 public sealed record FaturaAberta(
     string Situacao, string? Vencimento, MesDaTela? Mes, DateTimeOffset? UltimaLeituraUtil,
@@ -136,7 +137,7 @@ public sealed record FaturaAberta(
     IReadOnlyList<CartaoDaVisao>? CartoesDaVisao = null, ValorExibido? TotalDaVisao = null, string? SituacaoDaVisao = null,
     ResumoPessoal? ResumoPessoal = null, IReadOnlyList<BancoDaLista>? Bancos = null,
     IReadOnlyList<CompraSemVencimento>? SemVencimento = null, PixEOutrosExibido? PixEOutros = null,
-    OutrosCartoesExibido? OutrosCartoes = null);
+    OutrosCartoesExibido? OutrosCartoes = null, IReadOnlyList<GrupoDeUltimasParcelas>? UltimasParcelas = null);
 
 /// <summary>A visão pedida. Sem responsável, é a Geral. Sem cartões, vale a visão inteira. Sem mês, vale o inicial.</summary>
 public sealed record RecorteDaFatura(Guid? Responsavel = null, IReadOnlyCollection<string>? Cartoes = null, string? Mes = null)
@@ -232,10 +233,13 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
         var pixEOutros = PixEOutros.Projetar(leitura, mes, aba, gastos, criterios, distribuicao);
         var partes = aba is { } dono ? OutrosCartoes.Linhas(leitura, dono, doMes, itens, distribuicao) : [];
         var outrosCartoes = aba is { } daAba ? OutrosCartoes.Projetar(leitura, daAba, mes, doMes, itens, partes, gastos, criterios, distribuicao) : null;
+        var mesDaTela = mes is null ? null : MesesDaFatura.Exibir(leitura, mes, doMes);
+        var ultimasParcelas = aba is { } pessoaDaAba && mesDaTela is { TodasFechadas: false }
+            ? UltimasParcelas.Projetar(leitura, pessoaDaAba, mesDaTela.Id, recortada ? chaves : null) : null;
         var totais = total is null ? [] : TotalizarPorResponsavel(recorte, distribuicao);
         var (revisao, visiveis, bancos) = RevisaoDaFatura.Projetar(cartoes, [.. gastos, .. partes], criterios, Dinheiro);
         return new(situacao, mes,
-            mes is null ? null : MesesDaFatura.Exibir(leitura, mes, doMes),
+            mesDaTela,
             instante, ExibirInstante(instante), cobertura.Origens, total, visiveis,
             ExibirCobertura(situacao, recorte.Length, [.. cartoes.Select(cartao => cartao.Exibido)], recortada), ExibirInstante(leitura.UltimaTentativa),
             TotalizarCategorias(totais), responsaveis, ExibirTotais(totais, total is not null, PixEOutros.DoMes(leitura, mes).SelectMany(distribuicao.PartesNoTotal)), revisao, Abas(leitura, doMes), aba,
@@ -244,7 +248,7 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
             aba is { } pessoa ? ResumoPessoal.Projetar(responsaveis.First(item => item.Id == pessoa), recorte, distribuicao, situacao == "completa",
                 total is not null, recortada ? 0 : OutrosCartoes.SomarComPix(partes, gastos, pessoa, distribuicao)) : null, bancos,
             ComprasSemVencimento.Exibir(leitura, mes, cartao => recortada ? chaves.Contains(cartao)
-                : aba is null || leitura.Vinculos.GetValueOrDefault(cartao)?.ResponsavelId == aba), pixEOutros, outrosCartoes);
+                : aba is null || leitura.Vinculos.GetValueOrDefault(cartao)?.ResponsavelId == aba), pixEOutros, outrosCartoes, ultimasParcelas);
     }
 
     /// <summary>O valor de um conjunto de cartões e o que a cobertura permite afirmar sobre ele.</summary>
