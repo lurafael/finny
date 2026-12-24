@@ -107,13 +107,14 @@ A S1 entrega o valor e a lista, e a S2, a busca, a origem e a seleção. Referê
 
 ### Virada da fatura e últimas parcelas
 
-**Spec 08.** [Plano](../.specs/features/faturas-e-meses/plan.md) aprovado pelo usuário em 23/12/2026. A [S1](#s1--acompanhar-a-virada-e-voltar-para-pagar) e a [S2](#s2--arrumar-cada-mês) estão implementadas. Faltam a S3 e a S4, e a S4 aguarda a aprovação do usuário. Os [pagamentos de fatura](#pagamentos-de-fatura-reconhecidos-em-qualquer-banco) já estão feitos.
+**Spec 08.** [Plano](../.specs/features/faturas-e-meses/plan.md) aprovado pelo usuário em 23/12/2026. A [S1](#s1--acompanhar-a-virada-e-voltar-para-pagar) e a [S2](#s2--arrumar-cada-mês) estão implementadas. Faltam a S3, a S4 e a S5, e as duas últimas aguardam a aprovação do usuário. Os [pagamentos de fatura](#pagamentos-de-fatura-reconhecidos-em-qualquer-banco) já estão feitos.
 
 - **Virada.** O banco que fecha mostra **Fechada** e continua no total, com um botão para o mês seguinte. As setas trocam de mês, que passa a ter o nome das compras (AD-081 e AD-082).
 - **Edição.** Atribuir e dividir valem na fatura fechada e no mês seguinte.
 - **Últimas parcelas.** Na aba da pessoa, uma linha diz quanto as próximas duas faturas aliviam (AD-084).
-- **Limites.** Na S4, a ADM define em **Configurações** um limite para **Parcelados e recorrentes** e outro para **Compras do mês**. A aba da pessoa mostra quanto resta, **Quase no limite** ou **Estourou** (AD-088). [Critérios](../.specs/features/faturas-e-meses/plan.md#s4-combinar-limites-por-pessoa-e-ver-quanto-resta-p1)
+- **Limites.** Na S4, a ADM define em **Configurações** um limite para **Parcelados e recorrentes** e outro para **Compras do mês**. A conta inclui a parte da pessoa em cartões de outras pessoas (AD-089). A aba mostra quanto resta, **Quase no limite** ou **Estourou** (AD-088). [Critérios](../.specs/features/faturas-e-meses/plan.md#s4-combinar-limites-por-pessoa-e-ver-quanto-resta-p1)
 - **Sem regra nova.** Nada sai da soma sozinho, e a tela não bloqueia ação na fatura fechada (AD-086 e AD-087).
+- **Só o que é da pessoa.** Na S5, o filtro da aba passa a oferecer **Tudo** e **Somente meus lançamentos** (AD-090). [Critérios](../.specs/features/faturas-e-meses/plan.md#s5-ver-só-o-que-é-da-pessoa-p1)
 - **Fora.** O aviso de diferença com o valor oficial (AD-083).
 
 Referência: [Dezembro com banco fechado](../.specs/features/faturas-e-meses/captures/dezembro-com-banco-fechado.png) · [Janeiro](../.specs/features/faturas-e-meses/captures/janeiro.png) · [Últimas parcelas](../.specs/features/faturas-e-meses/captures/ultimas-parcelas.png)
