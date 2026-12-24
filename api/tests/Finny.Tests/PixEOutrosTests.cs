@@ -36,7 +36,7 @@ public sealed partial class PixEOutrosTests : IDisposable
         using var cliente = await Abrir(host);
         Assert.Equal(JsonValueKind.Null, (await Ler(cliente)).GetProperty("pixEOutros").ValueKind);
         var fatura = await Cadastrar(cliente, Gasto("  Presente de aniversário ", 9000, "2026-12-22"));
-        Assert.Equal("Janeiro de 2027", fatura.GetProperty("vencimentoExibicao").GetString());
+        Assert.Equal("Dezembro de 2026", fatura.GetProperty("mes").GetProperty("nomeComAno").GetString());
         var pix = fatura.GetProperty("pixEOutros");
         Assert.Equal(("2026-12", "dezembro", "90.00"),
             (Texto(pix, "mes"), Texto(pix, "mesExibicao"), Decimal(pix.GetProperty("total"))));

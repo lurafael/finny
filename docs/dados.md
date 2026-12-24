@@ -55,7 +55,7 @@ As tabelas abaixo são a referência lógica para a primeira spec. Cada migraç�
 5. Uma leitura parcial mantém os vínculos e valores já persistidos quando a origem omite informações. O recorte distingue total completo, subtotal parcial com dados úteis e total indisponível. Uma fatura de valor conhecido igual a zero exibe R$ 0,00.
 6. Desde a S2 da Spec 07.3, `lancamentos` também guarda as parcelas que o banco ainda não enviou, com `Calculada = 1`. O banco de dados aceita uma por compra e número. Quando a parcela do banco chega, ela assume a mesma linha e conserva o ID e as edições. [Regra](../.specs/features/fatura-certa-sem-pluggy/plan.md#s2-completar-as-parcelas-que-o-banco-ainda-não-enviou-p1)
 
-Na importação da Pluggy, um pagamento de fatura exige valor negativo e um indício específico na categoria, na operação `PAGAMENTO_FATURA` ou na descrição normalizada. Compras positivas, inclusive parceladas, entram nos gastos mesmo quando a origem usa a operação `PAGAMENTO`. Pagamentos e estornos são persistidos com sinal negativo. Ao reimportar uma referência conhecida, o Finny atualiza a natureza e o valor no mesmo lançamento.
+Na importação da Pluggy, um pagamento de fatura exige valor negativo e um indício específico na categoria, na operação `PAGAMENTO_FATURA` ou no começo da descrição normalizada: pagamento, pagto, pgto ou débito automático. A categoria e a operação são verificadas antes do texto. Compras positivas, inclusive parceladas, entram nos gastos mesmo quando a origem usa a operação `PAGAMENTO`. Pagamentos e estornos são persistidos com sinal negativo. Ao reimportar uma referência conhecida, o Finny atualiza a natureza e o valor no mesmo lançamento.
 
 ## Parcelas importadas
 

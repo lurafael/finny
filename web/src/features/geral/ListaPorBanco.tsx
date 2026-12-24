@@ -130,7 +130,7 @@ function PainelDoBanco({ banco, cartoes, aberto, filtrado, acoes, vencimento, es
             </h3>
             <p className="banco-dono">{cartoes.length === 1 ? '1 cartão' : `${cartoes.length} cartões`} <MarcadosNoGrupo linhas={linhas} marcacao={acoes.marcacao} /></p>
           </div>
-          <Selos cartoes={cartoes} acoes={acoes} />
+          <Selos cartoes={cartoes} fechada={banco.fechada} proximoMes={banco.fechada ? acoes.proximoMes : undefined} acoes={acoes} />
           <span className="banco-total"><Total total={banco.total} visivel={banco.totalVisivel} filtrado={filtrado} /></span>
           <Seta />
         </div>
@@ -139,7 +139,7 @@ function PainelDoBanco({ banco, cartoes, aberto, filtrado, acoes, vencimento, es
         {cartoes.map(cartao => {
           const cartaoAberto = escolhas.cartoes[cartao.id] ?? (filtrado || cartao.id === inicial);
           return (
-            <BlocoDoCartao key={cartao.id} cartao={cartao} aberto={cartaoAberto} filtrado={filtrado} acoes={acoes}
+            <BlocoDoCartao key={cartao.id} cartao={cartao} fechada={fechamentoSoDoCartao(cartao, banco)} aberto={cartaoAberto} filtrado={filtrado} acoes={acoes}
               alternar={() => escolher({ cartoes: { ...escolhas.cartoes, [cartao.id]: !cartaoAberto },
                 completos: { ...escolhas.completos, [cartao.id]: false } })}>
               <CartaoDaFatura cartao={cartao} acoes={acoes} filtrado={filtrado} vencimento={vencimento}
@@ -154,8 +154,8 @@ function PainelDoBanco({ banco, cartoes, aberto, filtrado, acoes, vencimento, es
 }
 
 /** Um cartão do banco, com final, responsável e vencimento. Ele abre e fecha sem mexer nos outros. */
-function BlocoDoCartao({ cartao, aberto, filtrado, acoes, alternar, children }: {
-  cartao: Cartao; aberto: boolean; filtrado: boolean; acoes: AcoesDaFatura; alternar: () => void; children: ReactNode;
+function BlocoDoCartao({ cartao, fechada, aberto, filtrado, acoes, alternar, children }: {
+  cartao: Cartao; fechada: Cartao['fechada']; aberto: boolean; filtrado: boolean; acoes: AcoesDaFatura; alternar: () => void; children: ReactNode;
 }) {
   return (
     <div className="cartao-bloco">
@@ -163,7 +163,7 @@ function BlocoDoCartao({ cartao, aberto, filtrado, acoes, alternar, children }: 
         <MarcarGrupo linhas={cartao.lancamentos} nome={finalDoCartao(cartao.final)} marcacao={acoes.marcacao} />
         <h4><button className="cartao-abre" type="button" aria-expanded={aberto} onClick={alternar}>{finalDoCartao(cartao.final)}</button></h4>
         <span className="cartao-dono"><Pessoa nome={donoEVencimento(cartao)} ids={idsDoNome(cartao.dono, acoes.responsaveis)} responsaveis={acoes.responsaveis} /> <MarcadosNoGrupo linhas={cartao.lancamentos} marcacao={acoes.marcacao} /></span>
-        <Selos cartoes={[cartao]} semResponsavel={cartao.semResponsavel} acoes={acoes} />
+        <Selos cartoes={[cartao]} fechada={fechada} semResponsavel={cartao.semResponsavel} acoes={acoes} />
         <span className="cartao-total"><Total total={cartao.subtotal} visivel={cartao.subtotalVisivel} filtrado={filtrado} /></span>
         <Seta />
       </div>
@@ -179,13 +179,22 @@ function donoEVencimento({ dono, vencimentoExibicao }: Cartao) {
   return [dono === 'Você' ? 'Seu cartão' : `Cartão de ${dono}`, vence && 'v' + vence].filter(Boolean).join(' · ');
 }
 
-/** O que falta resolver nestes cartões. Aparece no banco e no cartão, mesmo fechados. */
-function Selos({ cartoes, semResponsavel, acoes }: { cartoes: Cartao[]; semResponsavel?: boolean; acoes: AcoesDaFatura }) {
+/** O cartão só mostra o fechamento que a linha do banco não conta: outro cartão continua aberto ou fechou em outro dia. */
+const fechamentoSoDoCartao = ({ fechada }: Cartao, banco: Banco) =>
+  fechada && banco.fechada && fechada.data === banco.fechada.data ? null : fechada;
+
+/** A fatura fechada e o que falta resolver nestes cartões. Aparece no banco e no cartão, mesmo recolhidos. */
+function Selos({ cartoes, fechada, proximoMes, semResponsavel, acoes }: {
+  cartoes: Cartao[]; fechada: Banco['fechada']; proximoMes?: AcoesDaFatura['proximoMes']; semResponsavel?: boolean; acoes: AcoesDaFatura;
+}) {
   const { estornos, alteracoes } = sinaisDe(cartoes.flatMap(cartao => cartao.lancamentos), acoes);
   const naoChegou = cartoes.some(cartao => cartao.situacao === 'indisponivel');
-  if (!naoChegou && !estornos && !alteracoes && !semResponsavel) return null;
+  if (!fechada && !naoChegou && !estornos && !alteracoes && !semResponsavel) return null;
   return (
     <div className="banco-selos">
+      {fechada && <span className="fatura-fechada">{fechada.data ? `Fechada em ${fechada.data}` : 'Fechada'}</span>}
+      {proximoMes && <button className="ver-mes" type="button" aria-disabled={proximoMes.bloqueado}
+        onClick={() => { if (!proximoMes.bloqueado) proximoMes.abrir(); }}>Ver {proximoMes.nome}</button>}
       {naoChegou && <span className="sem-responsavel">Não chegou</span>}
       {estornos > 0 && <span className="sem-responsavel">{estornos} a confirmar</span>}
       {alteracoes > 0 && <span className="sem-responsavel">Conferir alteração</span>}

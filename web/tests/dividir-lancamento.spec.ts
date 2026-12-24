@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { abrirPrimeiroBanco, agrupar, emBancos } from './grupos';
+import { abrirPrimeiroBanco, agrupar, emBancos, novembro } from './grupos';
 import { contarRenderizacoes } from './renderizacoes';
 
 test.beforeEach(({ page }) => abrirPrimeiroBanco(page));
@@ -49,7 +49,7 @@ class Servidor {
       ? (partes.primeiro === id ? partes.primeira : partes.segundo === id ? centavos - partes.primeira : 0)
       : dono === id ? centavos : 0), 0);
     return {
-      situacao: 'completa', vencimento: '2026-12', vencimentoExibicao: 'Dezembro de 2026',
+      situacao: 'completa', vencimento: '2026-12', mes: novembro,
       ultimaLeituraUtil: '2026-12-21T17:02:00Z', ultimaLeituraExibicao: '21/12/2026 às 14:02',
       cobertura: [{ origem: 'Itaú', situacao: 'completa', motivo: null }],
       total: dinheiro(soma(linhas)), categorias: coluna(soma(linhas)), responsaveis: pessoas,

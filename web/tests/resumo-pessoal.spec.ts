@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { abrirPrimeiroBanco, agrupar, emBancos } from './grupos';
+import { abrirPrimeiroBanco, agrupar, emBancos, novembro } from './grupos';
 
 test.beforeEach(({ page }) => abrirPrimeiroBanco(page));
 
@@ -24,7 +24,7 @@ async function abrir(page: Page, resumo: Resumo = seis, situacao = 'completa', e
     const pessoal = consulta.has('responsavelId');
     const visivel = !consulta.get('busca');
     return route.fulfill({ json: {
-      situacao, vencimento: '2026-12', vencimentoExibicao: 'Dezembro de 2026', total: dinheiro(130667),
+      situacao, vencimento: '2026-12', mes: novembro, total: dinheiro(130667),
       ultimaLeituraUtil: '2026-12-21T17:02:00Z', ultimaLeituraExibicao: '21/12/2026 às 14:02', cobertura: [], coberturaExibicao: '1 lançamento em 1 de 1 cartão',
       abas: [voce], abaAtiva: pessoal ? voce.id : null, responsaveis: [voce],
       cartoesDaVisao: [{ id: 'nubank', nome: 'Nubank · Final 5530', selecionado: true }], totalDaVisao: dinheiro(130667), situacaoDaVisao: situacao,

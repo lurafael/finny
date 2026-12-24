@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { agrupar, dinheiro, emBancos } from './grupos';
+import { agrupar, dinheiro, emBancos, novembro } from './grupos';
 import { resumoPessoal } from './resumo-pessoal';
 
 const pessoa = (numero: number, nome: string) => ({ id: `${numero}0000000-0000-0000-0000-00000000000${numero}`, nome });
@@ -43,7 +43,7 @@ export function fatura(responsavelId?: string | null) {
   const categorias = (centavos: number) => ['Parcelados e recorrentes', 'Compras do mês', 'Estornos e encargos']
     .map((nome, posicao) => ({ nome, valor: dinheiro(posicao === 1 ? centavos : posicao === 2 && centavos > 40000 ? -1000 : 0) }));
   return {
-    situacao: 'completa', vencimento: '2026-12', vencimentoExibicao: 'Dezembro de 2026', cobertura: [], coberturaExibicao: '14 lançamentos em 8 de 8 cartões',
+    situacao: 'completa', vencimento: '2026-12', mes: novembro, cobertura: [], coberturaExibicao: '14 lançamentos em 8 de 8 cartões',
     ultimaLeituraUtil: '2026-12-21T17:02:00Z', ultimaLeituraExibicao: '21/12/2026 às 14:02',
     abas: [voce, gabi], abaAtiva: responsavelId ?? null, responsaveis: pessoas,
     cartoesDaVisao: daVisao.map(({ nome }) => ({ id: nome, nome, selecionado: true })),

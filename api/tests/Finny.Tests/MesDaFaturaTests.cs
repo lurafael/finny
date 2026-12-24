@@ -113,7 +113,7 @@ public sealed class MesDaFaturaTests
     [Fact(DisplayName = "FC-06 sem lançamento ou sem fechamento, a compra fica sem mês")]
     public void FicarSemMes()
     {
-        Assert.Null(Decidir([Dezembro], Compra(), salvo: "2026-12"));
+        Assert.Null(Decidir([Dezembro], [Compra() with { FaturaOficial = "dezembro" }, Compra()], salvo: "2026-12")[^1]);
         Assert.Null(Decidir([Dezembro with { Fechamento = null }], Compra() with { Lancamento = new(2026, 12, 2) }));
     }
 
@@ -130,9 +130,18 @@ public sealed class MesDaFaturaTests
         return MesDaFatura.Decidir(new(faturas), [item])[item.Id];
     }
 
-    private static List<string?> Decidir(FaturaFechada[] faturas, CobrancaBancaria[] cobrancas)
+    [Fact(DisplayName = "08 a fatura que chega sem nenhuma referência nas cobranças conserva o mês salvo, mesmo com um pagamento que a cita")]
+    public void EsperarReferencia()
     {
-        CobrancaADecidir[] itens = [.. cobrancas.Select(item => new CobrancaADecidir(Guid.NewGuid(), null, new(Guid.NewGuid(), item), true))];
+        var compra = Compra() with { Lancamento = new(2026, 12, 2) };
+        Assert.Equal("2026-12", Decidir([Dezembro], compra, salvo: "2026-12"));
+        Assert.Equal("2026-12", Decidir([Dezembro], [compra with { FaturaOficial = "dezembro", Natureza = Natureza.Pagamento }, compra], salvo: "2026-12")[^1]);
+        Assert.Equal("2027-01", Decidir([Dezembro], [compra with { FaturaOficial = "dezembro" }, compra], salvo: "2026-12")[^1]);
+    }
+
+    private static List<string?> Decidir(FaturaFechada[] faturas, CobrancaBancaria[] cobrancas, string? salvo = null)
+    {
+        CobrancaADecidir[] itens = [.. cobrancas.Select(item => new CobrancaADecidir(Guid.NewGuid(), salvo, new(Guid.NewGuid(), item), true))];
         var meses = MesDaFatura.Decidir(new(faturas), itens);
         return [.. itens.Select(item => meses[item.Id])];
     }

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { abrirPrimeiroBanco, agrupar, dinheiro, emBancos } from './grupos';
+import { abrirPrimeiroBanco, agrupar, dinheiro, emBancos, novembro } from './grupos';
 
 // Os casos levam o número do critério no plano da Spec 07.1. A ordem e a soma são do servidor e têm testes próprios lá.
 const voce = { id: '00000000-0000-0000-0000-000000000000', nome: 'Você' };
@@ -52,7 +52,7 @@ class Servidor {
     const todas = integral.flatMap(([, linhas]) => linhas);
     const visiveis = cartoes.flatMap(cartao => cartao.lancamentos);
     return {
-      situacao: 'completa', vencimento: '2026-12', vencimentoExibicao: 'Dezembro de 2026', cobertura: [],
+      situacao: 'completa', vencimento: '2026-12', mes: novembro, cobertura: [],
       ultimaLeituraUtil: '2026-12-21T17:02:00Z', ultimaLeituraExibicao: '21/12/2026 às 14:02',
       total: soma(todas), categorias: [], responsaveis: [voce, gabi], totaisPorResponsavel: [{ responsavel: voce, categorias: [], valor: soma(todas) }],
       revisao: { quantidadeTotal: todas.length, quantidadeVisivel: visiveis.length, subtotalVisivel: soma(visiveis), categorias: [] },

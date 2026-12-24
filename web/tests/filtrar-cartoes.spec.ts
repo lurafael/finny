@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import { abrirPrimeiroBanco, abrirBancos, agrupar, emBancos } from './grupos';
+import { abrirPrimeiroBanco, abrirBancos, agrupar, emBancos, novembro } from './grupos';
 import { resumoPessoal } from './resumo-pessoal';
 
 test.beforeEach(({ page }) => abrirPrimeiroBanco(page));
@@ -49,7 +49,7 @@ class Servidor {
     const partes = pessoas.map(pessoa => ({ responsavel: pessoa, centavos: recorte.filter(item => !item.indisponivel && item.responsavel === pessoa.id)
       .reduce((soma, item) => soma + item.centavos, 0) })).filter(parte => parte.centavos);
     return {
-      situacao, vencimento: '2026-12', vencimentoExibicao: 'Dezembro de 2026', total,
+      situacao, vencimento: '2026-12', mes: novembro, total,
       ultimaLeituraUtil: '2026-12-21T17:02:00Z', ultimaLeituraExibicao: '21/12/2026 às 14:02', cobertura: [], coberturaExibicao: `${recorte.length} em recorte`,
       abas: pessoas.filter(pessoa => this.cartoes.some(cartao => cartao.dono === pessoa.id)), abaAtiva: responsavel,
       cartoesDaVisao: daVisao.map(({ id, nome }) => ({ id, nome, selecionado: recorte.some(item => item.id === id) })),

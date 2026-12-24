@@ -11,9 +11,10 @@ public sealed record ParteDoCartao(string Tipo, int Quantidade, ValorExibido Tot
 
 /// <summary>
 /// Um painel da lista, com os cartões na ordem de exibição. O total é o da fatura integral e fica nulo quando nenhum cartão
-/// do banco entregou o valor.
+/// do banco entregou o valor. <c>Fechada</c> só vem quando o banco fechou a fatura de todos os cartões da visão.
 /// </summary>
-public sealed record BancoDaLista(string Nome, ValorExibido? Total, ValorExibido TotalVisivel, IReadOnlyList<string> CartaoIds);
+public sealed record BancoDaLista(string Nome, ValorExibido? Total, ValorExibido TotalVisivel, IReadOnlyList<string> CartaoIds,
+    FechamentoExibido? Fechada = null);
 
 /// <summary>Escolhe a ordem dos bancos, dos cartões e das linhas, e separa as compras das parcelas.</summary>
 internal static class ListaPorBanco
@@ -65,18 +66,26 @@ internal static class ListaPorBanco
     /// O cartão sem lançamentos fica fora, e o banco só com cartões assim também. O que o banco não entregou continua na lista.
     /// </summary>
     public static BancoDaLista[] Agrupar(
-        IEnumerable<CartaoDaRevisao> cartoes, IReadOnlyList<(CartaoExibido Cartao, decimal Visivel)> visiveis, Func<decimal, ValorExibido> dinheiro)
+        IReadOnlyList<CartaoDaRevisao> cartoes, IReadOnlyList<(CartaoExibido Cartao, decimal Visivel)> visiveis, Func<decimal, ValorExibido> dinheiro)
     {
         var naLista = cartoes.Where(cartao => !cartao.Vazio).ToArray();
         var integrais = naLista.ToLookup(cartao => cartao.Exibido.Banco, cartao => cartao.Centavos, Alfabetica);
         var ids = naLista.Select(cartao => cartao.Exibido.Id).ToHashSet();
+        var fechamentos = cartoes.ToLookup(cartao => cartao.Exibido.Banco, cartao => cartao.Exibido.Fechada, Alfabetica);
         return [.. visiveis.Where(item => ids.Contains(item.Cartao.Id)).GroupBy(item => item.Cartao.Banco, Alfabetica).Select(banco =>
         {
             var conhecidos = integrais[banco.Key].OfType<decimal>().ToArray();
             return new BancoDaLista(banco.Key, conhecidos.Length == 0 ? null : dinheiro(conhecidos.Sum()),
-                dinheiro(banco.Sum(item => item.Visivel)), [.. banco.Select(item => item.Cartao.Id)]);
+                dinheiro(banco.Sum(item => item.Visivel)), [.. banco.Select(item => item.Cartao.Id)], Fechamento(fechamentos[banco.Key]));
         })];
     }
+
+    /// <summary>Duas contas do mesmo banco podem fechar em dias diferentes. Nesse caso, a data fica só em cada cartão.</summary>
+    private static FechamentoExibido? Fechamento(IEnumerable<FechamentoExibido?> cartoes) => cartoes.Distinct().ToArray() switch
+    {
+        [var unico] => unico,
+        var varios => varios.Contains(null) ? null : new(null),
+    };
 
     /// <summary>As partes das linhas visíveis, já ordenadas, com o valor que cada linha soma na revisão. A parte sem linhas não aparece.</summary>
     public static ParteDoCartao[] Separar(

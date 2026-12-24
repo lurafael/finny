@@ -1,11 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { abrirPrimeiroBanco, agrupar, emBancos } from './grupos';
+import { abrirPrimeiroBanco, agrupar, emBancos, novembro } from './grupos';
 
 test.beforeEach(({ page }) => abrirPrimeiroBanco(page));
 
 const valor = { decimal: '64.50', formatado: 'R$ 64,50' };
 const fatura = {
-  situacao: 'completa', vencimento: '2026-12', vencimentoExibicao: 'Dezembro de 2026',
+  situacao: 'completa', vencimento: '2026-12', mes: novembro,
   ultimaLeituraUtil: '2026-12-21T17:02:00Z', ultimaLeituraExibicao: '21/12/2026 às 14:02',
   cobertura: [], total: valor,
   ...emBancos([{

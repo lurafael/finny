@@ -45,7 +45,7 @@ const LANCAMENTOS = [
   lancamento('notebook', 'nu5530', 'Notebook', '05/09/2026', 32000, 'parc', parcela('4/10', 320000)),
   lancamento('iof', 'nu5530', 'IOF de compra internacional', '07/12', 587, 'enc'),
   lancamento('posto', 'sa4021', 'Posto Avenida', '12/12', 18000, 'mes'),
-  lancamento('curso', 'sa4021', 'Curso online', '02/02/2026', 14990, 'parc', parcela('11/12', 179880)),
+  lancamento('curso', 'sa4021', 'Curso online', '05/01/2026', 14990, 'parc', parcela('12/12', 179880)),
   lancamento('estorno', 'sa4021', 'Estorno Loja Online', '11/12', -4460, 'est'),
   lancamento('fone', 'it1234', 'Fone de ouvido', '20/11/2026', 8000, 'parc', { ...parcela('2/3', 24000), ...comGabi(3000, 5000) }),
   lancamento('padaria', 'in3456', 'Padaria do Bairro', '15/12', 3000, 'mes', atribuida('g', 3000)),
@@ -87,43 +87,23 @@ function comMaisPessoas(extra = {}) {
 const comAviso = (estado, anterior, texto) =>
   ({ ...estado, toast: { t: texto, volta: Finny.foto(Finny.completar(anterior)) } });
 
-const PARCELAS_FUTURAS = {
-  '2027-01': { fone: '3/3', curso: '12/12', notebook: '5/10', fogao: '4/6' },
-  '2027-02': { notebook: '6/10', fogao: '5/6' },
-  '2027-03': { notebook: '7/10', fogao: '6/6' }
-};
-function previsao(mes) {
-  const posicoes = PARCELAS_FUTURAS[mes], numeroMes = mes.slice(5);
-  const lancs = LANCAMENTOS.filter(l => ['plano', 'academia'].includes(l.id) || posicoes[l.id]).map(l => {
-    const posicao = posicoes[l.id];
-    const futuro = { id: l.id, c: l.c, d: l.d, v: l.v, t: l.t, q: posicao ? l.q : l.q.slice(0, 3) + numeroMes };
-    if (posicao) Object.assign(futuro, { p: posicao, info: l.info });
-    /* O Fogão foi atribuído à Mãe em todas as parcelas. As outras voltam a Você. */
-    if (l.id === 'fogao') Object.assign(futuro, atribuida('m', l.v), { alcance: 'todas' });
-    return futuro;
-  });
-  lancs.push(lancamento('streaming', null, 'Streaming no cartão do Rafael', 'Sua parte · vence em 28/' + numeroMes, 2500, 'rec', { manual: true }));
-  return copiar({ cards: CARTOES, lancs, mes, situacao: 'prevista', hora: 'hoje às 14:02' });
+/* ---------- Virada da fatura ---------- */
+/* Janeiro, o mês seguinte ao aberto: as parcelas que continuam e as compras feitas depois que o Nubank fechou. */
+const PARCELAS_DE_JANEIRO = { fone: '3/3', notebook: '5/10', fogao: '4/6' };
+function janeiro(extra = {}) {
+  const lancs = LANCAMENTOS.filter(l => PARCELAS_DE_JANEIRO[l.id]).map(l => ({ ...l, p: PARCELAS_DE_JANEIRO[l.id] }));
+  lancs.push(
+    lancamento('mercado2', 'nu5530', 'Mercado da Vila', '02/01', 18450, 'mes', comGabi(9225, 9225)),
+    lancamento('cinema', 'nu5530', 'Cinema', '31/12/2026', 5600, 'mes'),
+    lancamento('streaming', null, 'Streaming no cartão do Rafael', 'Sua parte · vence em 28/01', 2500, 'rec', { manual: true })
+  );
+  return copiar({ cards: CARTOES, lancs, mes: '2027-01', limites: LIMITES, ...extra });
 }
-
-/* Santander 4021 tem R$ 12,00 a mais no valor oficial do que no detalhamento. */
-function novembroFechado() {
-  const oficial = { it2345: 24590, nu5530: 59835, sa4021: 32190, it1234: 8000, in3456: 0, sa7788: 21000, c69012: 0 };
-  return copiar({
-    mes: '2026-11', situacao: 'fechada', hora: '03/12 às 09:10',
-    cards: CARTOES.filter(c => c.id !== 'nu6120').map(c => ({ ...c, oficial: oficial[c.id] })),
-    lancs: [
-      lancamento('cinema', 'it2345', 'Cinema', '22/11', 5600, 'mes'),
-      lancamento('plano', 'it2345', 'Plano de celular', '10/11', 10000, 'rec', comGabi(6000, 4000)),
-      lancamento('academia', 'it2345', 'Academia', '05/11', 8990, 'rec'),
-      lancamento('super', 'nu5530', 'Supermercado', '19/11', 27835, 'mes'),
-      lancamento('notebook', 'nu5530', 'Notebook', '05/09/2026', 32000, 'parc', parcela('3/10', 320000)),
-      lancamento('posto', 'sa4021', 'Posto Avenida', '14/11', 16000, 'mes'),
-      lancamento('curso', 'sa4021', 'Curso online', '02/02/2026', 14990, 'parc', parcela('10/12', 179880)),
-      lancamento('fone', 'it1234', 'Fone de ouvido', '20/11/2026', 8000, 'parc', { ...parcela('1/3', 24000), ...atribuida('g', 8000) }),
-      lancamento('fogao', 'sa7788', 'Fogão', '08/10/2026', 21000, 'parc', { ...parcela('2/6', 126000), ...atribuida('m', 21000) })
-    ]
-  });
+/* Dezembro com a fatura de alguns bancos já fechada. Os valores são os mesmos de dezembro(). */
+function comFechados(bancos, extra = {}) {
+  const estado = dezembro(extra);
+  estado.cards.filter(c => bancos.includes(c.n)).forEach(c => { c.fechou = c.n === 'Nubank' ? '30/12' : '31/12'; });
+  return estado;
 }
 
 /* O banco enviou duas compras sem vencimento. Uma ainda espera resposta e a outra já foi marcada como de outra fatura. */
@@ -160,6 +140,6 @@ const adicionando = campos => dezembro({ modal: {
 const login = (campos = {}) => ({ login: campos });
 
 module.exports = { comMaisPessoas, emFoco, listaLonga,
-  copiar, lancamento, atribuida, comGabi, LIMITES, dezembro, alterar, comAviso, previsao,
-  novembroFechado, semVencimento, semResposta, configuracoes, contaCompartilhada, adicionando, comPendente, login
+  copiar, lancamento, atribuida, comGabi, LIMITES, dezembro, alterar, comAviso, janeiro, comFechados,
+  semVencimento, semResposta, configuracoes, contaCompartilhada, adicionando, comPendente, login
 };

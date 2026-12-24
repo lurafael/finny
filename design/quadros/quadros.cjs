@@ -50,16 +50,15 @@ function emOcultos() {
 const BRUNO = { id: 'v', n: 'Bruno' }, MAE = { id: 'm', n: 'Mãe' };
 
 module.exports = [
-  { id: 'g', titulo: 'Geral e vencimentos', fileiras: [
+  { id: 'g', titulo: 'Geral e meses', fileiras: [
     [
       ['Finny-3-Geral', '3 · Geral, fatura em aberto', dezembro()],
-      ['Finny-3-Escolher-Mes', '3 · Calendário aberto', dezembro({ cal: { ano: 2026 } })],
-      ['Finny-3b-Proxima-Fatura', '3b · Janeiro previsto', D.previsao('2027-01')],
-      ['Finny-3b-Fevereiro', '3b · Fevereiro previsto', D.previsao('2027-02')],
-      ['Finny-3c-Mes-Escolhido', '3c · Março, escolhido no calendário', D.previsao('2027-03')],
-      ['Finny-3d-Fatura-Fechada', '3d · Novembro fechado, valor oficial', D.novembroFechado()]
+      ['Finny-3d-Fatura-Fechada', '3d · Nubank fechou, os outros continuam em aberto', D.comFechados(['Nubank'])],
+      ['Finny-3b-Proxima-Fatura', '3b · Janeiro, com as compras depois do fechamento', D.janeiro({ paineis: { Nubank: true } })],
+      ['Finny-3c-Tudo-Fechado', '3c · De volta a dezembro para pagar, tudo fechado', D.comFechados(['Nubank', 'Itaú', 'Santander', 'Inter', 'C6'])]
     ], [
       ['Finny-3-Dois-Limites', '3 · Visão Você, dois limites', dezembro({ visao: 'v' })],
+      ['Finny-3-Ultimas-Parcelas', '3 · Visão Você, Últimas parcelas aberta', dezembro({ visao: 'v', ultimas: true })],
       ['Finny-3-Mais-Pessoas', '3 · Visão Você, seis pessoas e balão aberto', D.comMaisPessoas({ menu: { q: 'resto', id: 'resto' } })],
       ['Finny-3-Um-Limite', '3 · Visão Gabi, um limite', dezembro({ visao: 'g', limites: { ...D.LIMITES, g: { fixos: 20000 } } })],
       ['Finny-3-Sem-Limite', '3 · Visão Gabi, compra dividida em outro cartão e Pix', dezembro({ visao: 'g', paineis: { 'Pix e outros': true } })],

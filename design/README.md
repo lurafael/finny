@@ -13,7 +13,7 @@ As telas estão divididas em seis páginas. Troque de página pelo nome no canto
 | Página | O que tem |
 | --- | --- |
 | [Folha de estilo](https://claude.ai/artifact/SNnRVh4a6497UygEkK8oM5#page-folha) | Cores, tipografia, espaços e todos os componentes, com nome e props para o React. |
-| [Geral e vencimentos](https://claude.ai/artifact/SNnRVh4a6497UygEkK8oM5#page-g) | Fatura em aberto, prevista e fechada, visões por responsável, limites e falhas de leitura. |
+| [Geral e meses](https://claude.ai/artifact/SNnRVh4a6497UygEkK8oM5#page-g) | Fatura em aberto, banco fechado, mês seguinte, visões por responsável, limites e falhas de leitura. |
 | [Revisão na Geral](https://claude.ai/artifact/SNnRVh4a6497UygEkK8oM5#page-r) | Tabs, busca, seleção em lote, menu do responsável e divisão. |
 | [Configurações e acesso](https://claude.ai/artifact/SNnRVh4a6497UygEkK8oM5#page-c) | Arrastar cartões, dar acesso, editar responsável e contas compartilhadas. |
 | [Lançamentos manuais](https://claude.ai/artifact/SNnRVh4a6497UygEkK8oM5#page-m) | Adicionar no cartão, parcelado, Pix e recorrente. |

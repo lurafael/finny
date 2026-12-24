@@ -3,6 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "start": "npm run build && npm run api",
+    "preapi": "npm stop",
+    "api": "dotnet run --project ../api/src/Finny.Api",
+    "stop": "node scripts/parar-finny.mjs",
     "dev": "node node_modules/vite/bin/vite.js --host 127.0.0.1",
     "tipos": "node node_modules/openapi-typescript/bin/cli.js openapi/finny.json -o src/shared/api/esquema.ts",
     "teste": "node node_modules/@playwright/test/cli.js test --reporter=line",

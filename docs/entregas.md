@@ -24,12 +24,12 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | 07.3 · [Fatura certa quando a Pluggy falha](#fatura-certa-quando-a-pluggy-falha) | Ver no Santander as parcelas que continuam em janeiro, cada compra na fatura certa e o painel de compras sem vencimento vazio. Entra após a 07.2 e antes da Spec 08. |
 | 07.4 · [Selecionar vários lançamentos](#selecionar-vários-lançamentos) | Marcar vários lançamentos, atribuir todos de uma vez ou ocultá-los do total, e depois mostrá-los de novo. Entra após a 07.3 e antes da Spec 08. |
 | 07.5 · [Outros cartões e Pix na aba da pessoa](#outros-cartões-e-pix-na-aba-da-pessoa) | Abrir a aba da Mãe e encontrar a parte dela nas compras feitas em cartões de outras pessoas, com o mesmo valor da linha dela na **Geral**. Entra após a 07.4. |
+| 08 · [Virada da fatura e últimas parcelas](#virada-da-fatura-e-últimas-parcelas) | Com um banco fechado e outro aberto, conferir que o total de dezembro não muda, dividir uma compra em janeiro, voltar a dezembro para pagar e ver quanto as próximas duas faturas aliviam. Entra após a 07.5 e antes da Spec 09. |
 | 09 · Compartilhar por responsável para leitura | A conta ADM concede e revoga a leitura por responsável. Com uma segunda conta, confira os cartões vinculados, os valores atribuídos em outras faturas e o bloqueio após a revogação. |
 | 10 · Delegar a revisão por responsável | A conta ADM concede a edição dos cartões de um responsável e verifica que a pessoa pode atribuir ou dividir lançamentos no recorte concedido. |
-| 08 · Conferir uma fatura fechada | Selecionar um vencimento e comparar o valor oficial com os lançamentos persistidos do mesmo ciclo. |
 | 11 · Animar a interface conforme o canvas | Conferir as animações e transições de elementos, menus, botões, campos, carregamento, janelas, painel lateral e avisos nas telas entregues. Com a redução de movimento ativa no sistema, as telas funcionam sem animação. [Folha de estilo do canvas](../design/finny-canvas/project/finny.css) |
 
-**Ordem atual.** Em 23/12/2026, o usuário antecipou as Specs 09 e 10, para as pessoas poderem ajustar os próprios cartões, e deixou a 08 depois delas e a 11, de animações, por último. Os números não mudam (AD-074).
+**Ordem atual.** Em 23/12/2026, o usuário pôs a Spec 08 antes das Specs 09 e 10, com a virada da fatura no lugar da conferência com o valor oficial. A 11, de animações, continua por último. Os números não mudam (AD-074 e AD-085).
 
 **Ideia para o futuro.** Cada pessoa escolhe uma figurinha no lugar da bolinha com a inicial. Ainda sem spec (AD-042).
 
@@ -91,9 +91,9 @@ O [plano](../.specs/features/fatura-certa-sem-pluggy/plan.md) foi aprovado em 22
 
 Referências no canvas: [Seleção em lote](../design/finny-canvas/project/Finny-2n-Selecao-Em-Lote.dc.html) · [Fora do total](../design/finny-canvas/project/Finny-2u-Fora-Do-Total.dc.html)
 
-### Pendência da Spec 08 · Pagamentos do Inter salvos como estorno
+### Pagamentos de fatura reconhecidos em qualquer banco
 
-O Inter envia alguns pagamentos da fatura com a descrição **PAGTO DEBITO AUTOMATICO**. A classificação não reconhece **PAGTO** e salva o pagamento como estorno. Em 23/12/2026, o banco local tinha quatro casos, todos em faturas fechadas, sem efeito na fatura em aberto. Corrigir na Spec 08, antes de comparar o valor oficial com os lançamentos. Se um caso chegar à fatura em aberto, ele reduz o total, e a correção precisa ser antecipada. [PluggyOrigem.cs](../api/src/Finny.Infrastructure/PluggyOrigem.cs)
+Feito em 23/12/2026, como primeira parte da Spec 08. Alguns pagamentos chegam sem a chave da Pluggy e eram salvos como estorno: quatro **PAGTO DEBITO AUTOMATICO** e um **Pagamento PIX**, todos em faturas fechadas. A regra olha primeiro `operationType` e `category`. Sem essa indicação, vale o crédito cujo texto começa com pagamento, pagto, pgto ou débito automático. Os lançamentos já salvos se corrigem na próxima atualização, quando a Pluggy os envia de novo. [PluggyOrigem.cs](../api/src/Finny.Infrastructure/PluggyOrigem.cs)
 
 ### Outros cartões e Pix na aba da pessoa
 
@@ -105,11 +105,19 @@ O Inter envia alguns pagamentos da fatura com a descrição **PAGTO DEBITO AUTOM
 
 A S1 entrega o valor e a lista, e a S2, a busca, a origem e a seleção. Referência: [Aba da Mãe](../.specs/features/outros-cartoes-e-pix/captures/aba-da-mae.png)
 
-### Últimas parcelas
+### Virada da fatura e últimas parcelas
 
-Retomar no planejamento de vencimentos da Spec 08 e definir ali a entrega do bloco **Últimas parcelas**. O canvas mostra o vencimento em que as próximas compras parceladas terminam, a soma das parcelas que saem da fatura seguinte e uma lista com lançamento, cartão e valor.
+**Spec 08.** [Plano](../.specs/features/faturas-e-meses/plan.md) aprovado pelo usuário em 23/12/2026. A [S1](#s1--acompanhar-a-virada-e-voltar-para-pagar) está implementada, e faltam a S2 e a S3. Os [pagamentos de fatura](#pagamentos-de-fatura-reconhecidos-em-qualquer-banco) já estão feitos.
 
-Quando o Finny tiver a última parcela importada, usar o vencimento e o valor dela. Quando houver somente o número, o total de parcelas e o valor da cobrança atual, tratar o vencimento e o valor futuro como estimativas. O valor da última parcela pode ser diferente. O bloco está fora da Spec 07. [Referência no canvas](../design/finny-canvas/project/Finny-3-Dois-Limites.dc.html)
+- **Virada.** O banco que fecha mostra **Fechada** e continua no total, com um botão para o mês seguinte. As setas trocam de mês, que passa a ter o nome das compras (AD-081 e AD-082).
+- **Edição.** Atribuir e dividir valem na fatura fechada e no mês seguinte.
+- **Últimas parcelas.** Na aba da pessoa, uma linha diz quanto as próximas duas faturas aliviam (AD-084).
+- **Sem regra nova.** Nada sai da soma sozinho, e a tela não bloqueia ação na fatura fechada (AD-086 e AD-087).
+- **Fora.** O aviso de diferença com o valor oficial (AD-083) e os limites por pessoa, que viram outra spec.
+
+Referência: [Dezembro com banco fechado](../.specs/features/faturas-e-meses/captures/dezembro-com-banco-fechado.png) · [Janeiro](../.specs/features/faturas-e-meses/captures/janeiro.png) · [Últimas parcelas](../.specs/features/faturas-e-meses/captures/ultimas-parcelas.png)
+
+**Canvas.** Saíram o calendário e os quadros de janeiro previsto, fevereiro, março e novembro fechado. Entraram o banco fechado, janeiro com edição, tudo fechado e **Últimas parcelas** aberta. O total da aba passou a somar **Outros cartões e Pix**, como no app (AD-080). Os 69 quadros foram gerados e medidos em 1280 e 375 px, e os cliques da linha, de **Ver janeiro** e das setas funcionam. O canvas online recebeu tudo em 23/12/2026, com autorização do usuário.
 
 ## Primeira spec
 
@@ -119,13 +127,14 @@ O [guia de telas](guia-de-telas.md) registra a mudança de canvas que dá base a
 
 ## Execução local
 
-Na raiz do Finny, instale as dependências da interface, gere o build e inicie o servidor.
+Na raiz do Finny, instale as dependências da interface na primeira execução. Depois, use `start` para gerar o build, encerrar instâncias locais deste checkout e iniciar o servidor.
 
 ```powershell
 npm.cmd --prefix web ci
-npm.cmd --prefix web run build
-dotnet run --project api/src/Finny.Api
+npm.cmd --prefix web start
 ```
+
+Para encerrar o servidor sem reiniciar, rode `npm.cmd --prefix web stop`.
 
 O servidor atende em HTTPS no endereço de loopback, com o certificado de desenvolvimento do .NET. Se o navegador não confiar nele, rode uma vez:
 
@@ -691,7 +700,7 @@ Pedido do usuário em 23/12/2026. Muda o servidor e a interface, sem migração 
 - **Só consulta.** Para mudar uma compra de outro cartão, a ADM vai à **Geral** ou à aba de quem tem o cartão (AD-077).
 - **Busca.** Encontra o nome, a parte e o valor da compra. As contagens e a origem incluem as linhas novas, e o valor da coluna não muda.
 - **Oculto do total.** A compra oculta em outro cartão não aparece na aba.
-- **Canvas.** Os quadros das abas mostram o grupo novo na cópia local. O envio ao canvas online aguarda o usuário.
+- **Canvas.** Os quadros das abas mostram o grupo novo na cópia local e no canvas online, atualizado em 23/12/2026.
 
 **Verificação.** Passaram 497 testes do servidor e 246 da interface com dados fictícios, além da checagem TypeScript e do pacote da web. A [revisão independente](../.specs/features/outros-cartoes-e-pix/review.md) achou um R$ 0,00 indevido, quando o único Pix da pessoa estava oculto e faltava ler um cartão, e quatro diferenças visuais desta entrega. Tudo isso foi corrigido. Seis diferenças que o app já tinha em relação ao canvas aguardam a decisão do usuário. O contrato gerado pelo servidor é igual a `web/openapi/finny.json`. A jornada foi feita no navegador com a API e o SQLite do Finny e um banco fictício, em 1280 × 900 e 375 × 844. A linha da Mãe na **Geral** e a parte dela na aba mostraram R$ 158,55. Falta a conferência com a fatura real.
 
@@ -720,3 +729,18 @@ Pedido do usuário em 23/12/2026. Muda o servidor e a interface, sem migração 
 **Verificação.** Passaram 504 testes do servidor e 246 da interface, com dados fictícios, além da checagem TypeScript e do build da web. O contrato gerado pelo servidor é igual a `web/openapi/finny.json`. Em uma cópia do banco real, sem consultar a Pluggy, o total de cada aba, a divisão dele e a linha da pessoa na **Geral** conferem.
 
 **Leitura do código.** Comece por `Projetar`, em [ResumoPessoal.cs](../api/src/Finny.Application/ResumoPessoal.cs). A regra está nos testes **19**, em [OutrosCartoesTests.cs](../api/tests/Finny.Tests/OutrosCartoesTests.cs).
+
+## Virada da fatura
+
+### S1 · Acompanhar a virada e voltar para pagar
+
+Implementada em 23/12/2026 na branch local `fix/pagamentos-de-fatura`, critérios 1 a 12 do [plano](../.specs/features/faturas-e-meses/plan.md). Não há migração.
+
+- **Mês.** O topo mostra **Dezembro**, com **vence em janeiro**, e as setas trocam de mês. O mês fica no endereço, junto com a aba da pessoa.
+- **Banco fechado.** Continua na lista, no total e nas abas, com **Fechada em 30/12** e **Ver janeiro**. Com tudo fechado, o título é **Faturas fechadas**.
+- **Virada.** As compras ficam em dezembro até a fatura e as cobranças do banco baterem, em qualquer ordem de chegada.
+- **Até a S2.** Fora do mês inicial, a tela é só para consulta, e **Pix e outros** aparece só no mês inicial.
+
+**Verificação.** Passaram 531 testes do servidor e 258 da interface, com dados fictícios, além da checagem TypeScript. O contrato gerado pelo servidor é o de `web/openapi/finny.json`. As telas em 1280 × 900 e 375 × 844 foram comparadas com as capturas do plano. O usuário conferiu com a fatura real e aprovou em 24/12/2026.
+
+**Leitura do código.** Comece por `Projetar`, em [FaturaAberta.cs](../api/src/Finny.Application/FaturaAberta.cs), e siga para [MesesDaFatura.cs](../api/src/Finny.Application/MesesDaFatura.cs) e [CartoesDoMes.cs](../api/src/Finny.Application/CartoesDoMes.cs). Na tela, o mês entra em [Geral.tsx](../web/src/features/geral/Geral.tsx). A regra da virada está em [ViradaDaFaturaTests.cs](../api/tests/Finny.Tests/ViradaDaFaturaTests.cs), e a navegação, em [virada-da-fatura.spec.ts](../web/tests/virada-da-fatura.spec.ts).

@@ -11,6 +11,9 @@ public sealed class FaturasDoBanco(IEnumerable<FaturaFechada> faturas)
 
     public IEnumerable<FaturaFechada> DaConta((string Conexao, string Credito) conta) => porConta[conta];
 
+    /// <summary>A fatura que o banco informou já chegou. Ela pode vir em uma leitura depois da cobrança.</summary>
+    public bool Conhece((string Conexao, string Credito) conta, string referencia) => porConta[conta].Any(item => item.Referencia == referencia);
+
     /// <summary>O mês da última fatura do banco na conta e todos os anteriores estão fechados.</summary>
     public bool Fechou((string Conexao, string Credito) conta, string mes) =>
         porConta[conta].LastOrDefault() is { } ultima && string.CompareOrdinal(mes, ultima.Mes) <= 0;
@@ -26,6 +29,7 @@ public sealed record CobrancaADecidir(Guid Id, string? MesSalvo, Ocorrencia Ocor
 /// Decide em qual fatura cada cobrança entra. A ordem é a fatura informada pelo banco, a resposta da pessoa, a previsão do
 /// banco, a sequência das parcelas e o fechamento. A previsão que repete a fatura da parcela anterior cede à sequência, salvo
 /// na antecipação e na compra estornada. Sem nenhum desses dados, a compra fica sem mês e a pessoa responde.
+/// Na virada, a fatura e a referência dela nas cobranças podem chegar em leituras diferentes. Até as duas baterem, vale o mês salvo.
 /// </summary>
 public static class MesDaFatura
 {
@@ -41,6 +45,8 @@ public static class MesDaFatura
         var conta = (primeira.Conexao, primeira.Credito);
         var fechadas = faturas.DaConta(conta).ToArray();
         var oficiais = fechadas.ToDictionary(item => item.Referencia, item => item.Mes);
+        var referidas = cobrancas.Select(item => item.Ocorrencia.Cobranca)
+            .Where(cobranca => cobranca is { FaturaOficial: not null, Natureza: not Natureza.Pagamento }).Select(cobranca => cobranca.FaturaOficial!).ToHashSet();
         var confiavel = PrevisaoConfiavel(cobrancas, oficiais);
         var anteriores = new ParcelasAnteriores(cobrancas);
 
@@ -48,13 +54,18 @@ public static class MesDaFatura
         {
             var cobranca = item.Ocorrencia.Cobranca;
             var mes = cobranca.FaturaOficial is { } oficial ? (oficiais.TryGetValue(oficial, out var informado) ? informado : item.MesSalvo)
-                : !item.Reavaliar ? item.MesSalvo
+                : !item.Reavaliar || Virando(item.MesSalvo) ? item.MesSalvo
                 : Previsto(cobranca) is { } previsto && !anteriores.Repete(item, previsto) ? previsto
                 : anteriores.Seguir(item) ?? PeloFechamento(cobranca);
             decididos[item.Id] = mes;
             anteriores.Registrar(item, ComResposta(mes, null, item.Ocorrencia.Resposta).Mes);
         }
         return decididos;
+
+        // A fatura que fechou o mês chegou, e nenhuma cobrança traz ainda a referência dela. O pagamento pode citar outra fatura.
+        bool Virando(string? mes) => mes is not null &&
+            fechadas.FirstOrDefault(item => string.CompareOrdinal(mes, item.Mes) <= 0) is { } fechou &&
+            !fechadas.Any(item => item.Mes == fechou.Mes && referidas.Contains(item.Referencia));
 
         string? Previsto(CobrancaBancaria cobranca) =>
             confiavel && cobranca.MesPrevisto is { } previsto && !faturas.Fechou(conta, previsto) ? previsto : null;

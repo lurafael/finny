@@ -2,6 +2,7 @@ import { escrever, requisitar } from './cliente';
 import type { components } from './esquema';
 
 export type Fatura = components['schemas']['FaturaAberta'];
+export type Mes = components['schemas']['MesDaTela'];
 export type CartaoDaVisao = components['schemas']['CartaoDaVisao'];
 export type Cartao = components['schemas']['CartaoExibido'];
 export type Banco = components['schemas']['BancoDaLista'];
@@ -46,8 +47,8 @@ export async function comPrazo<Resposta = Fatura>(signal: AbortSignal, chamar: (
   }
 }
 
-/** A visão pedida. Sem `responsavelId`, é a Geral. Sem `cartoes`, vale a visão inteira. */
-export interface Recorte { responsavelId?: string; cartoes?: string[] }
+/** A visão pedida. Sem `mes`, vale o mês inicial. Sem `responsavelId`, é a Geral. Sem `cartoes`, vale a visão inteira. */
+export interface Recorte { mes?: string; responsavelId?: string; cartoes?: string[] }
 
 const VOCE = '00000000-0000-0000-0000-000000000000';
 
@@ -63,9 +64,9 @@ export const avisoDaAba = (mensagem: string, responsavelId?: string) =>
   responsavelId && responsavelId !== VOCE ? mensagem.replace(/(?<= (?:de|com|para) )Você$/, 'Lucas') : mensagem;
 
 /** O recorte define os valores e a lista. Com critérios, só a lista muda. */
-export async function consultarFatura(signal: AbortSignal, { responsavelId, cartoes, criterios }: Recorte & { criterios?: Criterios } = {}) {
+export async function consultarFatura(signal: AbortSignal, { mes, responsavelId, cartoes, criterios }: Recorte & { criterios?: Criterios } = {}) {
   const { origem = 'tudo', ...daLista } = criterios ?? {};
-  const consulta = new URLSearchParams({ ...daLista, ...(origem !== 'tudo' && { origem }), ...(responsavelId && { responsavelId }) });
+  const consulta = new URLSearchParams({ ...daLista, ...(origem !== 'tudo' && { origem }), ...(mes && { mes }), ...(responsavelId && { responsavelId }) });
   cartoes?.forEach(id => consulta.append('cartaoId', id));
   const parametros = consulta.toString();
   const fatura = await comPrazo(signal, limite => requisitar('/api/faturas/aberta' + (parametros && '?' + parametros), { signal: limite }));

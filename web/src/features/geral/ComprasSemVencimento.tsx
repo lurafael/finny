@@ -39,7 +39,7 @@ export function ComprasSemVencimento({ fatura, bloqueado, salvando, falha, respo
   const aResponder = compras.filter(compra => !compra.outraFatura).length;
   return (
     <section className="painel sem-vencimento" id={ID_DAS_PERGUNTAS} aria-label="Compras sem vencimento" tabIndex={-1}>
-      <h2>{aResponder ? `Entram na fatura de ${fatura.vencimentoExibicao?.toLowerCase()}?` : 'Compras de outra fatura'}</h2>
+      <h2>{aResponder ? `Entram na fatura de ${fatura.mes?.nomeComAno.toLowerCase()}?` : 'Compras de outra fatura'}</h2>
       <p>{aResponder ? 'O banco não informou o vencimento destas compras. Elas ficam fora do total até você responder.'
         : 'Você marcou estas compras como de outra fatura. Elas estão fora do total.'}</p>
       <ul>{compras.map(compra => <Linha key={compra.id} compra={compra} bloqueado={bloqueado} salvando={salvando === compra.id}
