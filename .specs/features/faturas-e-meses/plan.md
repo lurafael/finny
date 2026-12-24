@@ -3,7 +3,7 @@
 [Índice do Finny](../../../README.md) · [Estado do projeto](../../STATE.md#handoff) · [Roteiro](../../../docs/entregas.md#virada-da-fatura-e-últimas-parcelas)
 
 **Approved**: 2026-12-23 - user: "mas ai a gnt vai ajustando, n quero ficar criando regra, termina a spec ai", em resposta a "Posso simplificar o plano assim e já registrar como aprovado?" Vale para a S1, a S2 e a S3.
-**S4:** acrescentada em 2026-12-24, a pedido do usuário (AD-088). As três perguntas foram respondidas em 2026-12-24 (AD-089). Aguarda a aprovação, com a pergunta de [Open questions](#assumptions). Nenhum código da S4 começa antes disso.
+**S4:** acrescentada em 2026-12-24, a pedido do usuário (AD-088). As três primeiras perguntas foram respondidas em 2026-12-24 (AD-089). **Approved**: 2026-12-24 - user: "A S4 está aprovada, com estas respostas às perguntas do plano" (AD-091).
 **S5:** acrescentada em 2026-12-24, a pedido do usuário (AD-090). Aguarda a aprovação, com as perguntas dela em [Open questions](#assumptions).
 **Settled mid-build:** S3, 2026-12-24 - `UltimasParcelas` vem nulo quando a linha não aparece. O estorno desconta da parcela quando traz a mesma compra e o mesmo número, também se for parcial. Duas compras iguais no mesmo dia, com estorno, viram uma linha com o valor líquido, porque o banco não diz de qual ele é (critério 23). O nome sai sem o número da parcela, como no canvas (critério 22). S2, 2026-12-24 - a tela envia sempre o mês que mostra, também no inicial, para continuar nele quando a atualização o fecha (critério 14). O estado anterior dos recorrentes já criados fica em `OperacoesDeLancamentos`, sem migração (critério 19). O aviso da compra que não está mais no mês passa a dizer **A compra saiu desta fatura.**, porque a fatura pode estar fechada. S1, 2026-12-23
 - `Mes` leva também o nome com o ano, se é o mês inicial e se todas as faturas fecharam. `VencimentoExibicao` saiu do topo da resposta, porque o nome vem de `Mes`. `Fechada` é um objeto com a data, que pode ser nula: assim, fechada sem data não se confunde com aberta.
@@ -13,7 +13,7 @@
 - `CartoesDoMes` já reúne o cartão aberto por resposta em qualquer mês. `AbrirCartoesConfirmados` ficou como estava.
 **Review:** not sent
 **Fix pass:** none yet
-**Break the plan:** round 1 - critical: 2 - a fatura que chega antes do `billId` levava as compras para janeiro: elas ficam no mês salvo (criterion 9); compras idênticas recriadas pela Pluggy sumiam do banco fechado: a regra que tirava da soma o que o banco parou de enviar saiu do plano, a pedido do usuário (criterion 9, AD-087). High: 5, todas incorporadas - `billId` antes da fatura (criterion 9), resposta das edições no mês da tela (criterion 14), Pix recorrente mudado em um mês passado (criterion 19), conexão recriada e cartão aberto por resposta (criterion 8). S4 e S5, round 1 em 2026-12-24 - critical: 0. High: 5 - editar a compra dividida com o filtro ativo falhava, porque `Valor` viraria a parte: ele continua inteiro, e a parte vem em campo próprio (criterion 40); o filtro se desligava após uma edição (criterion 42); cartão sem nada da pessoa ficava na tela com aviso falso (criterion 39); limite de quem não tem cartão nunca aparecia (pergunta 4); compra estornada continuava gastando o limite (pergunta 5)
+**Break the plan:** round 1 - critical: 2 - a fatura que chega antes do `billId` levava as compras para janeiro: elas ficam no mês salvo (criterion 9); compras idênticas recriadas pela Pluggy sumiam do banco fechado: a regra que tirava da soma o que o banco parou de enviar saiu do plano, a pedido do usuário (criterion 9, AD-087). High: 5, todas incorporadas - `billId` antes da fatura (criterion 9), resposta das edições no mês da tela (criterion 14), Pix recorrente mudado em um mês passado (criterion 19), conexão recriada e cartão aberto por resposta (criterion 8). S4 e S5, round 1 em 2026-12-24 - critical: 0. High: 5 - editar a compra dividida com o filtro ativo falhava, porque `Valor` viraria a parte: ele continua inteiro, e a parte vem em campo próprio (criterion 40); o filtro se desligava após uma edição (criterion 42); cartão sem nada da pessoa ficava na tela com aviso falso (criterion 39); limite de quem não tem cartão nunca aparecia: só quem tem cartão vinculado tem limite (criterion 33); compra estornada continuava gastando o limite: o estorno devolve o valor (criterion 28)
 
 ## Problem
 
@@ -142,8 +142,8 @@ O estado é de cada conta de crédito. Em **Virando**, os valores ficam no mês 
 | `GET /api/faturas/aberta` | Os parâmetros atuais e `mes`, no formato `2027-01`. Sem ele, vale o mês inicial | `FaturaAberta` com os campos da door 1 | 200, 400 `mes` malformado, 401, 404 mês ou aba indisponível | Sessão da ADM |
 | `POST /api/faturas/aberta/lancamentos/lote/previa` | Os filtros ganham `mes` | Sem mudança | 200, 400, 401, 404, 409 | Sessão da ADM |
 | Rotas de edição, desfazimento, **Pix e outros** e atualização que devolvem a fatura | `mes` opcional na consulta. A gravação continua pelo ID | A fatura do mês pedido. Sem `mes`, a do inicial | Os atuais (401, 404 e 409 incluídos), e 400 `mes` malformado | Sessão da ADM |
-| `GET /api/configuracoes/cartoes` (S4) | Sem mudança | Cada responsável ganha os limites e a versão deles | 200, 401, como hoje | Sessão da ADM |
-| `POST /api/configuracoes/responsaveis/{id}/limites` (S4) | Um valor em centavos ou nulo por categoria, e a versão lida | Os limites gravados e a versão nova | 200, 400 valor inválido, 401, 403, 404 responsável desconhecido, 409 versão diferente | Sessão da ADM |
+| `GET /api/configuracoes/cartoes` (S4) | Sem mudança | Cada responsável com cartão vinculado ganha os limites e a versão deles. Sem cartão, eles vêm nulos | 200, 401, como hoje | Sessão da ADM |
+| `POST /api/configuracoes/responsaveis/{id}/limites` (S4) | Um valor em centavos ou nulo por categoria, e a versão lida | Os limites gravados e a versão nova | 200, 400 valor inválido, 401, 403, 404 responsável desconhecido, 409 versão diferente ou pessoa sem cartão vinculado | Sessão da ADM |
 | `GET /api/faturas/aberta` e `POST /api/faturas/aberta/lancamentos/lote/previa` (S5) | `origem` aceita também `da-pessoa`, só com `responsavelId` | Cada lançamento ganha `ParteDaPessoa` com essa origem. `Valor` não muda | 200, 400 origem desconhecida ou `da-pessoa` sem pessoa, 401, 404 | Sessão da ADM |
 
 ## Landing
@@ -152,6 +152,7 @@ O estado é de cada conta de crédito. Em **Virando**, os valores ficam no mês 
 | --- | --- | --- |
 | 1 · Contrato da resposta | `Mes`: identificador, nome por extenso, mês do vencimento, anterior e próximo, com identificador e nome. Cada item de `Bancos` e de `Cartoes`: `Fechada`, com a data ou nula. `UltimasParcelas`: até dois grupos, com mês em que terminam, mês que alivia, total e linhas | Uma rota própria para o histórico duplicaria o contrato inteiro e as regras de aba, filtro e busca |
 | 2 · Tabela dos limites (S4) | `limites_do_responsavel`: chave `conta_id` + `responsavel_id`, `parcelados_centavos` e `compras_do_mes_centavos` nulos quando não há limite, e `versao`. **Você** usa o identificador fixo `Responsavel.Voce.Id` | Colunas em `responsaveis`: **Você** não tem linha nessa tabela |
+| 3 · Limite na resposta da fatura (S4) | Cada item de `ResumoPessoal.Gastos` ganha `Limite`, nulo quando não há barra: `Situacao` (`dentro`, `quase` ou `estourou`), `Porcentagem`, `Diferenca` (quanto resta ou passou, sempre positivo), `Valor` do limite e `OutrosCartoes`, nulo quando é zero | A tela calcular a barra: a regra ficaria fora dos testes do servidor |
 
 - Nothing else in this change is hard to reverse
 
@@ -241,14 +242,17 @@ A ADM define os limites de uma pessoa em **Configurações** e vê na aba dela q
    - gasto de R$ 619,80 com limite de R$ 1.600,00 → **R$ 980,20 disponível de R$ 1.600,00**
    - o mesmo gasto e mais R$ 60,00 de **Compras do mês** em cartão de outra pessoa → **Parcelados e recorrentes** não muda, e **Compras do mês** desconta os R$ 60,00
    - parte em outros cartões diferente de zero → a coluna diz **Inclui R$ 60,00 em outros cartões**
-   - compra oculta do total, em qualquer cartão → fora do limite; encargos → fora; estornos → conforme a pergunta 5
+   - compra oculta do total, em qualquer cartão → fora do limite, junto com o estorno dela; encargos → fora
+   - estorno ligado a uma compra → devolve o valor ao limite, na categoria da compra e na parte de quem ficou com o estorno. O valor da coluna não muda. Compra de R$ 100,00 em 2x, com a parcela de R$ 50,00 estornada → **Parcelados e recorrentes** continua com R$ 50,00, e o limite conta R$ 0,00
+   - o Finny liga o estorno à compra só nas parceladas, quando há um de cada. O estorno à vista não diz de qual compra é, e não muda o limite
 29. WHEN o gasto chega a 90% do limite THEN a coluna SHALL mostrar **Quase no limite**. IF ele passa do limite THEN SHALL mostrar **Estourou**, a barra cheia e o valor **acima**, conforme a [folha da Geral](../../../design/finny-canvas/project/Finny-DS-Geral.dc.html). A porcentagem é arredondada para o inteiro mais próximo.
    - limite de R$ 100,00: R$ 89,00 → sem etiqueta; R$ 90,00 → **Quase no limite**; R$ 100,00 → **Quase no limite** e **R$ 0,00 disponível**; R$ 100,01 → **Estourou** e **R$ 0,01 acima**
 30. IF a categoria não tem limite THEN a coluna SHALL ficar como hoje, conforme [Gabi, um limite](../../../design/finny-canvas/project/Finny-3-Um-Limite.dc.html). IF o valor da coluna está **Indisponível** THEN a barra e a etiqueta SHALL NOT aparecer. IF falta a leitura de um cartão de outra pessoa THEN vale a soma conhecida, sem aviso, como em **Outros cartões e Pix** (AD-061 e AD-078). **Outros cartões e Pix** não tem limite.
 31. O Finny SHALL aplicar o limite atual a todos os meses, abertos ou fechados, comparando com o gasto de cada mês.
    - mudar o limite de R$ 500,00 para R$ 600,00 em janeiro → dezembro também passa a comparar com R$ 600,00
 32. WHILE a ADM marca só alguns cartões a barra, a etiqueta e o valor disponível SHALL ficar escondidos, porque a coluna mostra só uma parte do gasto. A busca e a categoria da lista não mudam a faixa.
-33. O Finny SHALL mostrar em **Configurações**, na coluna de cada pessoa, inclusive **Você**, os dois limites ou **Sem limite**, conforme [Cartões](../../../design/finny-canvas/project/Finny-1-Cartoes.dc.html). WHEN a ADM usa a engrenagem THEN SHALL abrir a gaveta **Editar responsável**, conforme [Responsável](../../../design/finny-canvas/project/Finny-1b-Responsavel.dc.html), com o nome só para leitura e os limites preenchidos.
+33. O Finny SHALL mostrar em **Configurações**, na coluna de cada pessoa com cartão vinculado, inclusive **Você**, os dois limites ou **Sem limite**, conforme [Cartões](../../../design/finny-canvas/project/Finny-1-Cartoes.dc.html). WHEN a ADM usa a engrenagem THEN SHALL abrir a gaveta **Editar responsável**, conforme [Responsável](../../../design/finny-canvas/project/Finny-1b-Responsavel.dc.html), com o nome só para leitura e os limites preenchidos. IF a pessoa não tem cartão vinculado THEN a coluna SHALL NOT ter a engrenagem nem os limites, e ela continua sem aba.
+   - o último cartão da Gabi vai para Você → os limites dela somem da coluna, continuam salvos e voltam com o próximo cartão
 34. WHEN a ADM usa **Salvar** THEN o Finny SHALL gravar os dois limites, fechar a gaveta, mostrar os valores na coluna e avisar **Gabi atualizado**, com o nome da pessoa. O campo em branco tira o limite. IF o valor não é válido THEN o campo SHALL mostrar **Use o formato 1.600,00.**, e **Salvar** fica desabilitado.
    - `1.600,00` e `1600` → aceitos; `2,0,0`, `0` e `-10` → recusados; acima de R$ 999.999,99 → **Informe um valor de até R$ 999.999,99.**
    - **Cancelar**, **Fechar** e Esc → nada é gravado
@@ -286,14 +290,14 @@ Na aba, a ADM esconde o que é só de outras pessoas e confere os lançamentos d
 2. **S1.** Servidor, contrato e tela, critérios 1 a 12. A edição fora do mês inicial fica desligada até a S2.
 3. **S2.** Edição e Pix por mês, critérios 13 a 20.
 4. **S3.** Últimas parcelas, critérios 21 a 27.
-5. **S4.** Limites por pessoa, critérios 28 a 37. Entra depois da S3 e antes da revisão independente, que cobre a spec inteira. Só começa depois de aprovada.
+5. **S4.** Limites por pessoa, critérios 28 a 37. Entra depois da S3 e antes da revisão independente, que cobre a spec inteira. Aprovada em 24/12/2026.
 6. **S5.** Filtro da pessoa, critérios 38 a 44, depois da S4 e antes da revisão. O quadro do canvas é atualizado antes do código, com a aprovação do usuário.
 
 Em 24/12/2026, o usuário aprovou a S1 e pediu o PR dela antes das outras: "ja fiz a etapa 1, pode aprovar e fazer o pr". No mesmo dia, aprovou a S2 e liberou a S3: "pode finalizar qdo puder e ir para a s3, a s2 esta show". Depois de conferir a S3 com a fatura real, também a aprovou: "Bateu, aprovo". O reconhecimento dos pagamentos em qualquer banco já está [feito](../../../docs/entregas.md#pagamentos-de-fatura-reconhecidos-em-qualquer-banco).
 
 ## Verification
 
-- **Servidor.** xUnit em `api/tests/Finny.Tests`. A regra principal é a virada: dois bancos no mesmo mês, um fecha, e o total, as abas e as edições continuam iguais, com a fatura e o `billId` chegando juntos e em cada uma das duas ordens. Cobrir também os exemplos dos critérios 3, 9, 16, 19 e 23. Na S4, os dos critérios 28, 29, 31, 32, 34, 35 e 36. Na S5, os dos critérios 39 a 43.
+- **Servidor.** xUnit em `api/tests/Finny.Tests`. A regra principal é a virada: dois bancos no mesmo mês, um fecha, e o total, as abas e as edições continuam iguais, com a fatura e o `billId` chegando juntos e em cada uma das duas ordens. Cobrir também os exemplos dos critérios 3, 9, 16, 19 e 23. Na S4, os dos critérios 28 a 36. Na S5, os dos critérios 39 a 43.
 - **Interface.** Playwright em `web/tests`, com dados fictícios, nos critérios 4 a 7, 12, 14, 18, 21, 22, 26 e 27. Na S4, 28 a 30, 32 a 35 e 37. Na S5, 38 a 44.
 - **Fatura real.** Em uma cópia do banco local, simular o fechamento de dezembro banco a banco. No fechamento de verdade, o usuário compara com as faturas.
 
@@ -322,21 +326,18 @@ Em 24/12/2026, o usuário aprovou a S1 e pediu o PR dela antes das outras: "ja f
 | Pix recorrente mudado em um mês passado | **Este e os próximos** muda também os meses já criados, e **Compra do mês** os retira | O nome da opção promete os próximos, e a seleção em lote já age assim | y |
 | Data no topo | **vence em janeiro** no topo e o dia em cada cartão | Os bancos vencem em dias diferentes: 02, 05 e 07 | y |
 | S4 · O que conta no limite | Os cartões da pessoa e a parte dela em cartões de outras pessoas, por categoria. **Pix e outros** não conta | O usuário escolheu. Assim o limite alcança quem gasta mais em cartões de outras pessoas, como a Mãe | y |
-| S4 · Explicar a soma | Linha **Inclui R$ X em outros cartões** abaixo do limite | O valor da coluna continua só com os cartões da pessoa | n |
+| S4 · Explicar a soma | Linha **Inclui R$ X em outros cartões** abaixo do limite | O valor da coluna continua só com os cartões da pessoa | y |
 | S5 · Nome nas outras abas | **Somente de Gabi**, com o nome da pessoa | «Meus» só faz sentido na aba **Você** | n |
 | S5 · Valor da compra dividida | A parte da pessoa, com **Compra de R$ X** abaixo do nome | Assim o subtotal do banco diz quanto é dela | n |
-| S4 · Pessoa com limite e sem cartão | Ela ganha uma aba, com a parte dela em outros cartões e **Pix e outros** | Hoje só tem aba quem tem cartão no mês, e o limite nunca apareceria | n |
-| S4 · Estorno | O estorno ligado a uma compra desconta do limite na categoria dela. O valor da coluna não muda | Uma compra cancelada não é gasto | n |
+| S4 · Pessoa com limite e sem cartão | Limite é só para quem tem cartão vinculado. Sem cartão, não há aba nem opção de limite | O usuário escolheu. Sem aba, o limite nunca apareceria | y |
+| S4 · Estorno | O estorno ligado a uma compra desconta do limite na categoria dela. O valor da coluna não muda | Uma compra cancelada não é gasto | y |
 | S4 · Limite em cada mês | Um valor só, igual em todos os meses | A ADM não precisa cadastrar de novo a cada virada. O mês antigo passa a comparar com o limite novo | y |
 | S4 · Gaveta **Editar responsável** | Só os limites. O nome fica só para leitura, e **Excluir** não aparece | Renomear e excluir são outra jornada | y |
 
-**Open questions:** cinco, `blocks` só a fatia de cada uma. Nenhuma trava a S3.
+**Open questions:** duas, `blocks` só a S5. As perguntas 1, 4 e 5, da S4, foram respondidas em 24/12/2026 (AD-091).
 
-1. A coluna com limite pode ganhar a linha **Inclui R$ 60,00 em outros cartões**, que o canvas não desenha? Recomendação: sim. Sem ela, o valor da coluna somado ao **disponível** não fecha com o limite.
 2. S5: nas abas das outras pessoas, o filtro se chama **Somente de Gabi**? Recomendação: sim.
 3. S5: com o filtro ativo, a compra dividida mostra só a parte da pessoa? Recomendação: sim.
-4. S4: quem tem limite e não tem cartão ganha uma aba? Recomendação: sim. A alternativa é avisar em **Configurações** que o limite só aparece para quem tem cartão.
-5. S4: o estorno de uma compra devolve o valor ao limite? Recomendação: sim. A resposta ajusta os critérios 28 e 36.
 
 ## Answers
 
@@ -361,6 +362,10 @@ Em 24/12/2026, o usuário aprovou a S1 e pediu o PR dela antes das outras: "ja f
 - O que conta no limite, com o mesmo limite em todos os meses e a gaveta só com limites: "Contar outros cartões. O limite soma também a parte em cartões de outras pessoas; o resto igual" - criteria 28, 31, 33 / AD-089.
 - Filtro da aba, com a imagem do controle atual: "Esse cara q eu fiz um quadrado é meio inutil do jeito q ta mas seria mto util trocar para "Tudo", "Somente meus lançamentos" que viria só oq estou fazendo parte, seja dividido ou só eu entende? No geral pode deixar como esta ou sugerrir algo" e "Gostaria q fosse incluido junto dessa s4 se possivel ou ter uma s5." - criteria 38 a 44 / AD-090.
 
+- Pergunta 1, a linha que explica a soma: "sim, mostrar "Inclui R$ X em outros cartões"" - criterion 28 / AD-091.
+- Pergunta 4, limite de quem não tem cartão: "não. Limite é só para quem tem cartão vinculado. Quem não tem não ganha aba nem opção de limite em Configurações." - criterion 33 / AD-091.
+- Pergunta 5, estorno: "sim, o estorno de uma compra devolve o valor ao limite." - criterion 28 / AD-091.
+
 ## Differences from the source
 
 None - the product matches the source, nas S1 a S3. Na S4:
@@ -369,7 +374,8 @@ None - the product matches the source, nas S1 a S3. Na S4:
 | --- | --- | --- |
 | Gaveta com nome editável e **Excluir** | Nome só para leitura, sem **Excluir** | y - AD-089 |
 | Limite comparado só com o valor da coluna | Limite que soma também a parte em outros cartões | y - AD-089 |
-| Nenhuma explicação da soma | **Inclui R$ X em outros cartões** | n - pergunta 1 |
+| Nenhuma explicação da soma | **Inclui R$ X em outros cartões** | y - AD-091 |
+| Engrenagem e limites em todas as colunas | Só na coluna de quem tem cartão vinculado | y - AD-091 |
 | Na aba, **Tudo**, **Cartões** e **Outros cartões e Pix** | S5: **Tudo** e **Somente meus lançamentos** | y - AD-090 |
 
 Os quadros anteriores do canvas mostravam outra navegação e outra fatura fechada. Eles foram atualizados com o que o usuário decidiu (AD-081 a AD-084), e não há diferença entre o canvas local e este plano.
