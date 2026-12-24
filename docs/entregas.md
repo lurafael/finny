@@ -24,7 +24,7 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | 07.3 · [Fatura certa quando a Pluggy falha](#fatura-certa-quando-a-pluggy-falha) | Ver no Santander as parcelas que continuam em janeiro, cada compra na fatura certa e o painel de compras sem vencimento vazio. Entra após a 07.2 e antes da Spec 08. |
 | 07.4 · [Selecionar vários lançamentos](#selecionar-vários-lançamentos) | Marcar vários lançamentos, atribuir todos de uma vez ou ocultá-los do total, e depois mostrá-los de novo. Entra após a 07.3 e antes da Spec 08. |
 | 07.5 · [Outros cartões e Pix na aba da pessoa](#outros-cartões-e-pix-na-aba-da-pessoa) | Abrir a aba da Mãe e encontrar a parte dela nas compras feitas em cartões de outras pessoas, com o mesmo valor da linha dela na **Geral**. Entra após a 07.4. |
-| 08 · [Virada da fatura e últimas parcelas](#virada-da-fatura-e-últimas-parcelas) | Com um banco fechado e outro aberto, conferir que o total de dezembro não muda, dividir uma compra em janeiro, voltar a dezembro para pagar e ver quanto as próximas duas faturas aliviam. Entra após a 07.5 e antes da Spec 09. |
+| 08 · [Virada da fatura e últimas parcelas](#virada-da-fatura-e-últimas-parcelas) | Com um banco fechado e outro aberto, conferir que o total de dezembro não muda, dividir uma compra em janeiro, voltar a dezembro para pagar, ver quanto as próximas duas faturas aliviam e, com um limite definido para a pessoa, quanto resta dele. Entra após a 07.5 e antes da Spec 09. |
 | 09 · Compartilhar por responsável para leitura | A conta ADM concede e revoga a leitura por responsável. Com uma segunda conta, confira os cartões vinculados, os valores atribuídos em outras faturas e o bloqueio após a revogação. |
 | 10 · Delegar a revisão por responsável | A conta ADM concede a edição dos cartões de um responsável e verifica que a pessoa pode atribuir ou dividir lançamentos no recorte concedido. |
 | 11 · Animar a interface conforme o canvas | Conferir as animações e transições de elementos, menus, botões, campos, carregamento, janelas, painel lateral e avisos nas telas entregues. Com a redução de movimento ativa no sistema, as telas funcionam sem animação. [Folha de estilo do canvas](../design/finny-canvas/project/finny.css) |
@@ -107,13 +107,14 @@ A S1 entrega o valor e a lista, e a S2, a busca, a origem e a seleção. Referê
 
 ### Virada da fatura e últimas parcelas
 
-**Spec 08.** [Plano](../.specs/features/faturas-e-meses/plan.md) aprovado pelo usuário em 23/12/2026. A [S1](#s1--acompanhar-a-virada-e-voltar-para-pagar) e a [S2](#s2--arrumar-cada-mês) estão implementadas, e falta a S3. Os [pagamentos de fatura](#pagamentos-de-fatura-reconhecidos-em-qualquer-banco) já estão feitos.
+**Spec 08.** [Plano](../.specs/features/faturas-e-meses/plan.md) aprovado pelo usuário em 23/12/2026. A [S1](#s1--acompanhar-a-virada-e-voltar-para-pagar) e a [S2](#s2--arrumar-cada-mês) estão implementadas. Faltam a S3 e a S4, e a S4 aguarda a aprovação do usuário. Os [pagamentos de fatura](#pagamentos-de-fatura-reconhecidos-em-qualquer-banco) já estão feitos.
 
 - **Virada.** O banco que fecha mostra **Fechada** e continua no total, com um botão para o mês seguinte. As setas trocam de mês, que passa a ter o nome das compras (AD-081 e AD-082).
 - **Edição.** Atribuir e dividir valem na fatura fechada e no mês seguinte.
 - **Últimas parcelas.** Na aba da pessoa, uma linha diz quanto as próximas duas faturas aliviam (AD-084).
+- **Limites.** Na S4, a ADM define em **Configurações** um limite para **Parcelados e recorrentes** e outro para **Compras do mês**. A aba da pessoa mostra quanto resta, **Quase no limite** ou **Estourou** (AD-088). [Critérios](../.specs/features/faturas-e-meses/plan.md#s4-combinar-limites-por-pessoa-e-ver-quanto-resta-p1)
 - **Sem regra nova.** Nada sai da soma sozinho, e a tela não bloqueia ação na fatura fechada (AD-086 e AD-087).
-- **Fora.** O aviso de diferença com o valor oficial (AD-083) e os limites por pessoa, que viram outra spec.
+- **Fora.** O aviso de diferença com o valor oficial (AD-083).
 
 Referência: [Dezembro com banco fechado](../.specs/features/faturas-e-meses/captures/dezembro-com-banco-fechado.png) · [Janeiro](../.specs/features/faturas-e-meses/captures/janeiro.png) · [Últimas parcelas](../.specs/features/faturas-e-meses/captures/ultimas-parcelas.png)
 

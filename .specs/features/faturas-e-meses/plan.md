@@ -1,8 +1,9 @@
-# Spec 08 · Virada da fatura e últimas parcelas
+# Spec 08 · Virada da fatura, últimas parcelas e limites
 
 [Índice do Finny](../../../README.md) · [Estado do projeto](../../STATE.md#handoff) · [Roteiro](../../../docs/entregas.md#virada-da-fatura-e-últimas-parcelas)
 
-**Approved**: 2026-12-23 - user: "mas ai a gnt vai ajustando, n quero ficar criando regra, termina a spec ai", em resposta a "Posso simplificar o plano assim e já registrar como aprovado?"
+**Approved**: 2026-12-23 - user: "mas ai a gnt vai ajustando, n quero ficar criando regra, termina a spec ai", em resposta a "Posso simplificar o plano assim e já registrar como aprovado?" Vale para a S1, a S2 e a S3.
+**S4:** acrescentada em 2026-12-24, a pedido do usuário (AD-088). Aguarda as respostas de [Open questions](#assumptions) e a aprovação. Nenhum código da S4 começa antes disso.
 **Settled mid-build:** S2, 2026-12-24 - a tela envia sempre o mês que mostra, também no inicial, para continuar nele quando a atualização o fecha (critério 14). O estado anterior dos recorrentes já criados fica em `OperacoesDeLancamentos`, sem migração (critério 19). O aviso da compra que não está mais no mês passa a dizer **A compra saiu desta fatura.**, porque a fatura pode estar fechada. S1, 2026-12-23
 - `Mes` leva também o nome com o ano, se é o mês inicial e se todas as faturas fecharam. `VencimentoExibicao` saiu do topo da resposta, porque o nome vem de `Mes`. `Fechada` é um objeto com a data, que pode ser nula: assim, fechada sem data não se confunde com aberta.
 - Quando os cartões de um banco fecham em dias diferentes, a linha do banco diz só **Fechada**, e cada cartão mostra o dia dele.
@@ -11,7 +12,7 @@
 - `CartoesDoMes` já reúne o cartão aberto por resposta em qualquer mês. `AbrirCartoesConfirmados` ficou como estava.
 **Review:** not sent
 **Fix pass:** none yet
-**Break the plan:** round 1 - critical: 2 - a fatura que chega antes do `billId` levava as compras para janeiro: elas ficam no mês salvo (criterion 9); compras idênticas recriadas pela Pluggy sumiam do banco fechado: a regra que tirava da soma o que o banco parou de enviar saiu do plano, a pedido do usuário (criterion 9, AD-087). High: 5, todas incorporadas - `billId` antes da fatura (criterion 9), resposta das edições no mês da tela (criterion 14), Pix recorrente mudado em um mês passado (criterion 19), conexão recriada e cartão aberto por resposta (criterion 8)
+**Break the plan:** round 1 - critical: 2 - a fatura que chega antes do `billId` levava as compras para janeiro: elas ficam no mês salvo (criterion 9); compras idênticas recriadas pela Pluggy sumiam do banco fechado: a regra que tirava da soma o que o banco parou de enviar saiu do plano, a pedido do usuário (criterion 9, AD-087). High: 5, todas incorporadas - `billId` antes da fatura (criterion 9), resposta das edições no mês da tela (criterion 14), Pix recorrente mudado em um mês passado (criterion 19), conexão recriada e cartão aberto por resposta (criterion 8). S4: a rodada ainda não foi feita. Ela é devida, porque a S4 cria uma tabela (door 2), e acontece antes da aprovação
 
 ## Problem
 
@@ -19,9 +20,9 @@ O Finny mostra um mês só: o mais antigo que ainda tem uma fatura aberta. Cada 
 
 Quem paga é a ADM. A fatura fecha no fim do mês e vence entre os dias 02 e 09 do mês seguinte. No dia de pagar, o detalhe já não está na tela. O nome também confunde: a fatura com as compras de dezembro aparece como **Janeiro**, o mês em que vence.
 
-Além disso, nada na tela diz quanto a próxima fatura vai aliviar quando as parcelas terminam.
+Além disso, nada na tela diz quanto a próxima fatura vai aliviar quando as parcelas terminam. Também não há como combinar um limite de gasto por pessoa e ver quanto ainda resta dele: a ADM faz essa conta fora do Finny.
 
-Com esta entrega, a ADM vê o mês pelo nome das compras, acompanha cada banco fechar sem perder valores, volta ao mês anterior para pagar, já arruma o mês seguinte e vê quanto as próximas duas faturas aliviam.
+Com esta entrega, a ADM vê o mês pelo nome das compras, acompanha cada banco fechar sem perder valores, volta ao mês anterior para pagar, já arruma o mês seguinte e vê quanto as próximas duas faturas aliviam. Com a S4, também define limites por pessoa e vê quanto resta de cada um.
 
 ## Must never
 
@@ -34,6 +35,8 @@ Com esta entrega, a ADM vê o mês pelo nome das compras, acompanha cada banco f
 | Editar um mês e cair em outro, ou gravar na compra errada | A gravação usa o ID da compra. As respostas das edições vêm no mês da tela, e a prévia do lote confere o mês pedido | 14, 15 |
 | Mudar uma fatura fechada ao editar **Todas as parcelas** de um mês aberto | `PlanoDeParcelas` inclui parcela fechada só quando ela é a escolhida | 16 |
 | Pix de um mês entrar no valor de outro | `PixEOutros.DoMes` recebe o mês da tela | 19 |
+| O limite mudar um total, uma atribuição ou impedir uma ação | O limite só entra em `ResumoPessoal`, depois da soma | 36 |
+| Perder ou trocar um limite sem a ADM perceber | A gravação leva a versão lida, e a diferente é recusada com 409 | 35 |
 
 ## External behavior
 
@@ -59,6 +62,7 @@ Reaproveita a projeção da fatura, os ciclos e a tabela `faturas_fechadas`. Hoj
 4. `UltimasParcelas` (new) calcula o que termina no mês da tela e no seguinte para a pessoa da aba.
 5. out: `FaturaAberta` com o mês, os bancos fechados e as últimas parcelas (door 1). `Geral.tsx` (exists) guarda o mês no endereço.
 6. `LeiturasFatura.GravarAsync` (exists) mantém o mês das compras durante a virada.
+7. S4: `Configuracoes.tsx` (exists) grava os limites por `ConfiguracoesController` (exists) em `limites_do_responsavel` (door 2). `ResumoPessoal.Projetar` (exists) os lê e devolve a situação de cada categoria.
 
 ```mermaid
 flowchart LR
@@ -68,6 +72,11 @@ flowchart LR
     P --> U["4. UltimasParcelas (new)"]
     U -->|"5. FaturaAberta (door 1)"| W
     B["6. LeiturasFatura.GravarAsync (exists)"] -->|"ciclo e mês de cada compra"| P
+    G["7. Configuracoes.tsx (exists)"] --> H["7. ConfiguracoesController (exists)"]
+    H --> L["7. limites_do_responsavel (door 2)"]
+    L --> R["7. ResumoPessoal.Projetar (exists)"]
+    P --> R
+    R --> W
 ```
 
 ```mermaid
@@ -78,9 +87,10 @@ erDiagram
     FATURA_FECHADA ||--o{ COBRANCA : "identifica"
     COBRANCA ||--o| ATRIBUICAO : "é de"
     COBRANCA ||--o| DIVISAO : "tem partes em"
+    RESPONSAVEL ||--o| LIMITES : "tem até um valor por categoria"
 ```
 
-New: nenhuma entidade e nenhuma coluna.
+New: nas S1 a S3, nenhuma entidade e nenhuma coluna. Na S4, `LIMITES`, com uma linha por conta e responsável (door 2).
 
 ```mermaid
 stateDiagram-v2
@@ -99,7 +109,7 @@ O estado é de cada conta de crédito. Em **Virando**, os valores ficam no mês 
 | Front | What changes |
 | --- | --- |
 | domain | O **mês** da tela passa a ser o das compras, um antes do vencimento. O identificador salvo continua o do vencimento: `2027-01` é **Dezembro de 2026** |
-| stored data | Nada muda no banco local, e não há migração |
+| stored data | S1 a S3: nada muda no banco local, e não há migração. S4: uma tabela nova, que começa vazia. Nada do que está salvo muda |
 | readers | Navegação, título da fatura, lista por banco, abas, **Totais**, **Outros cartões e Pix**, a pergunta das compras sem vencimento, os avisos de leitura e **Configurações** |
 | shared code | `MesAberto` - chamada em `CartoesConfigurados.cs`, `ComprasSemVencimento.cs`, `FaturaAberta.cs`, `OutrosCartoes.cs`, `LeiturasFatura.cs`. Continua sendo o mês inicial e o das perguntas sem vencimento |
 | shared code | `CiclosAbertos` - chamada em `CartoesConfigurados.cs`, `ComprasSemVencimento.cs`, `FaturaAberta.cs`, `OutrosCartoes.cs`. Os leitores de tela passam a usar `CartoesDoMes`. As perguntas continuam só com os abertos |
@@ -112,6 +122,8 @@ O estado é de cada conta de crédito. Em **Virando**, os valores ficam no mês 
 | shared code | `EditarProximosAsync` - chamada em `LeiturasFatura.cs`, em atribuir, dividir e desfazer (critério 19) |
 | shared code | `consultarFatura` - chamada em `Geral.tsx`, `useAtribuicoes.ts`, `useRevisao.ts`, `useTipos.ts`. Todas passam o mês da tela (critério 14) |
 | shared code | `CoberturaDaFatura.Integral` e `DosCartoes` - chamadas em `FaturaAberta.cs`, `OutrosCartoes.cs`, `CartoesConfigurados.cs` (critério 10) |
+| shared code | `ResumoPessoal.Projetar` - chamada em `FaturaAberta.cs`. `GastoDaPessoa` ganha o limite (critérios 28 a 32) |
+| shared code | `CartoesDoResponsavel` - criado em `CartoesConfigurados.cs` e lido em **Configurações**. Ganha os limites e a versão (critérios 33 e 35) |
 
 ## Surface
 
@@ -120,12 +132,15 @@ O estado é de cada conta de crédito. Em **Virando**, os valores ficam no mês 
 | `GET /api/faturas/aberta` | Os parâmetros atuais e `mes`, no formato `2027-01`. Sem ele, vale o mês inicial | `FaturaAberta` com os campos da door 1 | 200, 400 `mes` malformado, 401, 404 mês ou aba indisponível | Sessão da ADM |
 | `POST /api/faturas/aberta/lancamentos/lote/previa` | Os filtros ganham `mes` | Sem mudança | 200, 400, 401, 404, 409 | Sessão da ADM |
 | Rotas de edição, desfazimento, **Pix e outros** e atualização que devolvem a fatura | `mes` opcional na consulta. A gravação continua pelo ID | A fatura do mês pedido. Sem `mes`, a do inicial | Os atuais (401, 404 e 409 incluídos), e 400 `mes` malformado | Sessão da ADM |
+| `GET /api/configuracoes/cartoes` (S4) | Sem mudança | Cada responsável ganha os limites e a versão deles | 200, 401, como hoje | Sessão da ADM |
+| `POST /api/configuracoes/responsaveis/{id}/limites` (S4) | Um valor em centavos ou nulo por categoria, e a versão lida | Os limites gravados e a versão nova | 200, 400 valor inválido, 401, 403, 404 responsável desconhecido, 409 versão diferente | Sessão da ADM |
 
 ## Landing
 
 | One-way door | Literal shape | Alternative rejected |
 | --- | --- | --- |
 | 1 · Contrato da resposta | `Mes`: identificador, nome por extenso, mês do vencimento, anterior e próximo, com identificador e nome. Cada item de `Bancos` e de `Cartoes`: `Fechada`, com a data ou nula. `UltimasParcelas`: até dois grupos, com mês em que terminam, mês que alivia, total e linhas | Uma rota própria para o histórico duplicaria o contrato inteiro e as regras de aba, filtro e busca |
+| 2 · Tabela dos limites (S4) | `limites_do_responsavel`: chave `conta_id` + `responsavel_id`, `parcelados_centavos` e `compras_do_mes_centavos` nulos quando não há limite, e `versao`. **Você** usa o identificador fixo `Responsavel.Voce.Id` | Colunas em `responsaveis`: **Você** não tem linha nessa tabela |
 
 - Nothing else in this change is hard to reverse
 
@@ -205,19 +220,43 @@ Na aba da pessoa, uma linha diz quanto deixa de vir nas próximas duas faturas.
 26. WHILE todas as faturas do mês da tela estão fechadas a linha SHALL ficar escondida, como no canvas. Na **Geral**, ela não aparece.
 27. A navegação, a etiqueta, o botão e a linha SHALL caber sem rolagem lateral em 1280 × 900 e 375 × 844, conforme [Banco fechado no celular](captures/dezembro-com-banco-fechado-celular.png) e [Últimas parcelas no celular](captures/ultimas-parcelas-celular.png).
 
+### S4: Combinar limites por pessoa e ver quanto resta (P1)
+
+A ADM define os limites de uma pessoa em **Configurações** e vê na aba dela quanto ainda pode gastar.
+
+**Acceptance Criteria**
+
+28. WHILE a pessoa da aba tem limite em **Parcelados e recorrentes** ou em **Compras do mês** a coluna SHALL mostrar a barra, o valor **disponível** e **de** com o limite, conforme [Você, dois limites](../../../design/finny-canvas/project/Finny-3-Dois-Limites.dc.html). O gasto comparado é o valor que a coluna já mostra.
+   - gasto de R$ 619,80 com limite de R$ 1.600,00 → **R$ 980,20 disponível de R$ 1.600,00**
+29. WHEN o gasto chega a 90% do limite THEN a coluna SHALL mostrar **Quase no limite**. IF ele passa do limite THEN SHALL mostrar **Estourou**, a barra cheia e o valor **acima**, conforme a [folha da Geral](../../../design/finny-canvas/project/Finny-DS-Geral.dc.html). A porcentagem é arredondada para o inteiro mais próximo.
+   - limite de R$ 100,00: R$ 89,00 → sem etiqueta; R$ 90,00 → **Quase no limite**; R$ 100,00 → **Quase no limite** e **R$ 0,00 disponível**; R$ 100,01 → **Estourou** e **R$ 0,01 acima**
+30. IF a categoria não tem limite THEN a coluna SHALL ficar como hoje, conforme [Gabi, um limite](../../../design/finny-canvas/project/Finny-3-Um-Limite.dc.html). IF o gasto está **Indisponível** THEN a barra e a etiqueta SHALL NOT aparecer. **Outros cartões e Pix** não tem limite.
+31. O Finny SHALL aplicar o limite atual a todos os meses, abertos ou fechados, comparando com o gasto de cada mês.
+   - mudar o limite de R$ 500,00 para R$ 600,00 em janeiro → dezembro também passa a comparar com R$ 600,00
+32. WHILE a ADM marca só alguns cartões a barra, a etiqueta e o valor disponível SHALL ficar escondidos, porque a coluna mostra só uma parte do gasto. A busca e a categoria da lista não mudam a faixa.
+33. O Finny SHALL mostrar em **Configurações**, na coluna de cada pessoa, inclusive **Você**, os dois limites ou **Sem limite**, conforme [Cartões](../../../design/finny-canvas/project/Finny-1-Cartoes.dc.html). WHEN a ADM usa a engrenagem THEN SHALL abrir a gaveta **Editar responsável**, conforme [Responsável](../../../design/finny-canvas/project/Finny-1b-Responsavel.dc.html), com o nome só para leitura e os limites preenchidos.
+34. WHEN a ADM usa **Salvar** THEN o Finny SHALL gravar os dois limites, fechar a gaveta, mostrar os valores na coluna e avisar **Gabi atualizado**, com o nome da pessoa. O campo em branco tira o limite. IF o valor não é válido THEN o campo SHALL mostrar **Use o formato 1.600,00.**, e **Salvar** fica desabilitado.
+   - `1.600,00` e `1600` → aceitos; `2,0,0`, `0` e `-10` → recusados; acima de R$ 999.999,99 → **Informe um valor de até R$ 999.999,99.**
+   - **Cancelar**, **Fechar** e Esc → nada é gravado
+35. IF a gravação falha THEN a gaveta SHALL continuar aberta, com o que foi digitado e a opção de tentar de novo. IF os limites mudaram em outra janela THEN a resposta SHALL ser 409, sem gravar, e a tela mostra os valores atuais.
+36. O limite SHALL NOT mudar totais, atribuições ou divisões, nem impedir ação alguma. Na **Geral**, ele não aparece.
+   - a compra que estoura o limite → pode ser atribuída como hoje
+37. A faixa com barra e a gaveta SHALL caber sem rolagem lateral em 1280 × 900 e 375 × 844.
+
 ## Slices
 
 1. **Canvas.** Feito em 23/12/2026 na cópia local: [banco fechado](captures/dezembro-com-banco-fechado.png), [janeiro](captures/janeiro.png) e [Últimas parcelas](captures/ultimas-parcelas.png).
 2. **S1.** Servidor, contrato e tela, critérios 1 a 12. A edição fora do mês inicial fica desligada até a S2.
 3. **S2.** Edição e Pix por mês, critérios 13 a 20.
 4. **S3.** Últimas parcelas, critérios 21 a 27.
+5. **S4.** Limites por pessoa, critérios 28 a 37. Entra depois da S3 e antes da revisão independente, que cobre a spec inteira. Só começa depois de aprovada.
 
 Em 24/12/2026, o usuário aprovou a S1 e pediu o PR dela antes das outras: "ja fiz a etapa 1, pode aprovar e fazer o pr". A S2 e a S3 seguem depois. O reconhecimento dos pagamentos em qualquer banco já está [feito](../../../docs/entregas.md#pagamentos-de-fatura-reconhecidos-em-qualquer-banco).
 
 ## Verification
 
-- **Servidor.** xUnit em `api/tests/Finny.Tests`. A regra principal é a virada: dois bancos no mesmo mês, um fecha, e o total, as abas e as edições continuam iguais, com a fatura e o `billId` chegando juntos e em cada uma das duas ordens. Cobrir também os exemplos dos critérios 3, 9, 16, 19 e 23.
-- **Interface.** Playwright em `web/tests`, com dados fictícios, nos critérios 4 a 7, 12, 14, 18, 21, 22, 26 e 27.
+- **Servidor.** xUnit em `api/tests/Finny.Tests`. A regra principal é a virada: dois bancos no mesmo mês, um fecha, e o total, as abas e as edições continuam iguais, com a fatura e o `billId` chegando juntos e em cada uma das duas ordens. Cobrir também os exemplos dos critérios 3, 9, 16, 19 e 23. Na S4, os dos critérios 29, 31, 32, 34, 35 e 36.
+- **Interface.** Playwright em `web/tests`, com dados fictícios, nos critérios 4 a 7, 12, 14, 18, 21, 22, 26 e 27. Na S4, 28 a 30, 32 a 35 e 37.
 - **Fatura real.** Em uma cópia do banco local, simular o fechamento de dezembro banco a banco. No fechamento de verdade, o usuário compara com as faturas.
 
 ## Out of scope
@@ -227,7 +266,9 @@ Em 24/12/2026, o usuário aprovou a S1 e pediu o PR dela antes das outras: "ja f
 | Aviso de diferença com o valor oficial | O usuário não quer na tela. A comparação é feita por ele todo mês, e o que não bater se corrige no servidor. |
 | Meses anteriores ao primeiro ciclo salvo | O usuário pediu para começar com os dados que o Finny já acompanha. |
 | Tirar da soma a compra que o banco parou de enviar | O usuário não quer criar regra antes de precisar. O total pode ficar maior que o do banco, e a comparação mensal mostra. |
-| Limites por pessoa nos cards | Vira uma spec própria depois desta. |
+| Limite total por pessoa, limite de **Outros cartões e Pix** e histórico dos limites | O canvas desenha um valor por categoria, só nas duas categorias dos cartões. |
+| Renomear, criar ou excluir responsável em **Configurações** | O canvas ainda não decidiu o que acontece com as compras de quem é excluído. Aguarda a resposta à pergunta 3. |
+| Aviso fora da aba quando um limite estoura | Não foi pedido. |
 | Marcar a fatura como paga | Não foi pedido. |
 | Avisar sozinho quando um banco fecha | O estado muda na próxima atualização dos dados. |
 | Histórico para contas compartilhadas | Specs 09 e 10. |
@@ -241,8 +282,17 @@ Em 24/12/2026, o usuário aprovou a S1 e pediu o PR dela antes das outras: "ja f
 | O que a fatura fechada aceita | Tudo o que a aberta aceita | O usuário não quer bloqueio e assume o efeito no total | y |
 | Pix recorrente mudado em um mês passado | **Este e os próximos** muda também os meses já criados, e **Compra do mês** os retira | O nome da opção promete os próximos, e a seleção em lote já age assim | y |
 | Data no topo | **vence em janeiro** no topo e o dia em cada cartão | Os bancos vencem em dias diferentes: 02, 05 e 07 | y |
+| S4 · O que conta no limite | Só os cartões da pessoa, com todos marcados | A barra explica o número que está acima dela. O que está em cartões de outras pessoas continua na terceira coluna | n |
+| S4 · Limite em cada mês | Um valor só, igual em todos os meses | A ADM não precisa cadastrar de novo a cada virada. O mês antigo passa a comparar com o limite novo | n |
+| S4 · Gaveta **Editar responsável** | Só os limites. O nome fica só para leitura, e **Excluir** não aparece | Renomear e excluir são outra jornada | n |
 
-**Open questions:** none
+**Open questions:** três, todas da S4, `blocks` a S4 e não a S3.
+
+1. O limite conta só os cartões da pessoa ou também a parte dela em cartões de outras pessoas? Recomendação: só os cartões dela. A pergunta também está anotada no canvas.
+2. O limite vale igual em todos os meses? Recomendação: sim, um valor só.
+3. A gaveta pode entrar só com os limites, sem renomear nem **Excluir**? Recomendação: sim.
+
+Na mesma resposta, o usuário confirma o que nunca pode acontecer na S4: o limite mudar um total ou bloquear uma ação, e um limite se perder sem aviso ([Must never](#must-never)).
 
 ## Answers
 
@@ -263,10 +313,11 @@ Em 24/12/2026, o usuário aprovou a S1 e pediu o PR dela antes das outras: "ja f
 - Menos regras: "mas ai a gnt vai ajustando, n quero ficar criando regra" - criteria 9, 11 / AD-087.
 - Pix recorrente em mês passado: "o 3 acho q é isos msm" - criterion 19.
 - Nome do mês, setas, **Fechada** e **Últimas parcelas**, com **Dezembro · vence em janeiro**: "1 - OK 2 - OK 3 - OK 4 - OK" - criteria 1, 4, 7, 21.
+- Limites nesta spec: "ajusta essa s3 ai pra contemplar ou cria uma s4 por gentileza. Não altere codigo só ajuste a doc" - criteria 28 a 37 / AD-088.
 
 ## Differences from the source
 
-None - the product matches the source
+None - the product matches the source, nas S1 a S3. Na S4, a gaveta sem renomear e sem **Excluir** é uma diferença proposta, e só vale com a resposta à pergunta 3.
 
 Os quadros anteriores do canvas mostravam outra navegação e outra fatura fechada. Eles foram atualizados com o que o usuário decidiu (AD-081 a AD-084), e não há diferença entre o canvas local e este plano.
 
@@ -276,5 +327,7 @@ Os quadros anteriores do canvas mostravam outra navegação e outra fatura fecha
 - ![Janeiro](captures/janeiro.png) - binding - o mês seguinte, com edição. [Quadro](../../../design/finny-canvas/project/Finny-3b-Proxima-Fatura.dc.html)
 - ![Últimas parcelas](captures/ultimas-parcelas.png) - binding - a linha aberta na aba da pessoa. [Quadro](../../../design/finny-canvas/project/Finny-3-Ultimas-Parcelas.dc.html) · [Celular](captures/ultimas-parcelas-celular.png)
 - [Tudo fechado](../../../design/finny-canvas/project/Finny-3c-Tudo-Fechado.dc.html) - binding - o mês quando todos os bancos fecharam.
+- S4: [Você, dois limites](../../../design/finny-canvas/project/Finny-3-Dois-Limites.dc.html), [Gabi, um limite](../../../design/finny-canvas/project/Finny-3-Um-Limite.dc.html) e [folha da Geral](../../../design/finny-canvas/project/Finny-DS-Geral.dc.html) - binding - barra, valor disponível e etiquetas.
+- S4: [Cartões](../../../design/finny-canvas/project/Finny-1-Cartoes.dc.html) e [Responsável](../../../design/finny-canvas/project/Finny-1b-Responsavel.dc.html) - binding - limites na coluna e na gaveta. Os controles de acesso desses quadros são da Spec 09.
 - [AD-013, AD-053, AD-059, AD-065, AD-079 e AD-080](../../STATE.md#decisions) - binding - parcelas fechadas, mês do Pix, parcelas calculadas, soma da fatura fechada, aba que some e total da aba.
 - Código para começar a leitura: [`FaturaAberta.cs`](../../../api/src/Finny.Application/FaturaAberta.cs), em `ConsultarFaturas.Projetar`, [`LeiturasFatura.cs`](../../../api/src/Finny.Infrastructure/LeiturasFatura.cs), em `GravarAsync`, e [`Geral.tsx`](../../../web/src/features/geral/Geral.tsx).
