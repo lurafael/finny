@@ -127,13 +127,14 @@ O [guia de telas](guia-de-telas.md) registra a mudança de canvas que dá base a
 
 ## Execução local
 
-Na raiz do Finny, instale as dependências da interface, gere o build e inicie o servidor.
+Na raiz do Finny, instale as dependências da interface na primeira execução. Depois, use `start` para gerar o build, encerrar instâncias locais deste checkout e iniciar o servidor.
 
 ```powershell
 npm.cmd --prefix web ci
-npm.cmd --prefix web run build
-dotnet run --project api/src/Finny.Api
+npm.cmd --prefix web start
 ```
+
+Para encerrar o servidor sem reiniciar, rode `npm.cmd --prefix web stop`.
 
 O servidor atende em HTTPS no endereço de loopback, com o certificado de desenvolvimento do .NET. Se o navegador não confiar nele, rode uma vez:
 
