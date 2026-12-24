@@ -40,8 +40,8 @@ test.beforeEach(({ page }) => page.route('**/api/auth/sessao', route => route.fu
 })));
 
 test('FAT-01 apresenta primeira leitura e abre a fatura quando a atualização conclui', async ({ page }) => {
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: primeiraLeitura }));
-  await page.route('**/api/pluggy/atualizacoes', async route => {
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: primeiraLeitura }));
+  await page.route('**/api/pluggy/atualizacoes*', async route => {
     expect(route.request().method()).toBe('POST');
     await expect(page.getByRole('status')).toHaveText('Buscando a fatura em aberto no banco…');
     await expect(page.getByRole('heading', { name: 'Primeira leitura dos seus cartões' })).toBeVisible();
@@ -53,7 +53,7 @@ test('FAT-01 apresenta primeira leitura e abre a fatura quando a atualização c
 });
 
 test('FAT-04 apresenta vencimento, cobertura, totais e lançamentos agrupados', async ({ page }) => {
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura }));
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: fatura }));
   await page.goto('/');
   await expect(page.getByRole('group', { name: 'Mês das compras' })).toHaveText('Novembro vence em dezembro');
   await expect(page.getByText('Dados do banco: 21/12/2026 às 14:02')).toBeVisible();
@@ -64,8 +64,8 @@ test('FAT-04 apresenta vencimento, cobertura, totais e lançamentos agrupados', 
 });
 
 test('FAT-08 mantém os dados enquanto Atualizar dados do banco aguarda', async ({ page }) => {
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura }));
-  await page.route('**/api/pluggy/atualizacoes', async route => {
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: fatura }));
+  await page.route('**/api/pluggy/atualizacoes*', async route => {
     await expect(page.getByRole('status')).toHaveText('Atualizando dados do banco…');
     await expect(page.getByRole('button', { name: 'Atualizar dados do banco' })).toBeDisabled();
     await expect(page.getByText('Livraria Central')).toBeVisible();
@@ -86,9 +86,9 @@ const comCompra = (ajuste: object, pendente: boolean) => ({ ...fatura, cartoes: 
     valor: { decimal: '0.00', formatado: 'R$ 0,00' }, pendente, itens: [parcela, { ...estorno, ...ajuste }] }]) }] });
 
 test('EST-04 EST-06 EST-12 a compra pendente abre sozinha, confirma e desfaz o ajuste', async ({ page }) => {
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: comCompra({ sugestao: true }, true) }));
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: comCompra({ sugestao: true }, true) }));
   const escritas: string[] = [];
-  await page.route('**/estornos-sugeridos/estorno-1', route => {
+  await page.route('**/estornos-sugeridos/estorno-1*', route => {
     const pedido = route.request();
     expect(pedido.headers()['x-finny-antifalsificacao']).toBe('token');
     escritas.push(pedido.method());
@@ -116,8 +116,8 @@ test('AUTH-13 a sessão encerrada ao confirmar estorno remove a fatura da tela',
       ? { estado: 'encerrada', antifalsificacao: 'token' }
       : { estado: 'autenticada', expiraEm: new Date(Date.now() + 3_600_000).toISOString(), antifalsificacao: 'token' },
   }));
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: comCompra({ sugestao: true }, true) }));
-  await page.route('**/estornos-sugeridos/estorno-1', route => {
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: comCompra({ sugestao: true }, true) }));
+  await page.route('**/estornos-sugeridos/estorno-1*', route => {
     sessaoEncerrada = true;
     return route.fulfill({ status: 401 });
   });
@@ -130,7 +130,7 @@ test('AUTH-13 a sessão encerrada ao confirmar estorno remove a fatura da tela',
 });
 
 test('EST-12 a compra sem pendência começa fechada e abre no clique', async ({ page }) => {
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: comCompra({}, false) }));
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: comCompra({}, false) }));
   await page.goto('/');
   const linha = page.locator('.item-compra', { hasText: 'Estorno Loja Teste' });
   await expect(page.getByRole('button', { name: 'Loja Teste', exact: true })).toBeVisible();
@@ -140,8 +140,8 @@ test('EST-12 a compra sem pendência começa fechada e abre no clique', async ({
 });
 
 test('EST-04 pede para recarregar quando a sugestão deixou de existir', async ({ page }) => {
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: comCompra({ sugestao: true }, true) }));
-  await page.route('**/estornos-sugeridos/estorno-1', route => route.fulfill({ status: 409 }));
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: comCompra({ sugestao: true }, true) }));
+  await page.route('**/estornos-sugeridos/estorno-1*', route => route.fulfill({ status: 409 }));
   await page.goto('/');
   await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Recarregue a Geral');
@@ -149,7 +149,7 @@ test('EST-04 pede para recarregar quando a sugestão deixou de existir', async (
 
 test('EST-08 EST-11 mostra estorno verde e ajuste em conferência sem rolagem lateral', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: { ...fatura, cartoes: [{ ...fatura.cartoes[0],
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: { ...fatura, cartoes: [{ ...fatura.cartoes[0],
     ...agrupar([{ ...estorno, manual: true, emConferencia: true }, { ...estorno, id: 'sugerido', sugestao: true }]) }] } }));
   await page.goto('/');
   const linha = page.getByRole('listitem').filter({ hasText: 'Em conferência.' });
@@ -160,7 +160,7 @@ test('EST-08 EST-11 mostra estorno verde e ajuste em conferência sem rolagem la
 
 test('FAT-24 mostra a compra em largura estreita sem rolagem lateral', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 560 });
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura }));
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: fatura }));
   await page.goto('/');
   const cartao = page.getByRole('region', { name: 'Banco Exemplo · Final 2345' });
   const compra = cartao.getByText('Livraria Central');
@@ -174,7 +174,7 @@ test('FAT-24 mostra a compra em largura estreita sem rolagem lateral', async ({ 
 });
 
 test('FAT-15 expõe o motivo da cobertura no aviso, sem rótulo no total (AD-061)', async ({ page }) => {
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: {
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: {
     ...fatura, situacao: 'parcial',
     cobertura: [...fatura.cobertura, { origem: 'Outro Banco', situacao: 'parcial', motivo: 'A origem não retornou uma página.' }],
   } }));
@@ -188,7 +188,7 @@ test('FAT-15 expõe o motivo da cobertura no aviso, sem rótulo no total (AD-061
 
 test('FAT-16 apresenta zero confirmado e lista vazia', async ({ page }) => {
   const zero = { decimal: '0.00', formatado: 'R$ 0,00' };
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: {
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: {
     ...fatura, total: zero, ...emBancos([{ ...fatura.cartoes[0], subtotal: zero, ...agrupar([]) }]),
   } }));
   await page.goto('/');
@@ -204,7 +204,7 @@ const falha = {
 };
 
 test('FAT-18 informa Total indisponível e oferece nova tentativa sem leitura anterior', async ({ page }) => {
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: falha }));
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: falha }));
   await page.goto('/');
   await expect(page.getByText('Total indisponível', { exact: true })).toBeVisible();
   await expect(page.getByRole('alert')).toContainText('A Pluggy não respondeu no prazo.');
@@ -213,8 +213,8 @@ test('FAT-18 informa Total indisponível e oferece nova tentativa sem leitura an
 });
 
 test('FAT-19 mostra valores e data da última leitura útil após falha total', async ({ page }) => {
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura }));
-  await page.route('**/api/pluggy/atualizacoes', route => route.fulfill({
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: fatura }));
+  await page.route('**/api/pluggy/atualizacoes*', route => route.fulfill({
     json: { ...fatura, situacao: 'falhaComDados', cobertura: falha.cobertura },
   }));
   await page.goto('/');
@@ -225,8 +225,8 @@ test('FAT-19 mostra valores e data da última leitura útil após falha total', 
 });
 
 test('FAT-20 Tentar de novo recupera a fatura e retira o aviso anterior', async ({ page }) => {
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: falha }));
-  await page.route('**/api/pluggy/atualizacoes', async route => {
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: falha }));
+  await page.route('**/api/pluggy/atualizacoes*', async route => {
     expect(route.request().method()).toBe('POST');
     await route.fulfill({ json: fatura });
   });

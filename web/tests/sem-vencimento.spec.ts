@@ -10,9 +10,9 @@ const recusada = { ...fatura(), semVencimento: [{ ...pergunta, outraFatura: true
 
 test('VEN-08 responde se a compra é da fatura, desfaz e mantém o foco na tela', async ({ page }) => {
   await instalar(page);
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: aguardando }));
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: aguardando }));
   const pedidos: unknown[] = [];
-  await page.route('**/sem-vencimento/sem-1', route => {
+  await page.route('**/sem-vencimento/sem-1*', route => {
     const pedido = route.request().postDataJSON();
     pedidos.push(pedido);
     return route.fulfill({ json: pedido.daFatura === null ? aguardando : pedido.daFatura ? fatura() : recusada });
@@ -37,8 +37,8 @@ test('VEN-09 a compra confirmada pode sair da fatura pela lista', async ({ page 
   await instalar(page);
   const confirmada = structuredClone(fatura());
   Object.assign(confirmada.cartoes[0].lancamentos[0], { vencimentoConfirmado: true });
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: confirmada }));
-  await page.route('**/sem-vencimento/restaurante', route => route.fulfill({ json: aguardando }));
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: confirmada }));
+  await page.route('**/sem-vencimento/restaurante*', route => route.fulfill({ json: aguardando }));
   await page.goto('/');
   await page.locator('.banco-abre').first().click();
   const linha = page.getByRole('listitem').filter({ hasText: 'Você confirmou que é desta fatura.' });
@@ -50,8 +50,8 @@ test('VEN-10 avisa quando a resposta não foi salva, sem rolagem lateral em 375 
   await page.setViewportSize({ width: 375, height: 800 });
   await instalar(page);
   const outroAviso = { origem: 'Nubank', situacao: 'parcial', motivo: 'A origem não retornou uma página.' };
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: { ...aguardando, cobertura: [dependente, outroAviso] } }));
-  await page.route('**/sem-vencimento/sem-1', route => route.fulfill({ status: 409 }));
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: { ...aguardando, cobertura: [dependente, outroAviso] } }));
+  await page.route('**/sem-vencimento/sem-1*', route => route.fulfill({ status: 409 }));
   await page.goto('/');
   await expect(page.getByText('Dados incompletos de Nubank.')).toBeVisible();
   const painel = page.getByRole('region', { name: 'Compras sem vencimento' });

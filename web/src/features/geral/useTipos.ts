@@ -22,12 +22,12 @@ export interface ResultadoDaTroca {
  * Grava o tipo de uma compra e descobre o que aconteceu quando a resposta não basta. `consultarSelecao` relê a visão ativa
  * e devolve se conseguiu. Só ela alimenta a tela: a leitura de conferência serve para achar a compra que o filtro esconde.
  */
-export function useTipos(contexto: RefObject<AbortController | undefined>, consultarSelecao: () => Promise<boolean>) {
+export function useTipos(contexto: RefObject<AbortController | undefined>, consultarSelecao: () => Promise<boolean>, mes?: string) {
   const [salvando, definirSalvando] = useState(false);
   const [resultado, definirResultado] = useState<ResultadoDaTroca>();
 
   async function descobrir(troca: Troca, signal: AbortSignal, erro?: PedidoRecusado): Promise<ResultadoDaTroca['situacao']> {
-    const fatura = await consultarFatura(signal).catch(() => undefined);
+    const fatura = await consultarFatura(signal, { mes }).catch(() => undefined);
     const compra = encontrar(fatura, troca.id);
     if (erro?.status === 409) return 'conflito';
     if (compra?.versaoTipo == null) return 'incerta';

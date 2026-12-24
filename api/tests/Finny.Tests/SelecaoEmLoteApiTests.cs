@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Finny.Application;
 using Finny.Domain;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Finny.Tests;
 
@@ -351,12 +352,16 @@ public sealed partial class AtribuirCompraApiTests
     [Fact(DisplayName = "07.4 S2 ocultar Pix retira o gasto do seu total e da pessoa sem alterar a fatura")]
     public async Task OcultarPixSemMudarTotalDaFatura()
     {
-        await using var host = Host();
+        await using var host = Host(servicos =>
+        {
+            SessaoDeTeste.EntrarComoAdm(servicos);
+            servicos.AddSingleton<TimeProvider>(new RelogioEmDezembro());
+        });
         using var cliente = host.CreateClient();
         await Importar(cliente);
-        var hoje = PixEOutros.Hoje(TimeProvider.System);
+        // A fatura do teste vence em dezembro, e a tela é a das compras e dos gastos de novembro.
         using var gravado = await cliente.PostAsJsonAsync("/api/pix-e-outros",
-            new { id = Guid.NewGuid(), descricao = "Conserto", data = hoje, valorCentavos = 2500, tipo = "compra-do-mes", responsavelId = Você });
+            new { id = Guid.NewGuid(), descricao = "Conserto", data = "2026-11-20", valorCentavos = 2500, tipo = "compra-do-mes", responsavelId = Você });
         gravado.EnsureSuccessStatusCode();
         var fatura = await Consultar(cliente);
         var pix = fatura.GetProperty("pixEOutros");
@@ -366,6 +371,11 @@ public sealed partial class AtribuirCompraApiTests
         Assert.Equal("150.00", resultado.Fatura.Total?.Decimal);
         Assert.Equal("0.00", resultado.Fatura.PixEOutros?.Total.Decimal);
         Assert.Null(Assert.Single(resultado.Fatura.TotaisPorResponsavel!).PixEOutros);
+    }
+
+    private sealed class RelogioEmDezembro : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
     }
 
     private static PedidoDePrevia PedidoDeVisibilidade(string acao, FiltrosDoLote filtros, params JsonElement[] itens) => new(

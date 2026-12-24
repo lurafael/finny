@@ -132,7 +132,7 @@ public sealed class ClassificarCompraTests : IDisposable
         await Classificar(reaberto, Id(fatura, "Academia", "2345"), "recorrente", 0);
     }
 
-    [Fact(DisplayName = "TIPO-05 só a compra avulsa da fatura em aberto aceita a troca, inclusive a informada como 1/1")]
+    [Fact(DisplayName = "TIPO-05 só a compra avulsa de um mês que abre aceita a troca, inclusive a informada como 1/1")]
     public async Task RecusarInelegiveis()
     {
         origem.Cobrancas = [
@@ -146,8 +146,9 @@ public sealed class ClassificarCompraTests : IDisposable
         await Importar(cliente);
         Assert.Equal(["À vista"], Linhas(await Ler(cliente)).Where(linha => linha.Versao is not null).Select(linha => linha.Descricao));
         await Classificar(cliente, await IdNoBanco("À vista"), "recorrente", 0);
-        foreach (var descricao in new[] { "Parcela", "Sem total", "Estorno", "Encargo", "Pagamento", "Fechada" })
+        foreach (var descricao in new[] { "Parcela", "Sem total", "Estorno", "Encargo", "Pagamento" })
             Assert.Equal(HttpStatusCode.Conflict, await Tentar(cliente, await IdNoBanco(descricao), "recorrente", 0));
+        Assert.Equal(HttpStatusCode.NotFound, await Tentar(cliente, await IdNoBanco("Fechada"), "recorrente", 0));
         Assert.Equal(1, await Contar());
     }
 

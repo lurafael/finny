@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Finny.Tests;
 
@@ -16,7 +17,7 @@ public sealed partial class PixEOutrosTests
     public async Task ValidarRecorrente(string data, string? frequencia, string? campo)
     {
         await using var host = Host();
-        using var cliente = await Abrir(host);
+        using var cliente = await AbrirMeses(host);
         using var resposta = await cliente.PostAsJsonAsync(Pix, Recorrente("Aluguel", 100000, data) with { frequencia = frequencia });
         Assert.Equal(campo is null ? HttpStatusCode.OK : HttpStatusCode.BadRequest, resposta.StatusCode);
         if (campo is not null)
@@ -32,13 +33,13 @@ public sealed partial class PixEOutrosTests
     public async Task RepetirNaData(string data, string frequencia, string esperadas)
     {
         await using var host = Host();
-        using var cliente = await Abrir(host);
+        using var cliente = await AbrirMeses(host);
         await Cadastrar(cliente, Recorrente("Aluguel", 100000, data, Gabi) with { frequencia = frequencia });
         var datas = new List<string>();
         foreach (var mes in Enumerable.Range(0, esperadas.Split(' ').Length))
         {
             relogio.Agora = Local(2026, 12, 22).AddMonths(mes);
-            var gastos = Gastos(await Ler(cliente));
+            var gastos = Gastos(await LerNoMes(cliente));
             datas.Add(gastos.Length == 0 ? "-" : Texto(Assert.Single(gastos), "data")!);
             Assert.All(gastos, item => Assert.Equal(("Recorrente", "Gabi", "1000.00", frequencia),
                 (Texto(item, "tipo"), Texto(item, "responsavel"), Decimal(item.GetProperty("valor")), Texto(item, "repeticao"))));
@@ -50,13 +51,13 @@ public sealed partial class PixEOutrosTests
     public async Task GravarUmaVez()
     {
         await using var host = Host();
-        using var cliente = await Abrir(host);
+        using var cliente = await AbrirMeses(host);
         var gasto = Recorrente("Aluguel", 100000, "2026-12-27");
         var fatura = await Cadastrar(cliente, gasto);
         Assert.Equal("1000.00", Decimal(fatura.GetProperty("pixEOutros").GetProperty("total")));
 
         relogio.Agora = Local(2027, 4, 1);
-        var leituras = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => Ler(cliente)));
+        var leituras = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => LerNoMes(cliente)));
         Assert.All(leituras, leitura => Assert.Equal(["Aluguel"], Nomes(leitura)));
         Assert.Equal(5, await Contar("lancamentos WHERE ForaDoCartao = 1"));
         Assert.Equal(5, await Contar("(SELECT DISTINCT RecorrenciaMes FROM lancamentos WHERE ForaDoCartao = 1)"));
@@ -70,21 +71,21 @@ public sealed partial class PixEOutrosTests
     public async Task RemoverSoEste()
     {
         await using var host = Host();
-        using var cliente = await Abrir(host);
+        using var cliente = await AbrirMeses(host);
         var gasto = Recorrente("Aluguel", 100000, "2026-12-27");
         await Cadastrar(cliente, gasto);
         foreach (var corpo in new object?[] { null, new { }, new { alcance = "todos" } })
             Assert.Equal(HttpStatusCode.BadRequest, await Tentar(cliente, $"{Pix}/{gasto.id}/remover", corpo));
-        Assert.Equal(["Aluguel"], Nomes(await Ler(cliente)));
+        Assert.Equal(["Aluguel"], Nomes(await LerNoMes(cliente)));
 
-        Assert.Empty(Nomes(await Enviar(cliente, $"{Pix}/{gasto.id}/remover", new { alcance = "este" })));
+        Assert.Empty(Nomes(await Enviar(cliente, $"{Pix}/{gasto.id}/remover{NoMes}", new { alcance = "este" })));
         await Importar(cliente);
-        Assert.Empty(Nomes(await Ler(cliente)));
+        Assert.Empty(Nomes(await LerNoMes(cliente)));
         relogio.Agora = Local(2027, 1, 5);
-        Assert.Equal(["Aluguel"], Nomes(await Ler(cliente)));
+        Assert.Equal(["Aluguel"], Nomes(await LerNoMes(cliente)));
         // Restaurar um mês removido sozinho não mexe nos outros.
         relogio.Agora = Local(2026, 12, 31);
-        Assert.Equal("mes", Texto(Gastos(await Enviar(cliente, $"{Pix}/{gasto.id}/restaurar", null))[0], "repeticao"));
+        Assert.Equal("mes", Texto(Gastos(await Enviar(cliente, $"{Pix}/{gasto.id}/restaurar{NoMes}", null))[0], "repeticao"));
         Assert.Equal(2, await Contar("lancamentos WHERE ForaDoCartao = 1 AND Desfecho IS NULL"));
     }
 
@@ -92,24 +93,24 @@ public sealed partial class PixEOutrosTests
     public async Task RemoverProximos()
     {
         await using var host = Host();
-        using var cliente = await Abrir(host);
+        using var cliente = await AbrirMeses(host);
         await Cadastrar(cliente, Recorrente("Aluguel", 100000, "2026-12-27", Gabi));
         relogio.Agora = Local(2027, 1, 5);
-        var janeiro = Gastos(await Ler(cliente))[0].GetProperty("id").GetGuid();
+        var janeiro = Gastos(await LerNoMes(cliente))[0].GetProperty("id").GetGuid();
         for (var vez = 0; vez < 2; vez++)
-            Assert.Empty(Nomes(await Enviar(cliente, $"{Pix}/{janeiro}/remover", new { alcance = "este-e-proximos" })));
+            Assert.Empty(Nomes(await Enviar(cliente, $"{Pix}/{janeiro}/remover{NoMes}", new { alcance = "este-e-proximos" })));
         relogio.Agora = Local(2027, 3, 5);
-        Assert.Empty(Nomes(await Ler(cliente)));
+        Assert.Empty(Nomes(await LerNoMes(cliente)));
         Assert.Equal(1, await Contar("lancamentos WHERE ForaDoCartao = 1 AND Desfecho IS NULL AND RecorrenciaMes = '2026-12'"));
 
         for (var vez = 0; vez < 2; vez++)
-            Assert.Equal(["Aluguel"], Nomes(await Enviar(cliente, $"{Pix}/{janeiro}/restaurar", null)));
+            Assert.Equal(["Aluguel"], Nomes(await Enviar(cliente, $"{Pix}/{janeiro}/restaurar{NoMes}", null)));
         Assert.Equal(4, await Contar("lancamentos WHERE ForaDoCartao = 1 AND Desfecho IS NULL"));
 
         // A tela ficou aberta em janeiro, e março já foi gravado. Os meses posteriores saem e voltam junto.
-        Assert.Empty(Nomes(await Enviar(cliente, $"{Pix}/{janeiro}/remover", new { alcance = "este-e-proximos" })));
+        Assert.Empty(Nomes(await Enviar(cliente, $"{Pix}/{janeiro}/remover{NoMes}", new { alcance = "este-e-proximos" })));
         Assert.Equal(1, await Contar("lancamentos WHERE ForaDoCartao = 1 AND Desfecho IS NULL"));
-        await Enviar(cliente, $"{Pix}/{janeiro}/restaurar", null);
+        await Enviar(cliente, $"{Pix}/{janeiro}/restaurar{NoMes}", null);
         Assert.Equal(4, await Contar("lancamentos WHERE ForaDoCartao = 1 AND Desfecho IS NULL"));
     }
 
@@ -119,15 +120,16 @@ public sealed partial class PixEOutrosTests
     public async Task DividirComAlcance(string alcance, string emFevereiro)
     {
         await using var host = Host();
-        using var cliente = await Abrir(host);
+        using var cliente = await AbrirMeses(host);
         await Cadastrar(cliente, Recorrente("Aluguel", 100000, "2026-12-27"));
         relogio.Agora = Local(2027, 1, 5);
-        var linha = Gastos(await Ler(cliente))[0];
+        var linha = Gastos(await LerNoMes(cliente))[0];
         Assert.Equal(HttpStatusCode.BadRequest, await Tentar(cliente, Rota(linha, "divisao"), Metade(linha, null)));
         Assert.Equal(HttpStatusCode.BadRequest, await Tentar(cliente, Rota(linha, "divisao"), Metade(linha, "todos")));
-        var resposta = await Enviar(cliente, Rota(linha, "divisao"), Metade(linha, alcance));
+        var resposta = await Enviar(cliente, Rota(linha, "divisao") + NoMes, Metade(linha, alcance));
         Assert.Equal(alcance != "este", resposta.GetProperty("comProximos").GetBoolean());
-        Assert.Equal([("Você", "1793.97", "500.00"), ("Gabi", "0.00", "500.00")], Totais(resposta.GetProperty("fatura")));
+        // A fatura da tela Janeiro ainda não tem nada. O valor de dezembro não aparece junto com os gastos de janeiro.
+        Assert.Equal([("Você", null, "500.00"), ("Gabi", null, "500.00")], Totais(resposta.GetProperty("fatura")));
 
         Assert.Equal(emFevereiro, await ResponsavelEm(cliente, 2027, 2));
         Assert.Equal("Você", await ResponsavelEm(cliente, 2026, 12));
@@ -137,7 +139,7 @@ public sealed partial class PixEOutrosTests
     public async Task AtribuirComAlcance()
     {
         await using var host = Host();
-        using var cliente = await Abrir(host);
+        using var cliente = await AbrirMeses(host);
         var linha = Gastos(await Cadastrar(cliente, Recorrente("Aluguel", 100000, "2026-12-27")))[0];
         Assert.Equal(HttpStatusCode.BadRequest, await Tentar(cliente, Rota(linha, "atribuicao"), new { versao = 1, responsavelId = Gabi }));
         // Só este deixa o mês com a Mãe e os próximos com Você. Os dois precisam voltar.
@@ -153,7 +155,7 @@ public sealed partial class PixEOutrosTests
         Assert.Equal("Você", await ResponsavelEm(cliente, 2027, 1));
 
         // O mês já é da Gabi, mas os próximos ainda não.
-        linha = Gastos(await Ler(cliente))[0];
+        linha = Gastos(await LerNoMes(cliente))[0];
         await Enviar(cliente, Rota(linha, "atribuicao"), new { versao = 1, responsavelId = Gabi, alcance = "este" });
         await Enviar(cliente, Rota(linha, "atribuicao"), new { versao = 2, responsavelId = Gabi, alcance = "este-e-proximos" });
         Assert.Equal("Gabi", await ResponsavelEm(cliente, 2027, 2));
@@ -164,16 +166,16 @@ public sealed partial class PixEOutrosTests
     public async Task DesfazerDivisaoComProximos()
     {
         await using var host = Host();
-        using var cliente = await Abrir(host);
+        using var cliente = await AbrirMeses(host);
         var dezembro = Gastos(await Cadastrar(cliente, Recorrente("Aluguel", 100000, "2026-12-27")))[0];
         await Enviar(cliente, Rota(dezembro, "divisao"), Metade(dezembro, "este-e-proximos"));
         Assert.True((await Enviar(cliente, Rota(dezembro, "divisao/desfazer"), Desfazer(2))).GetProperty("comProximos").GetBoolean());
         Assert.Equal("Você", await ResponsavelEm(cliente, 2027, 1));
 
-        var janeiro = Gastos(await Ler(cliente))[0];
+        var janeiro = Gastos(await LerNoMes(cliente))[0];
         await Enviar(cliente, Rota(janeiro, "divisao"), Metade(janeiro, "este-e-proximos"));
         Assert.Equal("Você e Gabi", await ResponsavelEm(cliente, 2027, 2));
-        var fevereiro = Gastos(await Ler(cliente))[0];
+        var fevereiro = Gastos(await LerNoMes(cliente))[0];
         await Enviar(cliente, Rota(fevereiro, "divisao/desfazer"), Desfazer(1));
         Assert.Equal("Você", await ResponsavelEm(cliente, 2027, 3));
         Assert.Equal("Você e Gabi", await ResponsavelEm(cliente, 2027, 1));
@@ -183,7 +185,7 @@ public sealed partial class PixEOutrosTests
     public async Task DesfazerDivisaoDevolveOsProximos()
     {
         await using var host = Host();
-        using var cliente = await Abrir(host);
+        using var cliente = await AbrirMeses(host);
         var dezembro = Gastos(await Cadastrar(cliente, Recorrente("Aluguel", 100000, "2026-12-27")))[0];
         // Só este deixa dezembro com a Gabi. Os próximos continuam com Você.
         await Enviar(cliente, Rota(dezembro, "atribuicao"), new { versao = 1, responsavelId = Gabi, alcance = "este" });
@@ -194,7 +196,7 @@ public sealed partial class PixEOutrosTests
 
         // Janeiro nasce dividido. Desfazer nele também devolve os próximos a Você.
         Assert.Equal("Gabi e Mãe", await ResponsavelEm(cliente, 2027, 1));
-        var janeiro = Gastos(await Ler(cliente))[0];
+        var janeiro = Gastos(await LerNoMes(cliente))[0];
         await Enviar(cliente, Rota(janeiro, "divisao/desfazer"), Desfazer(1));
         Assert.Equal("Você", await ResponsavelEm(cliente, 2027, 1));
         Assert.Equal("Você", await ResponsavelEm(cliente, 2027, 2));
@@ -204,7 +206,7 @@ public sealed partial class PixEOutrosTests
     public async Task DesfazerDivisaoDevolveODonoOuADivisao()
     {
         await using var host = Host();
-        using var cliente = await Abrir(host);
+        using var cliente = await AbrirMeses(host);
         var dezembro = Gastos(await Cadastrar(cliente, Recorrente("Aluguel", 100000, "2026-12-27")))[0];
         await Enviar(cliente, Rota(dezembro, "atribuicao"), new { versao = 1, responsavelId = Gabi, alcance = "este" });
         await Enviar(cliente, Rota(dezembro, "divisao"), GabiEMãe(2));
@@ -212,10 +214,10 @@ public sealed partial class PixEOutrosTests
         Assert.Equal("Você", await ResponsavelEm(cliente, 2027, 1));
 
         // Fevereiro perde a divisão, e os próximos continuam divididos com a Gabi. É para lá que eles voltam.
-        var janeiro = Gastos(await Ler(cliente))[0];
+        var janeiro = Gastos(await LerNoMes(cliente))[0];
         await Enviar(cliente, Rota(janeiro, "divisao"), Metade(janeiro, "este-e-proximos"));
         Assert.Equal("Você e Gabi", await ResponsavelEm(cliente, 2027, 2));
-        var fevereiro = Gastos(await Ler(cliente))[0];
+        var fevereiro = Gastos(await LerNoMes(cliente))[0];
         await Enviar(cliente, Rota(fevereiro, "divisao"), new { versao = 1, valorDoLancamentoCentavos = 100000, primeiroResponsavelId = Você,
             segundoResponsavelId = Gabi, primeiraParteCentavos = 60000, alcance = "este" });
         await Enviar(cliente, Rota(fevereiro, "divisao/desfazer"), Desfazer(2));
@@ -225,11 +227,11 @@ public sealed partial class PixEOutrosTests
         Assert.Equal("Você e Gabi", await ResponsavelEm(cliente, 2027, 3));
     }
 
-    [Fact(DisplayName = "21 editar a divisão vale só para o mês aberto, e desfazê-la depois disso não muda os próximos")]
+    [Fact(DisplayName = "21 editar a divisão vale só para o mês da tela, e desfazê-la depois disso não muda os próximos")]
     public async Task EditarDivisaoSoDoMes()
     {
         await using var host = Host();
-        using var cliente = await Abrir(host);
+        using var cliente = await AbrirMeses(host);
         var linha = Gastos(await Cadastrar(cliente, Recorrente("Aluguel", 100000, "2026-12-27")))[0];
         await Enviar(cliente, Rota(linha, "divisao"), Metade(linha, "este-e-proximos"));
         object Partes(string alcance) => new { versao = 2, valorDoLancamentoCentavos = 100000, primeiroResponsavelId = Você,
@@ -239,25 +241,25 @@ public sealed partial class PixEOutrosTests
         var desfeita = await Enviar(cliente, Rota(linha, "divisao/desfazer"), Desfazer(3));
         Assert.False(desfeita.GetProperty("comProximos").GetBoolean());
         relogio.Agora = Local(2027, 1, 5);
-        Assert.Equal([("Você", "1793.97", "500.00"), ("Gabi", "0.00", "500.00")], Totais(await Ler(cliente)));
+        Assert.Equal([("Você", null, "500.00"), ("Gabi", null, "500.00")], Totais(await LerNoMes(cliente)));
     }
 
     [Fact(DisplayName = "21 um gasto que não se repete não tem próximos")]
     public async Task RecusarProximosSemRepeticao()
     {
         await using var host = Host();
-        using var cliente = await Abrir(host);
+        using var cliente = await AbrirMeses(host);
         var linha = Gastos(await Cadastrar(cliente, Gasto("Presente", 9000, "2026-12-22")))[0];
         Assert.Equal(JsonValueKind.Null, linha.GetProperty("repeticao").ValueKind);
         Assert.Equal(HttpStatusCode.Conflict, await Tentar(cliente, Rota(linha, "atribuicao"), new { versao = 1, responsavelId = Gabi, alcance = "este-e-proximos" }));
         await Enviar(cliente, Rota(linha, "atribuicao"), new { versao = 1, responsavelId = Gabi, alcance = "este" });
     }
 
-    [Fact(DisplayName = "27 Recorrente repete o gasto todo mês, e Compra do mês para sem mudar o mês aberto nem os anteriores")]
+    [Fact(DisplayName = "27 Recorrente repete o gasto todo mês, e Compra do mês para sem mudar o mês da tela nem os anteriores")]
     public async Task TrocarTipo()
     {
         await using var host = Host();
-        using var cliente = await Abrir(host);
+        using var cliente = await AbrirMeses(host);
         var pedido = Gasto("Violão", 12000, "2026-12-22", Gabi);
         var linha = Gastos(await Cadastrar(cliente, pedido))[0];
         await Trocar(cliente, linha, "recorrente", 1);
@@ -266,27 +268,26 @@ public sealed partial class PixEOutrosTests
         Assert.Equal(("Recorrente", "mes"), Tipo(Assert.Single(Gastos(await Cadastrar(cliente, pedido)))));
 
         Assert.Equal("Gabi", await ResponsavelEm(cliente, 2027, 1));
-        var janeiro = Assert.Single(Gastos(await Ler(cliente)));
+        var janeiro = Assert.Single(Gastos(await LerNoMes(cliente)));
         Assert.Equal("22/01/2027", Texto(janeiro, "data"));
-        Assert.Equal(HttpStatusCode.Conflict, await Tentar(cliente, Rota(linha, "tipo"), new { tipo = "compra-do-mes", versaoEsperada = 2 }));
         await Trocar(cliente, janeiro, "compra-do-mes", 1);
-        Assert.Equal(("Compra do mês", null), Tipo(Assert.Single(Gastos(await Ler(cliente)))));
+        Assert.Equal(("Compra do mês", null), Tipo(Assert.Single(Gastos(await LerNoMes(cliente)))));
         relogio.Agora = Local(2027, 2, 25);
-        Assert.Empty(Gastos(await Ler(cliente)));
+        Assert.Empty(Gastos(await LerNoMes(cliente)));
         relogio.Agora = Local(2026, 12, 31);
-        Assert.Equal("Recorrente", Texto(Assert.Single(Gastos(await Ler(cliente))), "tipo"));
+        Assert.Equal("Recorrente", Texto(Assert.Single(Gastos(await LerNoMes(cliente))), "tipo"));
     }
 
     [Fact(DisplayName = "27 desfazer a parada devolve a frequência e os próximos, mesmo com o mês diferente deles")]
     public async Task DesfazerParada()
     {
         await using var host = Host();
-        using var cliente = await Abrir(host);
+        using var cliente = await AbrirMeses(host);
         var linha = Gastos(await Cadastrar(cliente, Recorrente("Seguro", 100000, "2026-12-31") with { frequencia = "ano" }))[0];
         await Enviar(cliente, Rota(linha, "atribuicao"), new { versao = 1, responsavelId = Gabi, alcance = "este" });
         await Trocar(cliente, linha, "compra-do-mes", 1);
         await Trocar(cliente, linha, "recorrente", 2);
-        Assert.Equal(("Recorrente", "ano"), Tipo(Gastos(await Ler(cliente))[0]));
+        Assert.Equal(("Recorrente", "ano"), Tipo(Gastos(await LerNoMes(cliente))[0]));
         Assert.Equal("Você", await ResponsavelEm(cliente, 2027, 12));
         Assert.Equal(1, await Contar("recorrencias"));
     }
@@ -295,20 +296,20 @@ public sealed partial class PixEOutrosTests
     public async Task EditarParada()
     {
         await using var host = Host();
-        using var cliente = await Abrir(host);
+        using var cliente = await AbrirMeses(host);
         var linha = Gastos(await Cadastrar(cliente, Recorrente("Aluguel", 100000, "2026-12-27")))[0];
         await Trocar(cliente, linha, "compra-do-mes", 1);
         await Enviar(cliente, Rota(linha, "atribuicao"), new { versao = 1, responsavelId = Gabi });
         await Trocar(cliente, linha, "recorrente", 2);
         Assert.Equal("Gabi", await ResponsavelEm(cliente, 2027, 1));
 
-        var janeiro = Gastos(await Ler(cliente))[0];
+        var janeiro = Gastos(await LerNoMes(cliente))[0];
         await Trocar(cliente, janeiro, "compra-do-mes", 1);
         await Enviar(cliente, Rota(janeiro, "divisao"), Metade(janeiro, null));
         await Trocar(cliente, janeiro, "recorrente", 2);
         Assert.Equal("Você e Gabi", await ResponsavelEm(cliente, 2027, 2));
 
-        var fevereiro = Gastos(await Ler(cliente))[0];
+        var fevereiro = Gastos(await LerNoMes(cliente))[0];
         await Trocar(cliente, fevereiro, "compra-do-mes", 1);
         await Enviar(cliente, Rota(fevereiro, "divisao/desfazer"), Desfazer(1));
         await Trocar(cliente, fevereiro, "recorrente", 2);
@@ -319,7 +320,7 @@ public sealed partial class PixEOutrosTests
     public async Task RepetirDividido()
     {
         await using var host = Host();
-        using var cliente = await Abrir(host);
+        using var cliente = await AbrirMeses(host);
         var linha = Gastos(await Cadastrar(cliente, Gasto("Aluguel", 100000, "2026-12-22")))[0];
         await Enviar(cliente, Rota(linha, "divisao"), Metade(linha, null));
         await Trocar(cliente, linha, "recorrente", 1);
@@ -333,7 +334,7 @@ public sealed partial class PixEOutrosTests
     public async Task TrocarTipoERemover()
     {
         await using var host = Host();
-        using var cliente = await Abrir(host);
+        using var cliente = await AbrirMeses(host);
         var linha = Gastos(await Cadastrar(cliente, Gasto("Violão", 12000, "2026-12-22")))[0];
         await Trocar(cliente, linha, "recorrente", 1);
         var gasto = $"{Pix}/{linha.GetProperty("id").GetGuid()}";
@@ -358,10 +359,24 @@ public sealed partial class PixEOutrosTests
         primeiroResponsavelId = Gabi, segundoResponsavelId = Mãe, primeiraParteCentavos = 50000, alcance = "este-e-proximos" };
     private static object Desfazer(int versao) => new { versao, valorDoLancamentoCentavos = 100000 };
 
+    /// <summary>
+    /// Outra conta com a primeira fatura aberta em janeiro de 2028 estende os meses que podem ser abertos. O mês inicial
+    /// continua dezembro de 2026.
+    /// </summary>
+    private Task<HttpClient> AbrirMeses(WebApplicationFactory<Program> host)
+    {
+        origem.OutroCartao = [new("item", "Adiante", "Adiante", "0000", null, "2028-01", null, Aberto: true)];
+        return Abrir(host);
+    }
+
+    /// <summary>A tela com o nome do mês do relógio, que é onde ficam os gastos dele.</summary>
+    private string NoMes => "?mes=" + relogio.Agora.AddDays(1 - relogio.Agora.Day).AddMonths(1).ToString("yyyy-MM");
+    private Task<JsonElement> LerNoMes(HttpClient cliente) => Ler(cliente, NoMes);
+
     /// <summary>De quem é o gasto naquele mês. O relógio fica no mês consultado.</summary>
     private async Task<string?> ResponsavelEm(HttpClient cliente, int ano, int mes)
     {
         relogio.Agora = Local(ano, mes, 5);
-        return Texto(Assert.Single(Gastos(await Ler(cliente))), "responsavel");
+        return Texto(Assert.Single(Gastos(await LerNoMes(cliente))), "responsavel");
     }
 }

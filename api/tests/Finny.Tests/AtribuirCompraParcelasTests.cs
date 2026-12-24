@@ -27,7 +27,7 @@ public sealed partial class AtribuirCompraApiTests
         Assert.Equal([("Você", "40.00"), ("Ana", "40.00")], Totais(fatura));
     }
 
-    [Fact(DisplayName = "ATR-15 lançamentos inelegíveis ficam sem ação e recusam a escrita direta com 409")]
+    [Fact(DisplayName = "ATR-15 lançamentos inelegíveis ficam sem ação e recusam a escrita direta com 409, ou 404 no mês que não abre")]
     public async Task RecusarInelegiveis()
     {
         origem.Cobrancas =
@@ -55,7 +55,8 @@ public sealed partial class AtribuirCompraApiTests
         var sugestao = Assert.Single(Linhas(fatura), item => item.GetProperty("sugestao").GetBoolean());
         var ids = (await Ids("Descricao NOT LIKE 'Loja Teste%'")).Append(sugestao.GetProperty("id").GetGuid()).ToArray();
         Assert.Equal(12, ids.Length);
-        foreach (var id in ids) await ConferirRecusa(cliente, id);
+        var foraDosMeses = Assert.Single(await Ids("Descricao = 'Fatura fechada'"));
+        foreach (var id in ids) await ConferirRecusa(cliente, id, id == foraDosMeses ? HttpStatusCode.NotFound : HttpStatusCode.Conflict);
 
         using var confirmacao = await cliente.PostAsync(
             $"/api/faturas/aberta/estornos-sugeridos/{sugestao.GetProperty("id").GetGuid()}", null);
@@ -64,8 +65,8 @@ public sealed partial class AtribuirCompraApiTests
         Assert.Equal(0, await Contar("atribuicoes_lancamento"));
     }
 
-    [Fact(DisplayName = "ATR-15 depois que o ciclo fecha, a compra recusa a atribuição")]
-    public async Task RecusarAposFechamento()
+    [Fact(DisplayName = "08 13 depois que o ciclo fecha, a compra continua aceitando a atribuição")]
+    public async Task AtribuirAposFechamento()
     {
         await using var host = Host();
         using var cliente = host.CreateClient();
@@ -74,8 +75,9 @@ public sealed partial class AtribuirCompraApiTests
         var mercado = Linha(await Consultar(cliente), "Mercado");
         origem.Ciclos = [origem.Ciclos[0] with { Aberto = false }, origem.Ciclos[0] with { Mes = "2027-01" }];
         await Importar(cliente);
-        await ConferirRecusa(cliente, mercado.GetProperty("id").GetGuid());
-        Assert.Equal(0, await Contar("atribuicoes_lancamento"));
+        await Atribuir(cliente, mercado, Ana);
+        var dezembro = await cliente.GetFromJsonAsync<JsonElement>($"/api/faturas/aberta?mes={Dezembro}");
+        Assert.Equal("Ana", Linha(dezembro, "Mercado").GetProperty("responsavel").GetString());
     }
 
     [Fact(DisplayName = "ATR-16 o estorno segue o responsável da parcela, inclusive ao trocar o ajuste pelo crédito do banco")]
@@ -171,10 +173,10 @@ public sealed partial class AtribuirCompraApiTests
         fatura.GetProperty("cartoes").EnumerateArray().SelectMany(cartao => cartao.GetProperty("lancamentos").EnumerateArray()),
         item => item.GetProperty("itens").ValueKind == JsonValueKind.Array);
 
-    private static async Task ConferirRecusa(HttpClient cliente, Guid lancamento)
+    private static async Task ConferirRecusa(HttpClient cliente, Guid lancamento, HttpStatusCode esperado = HttpStatusCode.Conflict)
     {
         using var resposta = await cliente.PostAsJsonAsync(Caminho(lancamento), new { versao = 0, responsavelId = Ana });
-        Assert.Equal(HttpStatusCode.Conflict, resposta.StatusCode);
+        Assert.Equal(esperado, resposta.StatusCode);
     }
 
     private async Task<Guid[]> Ids(string filtro)

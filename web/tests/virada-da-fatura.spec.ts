@@ -12,6 +12,11 @@ const meses = {
     proximo: null, inicial: false, todasFechadas: false },
 };
 
+const trocarLinhas = (dados: Resposta, trocar: (linha: { id: string }) => object[]): Resposta => JSON.parse(JSON.stringify(dados), (_, valor) =>
+  Array.isArray(valor) && valor.some(item => item?.id === 'restaurante') ? valor.flatMap(trocar) : valor);
+const comRestaurante = (dados: Resposta, mudanca: object) => trocarLinhas(dados, linha => [linha.id === 'restaurante' ? { ...linha, ...mudanca } : linha]);
+const semRestaurante = (dados: Resposta) => trocarLinhas(dados, linha => linha.id === 'restaurante' ? [] : [linha]);
+
 /** Dezembro, com o Nubank fechado, e janeiro, em que só Você tem cartão. */
 class Servidor {
   falharMes?: string;
@@ -56,6 +61,8 @@ const seta = (page: Page, nome: string) => mesAtual(page).getByRole('button', { 
 const aba = (page: Page, nome: string) => page.getByRole('group', { name: 'Visão dos cartões' }).getByRole('button', { name: nome, exact: true });
 const banco = (page: Page, nome: string) => page.getByRole('region', { name: nome, exact: true });
 const valor = (page: Page) => page.locator('.fatura-valor .valor');
+const aviso = (page: Page) => page.locator('.aviso-gravacao');
+const restaurante = (page: Page) => page.locator('.lanc').filter({ hasText: 'Restaurante da Praça' });
 const parametros = (page: Page) => Object.fromEntries(new URL(page.url()).searchParams);
 
 test('4 as setas trocam o mês no endereço, mantêm a aba e voltam a todos os cartões, sem busca', async ({ page }) => {
@@ -116,7 +123,7 @@ test('6 durante uma atualização, as setas e Ver janeiro ficam bloqueados', asy
   await servidor.instalar(page);
   let liberar = () => {};
   const espera = new Promise<void>(resolver => { liberar = resolver; });
-  await page.route('**/api/pluggy/atualizacoes', async route => { await espera; await route.fulfill({ json: servidor.ler(DEZEMBRO, null, []) }); });
+  await page.route('**/api/pluggy/atualizacoes*', async route => { await espera; await route.fulfill({ json: servidor.ler(DEZEMBRO, null, []) }); });
   await page.getByRole('button', { name: 'Atualizar dados do banco' }).click();
   await expect(seta(page, 'Próximo mês: janeiro')).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Ver janeiro' })).toBeDisabled();
@@ -129,7 +136,7 @@ test('6 durante uma atualização, as setas e Ver janeiro ficam bloqueados', asy
 test('6 atualizar em outro mês continua nele', async ({ page }) => {
   const servidor = new Servidor();
   await servidor.instalar(page, '/?mes=' + JANEIRO);
-  await page.route('**/api/pluggy/atualizacoes', route => route.fulfill({ json: servidor.ler(DEZEMBRO, null, []) }));
+  await page.route('**/api/pluggy/atualizacoes*', route => route.fulfill({ json: servidor.ler(DEZEMBRO, null, []) }));
   await expect(valor(page)).toHaveText('R$ 123,45');
   const antes = servidor.consultas.length;
   await page.getByRole('button', { name: 'Atualizar dados do banco' }).click();
@@ -197,15 +204,138 @@ test('7 e 12 com tudo fechado, o título muda, e sem mês seguinte não há bot�
   await expect(page.getByRole('button', { name: /^Ver / })).toHaveCount(0);
 });
 
-test('fora do mês inicial, as compras ficam só para consulta', async ({ page }) => {
-  await new Servidor().instalar(page, '/?mes=' + JANEIRO);
+test('14 a edição, Desfazer e Atualizar continuam no mês e na aba, com os valores novos', async ({ page }) => {
+  const servidor = new Servidor();
+  let dono = voce, versao = 0;
+  const pedidos: string[] = [];
+  servidor.ajustar = dados => comRestaurante(dados, { responsavel: dono.nome, atribuicao: { responsavelId: dono.id, versao } });
+  await servidor.instalar(page, `/?mes=${JANEIRO}&responsavel=${voce.id}`);
+  await page.route('**/lancamentos/restaurante/divisao{,/desfazer}*', route => {
+    const url = new URL(route.request().url());
+    pedidos.push(url.searchParams.get('mes')!);
+    versao++;
+    dono = url.pathname.endsWith('desfazer') ? voce : { ...voce, nome: 'Você e Gabi' };
+    const divisao = dono === voce ? null : { versao, categoria: 'Compras do mês', partes: [
+      { responsavelId: voce.id, nome: 'Você', valor: dinheiro(4000) }, { responsavelId: gabi.id, nome: 'Gabi', valor: dinheiro(4000) }] };
+    servidor.ajustar = dados => ({ ...comRestaurante(dados, { responsavel: dono.nome, divisao,
+      atribuicao: divisao ? null : { responsavelId: voce.id, versao } }), total: dinheiro(divisao ? 8345 : 12345) });
+    return route.fulfill({ json: { fatura: servidor.ler(JANEIRO, null, []), versaoConfirmada: versao, quantidade: 1, comProximos: false } });
+  });
+  await page.route('**/api/pluggy/atualizacoes*', route => {
+    pedidos.push(new URL(route.request().url()).searchParams.get('mes')!);
+    return route.fulfill({ json: servidor.ler(JANEIRO, null, []) });
+  });
+  const naMesmaTela = async (total: string) => {
+    await expect(valor(page)).toHaveText(total);
+    await expect(mesAtual(page)).toHaveText('Janeiro vence em fevereiro');
+    expect(parametros(page)).toEqual({ mes: JANEIRO, responsavel: voce.id });
+  };
   await banco(page, 'Itaú').getByRole('button', { name: 'Itaú' }).click();
-  const linha = page.locator('.lanc').filter({ hasText: 'Restaurante da Praça' });
-  for (const botao of await linha.getByRole('button').all()) await expect(botao).toBeDisabled();
-  await expect(linha.getByRole('button')).not.toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Novo' })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Atualizar dados do banco' })).toBeEnabled();
+  await restaurante(page).getByRole('button', { name: /^Responsável/ }).click();
+  await page.getByRole('menuitem', { name: 'Dividir com Gabi' }).click();
+  await naMesmaTela('R$ 83,45');
+  await page.getByRole('button', { name: 'Desfazer', exact: true }).click();
+  await naMesmaTela('R$ 123,45');
+  await expect(page.getByText(/Divisão desfeita/)).toBeVisible();
+  await page.getByRole('button', { name: 'Atualizar dados do banco' }).click();
+  await expect.poll(() => pedidos).toEqual([JANEIRO, JANEIRO, JANEIRO]);
+  await naMesmaTela('R$ 123,45');
 });
+
+test('14 a atualização que fecha o mês inicial continua nele, também ao trocar de aba', async ({ page }) => {
+  const servidor = new Servidor();
+  await servidor.instalar(page);
+  await page.route('**/api/pluggy/atualizacoes*', route => {
+    expect(new URL(route.request().url()).searchParams.get('mes')).toBe(DEZEMBRO);
+    servidor.ajustar = dados => ({ ...dados, mes: { ...dados.mes, inicial: false, todasFechadas: true } });
+    return route.fulfill({ json: servidor.ler(DEZEMBRO, null, []) });
+  });
+  await page.getByRole('button', { name: 'Atualizar dados do banco' }).click();
+  await expect(page.getByRole('heading', { name: 'Faturas fechadas' })).toBeVisible();
+  await expect(mesAtual(page)).toHaveText('Dezembro vence em janeiro');
+  await aba(page, 'Gabi').click();
+  await expect(aba(page, 'Gabi')).toHaveAttribute('aria-current', 'true');
+  expect(parametros(page)).toEqual({ responsavel: gabi.id, mes: DEZEMBRO });
+});
+
+test('14 a falha fora do mês inicial confere a compra naquele mês e não diz que ela saiu', async ({ page }) => {
+  const servidor = new Servidor();
+  // O restaurante só existe em janeiro.
+  servidor.ajustar = dados => dados.vencimento === JANEIRO ? dados : semRestaurante(dados);
+  await servidor.instalar(page, '/?mes=' + JANEIRO);
+  await page.route('**/lancamentos/restaurante/atribuicao*', route => route.fulfill({ status: 500, json: {} }));
+  await banco(page, 'Itaú').getByRole('button', { name: 'Itaú' }).click();
+  servidor.consultas = [];
+  await restaurante(page).getByRole('button', { name: /^Responsável/ }).click();
+  await page.getByRole('menuitemradio', { name: 'Gabi' }).click();
+  await expect.poll(() => servidor.consultas.length).toBeGreaterThan(0);
+  expect(servidor.consultas.every(consulta => consulta.get('mes') === JANEIRO)).toBe(true);
+  await expect(restaurante(page).getByRole('button', { name: 'Conferir alteração', exact: true })).toBeVisible();
+  await expect(page.getByText('A compra saiu desta fatura.')).toHaveCount(0);
+});
+
+test('15 e 18 ocultar no mês fechado manda o mês da tela e baixa só o total dele', async ({ page }) => {
+  const servidor = new Servidor();
+  let oculta = false;
+  const selecao = { categoria: 'compras-do-mes', oculto: false };
+  servidor.ajustar = dados => ({ ...comRestaurante(dados, { selecao: { ...selecao, oculto: oculta }, oculto: oculta }),
+    total: dinheiro(oculta ? 7345 : 12345), mes: { ...dados.mes, todasFechadas: true },
+    revisao: { ...dados.revisao, categorias: [...dados.revisao.categorias, ...(oculta ? [{ chave: 'ocultos', nome: 'Ocultos', quantidade: 1 }] : [])] } });
+  await servidor.instalar(page, '/?mes=' + JANEIRO);
+  const filtros: string[] = [];
+  await page.route('**/lancamentos/lote/previa', route => {
+    filtros.push(route.request().postDataJSON().filtros.mes);
+    const plano = { referencia: 'plano', quantidade: 1, linhas: [], valor: dinheiro(5000) };
+    return route.fulfill({ json: { exigeConfirmacao: false, nesteMes: plano, completa: null } });
+  });
+  await page.route('**/lancamentos/lote*', route => {
+    filtros.push(new URL(route.request().url()).searchParams.get('mes')!);
+    oculta = true;
+    return route.fulfill({ json: { operacaoId: crypto.randomUUID(), estado: 'gravada', quantidadeAlterada: 1, fatura: servidor.ler(JANEIRO, null, []) } });
+  });
+  await banco(page, 'Itaú').getByRole('button', { name: 'Itaú' }).click();
+  await page.route('**/api/responsaveis', route => route.fulfill({ json: { id: crypto.randomUUID(), nome: 'Tia' } }));
+  await page.getByRole('button', { name: 'Novo' }).click();
+  await page.getByRole('menuitem', { name: /responsável/i }).click();
+  await page.getByRole('dialog').getByRole('textbox').fill('Tia');
+  await page.keyboard.press('Enter');
+  await expect(aviso(page)).toContainText('Tia adicionado');
+  await page.getByRole('checkbox', { name: 'Selecionar Restaurante da Praça' }).check();
+  await page.getByRole('button', { name: 'Ocultar do total' }).click();
+  await expect(valor(page)).toHaveText('R$ 73,45');
+  // O aviso novo toma o lugar do anterior, e o **Desfazer** dele fica livre.
+  await expect(aviso(page)).toHaveText(/^Lançamentos fora do total/);
+  expect(filtros).toEqual([JANEIRO, JANEIRO]);
+  await page.route('**/api/pluggy/atualizacoes*', route => route.fulfill({ json: servidor.ler(JANEIRO, null, []) }));
+  await page.getByRole('button', { name: 'Atualizar dados do banco' }).click();
+  await expect(aviso(page)).toHaveCount(0);
+  await page.setViewportSize({ width: 375, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+  await expect(mesAtual(page)).toHaveText('Janeiro vence em fevereiro');
+});
+
+for (const [data, mensagem] of [['10/01/2027', /adicionado em Pix e outros$/], ['28/12/2026', /adicionado em Pix e outros de dezembro( de 2026)?$/]] as const)
+  test(`20 Novo em janeiro com data ${data} avisa o mês só quando é outro`, async ({ page }) => {
+    const servidor = new Servidor();
+    await servidor.instalar(page, '/?mes=' + JANEIRO);
+    await page.route('**/api/pix-e-outros*', route => {
+      expect(new URL(route.request().url()).searchParams.get('mes')).toBe(JANEIRO);
+      const { id, descricao, data: dia } = route.request().postDataJSON();
+      if (dia.startsWith('2027-01')) servidor.ajustar = dados => ({ ...dados, pixEOutros: { mesExibicao: 'janeiro', total: dinheiro(2000), totalVisivel: dinheiro(2000),
+        quantidadeTotal: 1, quantidadeVisivel: 1, lancamentos: [{ id, descricao, data, tipo: 'Compra do mês', valor: dinheiro(2000), responsavel: 'Você',
+          versaoTipo: 1, atribuicao: { responsavelId: voce.id, versao: 1 }, divisao: null, manual: true, repeticao: null, itens: null }] } });
+      return route.fulfill({ json: servidor.ler(JANEIRO, null, []) });
+    });
+    await page.getByRole('button', { name: 'Novo' }).click();
+    await page.getByRole('menuitem', { name: /lançamento/i }).click();
+    const janela = page.getByRole('dialog');
+    await janela.getByLabel(/Descrição/).fill('Feira');
+    await janela.getByLabel(/Valor/).fill('20,00');
+    await janela.getByLabel('Data do gasto').fill(data);
+    await janela.getByRole('button', { name: /Adicionar|Salvar/ }).click();
+    await expect(page.locator('.aviso-gravacao, [role=status]').getByText(mensagem)).toBeVisible();
+    await expect(mesAtual(page)).toHaveText('Janeiro vence em fevereiro');
+  });
 
 for (const [largura, altura] of [[1280, 900], [375, 844]])
   test(`4 e 7 em ${largura} px, o mês e o banco fechado cabem na tela`, async ({ page }, info) => {

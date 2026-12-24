@@ -35,7 +35,7 @@ nav a:focus-visible, .abas button:focus-visible, .filtro-botao:focus-visible, .s
 .geral { display: grid; gap: 32px; padding-block: 20px 120px; }
 .lista-cartoes { display: grid; gap: 24px; min-width: 0; }
 .lista-cartoes[aria-busy="true"] { opacity: .55; }
-.revisao { display: grid; gap: 24px; min-width: 0; margin-top: 16px; }
+.revisao { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; min-width: 0; margin-top: 16px; }
 .categorias { display: flex; flex-wrap: wrap; gap: 4px 28px; }
 .categorias button { padding: 8px 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--cor-cinza); font: 600 15px/1.4 "Inter Variable", Inter, sans-serif; cursor: pointer; }
 .categorias button span { margin-left: 4px; color: var(--cor-cinza); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }

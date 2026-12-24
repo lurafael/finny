@@ -285,7 +285,7 @@ public sealed partial class AtribuirCompraApiTests
     public void RatearCredito(long primeira, long segunda, long credito, long daPrimeira, long daSegunda) =>
         Assert.Equal((daPrimeira, daSegunda), new Divisao(Você, Ana, primeira, segunda).Ratear(credito));
 
-    [Fact(DisplayName = "DIV-14 reimportar a mesma compra pelo mesmo valor preserva as partes e a versão")]
+    [Fact(DisplayName = "DIV-14 reimportar a mesma compra pelo mesmo valor preserva as partes e a versão, também com a fatura fechada")]
     public async Task PreservarDivisaoNaReimportacao()
     {
         await using var host = Host();
@@ -300,8 +300,8 @@ public sealed partial class AtribuirCompraApiTests
         origem.Ciclos = [origem.Ciclos[0] with { Aberto = false }, origem.Ciclos[0] with { Mes = "2027-01" }];
         await Importar(cliente);
         Assert.Equal(1, await Contar("divisoes_lancamento"));
-        using var fechada = await PedirDivisao(cliente, Linha(antes, "Mercado"), Você, Ana, 5000);
-        Assert.Equal(HttpStatusCode.Conflict, fechada.StatusCode);
+        var dezembro = await cliente.GetFromJsonAsync<JsonElement>($"/api/faturas/aberta?mes={Dezembro}");
+        Assert.Equal(Linha(antes, "Mercado").GetRawText(), Linha(dezembro, "Mercado").GetRawText());
     }
 
     [Fact(DisplayName = "DIV a base da Spec 04 migra com as atribuições intactas")]

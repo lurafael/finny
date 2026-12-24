@@ -74,13 +74,13 @@ class Servidor {
       json: { estado: 'autenticada', expiraEm: new Date(Date.now() + 3_600_000).toISOString(), antifalsificacao: 'token' } }));
     await page.route('**/api/faturas/aberta*', route => route.fulfill({
       json: this.fatura(new URL(route.request().url()).searchParams.get('busca') ?? '') }));
-    await page.route('**/lancamentos/*/atribuicao', route => {
+    await page.route('**/lancamentos/*/atribuicao*', route => {
       const pedido = route.request().postDataJSON();
       this.individuais.push(pedido);
       Object.assign(this.parcelas[0], { dono: pedido.responsavelId, versao: this.parcelas[0].versao + 1 });
       return route.fulfill({ json: this.fatura() });
     });
-    await page.route('**/lancamentos/*/divisao', route => {
+    await page.route('**/lancamentos/*/divisao*', route => {
       const pedido = route.request().postDataJSON();
       this.individuais.push(pedido);
       const [p4] = this.parcelas;
@@ -88,13 +88,13 @@ class Servidor {
       Object.assign(p4, { versao: p4.versao + 1, partes: { primeiro, segundo, primeira } });
       return route.fulfill({ json: { versaoConfirmada: p4.versao, quantidade: 1, fatura: this.fatura() } });
     });
-    await page.route('**/lancamentos/*/divisao/desfazer', route => {
+    await page.route('**/lancamentos/*/divisao/desfazer*', route => {
       this.desfeitas.push(route.request().postDataJSON());
       const alvos = this.divididasJuntas ? this.parcelas : [this.parcelas[0]];
       for (const item of alvos) Object.assign(item, { versao: item.versao + 1, partes: undefined });
       return route.fulfill({ json: { versaoConfirmada: this.parcelas[0].versao, quantidade: alvos.length, fatura: this.fatura() } });
     });
-    await page.route('**/lancamentos/*/parcelas', async route => {
+    await page.route('**/lancamentos/*/parcelas*', async route => {
       const pedido = route.request().postDataJSON();
       this.pedidos.push(pedido);
       const gravar = () => {
@@ -117,7 +117,7 @@ class Servidor {
       }
       return this.responder(route, pedido.operacaoId);
     });
-    await page.route('**/operacoes-de-parcelas/*/desfazer', route => {
+    await page.route('**/operacoes-de-parcelas/*/desfazer*', route => {
       const id = route.request().url().split('/').at(-2)!;
       const operacao = this.confirmadas.get(id)!;
       this.desfazimentos++;

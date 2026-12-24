@@ -3,7 +3,7 @@
 [Índice do Finny](../../../README.md) · [Estado do projeto](../../STATE.md#handoff) · [Roteiro](../../../docs/entregas.md#virada-da-fatura-e-últimas-parcelas)
 
 **Approved**: 2026-12-23 - user: "mas ai a gnt vai ajustando, n quero ficar criando regra, termina a spec ai", em resposta a "Posso simplificar o plano assim e já registrar como aprovado?"
-**Settled mid-build:** S1, 2026-12-23
+**Settled mid-build:** S2, 2026-12-24 - a tela envia sempre o mês que mostra, também no inicial, para continuar nele quando a atualização o fecha (critério 14). O estado anterior dos recorrentes já criados fica em `OperacoesDeLancamentos`, sem migração (critério 19). O aviso da compra que não está mais no mês passa a dizer **A compra saiu desta fatura.**, porque a fatura pode estar fechada. S1, 2026-12-23
 - `Mes` leva também o nome com o ano, se é o mês inicial e se todas as faturas fecharam. `VencimentoExibicao` saiu do topo da resposta, porque o nome vem de `Mes`. `Fechada` é um objeto com a data, que pode ser nula: assim, fechada sem data não se confunde com aberta.
 - Quando os cartões de um banco fecham em dias diferentes, a linha do banco diz só **Fechada**, e cada cartão mostra o dia dele.
 - **Faturas fechadas** considera todos os bancos do mês, também na aba de uma pessoa.

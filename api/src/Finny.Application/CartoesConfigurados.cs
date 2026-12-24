@@ -35,7 +35,7 @@ public sealed class ConsultarCartoes(ILeiturasFatura leituras)
         var mes = MesesDaFatura.Inicial(leitura);
         var doMes = CartoesDoMes.De(leitura, mes);
         var naFatura = doMes.ToDictionary(cartao => ChaveDoCartao.De(cartao.Ciclo), cartao => cartao.Ciclo);
-        var linhas = ConsultarFaturas.LancamentosDoRecorte(leitura).ToLookup(item => ChaveDoCartao.De(item.Cobranca));
+        var linhas = ConsultarFaturas.LancamentosDoMes(leitura, mes).ToLookup(item => ChaveDoCartao.De(item.Cobranca));
         var cobertura = CoberturaDaFatura.Integral(leitura, mes, doMes, linhas);
         var cartoes = ConsultarFaturas.OrdenarCiclos(leitura.Ciclos.Concat(naFatura.Values).GroupBy(ChaveDoCartao.De)
             .Select(ciclos => naFatura.GetValueOrDefault(ciclos.Key) ?? ciclos.MaxBy(ciclo => ciclo.Mes, StringComparer.Ordinal)!))

@@ -51,19 +51,19 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 375, height: 844 
     await page.route('**/api/auth/sessao', route => route.fulfill({
       json: { estado: 'autenticada', expiraEm: new Date(Date.now() + 3600000).toISOString(), antifalsificacao: 'token' },
     }));
-    await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura(atribuidas) }));
+    await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: fatura(atribuidas) }));
     await page.route('**/api/faturas/aberta/lancamentos/lote/previa', route => {
       const pedido = route.request().postDataJSON();
       expect(pedido.itens.map(({ id }: { id: string }) => id)).toEqual(['mercado', 'farmacia']);
       expect(pedido.responsavelId).toBe(gabi.id);
       return route.fulfill({ json: { nesteMes: { referencia: 'mes' }, exigeConfirmacao: false } });
     });
-    await page.route('**/api/faturas/aberta/lancamentos/lote', route => {
+    await page.route('**/api/faturas/aberta/lancamentos/lote*', route => {
       expect(route.request().postDataJSON().referencia).toBe('mes');
       atribuidas = ['mercado', 'farmacia'];
       return route.fulfill({ json: { operacaoId: 'lote', fatura: fatura(atribuidas) } });
     });
-    await page.route('**/lote/lote/desfazer', route => {
+    await page.route('**/lote/lote/desfazer*', route => {
       atribuidas = [];
       return route.fulfill({ json: { operacaoId: 'lote', fatura: fatura(atribuidas) } });
     });
@@ -142,7 +142,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 375, height: 844 
       }
       return route.fulfill({ json: { nesteMes: { referencia: 'mes' }, exigeConfirmacao: false } });
     });
-    await page.route('**/api/faturas/aberta/lancamentos/lote', route => {
+    await page.route('**/api/faturas/aberta/lancamentos/lote*', route => {
       confirmar();
       return route.fulfill({ json: { operacaoId: 'lote', fatura: fatura([], ocultos) } });
     });
@@ -199,12 +199,12 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 375, height: 844 
     await page.route('**/api/auth/sessao', route => route.fulfill({
       json: { estado: 'autenticada', expiraEm: new Date(Date.now() + 3600000).toISOString(), antifalsificacao: 'token' },
     }));
-    await page.route('**/api/faturas/aberta', route => route.fulfill({ json: dados }));
+    await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: dados }));
     await page.route('**/api/faturas/aberta/lancamentos/lote/previa', route => {
       enviados = route.request().postDataJSON().itens.map(({ id }: { id: string }) => id);
       return route.fulfill({ json: { nesteMes: { referencia: 'mes' }, exigeConfirmacao: false } });
     });
-    await page.route('**/api/faturas/aberta/lancamentos/lote', route => route.fulfill({ json: { operacaoId: 'lote', fatura: dados } }));
+    await page.route('**/api/faturas/aberta/lancamentos/lote*', route => route.fulfill({ json: { operacaoId: 'lote', fatura: dados } }));
 
     await page.goto('/');
     // O banco fechado também pode ser marcado.
@@ -271,7 +271,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 375, height: 844 
     await page.route('**/api/auth/sessao', route => route.fulfill({
       json: { estado: 'autenticada', expiraEm: new Date(Date.now() + 3600000).toISOString(), antifalsificacao: 'token' },
     }));
-    await page.route('**/api/faturas/aberta', route => route.fulfill({ json: atual }));
+    await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: atual }));
     await page.route('**/api/faturas/aberta/lancamentos/lote/previa', route => {
       pedido = route.request().postDataJSON();
       const alvos = pedido!.itens.map(({ id }) => ({ id, estado: { divisao: null } }));
@@ -279,7 +279,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 375, height: 844 
       return route.fulfill({ json: pedido!.acao === 'atribuir' ? { nesteMes: opcao, completa: { ...opcao, referencia: 'completa' }, exigeConfirmacao: true }
         : { nesteMes: opcao, exigeConfirmacao: false } });
     });
-    await page.route('**/api/faturas/aberta/lancamentos/lote', route => { atual = proxima; return route.fulfill({ json: { operacaoId: 'lote', fatura: atual } }); });
+    await page.route('**/api/faturas/aberta/lancamentos/lote*', route => { atual = proxima; return route.fulfill({ json: { operacaoId: 'lote', fatura: atual } }); });
 
     await page.goto('/');
     await page.getByRole('button', { name: 'Nubank', exact: true }).click();
@@ -353,7 +353,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 375, height: 844 
       pedido = route.request().postDataJSON();
       return route.fulfill({ json: { nesteMes: { referencia: 'mes' }, exigeConfirmacao: false } });
     });
-    await page.route('**/api/faturas/aberta/lancamentos/lote', route => {
+    await page.route('**/api/faturas/aberta/lancamentos/lote*', route => {
       ocultos = ocultos.filter(id => !pedido!.itens.some(item => item.id === id));
       return route.fulfill({ json: { operacaoId: 'lote', fatura: fatura([], ocultos) } });
     });

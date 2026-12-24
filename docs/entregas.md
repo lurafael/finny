@@ -107,7 +107,7 @@ A S1 entrega o valor e a lista, e a S2, a busca, a origem e a seleção. Referê
 
 ### Virada da fatura e últimas parcelas
 
-**Spec 08.** [Plano](../.specs/features/faturas-e-meses/plan.md) aprovado pelo usuário em 23/12/2026. A [S1](#s1--acompanhar-a-virada-e-voltar-para-pagar) está implementada, e faltam a S2 e a S3. Os [pagamentos de fatura](#pagamentos-de-fatura-reconhecidos-em-qualquer-banco) já estão feitos.
+**Spec 08.** [Plano](../.specs/features/faturas-e-meses/plan.md) aprovado pelo usuário em 23/12/2026. A [S1](#s1--acompanhar-a-virada-e-voltar-para-pagar) e a [S2](#s2--arrumar-cada-mês) estão implementadas, e falta a S3. Os [pagamentos de fatura](#pagamentos-de-fatura-reconhecidos-em-qualquer-banco) já estão feitos.
 
 - **Virada.** O banco que fecha mostra **Fechada** e continua no total, com um botão para o mês seguinte. As setas trocam de mês, que passa a ter o nome das compras (AD-081 e AD-082).
 - **Edição.** Atribuir e dividir valem na fatura fechada e no mês seguinte.
@@ -739,8 +739,22 @@ Implementada em 23/12/2026 na branch local `fix/pagamentos-de-fatura`, critério
 - **Mês.** O topo mostra **Dezembro**, com **vence em janeiro**, e as setas trocam de mês. O mês fica no endereço, junto com a aba da pessoa.
 - **Banco fechado.** Continua na lista, no total e nas abas, com **Fechada em 30/12** e **Ver janeiro**. Com tudo fechado, o título é **Faturas fechadas**.
 - **Virada.** As compras ficam em dezembro até a fatura e as cobranças do banco baterem, em qualquer ordem de chegada.
-- **Até a S2.** Fora do mês inicial, a tela é só para consulta, e **Pix e outros** aparece só no mês inicial.
+- **Só consulta fora do mês inicial.** A [S2](#s2--arrumar-cada-mês) liberou a edição e levou **Pix e outros** para cada mês.
 
 **Verificação.** Passaram 531 testes do servidor e 258 da interface, com dados fictícios, além da checagem TypeScript. O contrato gerado pelo servidor é o de `web/openapi/finny.json`. As telas em 1280 × 900 e 375 × 844 foram comparadas com as capturas do plano. O usuário conferiu com a fatura real e aprovou em 24/12/2026.
 
 **Leitura do código.** Comece por `Projetar`, em [FaturaAberta.cs](../api/src/Finny.Application/FaturaAberta.cs), e siga para [MesesDaFatura.cs](../api/src/Finny.Application/MesesDaFatura.cs) e [CartoesDoMes.cs](../api/src/Finny.Application/CartoesDoMes.cs). Na tela, o mês entra em [Geral.tsx](../web/src/features/geral/Geral.tsx). A regra da virada está em [ViradaDaFaturaTests.cs](../api/tests/Finny.Tests/ViradaDaFaturaTests.cs), e a navegação, em [virada-da-fatura.spec.ts](../web/tests/virada-da-fatura.spec.ts).
+
+### S2 · Arrumar cada mês
+
+Implementada em 24/12/2026 na branch local `feat/spec-08-s2-arrumar-cada-mes`, critérios 13 a 20 do [plano](../.specs/features/faturas-e-meses/plan.md). Falta a conferência do usuário com a fatura real. Não há migração.
+
+- **Edição em cada mês.** Atribuir, dividir, trocar o tipo, ocultar e mexer em estornos valem na fatura fechada e na seguinte. A tela continua no mês e na aba, com **Desfazer**.
+- **Todas as parcelas.** A partir de uma fatura fechada, mudam a parcela escolhida e as que estão em faturas abertas.
+- **Pix e outros.** Cada mês mostra os gastos com data nele. Em um recorrente, **Este e os próximos** também muda os meses já criados, e **Desfazer** devolve todos.
+- **Atualizar dados do banco.** Se a leitura fecha o mês que está na tela, a tela continua nele.
+- **Avisos e celular.** Ao ocultar logo depois de outra edição, os dois avisos ficavam sobrepostos. Com um lançamento oculto, a lista passava da largura do celular. Os dois casos vinham da seleção em lote e foram corrigidos.
+
+**Verificação.** Passaram 554 testes do servidor e 263 da interface, com dados fictícios, além da checagem TypeScript e do build da web. O contrato gerado pelo servidor é o de `web/openapi/finny.json`. A jornada foi feita com o servidor e dados fictícios em 1280 × 900 e 375 × 844: dividir, ocultar, desfazer, cadastrar gastos de dois meses e atualizar em dezembro já fechado.
+
+**Leitura do código.** Comece por [LancamentosEditaveis.cs](../api/src/Finny.Application/LancamentosEditaveis.cs), que diz o que pode ser editado, e siga para [ProximosJaCriados.cs](../api/src/Finny.Infrastructure/ProximosJaCriados.cs), dos recorrentes. Na tela, o mês enviado é `mesDaTela`, em [Geral.tsx](../web/src/features/geral/Geral.tsx). A regra principal está em [ArrumarCadaMesTests.cs](../api/tests/Finny.Tests/ArrumarCadaMesTests.cs), com as parcelas em [ArrumarParcelasFechadasTests.cs](../api/tests/Finny.Tests/ArrumarParcelasFechadasTests.cs) e o Pix em [PixEOutrosPorMesTests.cs](../api/tests/Finny.Tests/PixEOutrosPorMesTests.cs).
