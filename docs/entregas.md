@@ -107,7 +107,7 @@ A S1 entrega o valor e a lista, e a S2, a busca, a origem e a seleção. Referê
 
 ### Virada da fatura e últimas parcelas
 
-**Spec 08.** [Plano](../.specs/features/faturas-e-meses/plan.md) aprovado pelo usuário em 23/12/2026. A [S1](#s1--acompanhar-a-virada-e-voltar-para-pagar) e a [S2](#s2--arrumar-cada-mês) estão implementadas. Faltam a S3, a S4 e a S5, e as duas últimas aguardam a aprovação do usuário. Os [pagamentos de fatura](#pagamentos-de-fatura-reconhecidos-em-qualquer-banco) já estão feitos.
+**Spec 08.** [Plano](../.specs/features/faturas-e-meses/plan.md) aprovado pelo usuário em 23/12/2026. A [S1](#s1--acompanhar-a-virada-e-voltar-para-pagar) e a [S2](#s2--arrumar-cada-mês) estão implementadas e aprovadas. Faltam a S3, que é a próxima, a S4 e a S5, e as duas últimas aguardam a aprovação do usuário. Os [pagamentos de fatura](#pagamentos-de-fatura-reconhecidos-em-qualquer-banco) já estão feitos.
 
 - **Virada.** O banco que fecha mostra **Fechada** e continua no total, com um botão para o mês seguinte. As setas trocam de mês, que passa a ter o nome das compras (AD-081 e AD-082).
 - **Edição.** Atribuir e dividir valem na fatura fechada e no mês seguinte.
@@ -749,7 +749,7 @@ Implementada em 23/12/2026 na branch local `fix/pagamentos-de-fatura`, critério
 
 ### S2 · Arrumar cada mês
 
-Implementada em 24/12/2026 na branch local `feat/spec-08-s2-arrumar-cada-mes`, critérios 13 a 20 do [plano](../.specs/features/faturas-e-meses/plan.md). Falta a conferência do usuário com a fatura real. Não há migração.
+Implementada em 24/12/2026 na branch local `feat/spec-08-s2-arrumar-cada-mes`, critérios 13 a 20 do [plano](../.specs/features/faturas-e-meses/plan.md). Aprovada pelo usuário em 24/12/2026. Não há migração.
 
 - **Edição em cada mês.** Atribuir, dividir, trocar o tipo, ocultar e mexer em estornos valem na fatura fechada e na seguinte. A tela continua no mês e na aba, com **Desfazer**.
 - **Todas as parcelas.** A partir de uma fatura fechada, mudam a parcela escolhida e as que estão em faturas abertas.
