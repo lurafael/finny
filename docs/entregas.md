@@ -741,6 +741,6 @@ Implementada em 23/12/2026 na branch local `fix/pagamentos-de-fatura`, critério
 - **Virada.** As compras ficam em dezembro até a fatura e as cobranças do banco baterem, em qualquer ordem de chegada.
 - **Até a S2.** Fora do mês inicial, a tela é só para consulta, e **Pix e outros** aparece só no mês inicial.
 
-**Verificação.** Passaram 531 testes do servidor e 258 da interface, com dados fictícios, além da checagem TypeScript. O contrato gerado pelo servidor é o de `web/openapi/finny.json`. As telas em 1280 × 900 e 375 × 844 foram comparadas com as capturas do plano. Falta conferir com a fatura real.
+**Verificação.** Passaram 531 testes do servidor e 258 da interface, com dados fictícios, além da checagem TypeScript. O contrato gerado pelo servidor é o de `web/openapi/finny.json`. As telas em 1280 × 900 e 375 × 844 foram comparadas com as capturas do plano. O usuário conferiu com a fatura real e aprovou em 24/12/2026.
 
 **Leitura do código.** Comece por `Projetar`, em [FaturaAberta.cs](../api/src/Finny.Application/FaturaAberta.cs), e siga para [MesesDaFatura.cs](../api/src/Finny.Application/MesesDaFatura.cs) e [CartoesDoMes.cs](../api/src/Finny.Application/CartoesDoMes.cs). Na tela, o mês entra em [Geral.tsx](../web/src/features/geral/Geral.tsx). A regra da virada está em [ViradaDaFaturaTests.cs](../api/tests/Finny.Tests/ViradaDaFaturaTests.cs), e a navegação, em [virada-da-fatura.spec.ts](../web/tests/virada-da-fatura.spec.ts).

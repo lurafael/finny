@@ -212,7 +212,7 @@ Na aba da pessoa, uma linha diz quanto deixa de vir nas próximas duas faturas.
 3. **S2.** Edição e Pix por mês, critérios 13 a 20.
 4. **S3.** Últimas parcelas, critérios 21 a 27.
 
-As três fatias saem juntas para a `main`. O reconhecimento dos pagamentos em qualquer banco já está [feito](../../../docs/entregas.md#pagamentos-de-fatura-reconhecidos-em-qualquer-banco).
+Em 24/12/2026, o usuário aprovou a S1 e pediu o PR dela antes das outras: "ja fiz a etapa 1, pode aprovar e fazer o pr". A S2 e a S3 seguem depois. O reconhecimento dos pagamentos em qualquer banco já está [feito](../../../docs/entregas.md#pagamentos-de-fatura-reconhecidos-em-qualquer-banco).
 
 ## Verification
 
