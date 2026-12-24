@@ -13,7 +13,7 @@
 - `CartoesDoMes` já reúne o cartão aberto por resposta em qualquer mês. `AbrirCartoesConfirmados` ficou como estava.
 **Review:** not sent
 **Fix pass:** none yet
-**Break the plan:** round 1 - critical: 2 - a fatura que chega antes do `billId` levava as compras para janeiro: elas ficam no mês salvo (criterion 9); compras idênticas recriadas pela Pluggy sumiam do banco fechado: a regra que tirava da soma o que o banco parou de enviar saiu do plano, a pedido do usuário (criterion 9, AD-087). High: 5, todas incorporadas - `billId` antes da fatura (criterion 9), resposta das edições no mês da tela (criterion 14), Pix recorrente mudado em um mês passado (criterion 19), conexão recriada e cartão aberto por resposta (criterion 8). S4: a rodada ainda não foi feita. Ela é devida, porque a S4 cria uma tabela (door 2), e acontece antes da aprovação
+**Break the plan:** round 1 - critical: 2 - a fatura que chega antes do `billId` levava as compras para janeiro: elas ficam no mês salvo (criterion 9); compras idênticas recriadas pela Pluggy sumiam do banco fechado: a regra que tirava da soma o que o banco parou de enviar saiu do plano, a pedido do usuário (criterion 9, AD-087). High: 5, todas incorporadas - `billId` antes da fatura (criterion 9), resposta das edições no mês da tela (criterion 14), Pix recorrente mudado em um mês passado (criterion 19), conexão recriada e cartão aberto por resposta (criterion 8). S4 e S5, round 1 em 2026-12-24 - critical: 0. High: 5 - editar a compra dividida com o filtro ativo falhava, porque `Valor` viraria a parte: ele continua inteiro, e a parte vem em campo próprio (criterion 40); o filtro se desligava após uma edição (criterion 42); cartão sem nada da pessoa ficava na tela com aviso falso (criterion 39); limite de quem não tem cartão nunca aparecia (pergunta 4); compra estornada continuava gastando o limite (pergunta 5)
 
 ## Problem
 
@@ -131,6 +131,9 @@ O estado é de cada conta de crédito. Em **Virando**, os valores ficam no mês 
 | shared code | `ResumoPessoal.Projetar` - chamada em `FaturaAberta.cs`. `GastoDaPessoa` ganha o limite (critérios 28 a 32) |
 | shared code | `CartoesDoResponsavel` - criado em `CartoesConfigurados.cs` e lido em **Configurações**. Ganha os limites e a versão (critérios 33 e 35) |
 | shared code | `CriteriosDaRevisao` e `LinhaDaRevisao.Correspondentes` - chamados em `FaturaController.cs`, `FaturaAberta.cs`, `OutrosCartoes.cs`, `PixEOutros.cs`, `SelecionarLancamentos.cs`. Ganham a origem `da-pessoa` (critérios 38 a 43) |
+| shared code | `CriteriosDaRevisao.Ativos` - hoje a origem não esconde cartão vazio. `da-pessoa` passa a esconder (critério 39) |
+| shared code | `temGastos` - em `ListaDeLancamentos.tsx` mostra o controle, e em `useRevisao.ts` volta o filtro para **Tudo**. Na aba, nenhum dos dois depende mais dele (critérios 38 e 42) |
+| shared code | `compra.valor` - lido em `JanelaDaDivisao.tsx` e `useAtribuicoes.ts` para dividir e desfazer. Continua inteiro (critério 40) |
 
 ## Surface
 
@@ -141,7 +144,7 @@ O estado é de cada conta de crédito. Em **Virando**, os valores ficam no mês 
 | Rotas de edição, desfazimento, **Pix e outros** e atualização que devolvem a fatura | `mes` opcional na consulta. A gravação continua pelo ID | A fatura do mês pedido. Sem `mes`, a do inicial | Os atuais (401, 404 e 409 incluídos), e 400 `mes` malformado | Sessão da ADM |
 | `GET /api/configuracoes/cartoes` (S4) | Sem mudança | Cada responsável ganha os limites e a versão deles | 200, 401, como hoje | Sessão da ADM |
 | `POST /api/configuracoes/responsaveis/{id}/limites` (S4) | Um valor em centavos ou nulo por categoria, e a versão lida | Os limites gravados e a versão nova | 200, 400 valor inválido, 401, 403, 404 responsável desconhecido, 409 versão diferente | Sessão da ADM |
-| `GET /api/faturas/aberta` e `POST /api/faturas/aberta/lancamentos/lote/previa` (S5) | `origem` aceita também `da-pessoa`, só com `responsavelId` | Sem campo novo | 200, 400 origem desconhecida ou `da-pessoa` sem pessoa, 401, 404 | Sessão da ADM |
+| `GET /api/faturas/aberta` e `POST /api/faturas/aberta/lancamentos/lote/previa` (S5) | `origem` aceita também `da-pessoa`, só com `responsavelId` | Cada lançamento ganha `ParteDaPessoa` com essa origem. `Valor` não muda | 200, 400 origem desconhecida ou `da-pessoa` sem pessoa, 401, 404 | Sessão da ADM |
 
 ## Landing
 
@@ -238,7 +241,7 @@ A ADM define os limites de uma pessoa em **Configurações** e vê na aba dela q
    - gasto de R$ 619,80 com limite de R$ 1.600,00 → **R$ 980,20 disponível de R$ 1.600,00**
    - o mesmo gasto e mais R$ 60,00 de **Compras do mês** em cartão de outra pessoa → **Parcelados e recorrentes** não muda, e **Compras do mês** desconta os R$ 60,00
    - parte em outros cartões diferente de zero → a coluna diz **Inclui R$ 60,00 em outros cartões**
-   - compra oculta do total, em qualquer cartão → fora do limite; estornos e encargos → fora, como hoje na coluna
+   - compra oculta do total, em qualquer cartão → fora do limite; encargos → fora; estornos → conforme a pergunta 5
 29. WHEN o gasto chega a 90% do limite THEN a coluna SHALL mostrar **Quase no limite**. IF ele passa do limite THEN SHALL mostrar **Estourou**, a barra cheia e o valor **acima**, conforme a [folha da Geral](../../../design/finny-canvas/project/Finny-DS-Geral.dc.html). A porcentagem é arredondada para o inteiro mais próximo.
    - limite de R$ 100,00: R$ 89,00 → sem etiqueta; R$ 90,00 → **Quase no limite**; R$ 100,00 → **Quase no limite** e **R$ 0,00 disponível**; R$ 100,01 → **Estourou** e **R$ 0,01 acima**
 30. IF a categoria não tem limite THEN a coluna SHALL ficar como hoje, conforme [Gabi, um limite](../../../design/finny-canvas/project/Finny-3-Um-Limite.dc.html). IF o valor da coluna está **Indisponível** THEN a barra e a etiqueta SHALL NOT aparecer. IF falta a leitura de um cartão de outra pessoa THEN vale a soma conhecida, sem aviso, como em **Outros cartões e Pix** (AD-061 e AD-078). **Outros cartões e Pix** não tem limite.
@@ -250,6 +253,7 @@ A ADM define os limites de uma pessoa em **Configurações** e vê na aba dela q
    - `1.600,00` e `1600` → aceitos; `2,0,0`, `0` e `-10` → recusados; acima de R$ 999.999,99 → **Informe um valor de até R$ 999.999,99.**
    - **Cancelar**, **Fechar** e Esc → nada é gravado
 35. IF a gravação falha THEN a gaveta SHALL continuar aberta, com o que foi digitado e a opção de tentar de novo. IF os limites mudaram em outra janela THEN a resposta SHALL ser 409, sem gravar, e a tela mostra os valores atuais.
+   - repetir o mesmo **Salvar** depois de perder a resposta → 200, como no vínculo do cartão
 36. O limite SHALL NOT mudar totais, atribuições ou divisões, nem impedir ação alguma. Na **Geral**, ele não aparece.
    - a compra que estoura o limite → pode ser atribuída como hoje
 37. A faixa com barra e a gaveta SHALL caber sem rolagem lateral em 1280 × 900 e 375 × 844.
@@ -263,15 +267,16 @@ Na aba, a ADM esconde o que é só de outras pessoas e confere os lançamentos d
 38. WHILE a ADM está na aba de uma pessoa a lista SHALL oferecer **Tudo** e **Somente meus lançamentos** no lugar de **Tudo**, **Cartões** e **Outros cartões e Pix**. A lista começa em **Tudo**.
    - na aba de outra pessoa, o nome é **Somente de Gabi**
    - o controle aparece mesmo sem nada em **Outros cartões e Pix**
-39. WHEN a ADM escolhe **Somente meus lançamentos** THEN a lista SHALL mostrar só os lançamentos em que a pessoa tem parte, inteiros ou divididos, nos cartões dela, em outros cartões e em **Pix e outros**.
+39. WHEN a ADM escolhe **Somente meus lançamentos** THEN a lista SHALL mostrar só os lançamentos em que a pessoa tem parte, inteiros ou divididos, nos cartões dela, em outros cartões e em **Pix e outros**. Cartão e banco sem nenhum lançamento dela SHALL sair da lista.
    - compra inteira da Gabi no cartão de Você → some da aba **Você**; dividida entre os dois → fica
    - estorno ou encargo que cabe à pessoa → fica
-40. WHILE o filtro está ativo a coluna **Valor** e os subtotais dos bancos SHALL mostrar só a parte da pessoa. A compra dividida mostra também **Compra de R$ 120,00**, como em **Em outros cartões**.
+40. WHILE o filtro está ativo a coluna **Valor** e os subtotais dos bancos SHALL mostrar só a parte da pessoa. A compra dividida mostra também **Compra de R$ 120,00**, como em **Em outros cartões**. O campo `Valor` da resposta continua com a compra inteira, e a parte vem em `ParteDaPessoa`, também na compra agrupada com estornos.
+   - com o filtro ativo, **Editar divisão** e **Desfazer divisão** na compra de R$ 120,00 → usam R$ 120,00
    - compra de R$ 120,00 ao meio e outra de R$ 30,00 só dela → banco com R$ 90,00
    - compra oculta do total → aparece como em **Tudo**, sem somar
 41. O filtro SHALL valer junto com a busca, a categoria e os cartões marcados. O cartão preto, a faixa, os limites e as contagens das categorias SHALL ficar como estão. IF nada corresponde THEN a lista SHALL mostrar o estado vazio atual, com **Limpar**.
    - buscar `60` ou `120` → encontra a compra de R$ 120,00 dividida ao meio
-42. WHILE o filtro está ativo as edições e a seleção SHALL funcionar como hoje e alcançar a compra inteira, não só a parte. WHEN a ADM passa uma compra inteira para outra pessoa THEN a linha SHALL sair da lista, com o aviso e **Desfazer**.
+42. WHILE o filtro está ativo as edições e a seleção SHALL funcionar como hoje e alcançar a compra inteira, não só a parte. WHEN a ADM passa uma compra inteira para outra pessoa THEN a linha SHALL sair da lista, com o aviso e **Desfazer**. O filtro SHALL continuar ativo depois de uma edição, de **Desfazer** e de **Atualizar dados do banco**, mesmo sem nada em **Outros cartões e Pix**.
 43. WHEN a ADM vai para a **Geral** THEN a lista SHALL voltar a **Tudo**. A **Geral** continua com **Tudo**, **Cartões** e **Pix e outros**.
 44. O controle SHALL caber sem rolagem lateral em 1280 × 900 e 375 × 844.
 
@@ -320,14 +325,18 @@ Em 24/12/2026, o usuário aprovou a S1 e pediu o PR dela antes das outras: "ja f
 | S4 · Explicar a soma | Linha **Inclui R$ X em outros cartões** abaixo do limite | O valor da coluna continua só com os cartões da pessoa | n |
 | S5 · Nome nas outras abas | **Somente de Gabi**, com o nome da pessoa | «Meus» só faz sentido na aba **Você** | n |
 | S5 · Valor da compra dividida | A parte da pessoa, com **Compra de R$ X** abaixo do nome | Assim o subtotal do banco diz quanto é dela | n |
+| S4 · Pessoa com limite e sem cartão | Ela ganha uma aba, com a parte dela em outros cartões e **Pix e outros** | Hoje só tem aba quem tem cartão no mês, e o limite nunca apareceria | n |
+| S4 · Estorno | O estorno ligado a uma compra desconta do limite na categoria dela. O valor da coluna não muda | Uma compra cancelada não é gasto | n |
 | S4 · Limite em cada mês | Um valor só, igual em todos os meses | A ADM não precisa cadastrar de novo a cada virada. O mês antigo passa a comparar com o limite novo | y |
 | S4 · Gaveta **Editar responsável** | Só os limites. O nome fica só para leitura, e **Excluir** não aparece | Renomear e excluir são outra jornada | y |
 
-**Open questions:** três, `blocks` só a fatia de cada uma. Nenhuma trava a S3.
+**Open questions:** cinco, `blocks` só a fatia de cada uma. Nenhuma trava a S3.
 
 1. A coluna com limite pode ganhar a linha **Inclui R$ 60,00 em outros cartões**, que o canvas não desenha? Recomendação: sim. Sem ela, o valor da coluna somado ao **disponível** não fecha com o limite.
 2. S5: nas abas das outras pessoas, o filtro se chama **Somente de Gabi**? Recomendação: sim.
 3. S5: com o filtro ativo, a compra dividida mostra só a parte da pessoa? Recomendação: sim.
+4. S4: quem tem limite e não tem cartão ganha uma aba? Recomendação: sim. A alternativa é avisar em **Configurações** que o limite só aparece para quem tem cartão.
+5. S4: o estorno de uma compra devolve o valor ao limite? Recomendação: sim. A resposta ajusta os critérios 28 e 36.
 
 ## Answers
 
