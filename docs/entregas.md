@@ -107,7 +107,7 @@ A S1 entrega o valor e a lista, e a S2, a busca, a origem e a seleção. Referê
 
 ### Virada da fatura e últimas parcelas
 
-**Spec 08.** [Plano](../.specs/features/faturas-e-meses/plan.md) aprovado pelo usuário em 23/12/2026. A [S1](#s1--acompanhar-a-virada-e-voltar-para-pagar), a [S2](#s2--arrumar-cada-mês) e a [S3](#s3--saber-quanto-as-próximas-faturas-aliviam) estão implementadas e aprovadas. A [S4](#s4--combinar-limites-por-pessoa) está implementada e aguarda a conferência com a fatura real. Falta a S5, que aguarda a aprovação dele. Os [pagamentos de fatura](#pagamentos-de-fatura-reconhecidos-em-qualquer-banco) já estão feitos.
+**Spec 08.** [Plano](../.specs/features/faturas-e-meses/plan.md) aprovado pelo usuário em 23/12/2026. A [S1](#s1--acompanhar-a-virada-e-voltar-para-pagar), a [S2](#s2--arrumar-cada-mês) e a [S3](#s3--saber-quanto-as-próximas-faturas-aliviam) estão implementadas e aprovadas. A [S4](#s4--combinar-limites-por-pessoa) também está implementada e aprovada. Falta a S5, que aguarda a aprovação dele. Os [pagamentos de fatura](#pagamentos-de-fatura-reconhecidos-em-qualquer-banco) já estão feitos.
 
 - **Virada.** O banco que fecha mostra **Fechada** e continua no total, com um botão para o mês seguinte. As setas trocam de mês, que passa a ter o nome das compras (AD-081 e AD-082).
 - **Edição.** Atribuir e dividir valem na fatura fechada e no mês seguinte.
@@ -776,7 +776,7 @@ Implementada em 24/12/2026 na branch local `feat/spec-08-s3-ultimas-parcelas`, c
 
 ### S4 · Combinar limites por pessoa
 
-Implementada em 24/12/2026 na branch local `feat/spec-08-s4-limites-por-pessoa`, critérios 28 a 37 do [plano](../.specs/features/faturas-e-meses/plan.md). Aguarda a conferência do usuário com a fatura real. A migração `202612240022_LimitesDoResponsavel` cria uma tabela vazia e entra no banco real quando o app reiniciar.
+Implementada em 24/12/2026 na branch local `feat/spec-08-s4-limites-por-pessoa`, critérios 28 a 37 do [plano](../.specs/features/faturas-e-meses/plan.md). Conferida com a fatura real e aprovada pelo usuário em 25/12/2026. A migração `202612240022_LimitesDoResponsavel` cria uma tabela vazia e entra no banco real quando o app reiniciar.
 
 - **Definir.** Em **Configurações**, a engrenagem de quem tem cartão vinculado abre um limite para **Parcelados e recorrentes** e outro para **Compras do mês**. Em branco, a categoria fica sem limite. O valor vale para todos os meses.
 - **Sem cartão.** Quem não tem cartão vinculado não tem aba nem opção de limite. Ao perder o último cartão, os limites ficam guardados e voltam com o próximo.
