@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { PedidoRecusado } from '../../shared/api/cliente';
 import { consultarFatura, type Criterios, type Fatura, type Origem } from '../../shared/api/fatura';
-import { temGastos } from './gastos';
+import { origensDe } from './gastos';
 import { mesmaSelecao, selecaoDe } from './recorte';
 
 const SEM_FILTRO: Criterios = { busca: '', categoria: 'todos', origem: 'tudo' };
@@ -116,8 +116,8 @@ export function useRevisao(integral: Fatura, contexto: RefObject<AbortController
   }
 
   useEffect(() => {
-    // Sem gasto ou sem oculto na visão, a escolha some da tela e não pode continuar filtrando.
-    const origem = temGastos(integral) ? criterios.origem : 'tudo';
+    // A escolha que some da tela não pode continuar filtrando: a origem sem gasto na Geral e Ocultos sem nenhum oculto.
+    const origem = origensDe(integral, responsavelId).some(([chave]) => chave === criterios.origem) ? criterios.origem : 'tudo';
     const semOcultos = !integral.revisao?.categorias.some(item => item.chave === OCULTOS);
     const categoria = criterios.categoria === OCULTOS && semOcultos ? 'todos' : criterios.categoria;
     if (origem !== criterios.origem || categoria !== criterios.categoria) escolher({ ...criterios, origem, categoria });

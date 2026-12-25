@@ -3906,6 +3906,16 @@
           "ocultaDoTotal": {
             "type": "boolean",
             "default": false
+          },
+          "parteDaPessoa": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ValorExibido"
+              }
+            ]
           }
         }
       },

@@ -116,7 +116,8 @@ public static class PixEOutros
     {
         return ListaPorBanco.OrdenarLinhas(DoMes(leitura, mes).Where(item => aba is null || TemParte(item)).Select(item => new LinhaDaRevisao(
             ConsultarFaturas.ExibirLancamento(item, distribuicao) with
-                { Dia = item.Cobranca.Data, Repeticao = Repeticao(leitura, item.Id)?.Frequencia }, [item], item.Cobranca.Data)));
+                { Dia = item.Cobranca.Data, Repeticao = Repeticao(leitura, item.Id)?.Frequencia }, [item], item.Cobranca.Data)
+            { ParteNaAba = distribuicao.ParteDe(aba) }));
 
         bool TemParte(Ocorrencia item) => distribuicao.Partes(item).Any(parte => parte.Responsavel.Id == aba);
     }
@@ -129,7 +130,7 @@ public static class PixEOutros
         var visiveis = linhas.Where(linha => linha.Correspondentes(criterios).Length > 0).ToArray();
         var doGasto = MesDosGastos(leitura, mes);
         return new(doGasto, MesesDaFatura.Escrever(doGasto, "MMMM"),
-            Exibicao.Dinheiro(Somar(linhas, aba, distribuicao)), Exibicao.Dinheiro(Somar(visiveis, aba, distribuicao)), linhas.Count, visiveis.Length, [.. visiveis.Select(linha => linha.Exibida)]);
+            Exibicao.Dinheiro(Somar(linhas, aba, distribuicao)), Exibicao.Dinheiro(Somar(visiveis, aba, distribuicao)), linhas.Count, visiveis.Length, [.. visiveis.Select(linha => linha.Exibir(criterios))]);
     }
 
     /// <summary>Os centavos que cabem à visão nas linhas informadas.</summary>

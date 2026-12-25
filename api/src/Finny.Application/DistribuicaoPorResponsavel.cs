@@ -42,6 +42,10 @@ public sealed class DistribuicaoPorResponsavel(LeituraPersistida leitura, IReadO
     public IReadOnlyList<ParteDoResponsavel> PartesNoTotal(Ocorrencia item) =>
         item.OcultaDoTotal ? [] : Partes(item);
 
+    /// <summary>Quanto de cada ocorrência cabe à pessoa, mesmo oculta do total. Nulo quando ela não tem parte ou não há pessoa.</summary>
+    public Func<Ocorrencia, decimal?> ParteDe(Guid? pessoa) => item =>
+        Partes(item).FirstOrDefault(parte => parte.Responsavel.Id == pessoa)?.Centavos;
+
     /// <summary>Os nomes de quem responde pela ocorrência, como <c>Você e Gabi</c>.</summary>
     public string Nomes(Ocorrencia item) => string.Join(" e ", Partes(item).Select(parte => parte.Responsavel.Nome));
 

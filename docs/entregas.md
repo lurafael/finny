@@ -107,14 +107,14 @@ A S1 entrega o valor e a lista, e a S2, a busca, a origem e a seleção. Referê
 
 ### Virada da fatura e últimas parcelas
 
-**Spec 08.** [Plano](../.specs/features/faturas-e-meses/plan.md) aprovado pelo usuário em 23/12/2026. A [S1](#s1--acompanhar-a-virada-e-voltar-para-pagar), a [S2](#s2--arrumar-cada-mês) e a [S3](#s3--saber-quanto-as-próximas-faturas-aliviam) estão implementadas e aprovadas. A [S4](#s4--combinar-limites-por-pessoa) também está implementada e aprovada. Falta a S5, aprovada em 25/12/2026 e à espera do aceite do quadro. Os [pagamentos de fatura](#pagamentos-de-fatura-reconhecidos-em-qualquer-banco) já estão feitos.
+**Spec 08.** [Plano](../.specs/features/faturas-e-meses/plan.md) aprovado pelo usuário em 23/12/2026. A [S1](#s1--acompanhar-a-virada-e-voltar-para-pagar), a [S2](#s2--arrumar-cada-mês) e a [S3](#s3--saber-quanto-as-próximas-faturas-aliviam) estão implementadas e aprovadas. A [S4](#s4--combinar-limites-por-pessoa) também está implementada e aprovada. A [S5](#s5--ver-só-o-que-é-da-pessoa) e a [S6](#s6--receber-cada-lançamento-com-o-dono-do-cartão) estão implementadas e aguardam a conferência do usuário. Os [pagamentos de fatura](#pagamentos-de-fatura-reconhecidos-em-qualquer-banco) já estão feitos.
 
 - **Virada.** O banco que fecha mostra **Fechada** e continua no total, com um botão para o mês seguinte. As setas trocam de mês, que passa a ter o nome das compras (AD-081 e AD-082).
 - **Edição.** Atribuir e dividir valem na fatura fechada e no mês seguinte.
 - **Últimas parcelas.** Na aba da pessoa, uma linha diz quanto as próximas duas faturas aliviam (AD-084).
 - **Limites.** Na S4, a ADM define em **Configurações** um limite para **Parcelados e recorrentes** e outro para **Compras do mês**. A conta inclui a parte da pessoa em cartões de outras pessoas (AD-089). A aba mostra quanto resta, **Quase no limite** ou **Estourou** (AD-088). [Critérios](../.specs/features/faturas-e-meses/plan.md#s4-combinar-limites-por-pessoa-e-ver-quanto-resta-p1)
 - **Sem regra nova.** Nada sai da soma sozinho, e a tela não bloqueia ação na fatura fechada (AD-086 e AD-087).
-- **Só o que é da pessoa.** Na S5, o filtro da aba passa a oferecer **Tudo** e **Somente meus lançamentos** (AD-090). [Critérios](../.specs/features/faturas-e-meses/plan.md#s5-ver-só-o-que-é-da-pessoa-p1)
+- **Só o que é da pessoa.** Na S5, o filtro da aba oferece **Tudo** e **Somente meus lançamentos** (AD-090). [Critérios](../.specs/features/faturas-e-meses/plan.md#s5-ver-só-o-que-é-da-pessoa-p1)
 - **Fora.** O aviso de diferença com o valor oficial (AD-083).
 
 Referência: [Dezembro com banco fechado](../.specs/features/faturas-e-meses/captures/dezembro-com-banco-fechado.png) · [Janeiro](../.specs/features/faturas-e-meses/captures/janeiro.png) · [Últimas parcelas](../.specs/features/faturas-e-meses/captures/ultimas-parcelas.png)
@@ -787,6 +787,18 @@ Implementada em 24/12/2026 na branch local `feat/spec-08-s4-limites-por-pessoa`,
 **Verificação.** Passaram 594 testes do servidor e 276 da interface, com dados fictícios, além da checagem TypeScript e do build da web. O contrato gerado pelo servidor é o de `web/openapi/finny.json`. A jornada foi feita com o servidor e dados fictícios em 1280 × 900 e 375 × 844: definir, ver quanto resta, chegar perto, estourar e tirar o limite. As telas foram comparadas com os quadros do canvas. Em uma cópia do banco real, a migração passou e os valores das colunas continuaram iguais depois de definir limites.
 
 **Leitura do código.** Comece por [LimitesDoResponsavel.cs](../api/src/Finny.Application/LimitesDoResponsavel.cs), que compara o gasto com o limite, e siga para [ResumoPessoal.cs](../api/src/Finny.Application/ResumoPessoal.cs), que soma o que conta. A gravação está em [LimitesDosResponsaveis.cs](../api/src/Finny.Infrastructure/LimitesDosResponsaveis.cs). Na tela, a barra está em [UsoDoLimite.tsx](../web/src/features/geral/UsoDoLimite.tsx), e a gaveta, em [EditarLimites.tsx](../web/src/features/configuracoes/EditarLimites.tsx). A regra principal está em [LimitesPorPessoaTests.cs](../api/tests/Finny.Tests/LimitesPorPessoaTests.cs), a gravação, em [DefinirLimitesApiTests.cs](../api/tests/Finny.Tests/DefinirLimitesApiTests.cs), e a jornada, em [limites-por-pessoa.spec.ts](../web/tests/limites-por-pessoa.spec.ts).
+
+### S5 · Ver só o que é da pessoa
+
+Implementada em 25/12/2026 na branch local `feat/spec-08-s5-filtro-da-pessoa`, critérios 38 a 44 do [plano](../.specs/features/faturas-e-meses/plan.md), depois do aceite do quadro (AD-094). Aguarda a conferência do usuário com a fatura real.
+
+- **Filtro da aba.** A lista oferece **Tudo** e **Somente meus lançamentos**. Nas abas das outras pessoas, o nome é **Somente de Gabi**. A **Geral** não mudou.
+- **Valor da parte.** Com o filtro ativo, a coluna **Valor** e os subtotais mostram só a parte da pessoa. A compra dividida mostra também **Compra de R$ 120,00**, e a busca encontra os dois valores.
+- **Edição.** Editar e selecionar alcançam a compra inteira. Quando a compra passa para outra pessoa, a linha sai, e o aviso oferece **Desfazer**.
+
+**Verificação.** Passaram 612 testes do servidor e 283 da interface, com dados fictícios, além da checagem TypeScript e do pacote da web. O esquema gerado pelo servidor é o de `web/openapi/finny.json`. Em uma cópia do banco real, sem consultar a Pluggy, a soma do filtro em cada aba foi igual à linha da pessoa na **Geral**, nas faturas de janeiro e fevereiro. As telas em 1280 × 900 e 375 × 844 foram comparadas com o quadro.
+
+**Leitura do código.** Comece por `Correspondentes` e `ParteNaAba`, em [RevisaoDaFatura.cs](../api/src/Finny.Application/RevisaoDaFatura.cs), e por `origensDe`, em [gastos.ts](../web/src/features/geral/gastos.ts). A regra principal está em [FiltroDaPessoaTests.cs](../api/tests/Finny.Tests/FiltroDaPessoaTests.cs), e a jornada, em [filtro-da-pessoa.spec.ts](../web/tests/filtro-da-pessoa.spec.ts).
 
 ### S6 · Receber cada lançamento com o dono do cartão
 

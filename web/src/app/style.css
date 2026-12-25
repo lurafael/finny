@@ -56,8 +56,8 @@ nav a:focus-visible, .abas button:focus-visible, .filtro-botao:focus-visible, .s
 .campo-busca input { width: 100%; height: 44px; padding: 0 12px 0 42px; border: 1px solid var(--cor-linha-forte); border-radius: 8px; background: var(--cor-superficie); color: var(--cor-forte); font: 500 15px/1 "Inter Variable", Inter, sans-serif; }
 .campo-busca input::placeholder { color: #73737a; opacity: 1; }
 .campo-busca input:focus { outline: none; border-color: var(--cor-preto); box-shadow: 0 0 0 4px #c9a55a4d; }
-.origens { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--cor-linha); border-radius: 8px; background: var(--cor-neutro); }
-.origens button { height: 36px; padding: 0 12px; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--cor-forte); font: 600 13px/1 "Inter Variable", Inter, sans-serif; white-space: nowrap; cursor: pointer; }
+.origens { display: inline-flex; max-width: 100%; gap: 3px; padding: 3px; border: 1px solid var(--cor-linha); border-radius: 8px; background: var(--cor-neutro); }
+.origens button { overflow: hidden; min-width: 0; text-overflow: ellipsis; height: 36px; padding: 0 12px; border: 1px solid transparent; border-radius: 8px; background: none; color: var(--cor-forte); font: 600 13px/1 "Inter Variable", Inter, sans-serif; white-space: nowrap; cursor: pointer; }
 .origens button[aria-pressed="true"] { border-color: var(--cor-linha-forte); background: var(--cor-superficie); color: #533b0b; }
 .origens button:focus-visible { outline: 2px solid var(--cor-ouro); }
 .situacao-revisao { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 52px; padding: 8px 8px 8px 16px; border: 1px solid var(--cor-linha-forte); border-radius: 8px; background: var(--cor-superficie); font-size: 14px; }
@@ -523,7 +523,7 @@ button.lancamento-nome[aria-expanded="true"]::before { transform: none; }
   .novo .menu-responsavel { width: 100%; }
   .campo-busca { flex-basis: 100%; max-width: none; }
   .origens { width: 100%; }
-  .origens button { flex: 1; height: 44px; }
+  .origens button { flex: 1 1 auto; height: 44px; }
   .campo-busca input { font-size: 16px; }
   .totais, .totais tbody, .totais tfoot, .totais tr { display: block; }
   .totais thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

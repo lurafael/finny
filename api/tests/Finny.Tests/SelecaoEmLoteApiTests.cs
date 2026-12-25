@@ -327,6 +327,36 @@ public sealed partial class AtribuirCompraApiTests
         Assert.Equal("Ana", substituido.GetProperty("responsavel").GetString());
     }
 
+    [Fact(DisplayName = "08 S5 na aba, o filtro da pessoa envia a parte com o valor inteiro, o lote alcança a compra toda, e a Geral o recusa")]
+    public async Task FiltrarPelaPessoa()
+    {
+        await using var host = Host();
+        using var cliente = host.CreateClient();
+        await Importar(cliente);
+        await Cadastrar(Ana, "Ana");
+        var antes = await Consultar(cliente);
+        using (var vinculo = await cliente.PostAsJsonAsync("/api/configuracoes/cartoes/vinculo",
+            new { cartaoId = antes.GetProperty("cartoes")[0].GetProperty("id").GetString(), responsavelId = Você, versaoEsperada = 0 }))
+            vinculo.EnsureSuccessStatusCode();
+        using (var divisao = await cliente.PostAsJsonAsync($"/api/faturas/aberta/lancamentos/{Linha(antes, "Mercado").GetProperty("id").GetGuid()}/divisao",
+            new EscolhaDeDivisao(0, 10000, Você, Ana, 3000))) divisao.EnsureSuccessStatusCode();
+        await Atribuir(cliente, Linha(antes, "Farmácia"), Ana);
+
+        var filtrada = await cliente.GetFromJsonAsync<JsonElement>($"/api/faturas/aberta?responsavelId={Você}&origem=da-pessoa");
+        var mercado = Assert.Single(Linhas(filtrada));
+        Assert.Equal(("100.00", "30.00"), (Decimal(mercado.GetProperty("valor")), Decimal(mercado.GetProperty("parteDaPessoa"))));
+
+        var filtros = new FiltrosDoLote(Você, null, null, null, OrigemDaLista.DaPessoa);
+        var operacao = await AplicarVisibilidade(cliente, "ocultar", filtros, mercado);
+        Assert.Equal("50.00", operacao.Fatura.Total?.Decimal);
+
+        using var naGeral = await cliente.GetAsync("/api/faturas/aberta?origem=da-pessoa");
+        Assert.Equal(HttpStatusCode.BadRequest, naGeral.StatusCode);
+        using var loteNaGeral = await cliente.PostAsJsonAsync(RotaDoLote + "/previa",
+            PedidoDeVisibilidade("mostrar", filtros with { ResponsavelId = null }, mercado));
+        Assert.Equal(HttpStatusCode.BadRequest, loteNaGeral.StatusCode);
+    }
+
     private static (CobrancaBancaria Parcela, CobrancaBancaria Credito) ParcelaEstornada()
     {
         var parcela = Compra("loja02", "Loja 02/02", 1000) with

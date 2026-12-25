@@ -2369,6 +2369,7 @@ export interface components {
             selecao?: null | components["schemas"]["EstadoNaSelecao"];
             /** @default false */
             ocultaDoTotal: boolean;
+            parteDaPessoa?: null | components["schemas"]["ValorExibido"];
         };
         ParteDoCartao: {
             tipo: string;

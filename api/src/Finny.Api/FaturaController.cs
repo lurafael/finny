@@ -25,7 +25,7 @@ public sealed partial class FaturaController(ContaLocal conta, ConsultarFaturas 
         [FromQuery] Guid? responsavelId, [FromQuery] string[]? cartaoId, [FromQuery] string? origem, [FromQuery, MesValido] string? mes,
         CancellationToken cancelamento)
     {
-        if (CriteriosDaRevisao.Recusar(categoria, origem) is { } recusa) return Recusar(recusa);
+        if (CriteriosDaRevisao.Recusar(categoria, origem, responsavelId) is { } recusa) return Recusar(recusa);
         var criterios = CriteriosDaRevisao.Ler(busca, categoria, origem);
         var recorte = new RecorteDaFatura(responsavelId, cartaoId is { Length: > 0 } ? cartaoId : null, mes);
         var consulta = await consultar.ExecutarAsync(conta.Id, recorte, criterios, cancelamento);

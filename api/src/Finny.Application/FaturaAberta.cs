@@ -97,12 +97,15 @@ public sealed record Parcelamento(int? Numero, int? Total);
 /// <c>Dia</c> é a data em destaque na lista. Nas parcelas, é a data da compra, que o banco pode não informar.
 /// <c>VersaoTipo</c> só vem na compra que aceita trocar o tipo.
 /// <c>Repeticao</c> é <c>mes</c> ou <c>ano</c> no gasto que se repete. Editar ou remover exige o alcance.
+/// <c>ParteDaPessoa</c> só vem no filtro da pessoa da aba. <c>Valor</c> continua com a compra inteira, que é o que se edita.
+/// No item de uma compra agrupada, ela fica nula quando a pessoa não tem parte nele.
 /// </summary>
 public sealed record LancamentoExibido(Guid Id, string Descricao, string Data, string Tipo, ValorExibido Valor,
     bool Manual = false, bool Sugestao = false, bool EmConferencia = false, bool Pendente = false,
     IReadOnlyList<LancamentoExibido>? Itens = null, string? Responsavel = null, Atribuicao? Atribuicao = null,
     bool AbertoPelaBusca = false, DivisaoExibida? Divisao = null, Parcelamento? Parcelamento = null,
-    DateOnly? Dia = null, int? VersaoTipo = null, bool VencimentoConfirmado = false, string? Repeticao = null, EstadoNaSelecao? Selecao = null, bool OcultaDoTotal = false);
+    DateOnly? Dia = null, int? VersaoTipo = null, bool VencimentoConfirmado = false, string? Repeticao = null, EstadoNaSelecao? Selecao = null, bool OcultaDoTotal = false,
+    ValorExibido? ParteDaPessoa = null);
 /// <summary><c>Dono</c> é o responsável vinculado e fica nulo quando não há vínculo.</summary>
 public sealed record CartaoExibido(
     string Id, string Nome, string Banco, string? Final, string? Dono, string? Bandeira, ValorExibido? Subtotal, string Situacao,
@@ -225,7 +228,7 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
             var estado = cobertura.Cartoes[chave];
             var emConferencia = leitura.Cobrancas.Where(item => item.Manual && item.MotivoPendente is not null &&
                 item.Cobranca.Mes == mes && ChaveDoCartao.De(item.Cobranca) == chave);
-            return (ciclo, PrepararCartao(cartao, itens[chave], emConferencia, distribuicao,
+            return (ciclo, PrepararCartao(cartao, itens[chave], emConferencia, distribuicao, aba,
                 estado.ValorConhecido ? Dinheiro(itens[chave].Sum(item => (decimal)item.CentavosNoTotal)) : null,
                 estado.Situacao, responsaveis.FirstOrDefault(responsavel => responsavel.Id == DonoDoCartao(leitura, ciclo))?.Nome));
         }), responsaveis, ciclo => DonoDoCartao(leitura, ciclo));
@@ -306,12 +309,12 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
 
     private static CartaoDaRevisao PrepararCartao(
         CartaoDoMes cartao, IEnumerable<Ocorrencia> cobrancas, IEnumerable<Ocorrencia> emConferencia,
-        DistribuicaoPorResponsavel distribuicao, ValorExibido? subtotal, string situacao, string? dono)
+        DistribuicaoPorResponsavel distribuicao, Guid? aba, ValorExibido? subtotal, string situacao, string? dono)
     {
         var ciclo = cartao.Ciclo;
         var blocos = EstornosParcelados.Organizar(OrdenarLancamentos(cobrancas))
             .Concat(emConferencia.Select(item => new EstornosParcelados.Bloco([item])));
-        var linhas = ListaPorBanco.OrdenarLinhas(blocos.Select(bloco => PrepararLinha(bloco, distribuicao)));
+        var linhas = ListaPorBanco.OrdenarLinhas(blocos.Select(bloco => PrepararLinha(bloco, distribuicao) with { ParteNaAba = distribuicao.ParteDe(aba) }));
         return new(new(ChaveDoCartao.De(ciclo).Id, NomeDoCartao(ciclo), ciclo.Banco, ciclo.Final, dono, ciclo.Bandeira,
             subtotal, situacao,
             ciclo.Vencimento?.ToString("dd/MM/yyyy", Portugues), [.. linhas.Select(linha => linha.Exibida)], [], dono is null, Fechada: cartao.Fechada?.Exibir()), linhas);

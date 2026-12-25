@@ -1,19 +1,17 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import type { Criterios, Fatura, Lancamento, Origem } from '../../shared/api/fatura';
+import type { Criterios, Fatura, Lancamento } from '../../shared/api/fatura';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
 import { contar, type AcoesDaFatura } from './CartaoDaFatura';
 import { ListaPorBanco } from './ListaPorBanco';
 import { useSelecaoEmLote, BarraDaSelecao, Marcar } from './SelecaoEmLote';
 import { Novo } from './Novo';
-import { lancamentosDe, nomeDoGrupo, temGastos, temGastosVisiveis, type AlvoDoPix } from './gastos';
+import { lancamentosDe, nomeDoGrupo, origensDe, temGastos, temGastosVisiveis, type AlvoDoPix } from './gastos';
 import { selecaoDe } from './recorte';
 import { OCULTOS, temFiltro, useRevisao } from './useRevisao';
 
 /** Permite levar o foco à lista quando a compra não está à vista. */
 export const ID_DA_LISTA = 'lancamentos';
-
-const origensDe = (fatura: Fatura): [Origem, string][] => [['tudo', 'Tudo'], ['cartoes', 'Cartões'], ['pix-e-outros', nomeDoGrupo(fatura)]];
 
 /** Os lançamentos por banco e cartão, com a busca e as categorias. Digitar atualiza só os controles. */
 export function ListaDeLancamentos({ integral, mes, responsavelId, acoes, contexto, aoConsultar, aoReler, aoPerderRecorte, mostrarTodos, alvo, aoMostrar, adicionarLancamento, adicionarResponsavel, mudancaDosCartoes, trocandoCartoes, gravandoLote, lugarDosOcultos, aoGravarLote, aoConcluirLote, aoConflitoDoLote }: {
@@ -47,6 +45,7 @@ export function ListaDeLancamentos({ integral, mes, responsavelId, acoes, contex
   const campo = useRef<HTMLInputElement>(null);
   const [procurado, definirProcurado] = useState<string>();
   const exibida = resultado?.fatura ?? integral;
+  const origens = origensDe(integral, responsavelId);
   const { revisao, pixEOutros } = exibida;
   // Sem o total da fatura e sem nada à parte dela, não há o que listar nem buscar.
   const temLista = Boolean(exibida.total || pixEOutros || temGastos(exibida));
@@ -103,8 +102,8 @@ export function ListaDeLancamentos({ integral, mes, responsavelId, acoes, contex
             <input type="search" ref={campo} aria-label="Buscar por valor ou lançamento" placeholder="Buscar por valor ou lançamento"
               autoComplete="off" disabled={gravandoLote || Boolean(lote.pendente)} value={criterios.busca} onChange={evento => digitar(evento.target.value)} />
           </div>
-          {temGastos(integral) && <div className="origens" role="group" aria-label="Origem">
-            {origensDe(integral).map(([chave, nome]) => <button key={chave} type="button" aria-pressed={criterios.origem === chave}
+          {origens.length > 0 && <div className="origens" role="group" aria-label={responsavelId ? 'Lançamentos na lista' : 'Origem'}>
+            {origens.map(([chave, nome]) => <button key={chave} type="button" aria-pressed={criterios.origem === chave}
               disabled={gravandoLote || Boolean(lote.pendente)} onClick={() => escolherOrigem(chave)}>{nome}</button>)}
           </div>}
           {lote.todos.length > 0 && <Marcar itens={lote.todos} marcacao={lote.marcacao}

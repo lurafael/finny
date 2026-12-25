@@ -21,7 +21,8 @@ export type OutrosCartoes = components['schemas']['OutrosCartoesExibido'];
 export type ParteEmOutroCartao = components['schemas']['ParteEmOutroCartao'];
 export type CadastroDeGasto = components['schemas']['CadastroDeGasto'];
 export type Revisao = components['schemas']['RevisaoExibida'];
-export type Origem = 'tudo' | 'cartoes' | 'pix-e-outros';
+/** De onde vem o que a lista mostra. `da-pessoa` só existe na aba de alguém e deixa a parte dessa pessoa. */
+export type Origem = 'tudo' | 'cartoes' | 'pix-e-outros' | 'da-pessoa';
 /** O que a ADM procura na lista. `categoria` é `todos` ou a chave de uma categoria da revisão. */
 export interface Criterios { busca: string; categoria: string; origem: Origem }
 export type DivisaoConfirmada = components['schemas']['DivisaoConfirmada'];

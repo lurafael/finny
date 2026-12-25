@@ -93,6 +93,12 @@ function AvisoDaAtribuicao({ acompanhamento: { envio, situacao }, acoes }: {
 export const Valor = ({ valor }: { valor: Lancamento['valor'] }) =>
   <strong className={valor.decimal.startsWith('-') ? 'lanc-valor negativo' : 'lanc-valor'}>{valor.formatado}</strong>;
 
+/** O valor inteiro, quando a coluna Valor mostra só a parte da pessoa da aba. */
+export const CompraInteira = ({ valor }: { valor: Lancamento['valor'] }) =>
+  <div className="lancamento-info"><span>Compra de <strong>{valor.formatado}</strong></span></div>;
+const ValorInteiro = ({ item: { valor, parteDaPessoa } }: { item: Lancamento }) =>
+  parteDaPessoa && parteDaPessoa.decimal !== valor.decimal ? <CompraInteira valor={valor} /> : null;
+
 /** Tira um gasto da lista. O que se repete pergunta antes se os próximos saem junto. */
 function RemoverGasto({ item, acoes }: { item: Lancamento; acoes: AcoesDaFatura }) {
   const [perguntando, definirPerguntando] = useState(false);
@@ -141,10 +147,11 @@ function LinhaDoLancamento({ item, cartao, acoes, data }: {
       {data && item.selecao && acoes.marcacao?.soOcultos && <Marcar itens={[item]} marcacao={acoes.marcacao} rotulo={`Selecionar ${item.descricao}`} lugar="linha" />}
       <div className="lanc-nome">
         <span className="lancamento-nome">{item.descricao}</span>{item.manual && <span className="estorno-manual">Manual</span>}
+        <ValorInteiro item={item} />
         <ForaDoTotal linha={item} acoes={acoes} botao={Boolean(data && item.selecao)} />
         {!data && desfazerEstorno}
       </div>
-      <Valor valor={item.valor} />
+      <Valor valor={item.parteDaPessoa ?? item.valor} />
       <div className="lanc-campos">
         <span className="lanc-tipo"><span className={'etiqueta ' + corDoTipo(item.tipo)}>{item.tipo}</span></span>
         <div className="lanc-resp"><ResponsavelFixo item={item} acoes={acoes} /></div>
@@ -158,6 +165,7 @@ function LinhaDoLancamento({ item, cartao, acoes, data }: {
         rotulo={`Selecionar ${item.descricao}`} lugar="linha" />}
       <div className="lanc-nome">
         <span className="lancamento-nome">{item.descricao}</span>{item.manual && <span className="estorno-manual">Manual</span>}
+        <ValorInteiro item={item} />
         {detalhe && <div className="lancamento-info">{detalhe}</div>}
         {cartao.foraDoCartao ? <RemoverGasto item={item} acoes={acoes} /> : desfazerEstorno}
         {item.vencimentoConfirmado && <button className="desfazer-ajuste" type="button" disabled={acoes.bloqueado}
@@ -165,7 +173,7 @@ function LinhaDoLancamento({ item, cartao, acoes, data }: {
         {acoes.falha === item.id && <small role="alert">Não deu para salvar. Recarregue a Geral e tente de novo.</small>}
         {acompanhamento && <AvisoDaAtribuicao acompanhamento={acompanhamento} acoes={acoes} />}
       </div>
-      <Valor valor={item.valor} />
+      <Valor valor={item.parteDaPessoa ?? item.valor} />
       <div className="lanc-campos">
         <div className="lanc-tipo"><TipoDoLancamento item={item} acoes={acoes} /></div>
         <div className="lanc-resp">
@@ -191,23 +199,26 @@ function CompraAgrupada({ compra, cartao, acoes, data }: { compra: Lancamento; c
   const podeMarcar = acoes.marcacao && selecionavel(compra, acoes.marcacao.soOcultos);
   const podeAtribuir = acoes.marcacao && !acoes.marcacao.soOcultos && temNoTotal(compra);
   const oculta = compra.ocultaDoTotal;
+  // No filtro da pessoa, os itens de outras pessoas ficam fora da lista, mas a compra continua inteira para a seleção.
+  const itens = compra.itens!.filter(item => !compra.parteDaPessoa || item.parteDaPessoa);
   return (
     <li className={['lanc compra-agrupada', acoes.marcacao && (podeMarcar || oculta) && 'lanc-selecionavel', oculta && 'lanc-oculto'].filter(Boolean).join(' ')}>
       {data}
       {podeMarcar && <Marcar itens={[compra]} marcacao={acoes.marcacao!} rotulo={`Selecionar ${compra.descricao}`} lugar="linha" />}
       <div className="lanc-nome">
         <button className="lancamento-nome" type="button" aria-expanded={aberta} onClick={() => definirAberta(!aberta)}>{compra.descricao}</button>
+        <ValorInteiro item={compra} />
         <div className="lancamento-info"><span>{compra.tipo}</span>{!compra.dia && <span>{compra.data}</span>}</div>
         {temOculto(compra) && <ForaDoTotal linha={compra} acoes={acoes} botao />}
       </div>
-      <Valor valor={compra.valor} />
+      <Valor valor={compra.parteDaPessoa ?? compra.valor} />
       <div className="lanc-campos"><div className="lanc-resp">
         {podeAtribuir && acoes.atribuirCompra
           ? <MenuDaCompra compra={compra} responsaveis={acoes.responsaveis} bloqueado={acoes.bloqueado || acoes.marcacao!.bloqueada} atribuir={acoes.atribuirCompra} />
           : <ResponsavelFixo item={compra} acoes={acoes} />}
       </div></div>
       {aberta && <ul className="itens-compra" aria-label={`Parcelas e estornos de ${compra.descricao}`}>
-        {compra.itens!.map(item => <LinhaDoLancamento key={item.id} item={item} cartao={cartao} acoes={acoes} />)}
+        {itens.map(item => <LinhaDoLancamento key={item.id} item={item} cartao={cartao} acoes={acoes} />)}
       </ul>}
     </li>
   );

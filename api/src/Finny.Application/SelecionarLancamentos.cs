@@ -27,7 +27,7 @@ public sealed record PedidoDePrevia(ItemSelecionado[] Itens, string Acao, Filtro
             Itens.Select(item => item.Id).Distinct().Count() != Itens.Length)
             return ("itens", "Informe lançamentos distintos da lista.");
         if (Filtros is null) return ("filtros", "Informe os filtros da lista.");
-        return MesesDaFatura.Recusar(Filtros.Mes) ?? CriteriosDaRevisao.Recusar(Filtros.Categoria, Filtros.Origem)
+        return MesesDaFatura.Recusar(Filtros.Mes) ?? CriteriosDaRevisao.Recusar(Filtros.Categoria, Filtros.Origem, Filtros.ResponsavelId)
             ?? (Acao switch
             {
                 Atribuir => AtribuirCompra.Recusar(Escolha),

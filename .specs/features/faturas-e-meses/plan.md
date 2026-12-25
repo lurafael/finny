@@ -4,7 +4,7 @@
 
 **Approved**: 2026-12-23 - user: "mas ai a gnt vai ajustando, n quero ficar criando regra, termina a spec ai", em resposta a "Posso simplificar o plano assim e já registrar como aprovado?" Vale para a S1, a S2 e a S3.
 **S4:** acrescentada em 2026-12-24, a pedido do usuário (AD-088). As três primeiras perguntas foram respondidas em 2026-12-24 (AD-089). **Approved**: 2026-12-24 - user: "A S4 está aprovada, com estas respostas às perguntas do plano" (AD-091).
-**S5:** acrescentada em 2026-12-24, a pedido do usuário (AD-090). **Approved**: 2026-12-25 - user: "Aceito as duas recomendações e aprovo a S5. Mostre o quadro do canvas antes" (AD-092). O código espera o aceite do quadro.
+**S5:** acrescentada em 2026-12-24, a pedido do usuário (AD-090). **Approved**: 2026-12-25 - user: "Aceito as duas recomendações e aprovo a S5. Mostre o quadro do canvas antes" (AD-092). Quadro aceito no mesmo dia: "Aprovo o quadro do filtro e pode implementar. Outros cartões segue só consulta" (AD-094).
 **Settled mid-build:** S4, 2026-12-24 - só o estorno que o Finny já liga a uma compra devolve valor ao limite, e hoje isso existe só em compra parcelada. O estorno à vista não muda o limite, porque o banco não diz de qual compra ele é (critério 28). Com o filtro de cartões ligado, as barras não aparecem, porque a coluna mostra só uma parte do gasto. Os limites de quem perde o último cartão ficam guardados e voltam com o próximo (critério 33). S3, 2026-12-24 - `UltimasParcelas` vem nulo quando a linha não aparece. O estorno desconta da parcela quando traz a mesma compra e o mesmo número, também se for parcial. Duas compras iguais no mesmo dia, com estorno, viram uma linha com o valor líquido, porque o banco não diz de qual ele é (critério 23). O nome sai sem o número da parcela, como no canvas (critério 22). S2, 2026-12-24 - a tela envia sempre o mês que mostra, também no inicial, para continuar nele quando a atualização o fecha (critério 14). O estado anterior dos recorrentes já criados fica em `OperacoesDeLancamentos`, sem migração (critério 19). O aviso da compra que não está mais no mês passa a dizer **A compra saiu desta fatura.**, porque a fatura pode estar fechada. S1, 2026-12-23
 - `Mes` leva também o nome com o ano, se é o mês inicial e se todas as faturas fecharam. `VencimentoExibicao` saiu do topo da resposta, porque o nome vem de `Mes`. `Fechada` é um objeto com a data, que pode ser nula: assim, fechada sem data não se confunde com aberta.
 - Quando os cartões de um banco fecham em dias diferentes, a linha do banco diz só **Fechada**, e cada cartão mostra o dia dele.
@@ -268,7 +268,7 @@ Na aba, a ADM esconde o que é só de outras pessoas e confere os lançamentos d
 
 **Acceptance Criteria**
 
-38. WHILE a ADM está na aba de uma pessoa a lista SHALL oferecer **Tudo** e **Somente meus lançamentos** no lugar de **Tudo**, **Cartões** e **Outros cartões e Pix**. A lista começa em **Tudo**.
+38. WHILE a ADM está na aba de uma pessoa a lista SHALL oferecer **Tudo** e **Somente meus lançamentos** no lugar de **Tudo**, **Cartões** e **Outros cartões e Pix**. A lista começa em **Tudo**, conforme [Somente meus lançamentos](captures/somente-meus.png) e [Somente de Gabi](captures/somente-de-gabi.png).
    - na aba de outra pessoa, o nome é **Somente de Gabi**
    - o controle aparece mesmo sem nada em **Outros cartões e Pix**
 39. WHEN a ADM escolhe **Somente meus lançamentos** THEN a lista SHALL mostrar só os lançamentos em que a pessoa tem parte, inteiros ou divididos, nos cartões dela, em outros cartões e em **Pix e outros**. Cartão e banco sem nenhum lançamento dela SHALL sair da lista.
@@ -282,7 +282,7 @@ Na aba, a ADM esconde o que é só de outras pessoas e confere os lançamentos d
    - buscar `60` ou `120` → encontra a compra de R$ 120,00 dividida ao meio
 42. WHILE o filtro está ativo as edições e a seleção SHALL funcionar como hoje e alcançar a compra inteira, não só a parte. WHEN a ADM passa uma compra inteira para outra pessoa THEN a linha SHALL sair da lista, com o aviso e **Desfazer**. O filtro SHALL continuar ativo depois de uma edição, de **Desfazer** e de **Atualizar dados do banco**, mesmo sem nada em **Outros cartões e Pix**.
 43. WHEN a ADM vai para a **Geral** THEN a lista SHALL voltar a **Tudo**. A **Geral** continua com **Tudo**, **Cartões** e **Pix e outros**.
-44. O controle SHALL caber sem rolagem lateral em 1280 × 900 e 375 × 844.
+44. O controle SHALL caber sem rolagem lateral em 1280 × 900 e 375 × 844, conforme [celular](captures/somente-meus-celular.png).
 
 ### S6: Receber cada lançamento com o dono do cartão (P1)
 
@@ -375,6 +375,7 @@ Em 24/12/2026, o usuário aprovou a S1 e pediu o PR dela antes das outras: "ja f
 - Pergunta 5, estorno: "sim, o estorno de uma compra devolve o valor ao limite." - criterion 28 / AD-091.
 - Perguntas 2 e 3, o nome **Somente de Gabi** e a parte da pessoa na compra dividida: "Aceito as duas recomendações e aprovo a S5. Mostre o quadro do canvas antes" - criteria 38, 40 / AD-092.
 - Responsável na chegada: "Cada lançamento vem com o responsavel do seu cartão pq senao quando qualquer um gasta eu que fico sempre recebendo" - criteria 45 a 47 / AD-093.
+- Quadro da S5: "Aprovo o quadro do filtro e pode implementar. Outros cartões segue só consulta" - criteria 38 a 44 / AD-094.
 
 ## Differences from the source
 
@@ -398,7 +399,8 @@ Os quadros anteriores do canvas mostravam outra navegação e outra fatura fecha
 - [Tudo fechado](../../../design/finny-canvas/project/Finny-3c-Tudo-Fechado.dc.html) - binding - o mês quando todos os bancos fecharam.
 - S4: [Você, dois limites](../../../design/finny-canvas/project/Finny-3-Dois-Limites.dc.html), [Gabi, um limite](../../../design/finny-canvas/project/Finny-3-Um-Limite.dc.html) e [folha da Geral](../../../design/finny-canvas/project/Finny-DS-Geral.dc.html) - binding - barra, valor disponível e etiquetas.
 - S4: [Cartões](../../../design/finny-canvas/project/Finny-1-Cartoes.dc.html) e [Responsável](../../../design/finny-canvas/project/Finny-1b-Responsavel.dc.html) - binding - limites na coluna e na gaveta. Os controles de acesso desses quadros são da Spec 09.
-- S5: proposta do quadro, ainda sem aceite e fora do canvas: [Você](captures/proposta-s5-voce.png), [Gabi](captures/proposta-s5-gabi.png) e [celular](captures/proposta-s5-celular.png) - informative.
+- ![Somente meus lançamentos](captures/somente-meus.png) - binding - S5, o filtro ativo na aba **Você**. [Quadro](../../../design/finny-canvas/project/Finny-3-Somente-Meus.dc.html) · [Celular](captures/somente-meus-celular.png)
+- ![Somente de Gabi](captures/somente-de-gabi.png) - binding - S5, o filtro ativo na aba de outra pessoa. [Quadro](../../../design/finny-canvas/project/Finny-3-Somente-Da-Gabi.dc.html)
 - S5: imagem enviada pelo usuário em 24/12/2026, com o controle marcado - binding - qual controle muda. Não foi versionada porque mostra valores reais.
 - [AD-013, AD-053, AD-059, AD-065, AD-079 e AD-080](../../STATE.md#decisions) - binding - parcelas fechadas, mês do Pix, parcelas calculadas, soma da fatura fechada, aba que some e total da aba.
 - Código para começar a leitura: [`FaturaAberta.cs`](../../../api/src/Finny.Application/FaturaAberta.cs), em `ConsultarFaturas.Projetar`, [`LeiturasFatura.cs`](../../../api/src/Finny.Infrastructure/LeiturasFatura.cs), em `GravarAsync`, e [`Geral.tsx`](../../../web/src/features/geral/Geral.tsx).

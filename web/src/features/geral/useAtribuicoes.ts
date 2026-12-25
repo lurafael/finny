@@ -210,8 +210,9 @@ async function gravar({ id, versao, compra, edicao }: Envio, signal: AbortSignal
   Promise<{ fatura: Fatura; versaoConfirmada?: Envio['versao']; quantidade?: number | string; comProximos?: boolean }> {
   if (edicao.tipo === 'atribuir') {
     const fatura = await atribuirResponsavel(id, { versao, ...edicao.escolha, alcance: edicao.alcance }, signal, mes);
-    // Só o gasto que se repete tem aviso ao trocar o responsável. A resposta não traz a versão, que sempre avança um.
-    return { fatura, versaoConfirmada: edicao.alcance && Number(versao) + 1 };
+    // Trocar o responsável só tem aviso no gasto que se repete e no filtro da pessoa, em que a linha sai da lista.
+    // A resposta não traz a versão, que sempre avança um.
+    return { fatura, versaoConfirmada: edicao.alcance || compra.parteDaPessoa ? Number(versao) + 1 : undefined };
   }
   if (edicao.tipo === 'desfazer-alcance')
     return { fatura: await desfazerAlcance(id, { versao }, signal, mes), versaoConfirmada: Number(versao) + 1, comProximos: true };
@@ -231,7 +232,7 @@ function confirmar({ id, compra: anterior, edicao }: Envio, compra: Lancamento, 
     reversao: { id, versao, compra, edicao: { tipo: 'desfazer-alcance', responsavelId: anterior.atribuicao!.responsavelId } },
   };
   if (edicao.tipo === 'atribuir') return { mensagem: `${descricao} agora é de ${responsavel}`,
-    reversao: { id, versao, compra, edicao: { tipo: 'atribuir', escolha: { responsavelId: anterior.atribuicao!.responsavelId }, alcance: 'este' } } };
+    reversao: { id, versao, compra, edicao: { tipo: 'atribuir', escolha: { responsavelId: anterior.atribuicao!.responsavelId }, alcance: edicao.alcance && 'este' } } };
   // Dividir só este mês de novo também não traria os próximos de volta.
   if (comProximos) return { mensagem: `Divisão desfeita em ${descricao} e nos próximos` };
   // As parcelas divididas juntas voltam juntas. Dividir só esta de novo não seria o caminho de volta.
