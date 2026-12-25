@@ -21,7 +21,7 @@ public sealed class DistribuicaoPorResponsavel(LeituraPersistida leitura, IReadO
 
     /// <summary>
     /// A compra segue a escolha da ADM, inteira ou em duas partes. O estorno ou encargo que ela atribuiu fica com a pessoa
-    /// escolhida. Sem essa escolha, o estorno segue a parcela que ele devolve, na mesma proporção, e o restante fica com Você.
+    /// escolhida. Sem essa escolha, o estorno segue a parcela que ele devolve, na mesma proporção, e o restante fica com quem tinha o cartão na chegada.
     /// </summary>
     public IReadOnlyList<ParteDoResponsavel> Partes(Ocorrencia item)
     {
@@ -30,7 +30,7 @@ public sealed class DistribuicaoPorResponsavel(LeituraPersistida leitura, IReadO
         if (!ehCompra && Atribuicao(item) is { Propria: true } escolhida)
             return [new(Encontrar(escolhida.ResponsavelId), centavos)];
         var compra = ehCompra ? item : CompraEstornada(item);
-        if (compra is null) return [new(Responsavel.Voce, centavos)];
+        if (compra is null) return [new(Encontrar(Atribuicao(item).ResponsavelId), centavos)];
         if (!leitura.Divisoes.TryGetValue(compra.Id, out var divisao))
             return [new(Encontrar(Atribuicao(compra).ResponsavelId), centavos)];
 

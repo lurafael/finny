@@ -284,6 +284,16 @@ Na aba, a ADM esconde o que é só de outras pessoas e confere os lançamentos d
 43. WHEN a ADM vai para a **Geral** THEN a lista SHALL voltar a **Tudo**. A **Geral** continua com **Tudo**, **Cartões** e **Pix e outros**.
 44. O controle SHALL caber sem rolagem lateral em 1280 × 900 e 375 × 844.
 
+### S6: Receber cada lançamento com o dono do cartão (P1)
+
+Pedida pelo usuário em 25/12/2026 (AD-093). A compra nova no cartão da Gabi já chega com a Gabi, e a ADM só muda as exceções.
+
+**Acceptance Criteria**
+
+45. WHEN o banco envia um lançamento novo, compra, encargo ou estorno, THEN o Finny SHALL deixá-lo com o responsável do cartão naquele momento. Em cartão sem responsável, ele fica com **Você**. O estorno ligado a uma compra continua com quem tem a compra.
+46. O que já chegou e o que a ADM escolheu SHALL NOT mudar, nem em outra atualização, nem ao trocar o dono do cartão. O novo dono vale para os próximos lançamentos.
+47. WHEN o Finny completa uma parcela que o banco ainda não enviou THEN ela SHALL seguir a atribuição da parcela anterior e, sem atribuição nela, o responsável do cartão.
+
 ## Slices
 
 1. **Canvas.** Feito em 23/12/2026 na cópia local: [banco fechado](captures/dezembro-com-banco-fechado.png), [janeiro](captures/janeiro.png) e [Últimas parcelas](captures/ultimas-parcelas.png).
@@ -292,12 +302,13 @@ Na aba, a ADM esconde o que é só de outras pessoas e confere os lançamentos d
 4. **S3.** Últimas parcelas, critérios 21 a 27.
 5. **S4.** Limites por pessoa, critérios 28 a 37. Entra depois da S3 e antes da revisão independente, que cobre a spec inteira. Aprovada em 24/12/2026.
 6. **S5.** Filtro da pessoa, critérios 38 a 44, depois da S4 e antes da revisão. O quadro do canvas é atualizado antes do código, com a aprovação do usuário.
+7. **S6.** Responsável na chegada, critérios 45 a 47. Só no servidor, sem migração. Feita antes da S5, porque não depende dela.
 
 Em 24/12/2026, o usuário aprovou a S1 e pediu o PR dela antes das outras: "ja fiz a etapa 1, pode aprovar e fazer o pr". No mesmo dia, aprovou a S2 e liberou a S3: "pode finalizar qdo puder e ir para a s3, a s2 esta show". Depois de conferir a S3 com a fatura real, também a aprovou: "Bateu, aprovo". O reconhecimento dos pagamentos em qualquer banco já está [feito](../../../docs/entregas.md#pagamentos-de-fatura-reconhecidos-em-qualquer-banco).
 
 ## Verification
 
-- **Servidor.** xUnit em `api/tests/Finny.Tests`. A regra principal é a virada: dois bancos no mesmo mês, um fecha, e o total, as abas e as edições continuam iguais, com a fatura e o `billId` chegando juntos e em cada uma das duas ordens. Cobrir também os exemplos dos critérios 3, 9, 16, 19 e 23. Na S4, os dos critérios 28 a 36. Na S5, os dos critérios 39 a 43.
+- **Servidor.** xUnit em `api/tests/Finny.Tests`. A regra principal é a virada: dois bancos no mesmo mês, um fecha, e o total, as abas e as edições continuam iguais, com a fatura e o `billId` chegando juntos e em cada uma das duas ordens. Cobrir também os exemplos dos critérios 3, 9, 16, 19 e 23. Na S4, os dos critérios 28 a 36. Na S5, os dos critérios 39 a 43. Na S6, 45 a 47.
 - **Interface.** Playwright em `web/tests`, com dados fictícios, nos critérios 4 a 7, 12, 14, 18, 21, 22, 26 e 27. Na S4, 28 a 30, 32 a 35 e 37. Na S5, 38 a 44.
 - **Fatura real.** Em uma cópia do banco local, simular o fechamento de dezembro banco a banco. No fechamento de verdade, o usuário compara com as faturas.
 
@@ -363,6 +374,7 @@ Em 24/12/2026, o usuário aprovou a S1 e pediu o PR dela antes das outras: "ja f
 - Pergunta 4, limite de quem não tem cartão: "não. Limite é só para quem tem cartão vinculado. Quem não tem não ganha aba nem opção de limite em Configurações." - criterion 33 / AD-091.
 - Pergunta 5, estorno: "sim, o estorno de uma compra devolve o valor ao limite." - criterion 28 / AD-091.
 - Perguntas 2 e 3, o nome **Somente de Gabi** e a parte da pessoa na compra dividida: "Aceito as duas recomendações e aprovo a S5. Mostre o quadro do canvas antes" - criteria 38, 40 / AD-092.
+- Responsável na chegada: "Cada lançamento vem com o responsavel do seu cartão pq senao quando qualquer um gasta eu que fico sempre recebendo" - criteria 45 a 47 / AD-093.
 
 ## Differences from the source
 

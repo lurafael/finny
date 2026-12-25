@@ -69,7 +69,7 @@ Na Spec 06, a série é resolvida a cada leitura, sem tabela própria. `operacoe
 
 | Entrega | Modelo lógico de referência |
 | --- | --- |
-| Revisão de lançamentos | `responsaveis` pertence à conta Finny e identifica pessoas ou grupos. A conta tem **Você** como responsável inicial das compras. A atribuição vincula o ID interno do lançamento ao responsável. Uma divisão registra duas partes ordenadas, com responsáveis distintos e centavos, e guarda a atribuição anterior para permitir desfazer. |
+| Revisão de lançamentos | `responsaveis` pertence à conta Finny e identifica pessoas ou grupos. Desde a S6 da Spec 08, o lançamento novo começa com o responsável do cartão, gravado na chegada com a versão zero. Em cartão sem responsável, começa com **Você**. A atribuição vincula o ID interno do lançamento ao responsável. Uma divisão registra duas partes ordenadas, com responsáveis distintos e centavos, e guarda a atribuição anterior para permitir desfazer. |
 | Configurações | O vínculo liga cartão e responsável da mesma conta Finny. O vínculo pode estar ausente enquanto um cartão novo aguarda configuração. As compras desse cartão começam com **Você**. Desde a S1 da Spec 07, a tabela `vinculos_cartao` guarda o vínculo e sua versão por conexão, crédito e final, e ele continua valendo quando o vencimento muda. `ciclos_cartao` guarda a data da última leitura de cada cartão. Desde a S4 da Spec 08, `limites_do_responsavel` guarda os dois limites de cada pessoa, em centavos, e a versão deles. |
 | Compartilhamento | A identidade de usuário e o responsável financeiro são entidades distintas. A concessão de acesso liga usuário e responsável no escopo da conta Finny, com capacidade de leitura ou edição. Um responsável pode existir sem usuário associado. |
 

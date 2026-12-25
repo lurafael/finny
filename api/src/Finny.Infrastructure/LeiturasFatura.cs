@@ -793,12 +793,14 @@ public sealed partial class LeiturasFatura(
         var vazias = cobrancas.Values.Where(item => item is { Calculada: true, Desfecho: null } && completos.Contains((item.Conexao, item.Credito)))
             .Select(item => (item.Conexao, item.Credito, item.Mes!)).ToHashSet();
         var recebidasAgora = new HashSet<Guid>();
-        var calculadas = new CalculadasPersistidas(banco, conta);
+        var chegada = await ResponsavelNaChegada.LerAsync(banco, conta, cancelamento);
+        var calculadas = new CalculadasPersistidas(banco, conta, chegada);
         foreach (var decisao in ConciliarCobrancas.Resolver(conciliaveis, leitura, CalculadasPersistidas.Salvas(cobrancas.Values)))
         {
             var origem = decisao.Cobranca;
             var referencia = (origem.Conexao, origem.Referencia);
             pendentes.TryGetValue(referencia, out var pendente);
+            var novo = !cobrancas.ContainsKey(decisao.Id);
             if (cobrancas.TryGetValue(decisao.Id, out var item))
             {
                 if (pendente is not null && pendente.Id != item.Id) banco.Cobrancas.Remove(pendente);
@@ -825,6 +827,8 @@ public sealed partial class LeiturasFatura(
                 cobrancas.Add(decisao.Id, item);
             }
             AtualizarCobranca(item, origem, decisao.IdentidadePendente);
+            // A que espera a conciliação pode ser cópia de outra e sair. Ela só recebe a pessoa quando fica.
+            if (novo && !decisao.IdentidadePendente) chegada.Atribuir(item);
             recebidasAgora.Add(item.Id);
         }
 

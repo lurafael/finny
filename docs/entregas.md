@@ -787,3 +787,15 @@ Implementada em 24/12/2026 na branch local `feat/spec-08-s4-limites-por-pessoa`,
 **Verificação.** Passaram 594 testes do servidor e 276 da interface, com dados fictícios, além da checagem TypeScript e do build da web. O contrato gerado pelo servidor é o de `web/openapi/finny.json`. A jornada foi feita com o servidor e dados fictícios em 1280 × 900 e 375 × 844: definir, ver quanto resta, chegar perto, estourar e tirar o limite. As telas foram comparadas com os quadros do canvas. Em uma cópia do banco real, a migração passou e os valores das colunas continuaram iguais depois de definir limites.
 
 **Leitura do código.** Comece por [LimitesDoResponsavel.cs](../api/src/Finny.Application/LimitesDoResponsavel.cs), que compara o gasto com o limite, e siga para [ResumoPessoal.cs](../api/src/Finny.Application/ResumoPessoal.cs), que soma o que conta. A gravação está em [LimitesDosResponsaveis.cs](../api/src/Finny.Infrastructure/LimitesDosResponsaveis.cs). Na tela, a barra está em [UsoDoLimite.tsx](../web/src/features/geral/UsoDoLimite.tsx), e a gaveta, em [EditarLimites.tsx](../web/src/features/configuracoes/EditarLimites.tsx). A regra principal está em [LimitesPorPessoaTests.cs](../api/tests/Finny.Tests/LimitesPorPessoaTests.cs), a gravação, em [DefinirLimitesApiTests.cs](../api/tests/Finny.Tests/DefinirLimitesApiTests.cs), e a jornada, em [limites-por-pessoa.spec.ts](../web/tests/limites-por-pessoa.spec.ts).
+
+### S6 · Receber cada lançamento com o dono do cartão
+
+Implementada em 25/12/2026 na branch local `feat/spec-08-s5-filtro-da-pessoa`, critérios 45 a 47 do [plano](../.specs/features/faturas-e-meses/plan.md). Aguarda a conferência do usuário com uma compra nova. Só o servidor mudou, e não há migração.
+
+- **Lançamento novo.** Compra, encargo e estorno chegam com o responsável do cartão. Em cartão sem responsável, continuam começando com **Você**.
+- **O que já existe.** Nada do que já chegou muda. Trocar o dono do cartão vale para os próximos lançamentos.
+- **Parcelas.** A parcela que o Finny completa segue a anterior. Sem atribuição nela, fica com o dono do cartão.
+
+**Verificação.** Passaram 599 testes do servidor, com dados fictícios. A interface e o contrato não mudaram, e a suíte da interface não foi repetida.
+
+**Leitura do código.** Comece por [ResponsavelNaChegada.cs](../api/src/Finny.Infrastructure/ResponsavelNaChegada.cs), chamado por `GravarCobrancasAsync`, em [LeiturasFatura.cs](../api/src/Finny.Infrastructure/LeiturasFatura.cs), e pelas parcelas, em [CalculadasPersistidas.cs](../api/src/Finny.Infrastructure/CalculadasPersistidas.cs). A regra principal está em [ResponsavelNaChegadaTests.cs](../api/tests/Finny.Tests/ResponsavelNaChegadaTests.cs).
