@@ -439,6 +439,8 @@ button.lancamento-nome[aria-expanded="true"]::before { transform: none; }
 .balao li + li { border-top: 1px solid #ffffff1f; }
 .balao li span { min-width: 0; overflow-wrap: anywhere; color: #ffffffcc; }
 .balao li strong { font-weight: 600; white-space: nowrap; }
+/* A conta do limite abre por cima do que vem depois da faixa. */
+.painel.gastos { overflow: visible; }
 .gastos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .gastos.com-pix { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .gasto { padding: 18px 24px; }
@@ -454,10 +456,23 @@ button.lancamento-nome[aria-expanded="true"]::before { transform: none; }
 .barra-limite > div { height: 100%; border-radius: 8px; background: var(--cor-dentro); }
 .quase > .barra-limite > div { background: var(--cor-atencao); }
 .estourou > .barra-limite > div { background: var(--cor-erro); }
-.uso-do-limite p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; margin: 0; color: var(--cor-cinza); font-size: 13px; font-variant-numeric: tabular-nums; }
+.saldo-do-limite { position: relative; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; color: var(--cor-cinza); font-size: 13px; font-variant-numeric: tabular-nums; }
 .uso-do-limite strong { color: var(--cor-dentro); font-weight: 600; }
 .uso-do-limite.quase strong { color: #9a5408; }
 .uso-do-limite.estourou strong { color: var(--cor-erro); }
+.conta-do-limite button { position: relative; display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--cor-cinza); font: inherit; cursor: pointer; }
+.conta-do-limite button::after { content: ""; position: absolute; inset: -6px -8px; border-radius: 8px; }
+.conta-do-limite button:focus-visible { outline: none; }
+.conta-do-limite button:focus-visible::after { outline: 2px solid var(--cor-ouro); }
+.conta-do-limite .icone-menu { width: 14px; height: 14px; stroke: currentColor; }
+.conta-do-limite button[aria-expanded="true"] .icone-menu { transform: rotate(180deg); }
+/* A área do ponteiro inclui o espaço acima da caixa, para o balão não fechar no caminho. */
+.conta-do-limite .balao { position: absolute; z-index: 20; top: 100%; left: 0; width: min(280px, 100%); padding-top: 8px; }
+.conta-do-limite dl { margin: 0; padding: 4px 14px; border: 1px solid var(--cor-linha-forte); border-radius: 8px; background: var(--cor-superficie); box-shadow: 0 14px 36px #0e0e1029; }
+.conta-do-limite dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; }
+.conta-do-limite dl > div:last-child { border-top: 1px solid var(--cor-linha); color: var(--cor-forte); font-weight: 600; }
+.conta-do-limite dd { margin: 0; color: var(--cor-forte); white-space: nowrap; }
+.conta-do-limite dd.negativo { color: var(--cor-dentro); }
 .resumo-pix { grid-template-columns: minmax(0, 1fr); align-content: start; }
 .gasto-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ver { display: inline-flex; align-items: center; gap: 4px; margin: -4px -8px -4px 0; padding: 4px 8px; border: 0; border-radius: 8px; background: none; color: var(--cor-ouro-texto); font: 600 13px/1.5 "Inter Variable", Inter, sans-serif; cursor: pointer; }
@@ -477,7 +492,7 @@ button.lancamento-nome[aria-expanded="true"]::before { transform: none; }
 .ultimas-grupos li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--cor-divisoria); font-size: 14px; }
 .ultimas-grupos li > :first-child { min-width: 0; overflow-wrap: anywhere; }
 .ultimas-grupos li > :last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
-@media (hover: hover) { .restante:hover button::after { background: #ffffff14; } }
+@media (hover: hover) { .restante:hover button::after { background: #ffffff14; } .conta-do-limite button:hover::after { background: #0e0e100d; } }
 @media (max-width: 900px) { .resumos.com-pix { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) {
   .ver { min-height: 44px; margin-block: -10px; }

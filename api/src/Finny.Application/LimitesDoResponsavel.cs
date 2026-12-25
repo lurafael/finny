@@ -45,18 +45,22 @@ public interface ILimitesDosResponsaveis
 
 /// <summary>
 /// A comparação do gasto com o limite. <c>Situacao</c> é <c>dentro</c>, <c>quase</c> ou <c>estourou</c>. <c>Diferenca</c> é
-/// quanto resta ou quanto passou, sempre sem sinal. <c>OutrosCartoes</c> é a parte do gasto que a coluna não mostra e fica nula
-/// quando é zero.
+/// quanto resta ou quanto passou, sempre sem sinal. <c>Gasto</c> é o que conta no limite: o valor da coluna, mais as compras em
+/// <c>OutrosCartoes</c>, menos os <c>Estornos</c>, que vêm negativos. Os dois ficam nulos quando são zero.
 /// </summary>
-public sealed record UsoDoLimite(string Situacao, long Porcentagem, ValorExibido Diferenca, ValorExibido Valor, ValorExibido? OutrosCartoes)
+public sealed record UsoDoLimite(string Situacao, long Porcentagem, ValorExibido Diferenca, ValorExibido Valor, ValorExibido Gasto,
+    ValorExibido? OutrosCartoes, ValorExibido? Estornos)
 {
     private const int PorcentagemDeAlerta = 90;
 
-    internal static UsoDoLimite Comparar(long limite, decimal gasto, decimal emOutrosCartoes)
+    internal static UsoDoLimite Comparar(long limite, decimal nosCartoesDela, decimal emOutrosCartoes, decimal estornos)
     {
+        var gasto = nosCartoesDela + emOutrosCartoes + estornos;
         var porcentagem = (long)Math.Round(gasto * 100 / limite, MidpointRounding.AwayFromZero);
         return new(gasto > limite ? "estourou" : porcentagem >= PorcentagemDeAlerta ? "quase" : "dentro",
             Math.Max(0, porcentagem), Exibicao.Dinheiro(Math.Abs(limite - gasto)), Exibicao.Dinheiro(limite),
-            emOutrosCartoes == 0 ? null : Exibicao.Dinheiro(emOutrosCartoes));
+            Exibicao.Dinheiro(gasto), Parcela(emOutrosCartoes), Parcela(estornos));
+
+        static ValorExibido? Parcela(decimal centavos) => centavos == 0 ? null : Exibicao.Dinheiro(centavos);
     }
 }

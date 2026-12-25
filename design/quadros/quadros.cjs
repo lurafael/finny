@@ -58,6 +58,7 @@ module.exports = [
       ['Finny-3c-Tudo-Fechado', '3c · De volta a dezembro para pagar, tudo fechado', D.comFechados(['Nubank', 'Itaú', 'Santander', 'Inter', 'C6'])]
     ], [
       ['Finny-3-Dois-Limites', '3 · Visão Você, dois limites', dezembro({ visao: 'v' })],
+      ['Finny-3-Conta-Do-Limite', '3 · Visão Você, conta do limite aberta', dezembro({ visao: 'v', limites: { v: { fixos: 60000, mes: 160000 } }, contaDoLimite: { fixos: { outros: 6000, estornos: -8920 } }, menu: { q: 'limite', id: 'fixos' } })],
       ['Finny-3-Ultimas-Parcelas', '3 · Visão Você, Últimas parcelas aberta', dezembro({ visao: 'v', ultimas: true })],
       ['Finny-3-Somente-Meus', '3 · Visão Você, Somente meus lançamentos', dezembro({ visao: 'v', origem: 'pessoa' })],
       ['Finny-3-Somente-Da-Gabi', '3 · Visão Gabi, Somente de Gabi', dezembro({ visao: 'g', origem: 'pessoa' })],

@@ -241,10 +241,13 @@ A ADM define os limites de uma pessoa em **Configurações** e vê na aba dela q
 28. WHILE a pessoa da aba tem limite em **Parcelados e recorrentes** ou em **Compras do mês** a coluna SHALL mostrar a barra, o valor **disponível** e **de** com o limite, conforme [Você, dois limites](../../../design/finny-canvas/project/Finny-3-Dois-Limites.dc.html). O gasto comparado SHALL ser o valor da coluna mais a parte da pessoa na mesma categoria em cartões de outras pessoas ou sem responsável. O valor da coluna não muda, e **Pix e outros** fica fora do limite.
    - gasto de R$ 619,80 com limite de R$ 1.600,00 → **R$ 980,20 disponível de R$ 1.600,00**
    - o mesmo gasto e mais R$ 60,00 de **Compras do mês** em cartão de outra pessoa → **Parcelados e recorrentes** não muda, e **Compras do mês** desconta os R$ 60,00
-   - parte em outros cartões diferente de zero → a coluna diz **Inclui R$ 60,00 em outros cartões**
+   - parte em outros cartões diferente de zero ou estorno que conta → o valor **disponível** ou **acima** abre um balão, conforme [Você, conta do limite](../../../design/finny-canvas/project/Finny-3-Conta-Do-Limite.dc.html): **Gasto na coluna**, **Em outros cartões**, **Estornos** e **Conta no limite**. A linha com valor zero não aparece. Sem outros cartões e sem estorno, não há balão (AD-095)
+   - o balão abre com o mouse por cima, clique, toque ou teclado, fecha com Esc ou clique fora e não muda a altura da coluna
    - compra oculta do total, em qualquer cartão → fora do limite, junto com o estorno dela; encargos → fora
    - estorno ligado a uma compra → devolve o valor ao limite, na categoria da compra e na parte de quem ficou com o estorno. O valor da coluna não muda. Compra de R$ 100,00 em 2x, com a parcela de R$ 50,00 estornada → **Parcelados e recorrentes** continua com R$ 50,00, e o limite conta R$ 0,00
-   - o Finny liga o estorno à compra só nas parceladas, quando há um de cada. O estorno à vista não diz de qual compra é, e não muda o limite
+   - os estornos de uma compra parcelada contam todos quando pelo menos uma parcela dela está na fatura. A 3/4 e a 4/4 de R$ 22,30, com o estorno das quatro → o limite desconta R$ 89,20 (AD-095)
+   - estorno de compra sem parcela na fatura, ou com duas compras iguais no mesmo cartão → não muda o limite
+   - o Finny liga o estorno à compra só nas parceladas. O estorno à vista não diz de qual compra é, e não muda o limite
 29. WHEN o gasto chega a 90% do limite THEN a coluna SHALL mostrar **Quase no limite**. IF ele passa do limite THEN SHALL mostrar **Estourou**, a barra cheia e o valor **acima**, conforme a [folha da Geral](../../../design/finny-canvas/project/Finny-DS-Geral.dc.html). A porcentagem é arredondada para o inteiro mais próximo.
    - limite de R$ 100,00: R$ 89,00 → sem etiqueta; R$ 90,00 → **Quase no limite**; R$ 100,00 → **Quase no limite** e **R$ 0,00 disponível**; R$ 100,01 → **Estourou** e **R$ 0,01 acima**
 30. IF a categoria não tem limite THEN a coluna SHALL ficar como hoje, conforme [Gabi, um limite](../../../design/finny-canvas/project/Finny-3-Um-Limite.dc.html). IF o valor da coluna está **Indisponível** THEN a barra e a etiqueta SHALL NOT aparecer. IF falta a leitura de um cartão de outra pessoa THEN vale a soma conhecida, sem aviso, como em **Outros cartões e Pix** (AD-061 e AD-078). **Outros cartões e Pix** não tem limite.
@@ -337,7 +340,7 @@ Em 24/12/2026, o usuário aprovou a S1 e pediu o PR dela antes das outras: "ja f
 | Pix recorrente mudado em um mês passado | **Este e os próximos** muda também os meses já criados, e **Compra do mês** os retira | O nome da opção promete os próximos, e a seleção em lote já age assim | y |
 | Data no topo | **vence em janeiro** no topo e o dia em cada cartão | Os bancos vencem em dias diferentes: 02, 05 e 07 | y |
 | S4 · O que conta no limite | Os cartões da pessoa e a parte dela em cartões de outras pessoas, por categoria. **Pix e outros** não conta | O usuário escolheu. Assim o limite alcança quem gasta mais em cartões de outras pessoas, como a Mãe | y |
-| S4 · Explicar a soma | Linha **Inclui R$ X em outros cartões** abaixo do limite | O valor da coluna continua só com os cartões da pessoa | y |
+| S4 · Explicar a soma | Balão com a conta, aberto pelo valor **disponível** ou **acima**. Substitui a linha **Inclui R$ X em outros cartões** | O valor da coluna continua só com os cartões da pessoa, e a tela não ganha texto fixo | y - AD-095 |
 | S5 · Nome nas outras abas | **Somente de Gabi**, com o nome da pessoa | «Meus» só faz sentido na aba **Você** | y |
 | S5 · Valor da compra dividida | A parte da pessoa, com **Compra de R$ X** abaixo do nome | Assim o subtotal do banco diz quanto é dela | y |
 | S4 · Pessoa com limite e sem cartão | Limite é só para quem tem cartão vinculado. Sem cartão, não há aba nem opção de limite | O usuário escolheu. Sem aba, o limite nunca apareceria | y |
@@ -376,6 +379,7 @@ Em 24/12/2026, o usuário aprovou a S1 e pediu o PR dela antes das outras: "ja f
 - Perguntas 2 e 3, o nome **Somente de Gabi** e a parte da pessoa na compra dividida: "Aceito as duas recomendações e aprovo a S5. Mostre o quadro do canvas antes" - criteria 38, 40 / AD-092.
 - Responsável na chegada: "Cada lançamento vem com o responsavel do seu cartão pq senao quando qualquer um gasta eu que fico sempre recebendo" - criteria 45 a 47 / AD-093.
 - Quadro da S5: "Aprovo o quadro do filtro e pode implementar. Outros cartões segue só consulta" - criteria 38 a 44 / AD-094.
+- Conta do limite, depois de comparar três desenhos: "A, implementa e ja commita, deixa essa feature 100%" - criterion 28 / AD-095.
 
 ## Differences from the source
 
@@ -385,7 +389,7 @@ None - the product matches the source, nas S1 a S3. Na S4:
 | --- | --- | --- |
 | Gaveta com nome editável e **Excluir** | Nome só para leitura, sem **Excluir** | y - AD-089 |
 | Limite comparado só com o valor da coluna | Limite que soma também a parte em outros cartões | y - AD-089 |
-| Nenhuma explicação da soma | **Inclui R$ X em outros cartões** | y - AD-091 |
+| Nenhuma explicação da soma | Balão com a conta do limite, no canvas local desde 25/12/2026 | y - AD-095 |
 | Engrenagem e limites em todas as colunas | Só na coluna de quem tem cartão vinculado | y - AD-091 |
 | Na aba, **Tudo**, **Cartões** e **Outros cartões e Pix** | S5: **Tudo** e **Somente meus lançamentos** | y - AD-090 |
 

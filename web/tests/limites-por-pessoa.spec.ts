@@ -12,8 +12,9 @@ const mae = { id: 'b0000000-0000-0000-0000-000000000002', nome: 'Mãe' };
 const pessoas = [voce, gabi, mae];
 
 interface Limites { parcelados: number | null; comprasDoMes: number | null; versao: number }
-const uso = (situacao: string, porcentagem: number, diferenca: number, valor: number, outros?: number) =>
-  ({ situacao, porcentagem, diferenca: dinheiro(diferenca), valor: dinheiro(valor), outrosCartoes: outros ? dinheiro(outros) : null });
+const uso = (situacao: string, porcentagem: number, diferenca: number, valor: number, outros?: number, estornos?: number) =>
+  ({ situacao, porcentagem, diferenca: dinheiro(diferenca), valor: dinheiro(valor), gasto: dinheiro(situacao === 'estourou' ? valor + diferenca : valor - diferenca),
+    outrosCartoes: outros ? dinheiro(outros) : null, estornos: estornos ? dinheiro(estornos) : null });
 
 /** Guarda os limites como o servidor. Você e Gabi têm um cartão cada, e a Mãe não tem nenhum. */
 class Servidor {
@@ -95,13 +96,13 @@ const semRolagemLateral = (page: Page) =>
   expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 
 for (const [largura, altura] of [[1280, 900], [375, 844]])
-  test(`28 29 37 em ${largura} px, a faixa mostra a barra, quanto resta e a parte em outros cartões`, async ({ page }) => {
+  test(`28 29 37 em ${largura} px, a faixa mostra a barra, e quanto resta`, async ({ page }) => {
     await page.setViewportSize({ width: largura, height: altura });
     const servidor = new Servidor();
     await servidor.instalar(page, '/?responsavel=' + voce.id);
     await expect(gastos(page).locator('.gasto')).toHaveText([
       /^Parcelados e recorrentes\s*R\$ 619,80\s*R\$ 980,20 disponível\s*de R\$ 1\.600,00$/,
-      /^Compras do mês\s*R\$ 636,90\s*R\$ 903,10 disponível\s*de R\$ 1\.600,00\s*Inclui R\$ 60,00 em outros cartões$/,
+      /^Compras do mês\s*R\$ 636,90\s*R\$ 903,10 disponível\s*de R\$ 1\.600,00$/,
       /^Outros cartões e Pix\s*R\$ 127,00$/]);
     await expect(page.getByRole('meter', { name: 'Parcelados e recorrentes: 39% do limite' })).toHaveAttribute('aria-valuenow', '39');
     servidor.usos = [uso('estourou', 124, 11980, 50000), uso('quase', 94, 4310, 68000)];
@@ -111,6 +112,50 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
     await expect(page.getByRole('meter', { name: 'Parcelados e recorrentes: 124% do limite' })).toHaveAttribute('aria-valuenow', '100');
     await semRolagemLateral(page);
   });
+
+for (const [largura, altura] of [[1280, 900], [375, 844]])
+  test(`28 em ${largura} px, a conta do limite abre em um balão, sem mudar a altura da coluna nem criar rolagem`, async ({ page }) => {
+    await page.setViewportSize({ width: largura, height: altura });
+    const servidor = new Servidor();
+    // 619,80 na coluna, 60,00 em outros cartões e 89,20 de estornos.
+    servidor.usos = [uso('quase', 98, 940, 60000, 6000, -8920), uso('dentro', 40, 96310, 160000)];
+    await servidor.instalar(page, '/?responsavel=' + voce.id);
+    const [parcelados, compras] = [gastos(page).locator('.gasto').nth(0), gastos(page).locator('.gasto').nth(1)];
+    const abrir = parcelados.getByRole('button', { name: 'R$ 9,40 disponível em Parcelados e recorrentes. Ver a conta' });
+    const balao = parcelados.locator('.balao');
+    await expect(compras.getByRole('button')).toHaveCount(0);
+    await expect(balao).toHaveCount(0);
+    const antes = (await parcelados.boundingBox())!;
+    await abrir.click();
+    await page.mouse.move(0, 0);
+    await expect(balao.locator('dl > div')).toHaveText([/^Gasto na coluna\s*R\$ 619,80$/, /^Em outros cartões\s*R\$ 60,00$/, /^Estornos\s*-R\$ 89,20$/, /^Conta no limite\s*R\$ 590,60$/]);
+    expect((await parcelados.boundingBox())!.height).toBe(antes.height);
+    const caixa = (await balao.locator('dl').boundingBox())!;
+    expect(caixa.x >= antes.x && caixa.x + caixa.width <= antes.x + antes.width).toBe(true);
+    // O balão fica por cima do que vem depois.
+    expect(await balao.locator('dl > div').last().evaluate(linha => {
+      linha.scrollIntoView({ block: 'center' });
+      const { x, y, width, height } = linha.getBoundingClientRect();
+      return linha.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+    })).toBe(true);
+    await semRolagemLateral(page);
+    if (process.env.FOTOS) await page.screenshot({ path: `${process.env.FOTOS}/conta-${largura}.png` });
+    await page.keyboard.press('Escape');
+    await expect(balao).toHaveCount(0);
+    await abrir.press('Enter');
+    await expect(balao).toBeVisible();
+    await page.getByRole('heading', { name: 'Parcelados e recorrentes' }).click();
+    await expect(balao).toHaveCount(0);
+  });
+
+test('28 com o mouse por cima o balão abre, e sem estorno a linha dele não aparece', async ({ page }) => {
+  await new Servidor().instalar(page, '/?responsavel=' + voce.id);
+  const compras = gastos(page).locator('.gasto').nth(1);
+  await compras.getByRole('button').hover();
+  await expect(compras.locator('.balao dt')).toHaveText(['Gasto na coluna', 'Em outros cartões', 'Conta no limite']);
+  await page.mouse.move(0, 0);
+  await expect(compras.locator('.balao')).toHaveCount(0);
+});
 
 test('30 36 sem limite a coluna fica como antes, e a Geral não mostra limites', async ({ page }) => {
   const servidor = new Servidor();

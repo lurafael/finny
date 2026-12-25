@@ -54,9 +54,37 @@ public sealed class LimitesPorPessoaTests
     {
         Limitar(10000, 10000);
         Estornar(Comprar(5000, parcelas: 2));
-        Assert.Equal(["50.00 dentro 0% 100.00", "0.00 dentro 0% 100.00"], Usos());
+        Assert.Equal(["50.00 dentro 0% 100.00 estornos -50.00 conta 0.00", "0.00 dentro 0% 100.00"], Usos());
         Estornar(Dividir(Comprar(8000, "nubank", parcelas: 2), 3000));
-        Assert.Equal("50.00 dentro 0% 100.00", Usos()[0]);
+        Assert.Equal("50.00 dentro 0% 100.00 inclui 30.00 estornos -80.00 conta 0.00", Usos()[0]);
+    }
+
+    [Fact(DisplayName = "28 os estornos de uma compra contam todos, mesmo os das parcelas cobradas em outras faturas")]
+    public void DevolverACompraInteira()
+    {
+        // Como a compra que o banco cancelou: a 3/4 e a 4/4 vêm nesta fatura, com o estorno das quatro.
+        Limitar(160000, null);
+        Comprar(167697 - 2 * 2230, parcelas: 2);
+        var terceira = Comprar(2230, parcelas: 4);
+        cobrancas.Remove(terceira);
+        foreach (var parcela in new[] { 3, 4 })
+            Atribuir(Incluir(terceira.Cobranca with { Referencia = "p" + parcela, Parcela = parcela }), Mãe);
+        foreach (var parcela in new[] { 1, 2, 3, 4 })
+            Atribuir(Incluir(terceira.Cobranca with { Referencia = "e" + parcela, Parcela = parcela, Centavos = -2230, Natureza = Natureza.Estorno }), Mãe);
+        Assert.Equal("1676.97 quase 99% 12.23 estornos -89.20 conta 1587.77", Usos()[0]);
+    }
+
+    [Fact(DisplayName = "28 o estorno sem parcela da compra no mês e o de duas compras iguais não mudam o limite")]
+    public void IgnorarEstornoAmbiguo()
+    {
+        Limitar(10000, null);
+        var compra = Comprar(1000, parcelas: 4);
+        var estorno = compra.Cobranca with { Parcela = 2, Centavos = -1000, Natureza = Natureza.Estorno };
+        Atribuir(Incluir(estorno with { Referencia = "outra", Descricao = "Outra loja" }), Mãe);
+        Assert.Equal("10.00 dentro 10% 90.00", Usos()[0]);
+        Atribuir(Incluir(compra.Cobranca with { Referencia = "igual" }), Mãe);
+        Atribuir(Incluir(estorno with { Referencia = "e2" }), Mãe);
+        Assert.Equal("20.00 dentro 20% 80.00", Usos()[0]);
     }
 
     [Fact(DisplayName = "28 o estorno à vista e o de uma compra oculta não mudam o limite")]
@@ -180,7 +208,8 @@ public sealed class LimitesPorPessoaTests
     private string[] Usos(string? mes = null, string[]? cartoes = null, CriteriosDaRevisao? criterios = null) =>
         [.. Consultar(mes, cartoes, criterios).ResumoPessoal!.Gastos.Select(gasto => (gasto.Valor?.Decimal ?? "indisponível") +
             (gasto.Limite is { } uso ? $" {uso.Situacao} {uso.Porcentagem}% {uso.Diferenca.Decimal}" : "") +
-            (gasto.Limite?.OutrosCartoes is { } outros ? $" inclui {outros.Decimal}" : ""))];
+            (gasto.Limite?.OutrosCartoes is { } outros ? $" inclui {outros.Decimal}" : "") +
+            (gasto.Limite?.Estornos is { } estornos ? $" estornos {estornos.Decimal} conta {gasto.Limite.Gasto.Decimal}" : ""))];
 
     private FaturaAberta Consultar(string? mes = null, string[]? cartoes = null, CriteriosDaRevisao? criterios = null) =>
         Projetar(new(Mãe.Id, cartoes, mes), criterios);

@@ -10,6 +10,7 @@ export type CompraSemVencimento = components['schemas']['CompraSemVencimento'];
 type EscolhaDoVencimento = components['schemas']['EscolhaDoVencimento'];
 export type Lancamento = components['schemas']['LancamentoExibido'];
 export type ResumoPessoal = components['schemas']['ResumoPessoal'];
+export type ValorExibido = components['schemas']['ValorExibido'];
 export type UsoDoLimite = components['schemas']['UsoDoLimite'];
 export type GrupoDeUltimasParcelas = components['schemas']['GrupoDeUltimasParcelas'];
 export type Categoria = components['schemas']['CategoriaExibida'];

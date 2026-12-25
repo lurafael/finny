@@ -780,13 +780,25 @@ Implementada em 24/12/2026 na branch local `feat/spec-08-s4-limites-por-pessoa`,
 
 - **Definir.** Em **Configurações**, a engrenagem de quem tem cartão vinculado abre um limite para **Parcelados e recorrentes** e outro para **Compras do mês**. Em branco, a categoria fica sem limite. O valor vale para todos os meses.
 - **Sem cartão.** Quem não tem cartão vinculado não tem aba nem opção de limite. Ao perder o último cartão, os limites ficam guardados e voltam com o próximo.
-- **Acompanhar.** Na aba da pessoa, a barra diz quanto resta, **Quase no limite** a partir de 90% ou **Estourou**. **Inclui R$ X em outros cartões** mostra a parte dela que não está no valor da coluna. **Pix e outros** não conta.
+- **Acompanhar.** Na aba da pessoa, a barra diz quanto resta, **Quase no limite** a partir de 90% ou **Estourou**. A parte dela em outros cartões também conta, e a [conta do limite](#ajuste--conta-do-limite) mostra quanto é. **Pix e outros** não conta.
 - **Estorno.** O estorno que o Finny liga a uma compra devolve o valor ao limite, e a coluna não muda. Isso alcança só as compras parceladas. O estorno à vista não muda o limite, porque o banco não diz de qual compra ele é.
 - **Filtro de cartões.** Com só parte dos cartões marcada, as barras não aparecem.
 
 **Verificação.** Passaram 594 testes do servidor e 276 da interface, com dados fictícios, além da checagem TypeScript e do build da web. O contrato gerado pelo servidor é o de `web/openapi/finny.json`. A jornada foi feita com o servidor e dados fictícios em 1280 × 900 e 375 × 844: definir, ver quanto resta, chegar perto, estourar e tirar o limite. As telas foram comparadas com os quadros do canvas. Em uma cópia do banco real, a migração passou e os valores das colunas continuaram iguais depois de definir limites.
 
 **Leitura do código.** Comece por [LimitesDoResponsavel.cs](../api/src/Finny.Application/LimitesDoResponsavel.cs), que compara o gasto com o limite, e siga para [ResumoPessoal.cs](../api/src/Finny.Application/ResumoPessoal.cs), que soma o que conta. A gravação está em [LimitesDosResponsaveis.cs](../api/src/Finny.Infrastructure/LimitesDosResponsaveis.cs). Na tela, a barra está em [UsoDoLimite.tsx](../web/src/features/geral/UsoDoLimite.tsx), e a gaveta, em [EditarLimites.tsx](../web/src/features/configuracoes/EditarLimites.tsx). A regra principal está em [LimitesPorPessoaTests.cs](../api/tests/Finny.Tests/LimitesPorPessoaTests.cs), a gravação, em [DefinirLimitesApiTests.cs](../api/tests/Finny.Tests/DefinirLimitesApiTests.cs), e a jornada, em [limites-por-pessoa.spec.ts](../web/tests/limites-por-pessoa.spec.ts).
+
+#### Ajuste · Conta do limite
+
+Implementado em 25/12/2026 na branch local `feat/spec-08-s5-filtro-da-pessoa`, critério 28 do [plano](../.specs/features/faturas-e-meses/plan.md) (AD-095). Aguarda a conferência do usuário com a fatura real. Não há migração.
+
+- **Balão.** O valor **disponível** ou **acima** abre a conta: **Gasto na coluna**, **Em outros cartões**, **Estornos** e **Conta no limite**. Só aparece quando há outros cartões ou estornos, e substitui a linha **Inclui R$ X em outros cartões**.
+- **Estornos da compra.** Os estornos de uma compra parcelada contam todos quando pelo menos uma parcela dela está na fatura. Antes, só contava o estorno da parcela cobrada no mesmo mês.
+- **O que não muda.** O valor da coluna, os totais e **Últimas parcelas** continuam iguais.
+
+**Verificação.** Passaram 614 testes do servidor e 286 da interface, com dados fictícios, além da checagem TypeScript e do pacote da web. O esquema gerado pelo servidor é o de `web/openapi/finny.json`. Em uma cópia do banco real, sem consultar a Pluggy, o limite descontou os quatro estornos da compra cancelada. As telas em 1280 × 900 e 375 × 844 foram comparadas com o [quadro](../design/finny-canvas/project/Finny-3-Conta-Do-Limite.dc.html).
+
+**Leitura do código.** Comece por `UsoDoLimite.Comparar`, em [LimitesDoResponsavel.cs](../api/src/Finny.Application/LimitesDoResponsavel.cs), e por `CompraDoEstorno`, em [DistribuicaoPorResponsavel.cs](../api/src/Finny.Application/DistribuicaoPorResponsavel.cs). Na tela, a conta está em [UsoDoLimite.tsx](../web/src/features/geral/UsoDoLimite.tsx), e o balão, em [useBalao.ts](../web/src/shared/ui/useBalao.ts). A regra principal está em [LimitesPorPessoaTests.cs](../api/tests/Finny.Tests/LimitesPorPessoaTests.cs), e a jornada, em [limites-por-pessoa.spec.ts](../web/tests/limites-por-pessoa.spec.ts).
 
 ### S5 · Ver só o que é da pessoa
 

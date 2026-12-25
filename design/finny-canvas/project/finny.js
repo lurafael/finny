@@ -246,14 +246,17 @@ function gastos(s) {
   if (s.visao === 'geral') return '';
   const lim = s.limites[s.visao] || {}, fora = grupoDeFora(s), outros = soma(emOutrosCartoes(s), l => l.v);
   const eu = totais(s).find(t => t.id === s.visao) || { fixos: 0, mes: 0, fora: 0 };
-  const categoria = (nome, valor, limite) => limite ? gasto(nome, valor, ...usoDoLimite(nome, valor, limite)) : gasto(nome, valor);
-  return `<section class="card gastos" aria-label="Gastos de ${pessoa(s, s.visao)}">${categoria('Parcelados e recorrentes', eu.fixos, lim.fixos)}${categoria('Compras do mês', eu.mes, lim.mes)}${gastoComPix(nomeDeFora(s), fora, eu.fora + outros)}</section>`;
+  const conta = s.contaDoLimite || {}, categoria = (nome, valor, limite, id) => limite ? gasto(nome, valor, ...usoDoLimite(s, nome, valor, limite, id, conta[id])) : gasto(nome, valor);
+  return `<section class="card gastos" aria-label="Gastos de ${pessoa(s, s.visao)}">${categoria('Parcelados e recorrentes', eu.fixos, lim.fixos, 'fixos')}${categoria('Compras do mês', eu.mes, lim.mes, 'mes')}${gastoComPix(nomeDeFora(s), fora, eu.fora + outros)}</section>`;
 }
-/* Etiqueta só no alerta, barra e quanto sobra. */
-function usoDoLimite(nome, valor, limite) {
+const contaDoLimite = (nome, saldo, id, aberto, linhas) => `<div class="conta-limite${aberto ? ' aberto' : ''}">${botao('resto-botao', 'menu', { q: 'limite', id, k: 'limite-' + id }, saldo + ic('chev', 'chev'), ` aria-expanded="${aberto}" aria-controls="conta-${id}"`)}<div class="balao" id="conta-${id}"><dl>${linhas.map(([r, v]) => `<div><dt>${r}</dt><dd class="${v < 0 ? 'neg' : ''}">${reais(v)}</dd></div>`).join('')}</dl></div></div>`;
+/* Etiqueta só no alerta, barra e quanto sobra. O que o valor da coluna não mostra, em outros cartões ou de estornos, abre em um balão. */
+function usoDoLimite(s, nome, coluna, limite, id, { outros = 0, estornos = 0 } = {}) {
+  const valor = coluna + outros + estornos, explica = outros || estornos, aberto = !!(s.menu && s.menu.q === 'limite' && s.menu.id === id);
   const pct = Math.round(valor / limite * 100), cheia = Math.min(100, pct), passou = valor > limite;
   const [estado, etiqueta] = passou ? ['estourou', '<span class="chip c-err">Estourou</span>'] : pct >= 90 ? ['quase', '<span class="chip c-warn">Quase no limite</span>'] : ['dentro', ''];
-  return [etiqueta, `<div class="bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${cheia}" aria-label="${nome}: ${pct}% do limite"><div style="width: ${cheia}%"></div></div><p class="gasto-limite ${estado} tn"><strong>${reais(Math.abs(limite - valor))} ${passou ? 'acima' : 'disponível'}</strong><span>de ${reais(limite)}</span></p>`];
+  const saldo = `<strong>${reais(Math.abs(limite - valor))} ${passou ? 'acima' : 'disponível'}</strong>`;
+  return [etiqueta, `<div class="bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${cheia}" aria-label="${nome}: ${pct}% do limite"><div style="width: ${cheia}%"></div></div><div class="gasto-limite ${estado} tn">${explica ? contaDoLimite(nome, saldo, id, aberto, [['Gasto na coluna', coluna], outros && ['Em outros cartões', outros], estornos && ['Estornos', estornos], ['Conta no limite', valor]].filter(Boolean)) : saldo}<span>de ${reais(limite)}</span></div>`];
 }
 
 function quadroTotais(s) {

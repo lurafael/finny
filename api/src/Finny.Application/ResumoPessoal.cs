@@ -58,23 +58,26 @@ public sealed record ResumoPessoal(
 
         UsoDoLimite Comparar(CategoriaDaFatura categoria, long limite)
         {
-            var nosDela = recorte.Where(item => CategoriaNoLimite(item, distribuicao) == categoria).SelectMany(distribuicao.PartesNoTotal)
+            return UsoDoLimite.Comparar(limite, NosDela(Natureza.Compra), NosOutros(Natureza.Compra), NosDela(Natureza.Estorno) + NosOutros(Natureza.Estorno));
+
+            bool Conta(Ocorrencia item, Natureza natureza) => item.Cobranca.Natureza == natureza && CategoriaNoLimite(item, distribuicao) == categoria;
+            decimal NosDela(Natureza natureza) => recorte.Where(item => Conta(item, natureza)).SelectMany(distribuicao.PartesNoTotal)
                 .Where(parte => parte.Responsavel == pessoa).Sum(parte => (decimal)parte.Centavos);
-            var nosOutros = emOutrosCartoes.Sum(linha =>
-                linha.Itens.Where(item => CategoriaNoLimite(item, distribuicao) == categoria).Sum(linha.ParteDaPessoa!));
-            return UsoDoLimite.Comparar(limite, nosDela + nosOutros, nosOutros);
+            decimal NosOutros(Natureza natureza) => emOutrosCartoes.Sum(linha =>
+                linha.Itens.Where(item => Conta(item, natureza)).Sum(linha.ParteDaPessoa!));
         }
     }
 
     /// <summary>
-    /// A categoria em que a ocorrência conta no limite. O estorno devolve o valor à categoria da compra dele. Nulo quando ela
+    /// A categoria em que a ocorrência conta no limite. O estorno devolve o valor à categoria da compra dele, também
+    /// quando a parcela dele foi cobrada em outra fatura. Nulo quando ela
     /// não conta: um encargo, um estorno sem compra conhecida ou o estorno de uma compra oculta do total.
     /// </summary>
     private static CategoriaDaFatura? CategoriaNoLimite(Ocorrencia item, DistribuicaoPorResponsavel distribuicao) =>
         item.Cobranca.Natureza switch
         {
             Natureza.Compra => CategoriaDaFatura.De(item),
-            Natureza.Estorno when distribuicao.CompraEstornada(item) is { OcultaDoTotal: false } compra => CategoriaDaFatura.De(compra),
+            Natureza.Estorno when distribuicao.CompraDoEstorno(item) is { OcultaDoTotal: false } compra => CategoriaDaFatura.De(compra),
             _ => null,
         };
 

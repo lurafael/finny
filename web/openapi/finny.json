@@ -5828,7 +5828,9 @@
           "porcentagem",
           "diferenca",
           "valor",
-          "outrosCartoes"
+          "gasto",
+          "outrosCartoes",
+          "estornos"
         ],
         "type": "object",
         "properties": {
@@ -5849,7 +5851,20 @@
           "valor": {
             "$ref": "#/components/schemas/ValorExibido"
           },
+          "gasto": {
+            "$ref": "#/components/schemas/ValorExibido"
+          },
           "outrosCartoes": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ValorExibido"
+              }
+            ]
+          },
+          "estornos": {
             "oneOf": [
               {
                 "type": "null"
