@@ -96,6 +96,32 @@ public sealed class ResponsavelNaChegadaTests : IDisposable
             """));
     }
 
+    [Theory(DisplayName = "45 o estorno que a ADM confirma fica com o dono do cartão, salvo quando ela escolheu outra pessoa para os outros")]
+    [InlineData(false, "100.00", "-100.00")]
+    [InlineData(true, "-50.00", "50.00")]
+    public async Task ConfirmarEstorno(bool escolhido, string deVocê, string daGabi)
+    {
+        await using var host = Host();
+        using var cliente = await Preparar(host);
+        origem.Cobrancas.AddRange([Parcela(1, 5000), Parcela(1, -5000), Parcela(2, -5000)]);
+        await Importar(cliente);
+        if (escolhido) await Escalar($"UPDATE atribuicoes_lancamento SET ResponsavelId = NULL, Propria = 1 WHERE LancamentoId IN (SELECT Id FROM lancamentos WHERE Natureza = {(int)Natureza.Estorno})");
+
+        var sugestao = (await Fatura(cliente)).GetProperty("cartoes").EnumerateArray()
+            .SelectMany(cartao => cartao.GetProperty("lancamentos").EnumerateArray()).Where(linha => linha.GetProperty("itens").ValueKind == JsonValueKind.Array)
+            .SelectMany(linha => linha.GetProperty("itens").EnumerateArray()).Single(item => item.GetProperty("sugestao").GetBoolean());
+        using (var confirmado = await cliente.PostAsync($"/api/faturas/aberta/estornos-sugeridos/{sugestao.GetProperty("id").GetGuid()}", null))
+            Assert.Equal(HttpStatusCode.OK, confirmado.StatusCode);
+
+        var totais = (await Fatura(cliente)).GetProperty("totaisPorResponsavel").EnumerateArray().ToDictionary(
+            linha => linha.GetProperty("responsavel").GetProperty("nome").GetString()!, linha => linha.GetProperty("valor").GetProperty("decimal").GetString());
+        Assert.Equal((deVocê, daGabi), (totais["Você"], totais["Gabi"]));
+
+        static CobrancaBancaria Parcela(int numero, long centavos) =>
+            Cobranca("itau", $"Loja Aurora {numero}/3", centavos, centavos < 0 ? Natureza.Estorno : Natureza.Compra) with
+            { Referencia = $"aurora {numero} {centavos}", Parcela = numero, TotalParcelas = 3, DataCompra = new(2026, 12, 10) };
+    }
+
     private static CobrancaBancaria Cobranca(string credito, string nome, long centavos, Natureza natureza = Natureza.Compra) =>
         new("item", credito, nome, null, "1234", null, nome, new(2026, 12, 10), centavos, natureza, "2026-12", null, null, null, null, null);
 

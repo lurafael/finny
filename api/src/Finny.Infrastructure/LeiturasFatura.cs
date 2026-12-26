@@ -121,8 +121,8 @@ public sealed partial class LeiturasFatura(
     }
 
     /// <summary>
-    /// O estorno confirmado entra na compra como ela está: com a pessoa escolhida para os outros estornos e fora do total,
-    /// quando ela toda está. Uma edição que ele guardava de uma confirmação desfeita deixa de valer.
+    /// O estorno confirmado entra na compra como ela está: com a pessoa que a ADM escolheu para os outros estornos e fora do
+    /// total, quando ela toda está. Sem essa escolha, ele fica com o dono do cartão, como o estorno que o banco envia. Uma edição que ele guardava de uma confirmação desfeita deixa de valer.
     /// </summary>
     private async Task AcompanharCompraAsync(ContaId conta, LeituraPersistida leitura, EstornosParcelados.Bloco compra,
         Guid estorno, CancellationToken cancelamento)
@@ -130,11 +130,12 @@ public sealed partial class LeiturasFatura(
         var pessoas = compra.Contabilizados.Where(item => item.Cobranca.Natureza == Natureza.Estorno)
             .Select(item => leitura.Atribuicoes.GetValueOrDefault(item.Id, Atribuicao.Inicial))
             .Select(item => item.Propria ? item.ResponsavelId : (Guid?)null).Distinct().ToArray();
-        var estado = pessoas is [{ } pessoa] ? new EstadoDaParcela(pessoa, null, Propria: true) : new(Responsavel.Voce.Id, null);
+        var estado = pessoas is [{ } pessoa] ? new EstadoDaParcela(pessoa, null, Propria: true)
+            : new(leitura.Vinculos.GetValueOrDefault(ChaveDoCartao.De(compra.Itens.Single(item => item.Id == estorno).Cobranca))?.ResponsavelId ?? Responsavel.Voce.Id, null);
         var oculta = compra.Contabilizados.All(item => item.OcultaDoTotal);
         var anterior = await banco.Atribuicoes.AsNoTracking().SingleOrDefaultAsync(
             item => item.ContaId == conta.Valor && item.LancamentoId == estorno, cancelamento);
-        if (anterior is null && !estado.Propria && !oculta) return;
+        if (anterior is null && estado == new EstadoDaParcela(Responsavel.Voce.Id, null) && !oculta) return;
         await GravarEstadoAsync(conta, estorno, estado, cancelamento);
         await GravarOcultacaoAsync(conta, estorno, oculta, cancelamento);
     }

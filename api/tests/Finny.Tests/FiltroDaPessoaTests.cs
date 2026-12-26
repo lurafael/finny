@@ -39,6 +39,17 @@ public sealed class FiltroDaPessoaTests
             daGabi.OutrosCartoes!.Lancamentos.Select(item => item.Descricao).Order(StringComparer.Ordinal));
     }
 
+    [Fact(DisplayName = "39 o estorno sugerido não traz a compra de outra pessoa para a lista")]
+    public void IgnorarEstornoSugerido()
+    {
+        var parcelas = Enumerable.Range(1, 3).Select(numero => Atribuir(Comprar("Loja Aurora", 4000, parcelas: 3, parcela: numero), Gabi)).ToArray();
+        Estornar(parcelas[0]);
+        Estornar(parcelas[1]);
+        Assert.Contains(Assert.Single(Linhas(Consultar(Você, OrigemDaLista.Tudo))).Itens!, item => item.Sugestao);
+        Assert.Empty(Consultar(Você).Bancos!);
+        Assert.Equal(0, Consultar(Você).Revisao!.QuantidadeVisivel);
+    }
+
     [Fact(DisplayName = "40 a compra ao meio de R$ 120,00 e outra de R$ 30,00 somam R$ 90,00, e o valor inteiro continua na resposta")]
     public void SomarSoAParte()
     {

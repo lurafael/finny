@@ -135,13 +135,14 @@ internal sealed record LinhaDaRevisao(LancamentoExibido Exibida, IReadOnlyList<O
     /// <summary>
     /// As ocorrências que atendem à origem, à categoria e à busca ao mesmo tempo. O nome da compra agrupada vale para todas
     /// as ocorrências dela. O resultado do grupo só vale em Todos, porque reúne categorias diferentes.
+    /// No filtro da pessoa, o estorno sugerido não traz a compra, porque ainda não é de ninguém.
     /// </summary>
     public Ocorrencia[] Correspondentes(CriteriosDaRevisao criterios)
     {
         if (!criterios.Mostra(ParteDaPessoa is not null || Itens[0].ForaDoCartao)) return [];
         if (ParteDaPessoa is not null) return CorrespondeSemDetalhes(criterios) ? [.. Itens] : [];
         var elegiveis = Itens.Where(item => (criterios.Categoria is not { } categoria || Pertence(item, categoria)) &&
-            (!criterios.SoDaPessoa || ParteNaAba(item) is not null));
+            (!criterios.SoDaPessoa || (!item.Sugestao && ParteNaAba(item) is not null)));
         return [.. criterios.TemBusca && !CorrespondeInteira(criterios)
             ? elegiveis.Where(item => criterios.CorrespondeADescricao(item.Cobranca.Descricao) ||
                 (!item.Sugestao && (criterios.CorrespondeAoValor(item.Cobranca.Centavos) ||
