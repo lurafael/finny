@@ -21,10 +21,10 @@ const USUARIOS = [
   { id: 'gabi', n: 'Gabi', email: 'gabi@exemplo.com' },
   { id: 'rafael', n: 'Rafael', email: 'rafael@exemplo.com' }
 ];
-/* Quem acessa os cartões de cada responsável. 'le' é Pode ver, 'edita' é Pode editar. */
-const ACESSOS = { v: { gabi: 'le' }, g: { gabi: 'edita' }, m: { rafael: 'le' } };
+/* Quem acessa os cartões de cada responsável. */
+const ACESSOS = { g: { gabi: true }, m: { rafael: true } };
 /* Conta liberada pelo e-mail antes de entrar pela primeira vez. */
-const comPendente = () => ({ usuarios: USUARIOS.concat({ id: 'joana@exemplo.com', n: 'joana@exemplo.com', email: 'joana@exemplo.com', pendente: true }), acessos: { ...ACESSOS, g: { gabi: 'edita', 'joana@exemplo.com': 'le' } } });
+const comPendente = () => ({ usuarios: USUARIOS.concat({ id: 'joana@exemplo.com', n: 'joana@exemplo.com', email: 'joana@exemplo.com', pendente: true }), acessos: { ...ACESSOS, g: { gabi: true, 'joana@exemplo.com': true } } });
 const LIMITES = { v: { fixos: 160000, mes: 160000 } };
 
 /* Sem atribuição, a compra é inteira de Você. Os pares abaixo são edições já salvas. */
@@ -122,15 +122,11 @@ function semResposta(estado, ids) {
 /* ---------- Configurações, compartilhamento e lançamento manual ---------- */
 const configuracoes = (extra = {}) => copiar({ tela: 'config', cards: CARTOES, lancs: LANCAMENTOS, usuarios: USUARIOS, acessos: ACESSOS, limites: LIMITES, ...extra });
 
-/* permissoes: { idDoCartao: 'edita' | 'le' }. Quem entra só recebe esses cartões. */
-function contaCompartilhada(nome, permissoes, pessoas) {
-  const ids = Object.keys(permissoes);
-  return copiar({
-    conta: { nome, dono: 'Bruno' }, pessoas,
-    cards: CARTOES.filter(c => ids.includes(c.id)).map(c => ({ ...c, perm: permissoes[c.id] })),
-    lancs: LANCAMENTOS.filter(l => ids.includes(l.c))
-  });
-}
+/* A conta de quem foi liberado: as mesmas telas, só com a aba e a coluna de Gabi. */
+const contaDaGabi = (extra = {}) => copiar({
+  conta: { eu: 'g', nome: 'Gabi' }, visao: 'g', cards: CARTOES, lancs: LANCAMENTOS, limites: { g: { fixos: 20000 } },
+  pessoas: [{ id: 'v', n: 'Lucas' }, { id: 'g', n: 'Gabi (você)' }, { id: 'm', n: 'Mãe' }], ...extra
+});
 
 const adicionando = campos => dezembro({ modal: {
   q: 'lancar', onde: 'cartao', t: 'mes', desc: '', valor: '', cartao: 'it2345', venc: 'dez', data: '20/12/2026',
@@ -141,5 +137,5 @@ const login = (campos = {}) => ({ login: campos });
 
 module.exports = { comMaisPessoas, emFoco, listaLonga,
   copiar, lancamento, atribuida, comGabi, LIMITES, dezembro, alterar, comAviso, janeiro, comFechados,
-  semVencimento, semResposta, configuracoes, contaCompartilhada, adicionando, comPendente, login
+  semVencimento, semResposta, configuracoes, contaDaGabi, adicionando, comPendente, login
 };

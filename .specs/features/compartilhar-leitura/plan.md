@@ -2,7 +2,11 @@
 
 [Índice do Finny](../../../README.md) · [Estado do projeto](../../STATE.md#handoff) · [Roteiro](../../../docs/entregas.md#sequência-de-specs)
 
-**Status:** proposto em 2026-12-26 e revisto no mesmo dia, com a edição e **Configurações** da pessoa. Aguarda a aprovação do usuário. Nenhum código foi escrito.
+**Approved**: <aguarda a aprovação do usuário depois da rodada de quebra>
+**Settled mid-build:** none
+**Review:** <depois da última fatia>
+**Fix pass:** <depois da revisão>
+**Break the plan:** round 1 - critical: 1 - a pessoa podia encerrar um Pix recorrente da ADM a partir de um mês que era dela: a repetição e os próximos passam a contar como alvos (critérios 19 e 24). High: 4, todas incorporadas - o **Desfazer** sumia ou era recusado depois de passar algo para outra pessoa (critério 21, door 2); a tela pedia a **Geral** ao abrir e ao se recuperar de erro (critérios 9 e 20); o mês sem cartão ficava sem setas (critério 13); **Verificar de novo** não funcionava para quem entrou antes da liberação (critério 6)
 
 ## Problem
 
@@ -19,7 +23,8 @@ Esta spec absorve a Spec 10, de revisão delegada (AD-101).
 | Enviar a uma conta convidada dados fora do alcance dela | O servidor decide o recorte pela sessão e monta a resposta só com o permitido. Esconder na tela não basta | 9 a 14 |
 | Uma rota nova ou antiga abrir para a convidada por esquecimento | A política padrão exige a ADM. Só as rotas liberadas de propósito aceitam a convidada | 15 |
 | Uma edição da convidada devolver a **Geral** | Hoje toda edição responde com a **Geral** do mês. Para a convidada, a resposta passa pelo mesmo recorte da consulta | 20 |
-| Uma conta convidada alterar o que não é dela | O servidor confere cada lançamento, gasto, operação e responsável do pedido antes de gravar. Um item fora do alcance recusa o pedido inteiro | 18, 19 |
+| Uma conta convidada alterar o que não é dela | O servidor reúne todos os alvos antes de gravar: os do pedido e os que a edição alcança sozinha, como a repetição de um Pix e os próximos já criados. Um alvo fora do alcance recusa tudo | 19, 24 |
+| O **Desfazer** virar um caminho para editar o que não é dela | O comprovante assinado vale para uma operação, as versões que ela gravou, uma conta e 10 minutos (door 2) | 21 |
 | O acesso continuar depois de removido | A concessão é lida do banco em cada chamada | 7 |
 | Outra conta Google herdar o acesso pelo e-mail | Na primeira entrada, a concessão guarda o `sub`. Depois, só ele vale | 5 |
 | A ADM perder o próprio acesso | A ADM continua definida pelo `sub` da configuração, fora das concessões | 1 |
@@ -29,72 +34,138 @@ Esta spec absorve a Spec 10, de revisão delegada (AD-101).
 | Behavior relied on | Verified by | Evidence |
 | --- | --- | --- |
 | `sub` é único e nunca reutilizado. O e-mail pode mudar e não serve de chave. | doc | [Google OpenID Connect](https://developers.google.com/identity/openid-connect/reference), consultada em 2026-12-26 |
-| O e-mail só vem com o escopo `email`, que o Finny ainda não pede. | code | `ConfigurarGoogle` pede só `openid` |
-| Com o app do Google em **Testing**, pode ser preciso cadastrar cada e-mail como usuário de teste. As páginas do Google divergem quando o app pede só dados básicos. | a conferir na S1 | [App Audience](https://support.google.com/cloud/answer/15549945?hl=en) · [App state](https://developers.google.com/identity/protocols/oauth2/production-readiness/overview) |
+| O e-mail e `email_verified` só vêm quando o pedido inclui o escopo `email`. Hoje o Finny pede só `openid`. | doc | [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect), consultada em 2026-12-26 |
+| `email_verified` pode continuar verdadeiro depois que o endereço muda de dono. Por isso o `sub` é guardado na primeira entrada. | doc | [Google OpenID Connect](https://developers.google.com/identity/openid-connect/reference), consultada em 2026-12-26 |
+| Com o app do Google em **Testing**, a conta cadastrada em **Test users** entra, até 100 contas. A ADM cadastra cada e-mail lá antes do primeiro teste. | doc | [App Audience](https://support.google.com/cloud/answer/15549945?hl=en), consultada em 2026-12-26 |
 
 ## Shape
 
-1. `Configuracoes.tsx` (exists) libera e remove e-mails por `AcessosController` (new), só para a ADM.
-2. `acessos_do_responsavel` (new) guarda conta, responsável, e-mail normalizado, `sub` da primeira entrada e versão.
-3. `TentativasDeLogin` (exists) passa a aceitar a ADM ou um e-mail verificado com concessão. A sessão leva o `sub` de quem entrou. Hoje `Concluir` grava sempre o da ADM.
-4. `AlcanceDaSessao` (new, `Finny.Application`) responde: ADM, ou os responsáveis que a conta alcança.
-5. `ConsultarFaturas` (exists) recebe o alcance. Sem aba pedida, a convidada cai na dela, nunca na **Geral**.
-6. `FaturaDaConvidada` (new, `Finny.Application`) retira da resposta o que é de outros. Consulta, edições e atualização dos dados passam por ele.
-7. As edições (exists) recebem o alcance e conferem os alvos antes de gravar. As regras de cada edição não mudam.
-8. `ConsultarCartoes` (exists) devolve à convidada só a coluna dela.
+Reaproveita o login, a projeção da fatura e todas as edições que já existem. As regras de alcance ficam em `Finny.Application`, onde o xUnit alcança. A web só mostra o que o servidor devolve.
+
+1. `POST /api/acessos` -> `AcessosController` (new) - só a ADM. Normaliza o e-mail e persiste `ACESSO` (door 1).
+2. `TentativasDeLogin` (exists) - aceita a ADM ou um e-mail verificado. Hoje `AuthController.Concluir` grava sempre o `sub` da ADM, e passa a gravar o de quem entrou, com o e-mail verificado pelo Google.
+3. `AlcanceDaSessao` (new) - em cada chamada, lê `ACESSO` e responde: ADM, ou os responsáveis que a conta alcança. Um acesso ainda sem `sub` é ligado à sessão que tem o mesmo e-mail verificado. Sem concessão, 403.
+4. `FaturaController` (exists) - entrega o alcance à consulta e às edições. As edições conferem todos os alvos na mesma transação em que gravam.
+5. `ConsultarFaturas` (exists) - projeta a aba pedida. Sem aba no pedido, a convidada recebe a primeira que alcança, e nunca a **Geral**.
+6. `FaturaDaConvidada` (new) - recorta a resposta da consulta, das edições e da atualização dos dados, e troca **Você** por **Lucas**.
+7. `ConfiguracoesController` (exists) - devolve à convidada só a coluna dela e aceita só os limites dela.
+8. out: `Geral.tsx` (exists) e `Configuracoes.tsx` (exists) mostram o que chegou, sem **Geral**, outras abas nem outras colunas.
 
 ```mermaid
 flowchart LR
-    Config["Configuracoes.tsx"] --> Acessos["AcessosController (new)"]
-    Acessos --> Tabela["acessos_do_responsavel (new)"]
-    Google["TentativasDeLogin"] --> Tabela
-    Tabela --> Alcance["AlcanceDaSessao (new)"]
-    Alcance --> Fatura["ConsultarFaturas"]
-    Fatura --> Corte["FaturaDaConvidada (new)"]
-    Corte --> Tela["Geral.tsx"]
+    A["1. AcessosController (new)"] -->|"1. e-mail"| D["ACESSO (door 1)"]
+    T["2. TentativasDeLogin (exists)"] -->|"2. sub"| D
+    D --> S["3. AlcanceDaSessao (new)"]
+    S --> F["4. FaturaController (exists)"]
+    F --> C["5. ConsultarFaturas (exists)"]
+    C --> R["6. FaturaDaConvidada (new)"]
+    S --> G["7. ConfiguracoesController (exists)"]
+    R --> W["8. Geral.tsx (exists)"]
+    G --> X["8. Configuracoes.tsx (exists)"]
 ```
 
-Uma migração acrescenta a tabela, vazia. Nenhum dado salvo muda.
+```mermaid
+erDiagram
+    CONTA ||--o{ RESPONSAVEL : "tem"
+    RESPONSAVEL ||--o{ ACESSO : "é visto por"
+    RESPONSAVEL ||--o{ VINCULO_DE_CARTAO : "tem cartões por"
+    RESPONSAVEL ||--o| LIMITES : "tem"
+    CONTA ||--o{ SESSAO : "guarda"
+```
+
+New: `ACESSO`, um por conta, responsável e e-mail. One-way constraints: e-mail normalizado único por responsável (door 1).
+
+```mermaid
+stateDiagram-v2
+    [*] --> Liberado : a ADM informa o e-mail
+    Liberado --> EmUso : a sessão com o mesmo e-mail verificado guarda o sub
+    EmUso --> EmUso : o e-mail da conta muda no Google, e o sub continua
+    Liberado --> Removido : a ADM remove
+    EmUso --> Removido : a ADM remove, e a chamada seguinte recusa
+    Removido --> Liberado : a ADM libera de novo, sem o sub antigo
+```
+
+**Changes underneath**
+
+| Front | What changes |
+| --- | --- |
+| domain | A sessão significava a ADM e passa a significar uma conta com alcance. A identidade é conferida em `AutenticacaoDoFinny.cs`, `TentativasDeLogin.cs` e `AuthController.cs` |
+| domain | **Você** é um responsável fixo, que é a ADM. Para a convidada, ele aparece como **Lucas**, também em **Novo**, cuja primeira opção passa a ser a própria pessoa (critério 17) |
+| stored data | Uma tabela nova, vazia. Nenhum dado salvo muda. As sessões abertas da ADM continuam valendo |
+| readers | **Geral**, **Configurações**, a entrada e a tela **Nenhum cartão liberado** |
+| shared code | `ConsultarFaturas.ExecutarAsync` - chamada em `FaturaController.cs`, `LotesDaFaturaController.cs`, `EditarParcelas.cs` e na importação em `FaturaAberta.cs`. Toda resposta à convidada passa pelo recorte (critérios 14 e 20) |
+| shared code | `ConsultarFaturas.Projetar` - chamada também em `SelecionarLancamentos.cs`, na prévia do lote (critério 19) |
+| shared code | `AtualizacoesEmAndamento.AtualizarAsync` - chamada em `FaturaController.cs`. Quem pede junto recebe a mesma resposta, que é a **Geral**. O recorte é feito depois, por quem pediu (critério 20) |
+| shared code | `ConfiguracaoDoLogin.EhAdm` - chamada em `AutenticacaoDoFinny.cs` e `TentativasDeLogin.cs` (critérios 1 e 4) |
+| shared code | `ConsultarCartoes.ExecutarAsync` - chamada em `ConfiguracoesController.cs` (critério 22) |
+| shared code | `consultarFatura` - chamada em `Geral.tsx`, `useAtribuicoes.ts`, `useRevisao.ts` e `useTipos.ts`. Hoje, ao abrir e ao conferir um erro, o pedido vai sem a pessoa. Passa a levar a aba da tela (critérios 9 e 20) |
+| shared code | Avisos com **Desfazer** em `useAtribuicoes.ts`, `useGastos.ts`, `SelecaoEmLote.tsx` e `Geral.tsx` - hoje dependem de a linha voltar na resposta. Passam a usar a confirmação da gravação (critério 21) |
+| shared code | `RemoverGastoAsync`, `ClassificarAsync`, `AtribuirAsync`, `EditarProximosAsync` e `EncerrarProximosAsync`, em `LeiturasFatura.cs` e `ProximosJaCriados.cs`, e `GravarLoteAsync`, em `LotesDaFatura.cs` - mudam a repetição e os próximos sem olhar de quem são (critério 24) |
+| shared code | `aoPerderAba` e `NavegacaoDaFatura` - no 404 da aba, a tela abre a **Geral** e perde as setas (critério 13) |
+| shared code | `ContaLocal` - usada em `ConfiguracoesController.cs`, `FaturaController.cs` e `ResponsaveisController.cs`. Continua sendo a única conta de dados. O alcance limita quem a lê |
 
 ## Criteria
 
-### S1 · Liberar e entrar (P1)
+### S1: Liberar e entrar (P1)
+
+**Acceptance Criteria**
 
 1. WHEN a ADM entra THEN o Finny SHALL funcionar como hoje, com todas as abas.
-2. WHEN a ADM digita um e-mail em **Quem acessa estes cartões**, na coluna de uma pessoa, e confirma THEN o Finny SHALL liberar esse responsável e mostrar **Ainda não entrou** até a primeira entrada.
+2. WHEN a ADM digita um e-mail em **Quem acessa estes cartões**, na coluna de uma pessoa, e confirma THEN o Finny SHALL liberar esse responsável e mostrar **Ainda não entrou** até a primeira entrada, conforme `captures/liberar-email.png` e `captures/ainda-nao-entrou.png`.
 3. IF o e-mail é inválido ou já está liberado nessa coluna THEN o Finny SHALL recusar e dizer o motivo no campo. Maiúsculas e espaços nas pontas não contam.
 4. WHEN alguém entra com um e-mail liberado e verificado pelo Google THEN o Finny SHALL abrir a sessão dessa pessoa.
 5. WHEN a primeira entrada acontece THEN o Finny SHALL guardar o `sub`. IF outra conta Google chega depois com o mesmo e-mail THEN SHALL recusar.
 6. IF a conta não tem concessão THEN o Finny SHALL mostrar **Nenhum cartão liberado para você**, com o e-mail usado, **Verificar de novo** e **Usar outra conta**, sem nenhum dado da fatura.
+   - entrou antes, a ADM liberou depois e a pessoa usa **Verificar de novo** -> a aba abre, sem entrar outra vez
+   - acesso removido e liberado de novo com a sessão aberta -> volta a abrir
 7. WHEN a ADM remove um acesso THEN a chamada seguinte dessa pessoa SHALL ser recusada, mesmo com a sessão aberta, e a tela SHALL apagar os dados.
-8. O e-mail SHALL NOT aparecer em log nem em endereço.
+8. O Finny SHALL NOT escrever o e-mail em log nem em endereço.
 
 Até a S2, a pessoa liberada vê uma tela sem valores. Assim, a S1 não expõe nada antes do recorte existir.
 
-### S2 · Ver só o que o e-mail alcança (P1)
+### S2: Ver só o que o e-mail alcança (P1)
 
-9. WHEN a pessoa entra THEN o Finny SHALL abrir a aba do responsável dela, sem **Geral** e sem as outras abas. IF o e-mail foi liberado para dois responsáveis THEN SHALL mostrar essas duas abas.
-10. A aba SHALL mostrar a fatura inteira dos cartões da pessoa, inclusive as compras de outras pessoas neles, com o nome e o valor de cada responsável. O total confere com o banco.
-11. **Outros cartões e Pix** SHALL mostrar o que a aba mostra hoje: a parte da pessoa e, na compra dividida, **Compra de R$ X** abaixo do nome. O resto do cartão de outra pessoa não aparece.
-12. A pessoa SHALL ver os limites dela e quanto resta. A S3 permite alterá-los.
-13. A pessoa SHALL trocar de mês pelas setas, nos mesmos meses da ADM. IF ela não tem cartão no mês THEN a tela SHALL dizer isso, sem mostrar a **Geral**.
-14. IF ela pede a **Geral**, a aba ou o cartão de outra pessoa pelo endereço ou pela API THEN o servidor SHALL responder 404. A resposta SHALL NOT trazer cartões, totais, limites nem avisos de leitura de outras pessoas.
-15. Até a S3, a pessoa SHALL ver a aba só para consulta, e toda escrita, menos sair, SHALL responder 403.
+**Acceptance Criteria**
+
+9. WHEN a pessoa abre o Finny sem aba no endereço THEN o servidor SHALL responder 200 com a aba do responsável dela, sem **Geral** e sem as outras abas, conforme `captures/conta-da-gabi.png` e `captures/conta-da-gabi-celular.png`. IF o e-mail foi liberado para dois responsáveis THEN SHALL mostrar essas duas abas e abrir a primeira.
+10. O Finny SHALL mostrar na aba a fatura inteira dos cartões da pessoa, inclusive as compras de outras pessoas neles, com o nome e o valor de cada responsável. O total confere com o banco.
+11. O Finny SHALL mostrar em **Outros cartões e Pix** o que a aba mostra hoje: a parte da pessoa e, na compra dividida, **Compra de R$ X** abaixo do nome. O resto do cartão de outra pessoa não aparece.
+12. O Finny SHALL mostrar à pessoa os limites dela e quanto resta. A S3 permite alterá-los.
+13. WHEN a pessoa usa as setas THEN o Finny SHALL trocar de mês, nos mesmos meses da ADM. IF ela não tem cartão no mês THEN SHALL responder 200 com a situação `semCartoesNoMes` e o mês, e a tela SHALL mostrar **Nenhum cartão seu em novembro**, com as setas.
+   - endereço aberto direto nesse mês -> a mesma mensagem, com as setas
+   - pessoa liberada sem nenhum cartão -> a mesma mensagem
+   - edição salva que tira o último cartão do mês -> a edição vale, e a tela mostra a mensagem
+14. IF ela pede a aba ou o cartão de outra pessoa pelo endereço ou pela API THEN o servidor SHALL responder 404. A resposta da aba dela SHALL NOT trazer cartões, totais, limites nem avisos de leitura de outras pessoas.
+15. WHILE a S3 não foi entregue, o Finny SHALL mostrar a aba só para consulta e responder 403 a toda escrita da pessoa, menos sair.
 16. WHEN a ADM move um cartão para outro responsável THEN o acesso a ele SHALL acompanhar o novo vínculo na consulta seguinte, também nos meses anteriores.
-17. Na conta da pessoa, a ADM SHALL aparecer como **Lucas**, e a pessoa, como **Gabi (você)**.
+17. O Finny SHALL mostrar, na conta da pessoa, a ADM como **Lucas** e a pessoa como **Gabi (você)**.
 
-### S3 · Ajustar o que é dela (P1)
+### S3: Ajustar o que é dela (P1)
 
-18. A pessoa SHALL editar os lançamentos dos cartões dela e os gastos dela em **Pix e outros** com as funções de hoje: atribuir, dividir, todas as parcelas, tipo, ocultar, seleção em lote, desfazer, estorno a confirmar, compra sem vencimento e **Novo**. **Em outros cartões** continua só para consulta, como hoje na aba (AD-077).
-19. IF um pedido inclui um lançamento, gasto ou operação fora do alcance dela THEN o servidor SHALL responder 404 e não gravar nada, também em lote.
-20. WHEN ela salva uma edição ou atualiza os dados THEN a resposta SHALL trazer só a aba dela.
-21. Ela SHALL poder passar uma compra ou parte dela para outra pessoa. Por isso, os menus mostram os nomes dos responsáveis, sem valores nem cartões deles. A compra no cartão dela continua visível. O gasto de **Pix e outros** passado inteiro para outra pessoa sai da aba dela, e o **Desfazer** do aviso ainda funciona.
-22. Em **Configurações**, ela SHALL ver só a coluna dela, com os cartões atribuídos a ela, e SHALL definir os próprios limites pela engrenagem, como hoje. A ADM também pode alterá-los. IF os dois salvam ao mesmo tempo THEN vale a regra de conflito que já existe.
-23. Ela SHALL NOT mover cartões, liberar acessos nem ver as colunas de outras pessoas e **Sem responsável**. O servidor responde 403 ou 404 a essas tentativas.
+**Acceptance Criteria**
 
-### S4 · Publicar
+18. O Finny SHALL permitir que a pessoa edite os lançamentos dos cartões dela e os gastos dela em **Pix e outros** com as funções de hoje: atribuir, dividir, todas as parcelas, tipo, ocultar, seleção em lote, desfazer, estorno a confirmar, compra sem vencimento e **Novo**. **Em outros cartões** continua só para consulta, como hoje na aba (AD-077).
+19. IF um pedido inclui um lançamento, gasto ou operação fora do alcance dela THEN o servidor SHALL responder 404 e não gravar nada.
+   - lote com três compras dela e uma do cartão de Lucas -> 404, nenhuma muda
+   - Pix dividido entre Gabi e Lucas -> ela edita, porque tem parte
+   - compra de Lucas no cartão da Gabi -> ela edita, porque o cartão é dela
+20. WHEN ela salva uma edição, desfaz, atualiza os dados ou confere um erro THEN o pedido SHALL levar a aba da tela, e a resposta SHALL trazer só essa aba.
+21. WHEN ela passa uma compra, um Pix ou uma parte para outra pessoa THEN o Finny SHALL salvar e mostrar o aviso com **Desfazer**, mesmo que a linha saia da aba dela. Os menus mostram os nomes dos responsáveis, sem valores nem cartões deles, conforme `captures/conta-da-gabi-editando.png` e `captures/conta-da-gabi-editando-celular.png`.
+   - compra no cartão dela passada para Lucas -> continua visível
+   - Pix, lote de Pix, **Este e os próximos** e **Novo** para Lucas -> saem da aba, e **Desfazer** funciona por 10 minutos
+   - Lucas mudou o gasto depois -> **Desfazer** responde 409 e não muda nada
+22. WHEN ela abre **Configurações** THEN o Finny SHALL mostrar só a coluna dela, com os cartões atribuídos a ela, conforme `captures/configuracoes-da-gabi.png` e `captures/configuracoes-da-gabi-celular.png`. WHEN ela usa a engrenagem THEN SHALL abrir os limites dela, conforme `captures/limites-da-gabi.png` e `captures/limites-da-gabi-celular.png`, e salvá-los como hoje. A ADM também pode alterá-los. IF os dois salvam ao mesmo tempo THEN vale a regra de conflito que já existe.
+23. IF ela tenta mover cartões ou mexer em acessos THEN o servidor SHALL responder 403. IF tenta mudar os limites de outra pessoa THEN SHALL responder 404.
+24. IF uma edição dela mudaria a repetição ou os próximos meses de um Pix em que ela não tem parte THEN o servidor SHALL responder 409, com **Os próximos meses são de outra pessoa**, e não gravar nada. Vale para atribuir, dividir, remover, trocar o tipo e o lote. **Só este** continua funcionando.
+   - Pix mensal de Lucas, só dezembro passado para Gabi, janeiro ainda não criado -> ela não encerra a repetição
+   - o mesmo Pix, ela troca **Recorrente** por **Compra do mês** -> 409
+   - Pix mensal todo da Gabi -> ela muda e encerra como hoje
 
-24. O Finny SHALL abrir pela internet em HTTPS, com a sessão, o banco e as credenciais protegidos. Os critérios desta fatia serão escritos depois da escolha da hospedagem, antes de qualquer deploy.
+### S4: Publicar
+
+**Acceptance Criteria**
+
+25. WHEN alguém abre o endereço publicado THEN o Finny SHALL responder em HTTPS, com a sessão, o banco e as credenciais protegidos. Os critérios desta fatia serão escritos depois da escolha da hospedagem, antes de qualquer deploy.
 
 Já se sabe que a publicação mexe em três pontos: `Program.cs` só atende localhost, as chaves da sessão usam a proteção do Windows (DPAPI), e o endereço de retorno do Google precisa ser cadastrado.
 
@@ -102,26 +173,35 @@ Já se sabe que a publicação mexe em três pontos: `Program.cs` só atende loc
 
 | Route | In | Out | Status | Who |
 | --- | --- | --- | --- | --- |
-| `GET /api/acessos` | - | Acessos por responsável | 200, 401, 403 | ADM |
-| `POST /api/acessos` | responsável, e-mail | Acesso criado | 200, 400, 401, 403, 404, 409 | ADM |
-| `POST /api/acessos/{id}/remover` | versão | - | 204, 401, 403, 404, 409 | ADM |
-| `GET /api/auth/sessao` | - | Ganha o papel, o nome e o e-mail da própria conta | 200 | todos |
-| `GET /api/faturas/aberta` | como hoje | Recortada para a convidada | 200, 400, 401, 404 | ADM e convidada |
-| Edições da fatura, **Pix e outros** e lote | como hoje | Recortada para a convidada | mais 404 fora do alcance | ADM e, na S3, convidada |
-| `POST /api/pluggy/atualizacoes` | como hoje | Recortada para a convidada | como hoje | ADM e, na S3, convidada |
-| `POST /api/responsaveis` | como hoje | como hoje | como hoje | ADM e, na S3, convidada |
-| `GET /api/configuracoes/cartoes` | - | Só a coluna da convidada | como hoje | ADM e, na S3, convidada |
-| `POST /api/configuracoes/responsaveis/{id}/limites` | como hoje | como hoje | mais 404 fora do alcance | ADM e, na S3, a própria pessoa |
+| `GET /api/acessos` | - | acessos por responsável | 200, 401, 403 | ADM. Convidada recebe 403 |
+| `POST /api/acessos` | responsável, e-mail | acesso criado | 200, 400, 401, 403, 404, 409 | ADM. Convidada recebe 403 |
+| `POST /api/acessos/{id}/remover` | versão | - | 204, 401, 403, 404, 409 | ADM. Convidada recebe 403 |
+| `GET /api/auth/sessao` | - | ganha papel, nome e e-mail da própria conta | 200 | anyone |
+| `GET /api/faturas/aberta` | como hoje | recortada pelo alcance, com a situação nova `semCartoesNoMes` | 200, 400, 401, 403, 404 | ADM e convidada. Sem concessão, 403 |
+| Edições em `/api/faturas/aberta` e `/api/pix-e-outros` | como hoje, mais a aba opcional e o comprovante no desfazer | recortada pelo alcance, com a confirmação e o comprovante | 200, 400, 401, 403, 404, 409 | ADM e, na S3, convidada. Fora do alcance, 404 |
+| `POST /api/pluggy/atualizacoes` | como hoje, mais a aba opcional | recortada pelo alcance | 200, 400, 401, 403, 500 | ADM e, na S3, convidada. Sem concessão, 403 |
+| `POST /api/responsaveis` | como hoje | como hoje | 200, 400, 401, 403, 404, 409 | ADM e, na S3, convidada. Sem concessão, 403 |
+| `GET /api/configuracoes/cartoes` | - | só a coluna da pessoa | 200, 401, 403, 500 | ADM e, na S3, convidada. Sem concessão, 403 |
+| `POST /api/configuracoes/responsaveis/{id}/limites` | como hoje | como hoje | 200, 400, 401, 403, 404, 409 | ADM e, na S3, a própria pessoa. Os demais, 404 |
 
-Mover cartão e as rotas de acesso continuam só da ADM.
+Mover cartão continua só da ADM, com 403 para a convidada.
+
+## Landing
+
+| One-way door | Literal shape | Alternative rejected |
+| --- | --- | --- |
+| 1. Tabela de acessos | `acessos_do_responsavel(id, conta_id, responsavel_id, email, sub null, versao)`, com `email` em minúsculas e sem espaços, único com `conta_id` e `responsavel_id`. `responsavel_id` guarda o identificador fixo também para **Você**, como em `limites_do_responsavel` | E-mails no `.env`: a ADM não conseguiria liberar pela tela. Só o e-mail, sem `sub`: quem herdasse o endereço herdaria o acesso |
+| 2. Comprovante do desfazer | Texto assinado por `IDataProtector`, com propósito `Finny.Desfazer.v1`: operação, gastos e repetições que ela gravou com as versões, `sub` e validade de 10 minutos. Segue o padrão de `Finny.PreviaDoLote.v1` | Guardar o autor em cada gasto: daria acesso permanente a um gasto que já é de outra pessoa |
+
+- Nothing else in this change is hard to reverse
 
 ## Slices
 
 1. **Canvas.** Atualizar os quadros com a aprovação do usuário, antes da tela.
 2. **S1.** Critérios 1 a 8. Teste com uma segunda conta Google neste computador.
 3. **S2.** Critérios 9 a 17. Teste com a mesma conta e a fatura real.
-4. **S3.** Critérios 18 a 23. Editar e definir limites com a segunda conta e conferir na ADM.
-5. **S4.** Critério 24, depois de escolher a hospedagem.
+4. **S3.** Critérios 18 a 24. Editar e definir limites com a segunda conta e conferir na ADM.
+5. **S4.** Critério 25, depois de escolher a hospedagem.
 
 ## Verification
 
@@ -138,41 +218,51 @@ Mover cartão e as rotas de acesso continuam só da ADM.
 
 ## Assumptions
 
-| Assumption | Chosen default | Confirmed? |
-| --- | --- | --- |
-| Compras de outros nos cartões da pessoa | Aparecem inteiras | y - AD-098 |
-| Meses | Todos | y - AD-099 |
-| Publicação | Última fatia | y - AD-100 |
-| Alcance | Só a aba da pessoa, sem **Geral** | y - AD-097 |
-| Limites | A pessoa define os dela | y - AD-102 |
-| Valor inteiro da compra dividida em cartão de outro | Continua como hoje | y - AD-103 |
-| Nome da ADM para as outras contas | **Lucas** | y - AD-104 |
-| Mover cartões | Só a ADM. Se a pessoa pudesse, abriria ou perderia acesso a uma fatura | n |
-| **Pode ver** e **Pode editar** do canvas | Não aparecem. Todo acesso permite editar o que é da pessoa | n |
-| **Atualizar** e **Criar** responsável | Continuam como hoje também para a pessoa | n |
+| Assumption | Chosen default | Rationale | Confirmed? |
+| --- | --- | --- | --- |
+| Compras de outros nos cartões da pessoa | Aparecem inteiras | Resposta do usuário em Answers | y - AD-098 |
+| Meses | Todos | Resposta do usuário em Answers | y - AD-099 |
+| Publicação | Última fatia | Resposta do usuário em Answers | y - AD-100 |
+| Alcance | Só a aba da pessoa, sem **Geral** | Resposta do usuário em Answers | y - AD-097 |
+| Limites | A pessoa define os dela | Resposta do usuário em Answers | y - AD-102 |
+| Valor inteiro da compra dividida em cartão de outro | Continua como hoje | Resposta do usuário em Answers | y - AD-103 |
+| Nome da ADM para as outras contas | **Lucas** | Resposta do usuário em Answers | y - AD-104 |
+| Mover cartões | Só a ADM. A pessoa vê só a coluna dela, então não há destino | Resposta do usuário em Answers | y - AD-105 |
+| **Pode ver** e **Pode editar** do canvas | Não aparecem. Todo acesso permite editar o que é da pessoa | Resposta do usuário em Answers | y - AD-105 |
+| Nome no menu do topo da pessoa | **Fatura**, no lugar de **Geral** | Ela não tem a **Geral** | n |
+| **Atualizar dados do banco** e **Criar** responsável | Continuam como hoje também para a pessoa. A atualização busca todos os cartões, e ela vê só os dela | Resposta do usuário em Answers | y - AD-106 |
 
-**Open questions:** none. As três linhas com **n** são confirmadas com a aprovação do plano.
+**Open questions:** o nome **Fatura** no menu da pessoa, com a recomendação de aceitar, e a lista de `Must never`, com a pergunta se falta algum item. As duas são respondidas na aprovação.
 
 ## Answers
 
 - Alcance: "O ADM tem acesso a tudo, mas a gabi tem acesso a aba gabi, nem tem outras abas nem nada, só altera os dados ali q pertencem a ela no que aparece a ela, ela pode influenciar jogando pra outra pessoa tbm n tem problema, mas a visualização é limitada ao que o email dela consegue alcançar" - criteria 9, 14, 18, 21 / AD-097.
 - "A fatura inteira" - criterion 10 / AD-098.
 - "Todos, como você" - criterion 13 / AD-099.
-- "Acesso antes, deploy depois" - criterion 24 / AD-100.
+- "Acesso antes, deploy depois" - criterion 25 / AD-100.
 - Edição e **Configurações**: "ela vai definir o limite dela, vai ter os cartoes atribuidos pra ela e o simbolo da engrenagem la, nao sou eu q faço isso, é basicamente oq temos hj mas limitando algumas coisas, nao é pra alterar funcionamento saca" - criteria 18, 22 / AD-101 e AD-102.
 - Compra dividida: "nao vai mudar o comportamento de hj" - criterion 11 / AD-103.
 - Nome **Lucas**: "Sim" - criterion 17 / AD-104.
+- Mover cartões: "ela só vai ver o delaaaaaaaaaaa" - criteria 22, 23 / AD-105.
+- **Pode ver** e **Pode editar**: "se vc limitar tanto config quanto a aba só dela, ja resolve tudo" - criteria 2, 18 / AD-105.
+- **Atualizar dados do banco** também para ela, os dois itens acima e o ajuste dos desenhos no canvas local: "ok pode ser, segue a tlc hein vc esta fazendo isso?" - criterion 20 / AD-105 e AD-106.
 
 ## Differences from the source
 
 | Source shows | Product shows | Confirmed |
 | --- | --- | --- |
-| [Edição por cartão](../../../design/finny-canvas/project/Finny-5b-Edicao-Por-Cartao.dc.html) com **Geral** e a aba do Bruno para a Gabi | Só a aba da Gabi | y - AD-097. O quadro precisa mudar |
-| [Somente leitura](../../../design/finny-canvas/project/Finny-5-Somente-Leitura.dc.html), com uma conta que não edita | O quadro sai do canvas | n |
-| **Pode ver** e **Pode editar** em cada acesso | Sem o seletor | n |
-| Nenhum quadro de **Configurações** na conta da pessoa | Só a coluna dela | y - AD-102. Falta o quadro |
+| Os quadros antigos **5 · Somente leitura** e **5b · Edita os cartões dela**, com **Geral** e outras abas | Os quadros novos 5, 5a, 5b e 5c, só com o que é da Gabi. Os antigos saíram do canvas local em 2026-12-26 | y - AD-097 e AD-105 |
+| **Pode ver** e **Pode editar** em cada acesso | Sem o seletor, também no canvas local | y - AD-105 |
+
+O canvas online ainda não foi atualizado.
 
 ## Sources
 
+- ![Conta da Gabi](captures/conta-da-gabi.png) - binding - a aba dela. [Quadro](../../../design/finny-canvas/project/Finny-5-Conta-Da-Gabi.dc.html) · [Celular](captures/conta-da-gabi-celular.png)
+- ![Mudando o responsável](captures/conta-da-gabi-editando.png) - binding - a edição. [Quadro](../../../design/finny-canvas/project/Finny-5a-Editando.dc.html) · [Celular](captures/conta-da-gabi-editando-celular.png)
+- ![Configurações da Gabi](captures/configuracoes-da-gabi.png) - binding - só a coluna dela. [Quadro](../../../design/finny-canvas/project/Finny-5b-Configuracoes-Da-Gabi.dc.html) · [Celular](captures/configuracoes-da-gabi-celular.png)
+- ![Limites da Gabi](captures/limites-da-gabi.png) - binding - a engrenagem. [Quadro](../../../design/finny-canvas/project/Finny-5c-Limites-Da-Gabi.dc.html) · [Celular](captures/limites-da-gabi-celular.png)
+- ![Liberar o e-mail](captures/liberar-email.png) - binding - a ADM digitando o e-mail.
+- ![Ainda não entrou](captures/ainda-nao-entrou.png) - binding - o acesso liberado antes da primeira entrada.
 - [Dar acesso](../../../design/finny-canvas/project/Finny-1f-Dar-Acesso.dc.html), [Ainda não entrou](../../../design/finny-canvas/project/Finny-1j-Ainda-Nao-Entrou.dc.html), [Acessos não carregaram](../../../design/finny-canvas/project/Finny-1d-Dados-Parciais.dc.html) e [Sem cartões](../../../design/finny-canvas/project/Finny-6f-Sem-Cartoes.dc.html) - binding, com as diferenças acima.
 - Código para começar a leitura: [`AutenticacaoDoFinny.cs`](../../../api/src/Finny.Api/Auth/AutenticacaoDoFinny.cs) e [`FaturaAberta.cs`](../../../api/src/Finny.Application/FaturaAberta.cs), em `ConsultarFaturas.Projetar`.

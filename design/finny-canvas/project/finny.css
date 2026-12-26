@@ -519,6 +519,7 @@ button.lancamento-nome{position:relative}button.lancamento-nome::after{content:"
 .faixa{user-select:none;-webkit-user-select:none}
 .faixa .pega{touch-action:none}
 .faixa.arrastando{cursor:grabbing;transform:rotate(-2deg) scale(1.02);box-shadow:0 22px 44px rgba(14,14,16,.3)}
+.faixa.parada{grid-template-columns:minmax(0,1fr);cursor:default;transform:none;box-shadow:none}
 .vaga{min-height:88px;border:1.5px dashed var(--cor-ouro);border-radius:var(--radius);background:var(--cor-ouro-fundo);display:grid;place-content:center;font-size:13px;font-weight:600;color:var(--cor-ouro-texto)}
 .voando{position:absolute;z-index:60;pointer-events:none}
 .voando.pousando .faixa{transform:none;box-shadow:0 10px 22px rgba(14,14,16,.18)}
