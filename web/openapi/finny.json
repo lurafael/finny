@@ -5829,8 +5829,9 @@
           "diferenca",
           "valor",
           "gasto",
-          "outrosCartoes",
-          "estornos"
+          "compras",
+          "estornos",
+          "outrosCartoes"
         ],
         "type": "object",
         "properties": {
@@ -5854,7 +5855,10 @@
           "gasto": {
             "$ref": "#/components/schemas/ValorExibido"
           },
-          "outrosCartoes": {
+          "compras": {
+            "$ref": "#/components/schemas/ValorExibido"
+          },
+          "estornos": {
             "oneOf": [
               {
                 "type": "null"
@@ -5864,7 +5868,7 @@
               }
             ]
           },
-          "estornos": {
+          "outrosCartoes": {
             "oneOf": [
               {
                 "type": "null"

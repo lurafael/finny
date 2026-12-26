@@ -391,11 +391,11 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
     private static Parte[] TotalizarPorResponsavel(Ocorrencia[] recorte, DistribuicaoPorResponsavel distribuicao)
     {
         var partes = recorte.SelectMany(distribuicao.PartesNoTotal,
-            (item, parte) => (Categoria: CategoriaDaFatura.De(item).Nome, parte.Responsavel, parte.Centavos)).ToArray();
+            (item, parte) => (Categoria: CategoriaDaFatura.DoGasto(item).Nome, parte.Responsavel, parte.Centavos)).ToArray();
         var valores = partes.ToLookup(parte => (parte.Responsavel, parte.Categoria), parte => (decimal)parte.Centavos);
         var responsaveis = Ordenar(partes.Select(parte => parte.Responsavel).Append(Responsavel.Voce).Distinct());
         // A coluna continua visível quando os valores das pessoas se cancelam no total.
-        var exibidas = CategoriaDaFatura.Todas.Select(categoria => categoria.Nome).Where(categoria =>
+        var exibidas = CategoriaDaFatura.DosGastos.Select(categoria => categoria.Nome).Where(categoria =>
             responsaveis.Any(responsavel => valores[(responsavel, categoria)].Sum() != 0)).ToArray();
         return [.. responsaveis.Select(responsavel => new Parte(responsavel,
             [.. exibidas.Select(categoria => (categoria, valores[(responsavel, categoria)].Sum()))]))];

@@ -2814,8 +2814,9 @@ export interface components {
             diferenca: components["schemas"]["ValorExibido"];
             valor: components["schemas"]["ValorExibido"];
             gasto: components["schemas"]["ValorExibido"];
-            outrosCartoes: null | components["schemas"]["ValorExibido"];
+            compras: components["schemas"]["ValorExibido"];
             estornos: null | components["schemas"]["ValorExibido"];
+            outrosCartoes: null | components["schemas"]["ValorExibido"];
         };
     };
     responses: never;

@@ -40,15 +40,15 @@ export function fatura(responsavelId?: string | null) {
   const dono = pessoas.find(({ id }) => id === responsavelId)?.nome;
   const daVisao = cartoes.filter(cartao => !dono || cartao.dono === dono);
   const linhas = daVisao.flatMap(cartao => cartao.linhas);
-  const categorias = (centavos: number) => ['Parcelados e recorrentes', 'Compras do mês', 'Estornos e encargos']
-    .map((nome, posicao) => ({ nome, valor: dinheiro(posicao === 1 ? centavos : posicao === 2 && centavos > 40000 ? -1000 : 0) }));
+  const categorias = (centavos: number) => ['Parcelados e recorrentes', 'Compras do mês', 'Encargos']
+    .map((nome, posicao) => ({ nome, valor: dinheiro(posicao === 1 ? centavos : 0) }));
   return {
     situacao: 'completa', vencimento: '2026-12', mes: novembro, cobertura: [], coberturaExibicao: '14 lançamentos em 8 de 8 cartões',
     ultimaLeituraUtil: '2026-12-21T17:02:00Z', ultimaLeituraExibicao: '21/12/2026 às 14:02',
     abas: [voce, gabi], abaAtiva: responsavelId ?? null, responsaveis: pessoas,
     cartoesDaVisao: daVisao.map(({ nome }) => ({ id: nome, nome, selecionado: true })),
-    total: soma(linhas), categorias: categorias(50000),
-    totaisPorResponsavel: pessoas.map((responsavel, posicao) => ({ responsavel, categorias: categorias(posicao ? 5000 : 50000), valor: dinheiro(posicao ? 5000 : 49000) })),
+    total: soma(linhas), categorias: categorias(49000),
+    totaisPorResponsavel: pessoas.map((responsavel, posicao) => ({ responsavel, categorias: categorias(posicao ? 5000 : 49000), valor: dinheiro(posicao ? 5000 : 49000) })),
     resumoPessoal: resumoPessoal(responsavelId, [{ responsavel: voce, centavos: 40000 }, { responsavel: gabi, centavos: 8000 }], dinheiro),
     outrosCartoes: responsavelId ? { mesExibicao: 'dezembro', total: dinheiro(0), totalVisivel: dinheiro(0), totalComPix: dinheiro(0),
       totalVisivelComPix: dinheiro(0), quantidadeTotal: 0, quantidadeVisivel: 0, lancamentos: [], partes: [] } : null,

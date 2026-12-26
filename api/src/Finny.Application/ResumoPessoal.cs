@@ -5,7 +5,7 @@ namespace Finny.Application;
 /// <summary>As pessoas que não couberam nas colunas, com a soma delas.</summary>
 public sealed record RestanteDaDistribuicao(int Quantidade, ValorExibido Valor, IReadOnlyList<ParteExibida> Pessoas);
 /// <summary>
-/// Quanto cabe à pessoa em uma categoria. O valor é nulo quando a leitura não permite afirmar que é zero. <c>Limite</c> fica
+/// Quanto cabe à pessoa em uma categoria, já com os estornos descontados. O valor é nulo quando a leitura não permite afirmar que é zero. <c>Limite</c> fica
 /// nulo quando a categoria não tem limite, o valor é desconhecido ou só alguns cartões estão marcados.
 /// </summary>
 public sealed record GastoDaPessoa(string Nome, ValorExibido? Valor, UsoDoLimite? Limite = null);
@@ -30,7 +30,7 @@ public sealed record ResumoPessoal(
         bool temTotal, decimal foraDosCartoes, LimitesDoResponsavel? limites, IReadOnlyList<LinhaDaRevisao> emOutrosCartoes)
     {
         var partes = recorte.SelectMany(distribuicao.PartesNoTotal, (item, parte) =>
-            (Categoria: CategoriaDaFatura.De(item), parte.Responsavel, Centavos: (decimal)parte.Centavos)).ToArray();
+            (Categoria: CategoriaDaFatura.DoGasto(item), item.Cobranca.Natureza, parte.Responsavel, Centavos: (decimal)parte.Centavos)).ToArray();
 
         var saldos = partes.Select(parte => (parte.Responsavel, parte.Centavos)).Append((Responsavel: pessoa, Centavos: foraDosCartoes))
             .ToLookup(parte => parte.Responsavel, parte => parte.Centavos);
@@ -45,41 +45,19 @@ public sealed record ResumoPessoal(
 
         var gastos = CategoriasDaFaixa.Select(categoria =>
         {
-            var valores = partes.Where(parte => parte.Categoria == categoria && parte.Responsavel == pessoa)
-                .Select(parte => parte.Centavos).ToArray();
-            var conhecido = valores.Length > 0 || leituraCompleta;
-            return new GastoDaPessoa(categoria.Nome, conhecido ? Exibicao.Dinheiro(valores.Sum()) : null,
-                conhecido && limites?.De(categoria) is { } limite ? Comparar(categoria, limite) : null);
+            var daPessoa = partes.Where(parte => parte.Categoria == categoria && parte.Responsavel == pessoa).ToArray();
+            var conhecido = daPessoa.Length > 0 || leituraCompleta;
+            return new GastoDaPessoa(categoria.Nome, conhecido ? Exibicao.Dinheiro(daPessoa.Sum(parte => parte.Centavos)) : null,
+                conhecido && limites?.De(categoria) is { } limite ? UsoDoLimite.Comparar(limite,
+                    daPessoa.Where(parte => parte.Natureza != Natureza.Estorno).Sum(parte => parte.Centavos),
+                    daPessoa.Where(parte => parte.Natureza == Natureza.Estorno).Sum(parte => parte.Centavos),
+                    emOutrosCartoes.Sum(linha => linha.Itens.Where(item => CategoriaDaFatura.DoGasto(item) == categoria).Sum(linha.ParteDaPessoa!))) : null);
         });
 
         return new([.. pessoas[..diretas].Select(Exibir)],
             restantes.Length == 0 ? null : new(restantes.Length, Exibicao.Dinheiro(restantes.Sum(saldo => saldo.Centavos)), [.. restantes.Select(Exibir)]),
             [.. gastos], temTotal ? Exibicao.Dinheiro(partes.Sum(parte => parte.Centavos) + foraDosCartoes) : null);
-
-        UsoDoLimite Comparar(CategoriaDaFatura categoria, long limite)
-        {
-            return UsoDoLimite.Comparar(limite, NosDela(Natureza.Compra), NosOutros(Natureza.Compra), NosDela(Natureza.Estorno) + NosOutros(Natureza.Estorno));
-
-            bool Conta(Ocorrencia item, Natureza natureza) => item.Cobranca.Natureza == natureza && CategoriaNoLimite(item, distribuicao) == categoria;
-            decimal NosDela(Natureza natureza) => recorte.Where(item => Conta(item, natureza)).SelectMany(distribuicao.PartesNoTotal)
-                .Where(parte => parte.Responsavel == pessoa).Sum(parte => (decimal)parte.Centavos);
-            decimal NosOutros(Natureza natureza) => emOutrosCartoes.Sum(linha =>
-                linha.Itens.Where(item => Conta(item, natureza)).Sum(linha.ParteDaPessoa!));
-        }
     }
-
-    /// <summary>
-    /// A categoria em que a ocorrência conta no limite. O estorno devolve o valor à categoria da compra dele, também
-    /// quando a parcela dele foi cobrada em outra fatura. Nulo quando ela
-    /// não conta: um encargo, um estorno sem compra conhecida ou o estorno de uma compra oculta do total.
-    /// </summary>
-    private static CategoriaDaFatura? CategoriaNoLimite(Ocorrencia item, DistribuicaoPorResponsavel distribuicao) =>
-        item.Cobranca.Natureza switch
-        {
-            Natureza.Compra => CategoriaDaFatura.De(item),
-            Natureza.Estorno when distribuicao.CompraDoEstorno(item) is { OcultaDoTotal: false } compra => CategoriaDaFatura.De(compra),
-            _ => null,
-        };
 
     private static ParteExibida Exibir((Responsavel Responsavel, decimal Centavos) saldo) =>
         new(saldo.Responsavel.Id, saldo.Responsavel.Nome, Exibicao.Dinheiro(saldo.Centavos));

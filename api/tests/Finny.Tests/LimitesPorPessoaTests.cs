@@ -49,53 +49,64 @@ public sealed class LimitesPorPessoaTests
         Assert.Equal("40.00", Consultar().PixEOutros!.Total.Decimal);
     }
 
-    [Fact(DisplayName = "28 o estorno devolve o valor ao limite na categoria da compra, sem mudar a coluna")]
-    public void DevolverEstorno()
+    [Fact(DisplayName = "28 o estorno desconta da coluna e do limite, também na parte em outros cartões")]
+    public void DescontarEstorno()
     {
         Limitar(10000, 10000);
         Estornar(Comprar(5000, parcelas: 2));
-        Assert.Equal(["50.00 dentro 0% 100.00 estornos -50.00 conta 0.00", "0.00 dentro 0% 100.00"], Usos());
+        Assert.Equal(["0.00 dentro 0% 100.00 compras 50.00 estornos -50.00", "0.00 dentro 0% 100.00"], Usos());
+        Comprar(4000, "nubank", parcelas: 3, dono: Mãe);
         Estornar(Dividir(Comprar(8000, "nubank", parcelas: 2), 3000));
-        Assert.Equal("50.00 dentro 0% 100.00 inclui 30.00 estornos -80.00 conta 0.00", Usos()[0]);
+        Assert.Equal("0.00 dentro 40% 60.00 inclui 40.00 compras 50.00 estornos -50.00", Usos()[0]);
     }
 
     [Fact(DisplayName = "28 os estornos de uma compra contam todos, mesmo os das parcelas cobradas em outras faturas")]
-    public void DevolverACompraInteira()
+    public void DescontarACompraInteira()
     {
         // Como a compra que o banco cancelou: a 3/4 e a 4/4 vêm nesta fatura, com o estorno das quatro.
         Limitar(160000, null);
         Comprar(167697 - 2 * 2230, parcelas: 2);
-        var terceira = Comprar(2230, parcelas: 4);
-        cobrancas.Remove(terceira);
-        foreach (var parcela in new[] { 3, 4 })
-            Atribuir(Incluir(terceira.Cobranca with { Referencia = "p" + parcela, Parcela = parcela }), Mãe);
-        foreach (var parcela in new[] { 1, 2, 3, 4 })
-            Atribuir(Incluir(terceira.Cobranca with { Referencia = "e" + parcela, Parcela = parcela, Centavos = -2230, Natureza = Natureza.Estorno }), Mãe);
-        Assert.Equal("1676.97 quase 99% 12.23 estornos -89.20 conta 1587.77", Usos()[0]);
+        foreach (var parcela in new[] { 3, 4 }) IncluirDaLoja("p" + parcela, parcela, 2230, Natureza.Compra);
+        foreach (var parcela in new[] { 1, 2, 3, 4 }) IncluirDaLoja("e" + parcela, parcela, -2230, Natureza.Estorno);
+        Assert.Equal("1587.77 quase 99% 12.23 compras 1676.97 estornos -89.20", Usos()[0]);
+
+        void IncluirDaLoja(string referencia, int parcela, long centavos, Natureza natureza) => Atribuir(Incluir(new("item", "itau", referencia, null,
+            Cartoes["itau"].Final, null, "Loja", new(2026, 12, 10), centavos, natureza, Dezembro, null, parcela, 4, null, new DateOnly(2026, 10, 19))), Mãe);
     }
 
-    [Fact(DisplayName = "28 o estorno sem parcela da compra no mês e o de duas compras iguais não mudam o limite")]
-    public void IgnorarEstornoAmbiguo()
-    {
-        Limitar(10000, null);
-        var compra = Comprar(1000, parcelas: 4);
-        var estorno = compra.Cobranca with { Parcela = 2, Centavos = -1000, Natureza = Natureza.Estorno };
-        Atribuir(Incluir(estorno with { Referencia = "outra", Descricao = "Outra loja" }), Mãe);
-        Assert.Equal("10.00 dentro 10% 90.00", Usos()[0]);
-        Atribuir(Incluir(compra.Cobranca with { Referencia = "igual" }), Mãe);
-        Atribuir(Incluir(estorno with { Referencia = "e2" }), Mãe);
-        Assert.Equal("20.00 dentro 20% 80.00", Usos()[0]);
-    }
-
-    [Fact(DisplayName = "28 o estorno à vista e o de uma compra oculta não mudam o limite")]
-    public void IgnorarEstornoSemCompra()
+    [Fact(DisplayName = "28 o estorno à vista desconta de Compras do mês, e o parcelado sem a compra na fatura, de Parcelados")]
+    public void DescontarEstornoSemCompra()
     {
         Limitar(10000, 10000);
-        Atribuir(Estornar(Comprar(6000)), Mãe);
-        Assert.Equal("60.00 dentro 60% 40.00", Usos()[1]);
-        Comprar(2000, parcelas: 3);
-        Estornar(Comprar(5000, parcelas: 2, oculta: true));
-        Assert.Equal("20.00 dentro 20% 80.00", Usos()[0]);
+        var (vista, parcelada) = (Comprar(6000), Comprar(5000, parcelas: 2));
+        Atribuir(Estornar(vista), Mãe);
+        Atribuir(Incluir(vista.Cobranca with { Referencia = "avulso", Descricao = "Outra loja", Centavos = -2500, Natureza = Natureza.Estorno }), Mãe);
+        Atribuir(Incluir(parcelada.Cobranca with { Referencia = "outra", Descricao = "Outra loja", Centavos = -1000, Natureza = Natureza.Estorno }), Mãe);
+        Assert.Equal(["40.00 dentro 40% 60.00 compras 50.00 estornos -10.00", "-25.00 dentro 0% 125.00 compras 60.00 estornos -85.00"], Usos());
+    }
+
+    [Fact(DisplayName = "28 a compra oculta sai com o estorno dela, e as colunas com os encargos fecham com o total da pessoa em toda parte")]
+    public void FecharComOTotal()
+    {
+        Limitar(10000, 10000);
+        var oculta = Comprar(5000, parcelas: 2, oculta: true);
+        Atribuir(Incluir(oculta.Cobranca with { Referencia = "estorno-oculto", Centavos = -5000, Natureza = Natureza.Estorno }, oculta: true), Mãe);
+        Assert.Equal(["0.00 dentro 0% 100.00", "0.00 dentro 0% 100.00"], Usos());
+
+        Estornar(Comprar(3000, parcelas: 3));
+        Atribuir(Estornar(Comprar(2000)), Mãe);
+        Dividir(Comprar(9000), 4000);
+        Atribuir(Incluir(Comprar(700).Cobranca with { Referencia = "iof", Natureza = Natureza.Encargo }), Mãe);
+        var geral = Projetar(RecorteDaFatura.Geral);
+        Assert.Equal(["Compras do mês", "Encargos"], geral.Categorias!.Select(item => item.Nome));
+        Assert.Equal(geral.Total!.Decimal, Somar(geral.Categorias!));
+        Assert.All(geral.TotaisPorResponsavel!, linha => Assert.Equal(linha.Valor!.Decimal, Somar(linha.Categorias)));
+        var daMãe = geral.TotaisPorResponsavel!.Single(linha => linha.Responsavel == Mãe);
+        Assert.Equal("47.00", daMãe.Categorias[0].Valor.Decimal);
+        Assert.Equal("47.00", Consultar().ResumoPessoal!.Gastos[1].Valor!.Decimal);
+
+        static string Somar(IEnumerable<CategoriaExibida> categorias) => categorias
+            .Sum(item => decimal.Parse(item.Valor.Decimal, System.Globalization.CultureInfo.InvariantCulture)).ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
     }
 
     [Theory(DisplayName = "29 a etiqueta muda aos 90% arredondados e depois de passar do limite")]
@@ -209,7 +220,7 @@ public sealed class LimitesPorPessoaTests
         [.. Consultar(mes, cartoes, criterios).ResumoPessoal!.Gastos.Select(gasto => (gasto.Valor?.Decimal ?? "indisponível") +
             (gasto.Limite is { } uso ? $" {uso.Situacao} {uso.Porcentagem}% {uso.Diferenca.Decimal}" : "") +
             (gasto.Limite?.OutrosCartoes is { } outros ? $" inclui {outros.Decimal}" : "") +
-            (gasto.Limite?.Estornos is { } estornos ? $" estornos {estornos.Decimal} conta {gasto.Limite.Gasto.Decimal}" : ""))];
+            (gasto.Limite?.Estornos is { } estornos ? $" compras {gasto.Limite.Compras.Decimal} estornos {estornos.Decimal}" : ""))];
 
     private FaturaAberta Consultar(string? mes = null, string[]? cartoes = null, CriteriosDaRevisao? criterios = null) =>
         Projetar(new(Mãe.Id, cartoes, mes), criterios);

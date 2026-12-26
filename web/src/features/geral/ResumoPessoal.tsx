@@ -55,7 +55,7 @@ export function GastosDaPessoa({ fatura, gastos, verPix }: { fatura: Fatura; gas
         <div className="gasto" key={nome}>
           <div className="gasto-topo"><h2>{nome}</h2>{limite && <EtiquetaDoLimite situacao={limite.situacao} />}</div>
           <span className={valor ? 'gasto-valor' : 'gasto-valor sem-valor'}>{valor?.formatado ?? 'Indisponível'}</span>
-          {limite && valor && <UsoDoLimite nome={nome} coluna={valor} uso={limite} />}
+          {limite && <UsoDoLimite nome={nome} uso={limite} />}
         </div>
       ))}
       {outros && <div className="gasto">

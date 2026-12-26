@@ -24,6 +24,8 @@ const lista = xs => xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + '
 
 const TIPOS = { mes: 'Compra do mês', parc: 'Parcelado', rec: 'Recorrente', est: 'Estorno ou crédito', enc: 'Encargo' };
 const CATEGORIAS = [['todos', 'Todos'], ['fixos', 'Parcelados e recorrentes'], ['mes', 'Compras do mês'], ['outros', 'Estornos e encargos']];
+/* Nos filtros, o estorno tem lugar próprio. Nos valores, ele desconta do gasto: o parcelado em fixos e o à vista em mes. */
+const categoriaDoGasto = l => l.t === 'est' ? (l.p ? 'fixos' : 'mes') : categoria(l);
 const categoria = l => l.t === 'mes' ? 'mes' : l.t === 'parc' || l.t === 'rec' ? 'fixos' : 'outros';
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 /* Os meses que o Finny abre: do primeiro com dados até o seguinte ao aberto. O mês é o das compras, e a fatura vence no seguinte. */
@@ -95,7 +97,7 @@ const filtroVazio = { busca: '', cat: 'todos', origem: 'tudo' };
 
 function totais(s) {
   const t = {}, linha = id => t[id] || (t[id] = { fixos: 0, mes: 0, outros: 0, fora: 0 });
-  daFatura(s).filter(l => !l.oculto).forEach(l => l.r.forEach(([p, v]) => { linha(p)[categoria(l)] += v; }));
+  daFatura(s).filter(l => !l.oculto).forEach(l => l.r.forEach(([p, v]) => { linha(p)[categoriaDoGasto(l)] += v; }));
   deFora(s).filter(l => !l.oculto).forEach(l => l.r.forEach(([p, v]) => { linha(p).fora += v; }));
   return s.pessoas.filter(p => t[p.id]).map(p => Object.assign({ id: p.id, n: p.n, total: t[p.id].fixos + t[p.id].mes + t[p.id].outros }, t[p.id]));
 }
@@ -241,27 +243,34 @@ function gastoComPix(nome, fora, valor, detalhe) {
   const ver = fora.length ? botao('ver', 'ver-pix', { k: 'ver-pix' }, 'Ver' + ic('desce'), ` aria-label="Ver os lançamentos de ${nome}"`) : '';
   return gasto(nome, valor, ver, detalhe);
 }
+/* O que a coluna não mostra por categoria: os estornos já descontados e a parte em outros cartões. */
+function contasDoLimite(s) {
+  const c = { fixos: { outros: 0, estornos: 0 }, mes: { outros: 0, estornos: 0 } };
+  daFatura(s).filter(l => !l.oculto && l.t === 'est').forEach(l => l.r.filter(([p]) => p === s.visao).forEach(([, v]) => { c[categoriaDoGasto(l)].estornos += v; }));
+  emOutrosCartoes(s).filter(l => c[categoriaDoGasto(l)]).forEach(l => { c[categoriaDoGasto(l)].outros += l.v; });
+  return c;
+}
 /* Os gastos da pessoa em uma faixa só. Barra e valor disponível aparecem na categoria que tem limite. */
 function gastos(s) {
   if (s.visao === 'geral') return '';
   const lim = s.limites[s.visao] || {}, fora = grupoDeFora(s), outros = soma(emOutrosCartoes(s), l => l.v);
   const eu = totais(s).find(t => t.id === s.visao) || { fixos: 0, mes: 0, fora: 0 };
-  const conta = s.contaDoLimite || {}, categoria = (nome, valor, limite, id) => limite ? gasto(nome, valor, ...usoDoLimite(s, nome, valor, limite, id, conta[id])) : gasto(nome, valor);
+  const conta = contasDoLimite(s), categoria = (nome, valor, limite, id) => limite ? gasto(nome, valor, ...usoDoLimite(s, nome, valor, limite, id, conta[id])) : gasto(nome, valor);
   return `<section class="card gastos" aria-label="Gastos de ${pessoa(s, s.visao)}">${categoria('Parcelados e recorrentes', eu.fixos, lim.fixos, 'fixos')}${categoria('Compras do mês', eu.mes, lim.mes, 'mes')}${gastoComPix(nomeDeFora(s), fora, eu.fora + outros)}</section>`;
 }
 const contaDoLimite = (nome, saldo, id, aberto, linhas) => `<div class="conta-limite${aberto ? ' aberto' : ''}">${botao('resto-botao', 'menu', { q: 'limite', id, k: 'limite-' + id }, saldo + ic('chev', 'chev'), ` aria-expanded="${aberto}" aria-controls="conta-${id}"`)}<div class="balao" id="conta-${id}"><dl>${linhas.map(([r, v]) => `<div><dt>${r}</dt><dd class="${v < 0 ? 'neg' : ''}">${reais(v)}</dd></div>`).join('')}</dl></div></div>`;
-/* Etiqueta só no alerta, barra e quanto sobra. O que o valor da coluna não mostra, em outros cartões ou de estornos, abre em um balão. */
+/* Etiqueta só no alerta, barra e quanto sobra. Com estornos ou compras em outros cartões, a conta abre em um balão. */
 function usoDoLimite(s, nome, coluna, limite, id, { outros = 0, estornos = 0 } = {}) {
-  const valor = coluna + outros + estornos, explica = outros || estornos, aberto = !!(s.menu && s.menu.q === 'limite' && s.menu.id === id);
+  const valor = coluna + outros, explica = outros || estornos, aberto = !!(s.menu && s.menu.q === 'limite' && s.menu.id === id);
   const pct = Math.round(valor / limite * 100), cheia = Math.min(100, pct), passou = valor > limite;
   const [estado, etiqueta] = passou ? ['estourou', '<span class="chip c-err">Estourou</span>'] : pct >= 90 ? ['quase', '<span class="chip c-warn">Quase no limite</span>'] : ['dentro', ''];
   const saldo = `<strong>${reais(Math.abs(limite - valor))} ${passou ? 'acima' : 'disponível'}</strong>`;
-  return [etiqueta, `<div class="bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${cheia}" aria-label="${nome}: ${pct}% do limite"><div style="width: ${cheia}%"></div></div><div class="gasto-limite ${estado} tn">${explica ? contaDoLimite(nome, saldo, id, aberto, [['Gasto na coluna', coluna], outros && ['Em outros cartões', outros], estornos && ['Estornos', estornos], ['Conta no limite', valor]].filter(Boolean)) : saldo}<span>de ${reais(limite)}</span></div>`];
+  return [etiqueta, `<div class="bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${cheia}" aria-label="${nome}: ${pct}% do limite"><div style="width: ${cheia}%"></div></div><div class="gasto-limite ${estado} tn">${explica ? contaDoLimite(nome, saldo, id, aberto, [['Compras', coluna - estornos], estornos && ['Estornos', estornos], outros && ['Em outros cartões', outros], ['Conta no limite', valor]].filter(Boolean)) : saldo}<span>de ${reais(limite)}</span></div>`];
 }
 
 function quadroTotais(s) {
   const t = totais(s), cards = cartoesVisiveis(s), parcial = cards.some(c => c.falhou), nada = parcial && cards.every(c => c.falhou), recorte = cards.length !== cartoesDaVisao(s).length;
-  const cols = [['fixos', 'Parcelados e recorrentes'], ['mes', 'Compras do mês'], ['outros', 'Estornos e encargos']].filter(([k]) => t.some(x => x[k])).concat(nada ? [] : [['total', 'Total das faturas']], t.some(x => x.fora) ? [['fora', 'Pix e outros']] : []);
+  const cols = [['fixos', 'Parcelados e recorrentes'], ['mes', 'Compras do mês'], ['outros', 'Encargos']].filter(([k]) => t.some(x => x[k])).concat(nada ? [] : [['total', 'Total das faturas']], t.some(x => x.fora) ? [['fora', 'Pix e outros']] : []);
   const cel = (k, r, v) => `<td role="cell" class="valor${k === 'fora' ? ' col-fora' : ''}${v < 0 ? ' neg' : ''}${v || k === 'total' ? '' : ' nada'}" data-r="${r}">${v ? (k === 'total' || k === 'fora' ? `<strong>${reais(v)}</strong>` : reais(v)) : k === 'total' ? reais(0) : '—'}</td>`;
   const rodape = nada ? 'Total' : parcial ? 'Subtotal parcial' : recorte ? 'Total do recorte' : 'Total';
   const semBase = 'Sem lançamentos recebidos, não dá para calcular quanto cabe a cada um nas faturas.';

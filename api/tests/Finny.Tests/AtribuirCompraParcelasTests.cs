@@ -115,7 +115,7 @@ public sealed partial class AtribuirCompraApiTests
     {
         origem.Cobrancas =
         [
-            Compra("a", "Compra A", 1000), Compra("b", "Juros", 1000) with { Natureza = Natureza.Encargo },
+            Compra("a", "Compra A", 1000), Compra("b", "Estorno avulso", -1000) with { Natureza = Natureza.Estorno },
             Parcela(3), Credito(3),
         ];
         await using var host = Host();
@@ -123,10 +123,11 @@ public sealed partial class AtribuirCompraApiTests
         await Importar(cliente);
         await Cadastrar(Ana, "Ana");
         var fatura = await Atribuir(cliente, Linha(await Consultar(cliente), "Loja Teste 03/04"), Ana);
+        fatura = await Atribuir(cliente, Linha(fatura, "Compra A"), Ana);
         var coluna = fatura.GetProperty("categorias").EnumerateArray()
-            .Single(item => item.GetProperty("nome").GetString() == "Estornos e encargos");
+            .Single(item => item.GetProperty("nome").GetString() == "Compras do mês");
         Assert.Equal("0.00", Decimal(coluna.GetProperty("valor")));
-        Assert.Equal([("Você", "20.00"), ("Ana", "0.00")], Totais(fatura));
+        Assert.Equal([("Você", "-10.00"), ("Ana", "10.00")], Totais(fatura));
         Assert.Equal("Ana", Grupo(fatura).GetProperty("responsavel").GetString());
     }
 

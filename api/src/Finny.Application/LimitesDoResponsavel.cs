@@ -45,21 +45,22 @@ public interface ILimitesDosResponsaveis
 
 /// <summary>
 /// A comparação do gasto com o limite. <c>Situacao</c> é <c>dentro</c>, <c>quase</c> ou <c>estourou</c>. <c>Diferenca</c> é
-/// quanto resta ou quanto passou, sempre sem sinal. <c>Gasto</c> é o que conta no limite: o valor da coluna, mais as compras em
-/// <c>OutrosCartoes</c>, menos os <c>Estornos</c>, que vêm negativos. Os dois ficam nulos quando são zero.
+/// quanto resta ou quanto passou, sempre sem sinal. <c>Gasto</c> é o que conta no limite: as <c>Compras</c> nos cartões da
+/// pessoa, os <c>Estornos</c> delas, que vêm negativos, e a parte em <c>OutrosCartoes</c>, já com os estornos. Os dois últimos ficam
+/// nulos quando são zero. A coluna mostra as compras com os estornos descontados.
 /// </summary>
 public sealed record UsoDoLimite(string Situacao, long Porcentagem, ValorExibido Diferenca, ValorExibido Valor, ValorExibido Gasto,
-    ValorExibido? OutrosCartoes, ValorExibido? Estornos)
+    ValorExibido Compras, ValorExibido? Estornos, ValorExibido? OutrosCartoes)
 {
     private const int PorcentagemDeAlerta = 90;
 
-    internal static UsoDoLimite Comparar(long limite, decimal nosCartoesDela, decimal emOutrosCartoes, decimal estornos)
+    internal static UsoDoLimite Comparar(long limite, decimal compras, decimal estornos, decimal emOutrosCartoes)
     {
-        var gasto = nosCartoesDela + emOutrosCartoes + estornos;
+        var gasto = compras + estornos + emOutrosCartoes;
         var porcentagem = (long)Math.Round(gasto * 100 / limite, MidpointRounding.AwayFromZero);
         return new(gasto > limite ? "estourou" : porcentagem >= PorcentagemDeAlerta ? "quase" : "dentro",
             Math.Max(0, porcentagem), Exibicao.Dinheiro(Math.Abs(limite - gasto)), Exibicao.Dinheiro(limite),
-            Exibicao.Dinheiro(gasto), Parcela(emOutrosCartoes), Parcela(estornos));
+            Exibicao.Dinheiro(gasto), Exibicao.Dinheiro(compras), Parcela(estornos), Parcela(emOutrosCartoes));
 
         static ValorExibido? Parcela(decimal centavos) => centavos == 0 ? null : Exibicao.Dinheiro(centavos);
     }

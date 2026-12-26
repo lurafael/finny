@@ -4,7 +4,10 @@ using Finny.Domain;
 
 namespace Finny.Application;
 
-/// <summary>As categorias de Totais e dos filtros. Cada ocorrência pertence a uma só.</summary>
+/// <summary>
+/// As categorias dos filtros da lista e as dos valores de gasto. Nos filtros, o estorno tem um lugar próprio, para ser encontrado.
+/// Nos valores, ele desconta do gasto, em <see cref="DoGasto"/>.
+/// </summary>
 public sealed record CategoriaDaFatura(string Chave, string Nome)
 {
     /// <summary>O valor de consulta que não restringe a categoria.</summary>
@@ -13,12 +16,22 @@ public sealed record CategoriaDaFatura(string Chave, string Nome)
     public static readonly CategoriaDaFatura Parcelados = new("parcelados-e-recorrentes", "Parcelados e recorrentes");
     public static readonly CategoriaDaFatura ComprasDoMes = new("compras-do-mes", "Compras do mês");
     public static readonly CategoriaDaFatura EstornosEEncargos = new("estornos-e-encargos", "Estornos e encargos");
+    /// <summary>Só nos valores de gasto, onde o estorno já descontou das outras duas.</summary>
+    public static readonly CategoriaDaFatura Encargos = new("encargos", "Encargos");
     /// <summary>Só filtra a lista. O oculto continua na categoria dele e não soma em Totais.</summary>
     public static readonly CategoriaDaFatura Ocultos = new("ocultos", "Ocultos");
     public static readonly IReadOnlyList<CategoriaDaFatura> Todas = [Parcelados, ComprasDoMes, EstornosEEncargos];
+    public static readonly IReadOnlyList<CategoriaDaFatura> DosGastos = [Parcelados, ComprasDoMes, Encargos];
 
     public static CategoriaDaFatura De(Ocorrencia item) =>
-        item.Cobranca.Natureza is Natureza.Estorno or Natureza.Encargo ? EstornosEEncargos
+        item.Cobranca.Natureza is Natureza.Estorno or Natureza.Encargo ? EstornosEEncargos : DoGasto(item);
+
+    /// <summary>
+    /// Onde o valor conta em Totais, nas colunas da pessoa e no limite. O estorno desconta: o parcelado em
+    /// <see cref="Parcelados"/> e o à vista em <see cref="ComprasDoMes"/>, porque o banco não diz de qual compra ele é.
+    /// </summary>
+    public static CategoriaDaFatura DoGasto(Ocorrencia item) =>
+        item.Cobranca.Natureza == Natureza.Encargo ? Encargos
             : item.Cobranca.TotalParcelas > 1 || ClassificarCompra.EhRecorrente(item) ? Parcelados : ComprasDoMes;
 }
 
