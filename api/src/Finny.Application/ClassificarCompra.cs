@@ -35,8 +35,8 @@ public static class ClassificarCompra
         : escolha.VersaoEsperada < 0 ? ("versaoEsperada", "Informe a versão exibida.")
         : null;
 
-    /// <summary>A compra elegível da fatura em aberto ou o gasto do mês atual, na versão esperada. Nulo quando ela mudou ou não pode ser editada.</summary>
+    /// <summary>A compra elegível ou o gasto de um mês que pode ser aberto, na versão esperada. Nulo quando ela mudou ou não pode ser editada.</summary>
     public static Ocorrencia? Encontrar(LeituraPersistida leitura, Guid lancamento, int versaoEsperada) =>
-        ConsultarFaturas.LancamentosDoRecorte(leitura).Concat(PixEOutros.DoMes(leitura)).FirstOrDefault(item =>
+        LancamentosEditaveis.De(leitura).FirstOrDefault(item =>
             item.Id == lancamento && Aceita(item) && item.Classificacao.Versao == versaoEsperada);
 }

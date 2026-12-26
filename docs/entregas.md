@@ -24,7 +24,7 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | 07.3 · [Fatura certa quando a Pluggy falha](#fatura-certa-quando-a-pluggy-falha) | Ver no Santander as parcelas que continuam em janeiro, cada compra na fatura certa e o painel de compras sem vencimento vazio. Entra após a 07.2 e antes da Spec 08. |
 | 07.4 · [Selecionar vários lançamentos](#selecionar-vários-lançamentos) | Marcar vários lançamentos, atribuir todos de uma vez ou ocultá-los do total, e depois mostrá-los de novo. Entra após a 07.3 e antes da Spec 08. |
 | 07.5 · [Outros cartões e Pix na aba da pessoa](#outros-cartões-e-pix-na-aba-da-pessoa) | Abrir a aba da Mãe e encontrar a parte dela nas compras feitas em cartões de outras pessoas, com o mesmo valor da linha dela na **Geral**. Entra após a 07.4. |
-| 08 · [Virada da fatura e últimas parcelas](#virada-da-fatura-e-últimas-parcelas) | Com um banco fechado e outro aberto, conferir que o total de dezembro não muda, dividir uma compra em janeiro, voltar a dezembro para pagar e ver quanto as próximas duas faturas aliviam. Entra após a 07.5 e antes da Spec 09. |
+| 08 · [Virada da fatura e últimas parcelas](#virada-da-fatura-e-últimas-parcelas) | Com um banco fechado e outro aberto, conferir que o total de dezembro não muda, dividir uma compra em janeiro, voltar a dezembro para pagar, ver quanto as próximas duas faturas aliviam e, com um limite definido para a pessoa, quanto resta dele. Entra após a 07.5 e antes da Spec 09. |
 | 09 · Compartilhar por responsável para leitura | A conta ADM concede e revoga a leitura por responsável. Com uma segunda conta, confira os cartões vinculados, os valores atribuídos em outras faturas e o bloqueio após a revogação. |
 | 10 · Delegar a revisão por responsável | A conta ADM concede a edição dos cartões de um responsável e verifica que a pessoa pode atribuir ou dividir lançamentos no recorte concedido. |
 | 11 · Animar a interface conforme o canvas | Conferir as animações e transições de elementos, menus, botões, campos, carregamento, janelas, painel lateral e avisos nas telas entregues. Com a redução de movimento ativa no sistema, as telas funcionam sem animação. [Folha de estilo do canvas](../design/finny-canvas/project/finny.css) |
@@ -107,13 +107,15 @@ A S1 entrega o valor e a lista, e a S2, a busca, a origem e a seleção. Referê
 
 ### Virada da fatura e últimas parcelas
 
-**Spec 08.** [Plano](../.specs/features/faturas-e-meses/plan.md) aprovado pelo usuário em 23/12/2026. A [S1](#s1--acompanhar-a-virada-e-voltar-para-pagar) está implementada, e faltam a S2 e a S3. Os [pagamentos de fatura](#pagamentos-de-fatura-reconhecidos-em-qualquer-banco) já estão feitos.
+**Spec 08.** [Plano](../.specs/features/faturas-e-meses/plan.md) aprovado pelo usuário em 23/12/2026. A [S1](#s1--acompanhar-a-virada-e-voltar-para-pagar), a [S2](#s2--arrumar-cada-mês) e a [S3](#s3--saber-quanto-as-próximas-faturas-aliviam) estão implementadas e aprovadas. A [S4](#s4--combinar-limites-por-pessoa) também está implementada e aprovada. A [S5](#s5--ver-só-o-que-é-da-pessoa) e a [S6](#s6--receber-cada-lançamento-com-o-dono-do-cartão) estão implementadas e aguardam a conferência do usuário. Os [pagamentos de fatura](#pagamentos-de-fatura-reconhecidos-em-qualquer-banco) já estão feitos.
 
 - **Virada.** O banco que fecha mostra **Fechada** e continua no total, com um botão para o mês seguinte. As setas trocam de mês, que passa a ter o nome das compras (AD-081 e AD-082).
 - **Edição.** Atribuir e dividir valem na fatura fechada e no mês seguinte.
 - **Últimas parcelas.** Na aba da pessoa, uma linha diz quanto as próximas duas faturas aliviam (AD-084).
+- **Limites.** Na S4, a ADM define em **Configurações** um limite para **Parcelados e recorrentes** e outro para **Compras do mês**. A conta inclui a parte da pessoa em cartões de outras pessoas (AD-089). A aba mostra quanto resta, **Quase no limite** ou **Estourou** (AD-088). [Critérios](../.specs/features/faturas-e-meses/plan.md#s4-combinar-limites-por-pessoa-e-ver-quanto-resta-p1)
 - **Sem regra nova.** Nada sai da soma sozinho, e a tela não bloqueia ação na fatura fechada (AD-086 e AD-087).
-- **Fora.** O aviso de diferença com o valor oficial (AD-083) e os limites por pessoa, que viram outra spec.
+- **Só o que é da pessoa.** Na S5, o filtro da aba oferece **Tudo** e **Somente meus lançamentos** (AD-090). [Critérios](../.specs/features/faturas-e-meses/plan.md#s5-ver-só-o-que-é-da-pessoa-p1)
+- **Fora.** O aviso de diferença com o valor oficial (AD-083).
 
 Referência: [Dezembro com banco fechado](../.specs/features/faturas-e-meses/captures/dezembro-com-banco-fechado.png) · [Janeiro](../.specs/features/faturas-e-meses/captures/janeiro.png) · [Últimas parcelas](../.specs/features/faturas-e-meses/captures/ultimas-parcelas.png)
 
@@ -739,8 +741,104 @@ Implementada em 23/12/2026 na branch local `fix/pagamentos-de-fatura`, critério
 - **Mês.** O topo mostra **Dezembro**, com **vence em janeiro**, e as setas trocam de mês. O mês fica no endereço, junto com a aba da pessoa.
 - **Banco fechado.** Continua na lista, no total e nas abas, com **Fechada em 30/12** e **Ver janeiro**. Com tudo fechado, o título é **Faturas fechadas**.
 - **Virada.** As compras ficam em dezembro até a fatura e as cobranças do banco baterem, em qualquer ordem de chegada.
-- **Até a S2.** Fora do mês inicial, a tela é só para consulta, e **Pix e outros** aparece só no mês inicial.
+- **Só consulta fora do mês inicial.** A [S2](#s2--arrumar-cada-mês) liberou a edição e levou **Pix e outros** para cada mês.
 
 **Verificação.** Passaram 531 testes do servidor e 258 da interface, com dados fictícios, além da checagem TypeScript. O contrato gerado pelo servidor é o de `web/openapi/finny.json`. As telas em 1280 × 900 e 375 × 844 foram comparadas com as capturas do plano. O usuário conferiu com a fatura real e aprovou em 24/12/2026.
 
 **Leitura do código.** Comece por `Projetar`, em [FaturaAberta.cs](../api/src/Finny.Application/FaturaAberta.cs), e siga para [MesesDaFatura.cs](../api/src/Finny.Application/MesesDaFatura.cs) e [CartoesDoMes.cs](../api/src/Finny.Application/CartoesDoMes.cs). Na tela, o mês entra em [Geral.tsx](../web/src/features/geral/Geral.tsx). A regra da virada está em [ViradaDaFaturaTests.cs](../api/tests/Finny.Tests/ViradaDaFaturaTests.cs), e a navegação, em [virada-da-fatura.spec.ts](../web/tests/virada-da-fatura.spec.ts).
+
+### S2 · Arrumar cada mês
+
+Implementada em 24/12/2026 na branch local `feat/spec-08-s2-arrumar-cada-mes`, critérios 13 a 20 do [plano](../.specs/features/faturas-e-meses/plan.md). Aprovada pelo usuário em 24/12/2026. Não há migração.
+
+- **Edição em cada mês.** Atribuir, dividir, trocar o tipo, ocultar e mexer em estornos valem na fatura fechada e na seguinte. A tela continua no mês e na aba, com **Desfazer**.
+- **Todas as parcelas.** A partir de uma fatura fechada, mudam a parcela escolhida e as que estão em faturas abertas.
+- **Pix e outros.** Cada mês mostra os gastos com data nele. Em um recorrente, **Este e os próximos** também muda os meses já criados, e **Desfazer** devolve todos.
+- **Atualizar dados do banco.** Se a leitura fecha o mês que está na tela, a tela continua nele.
+- **Avisos e celular.** Ao ocultar logo depois de outra edição, os dois avisos ficavam sobrepostos. Com um lançamento oculto, a lista passava da largura do celular. Os dois casos vinham da seleção em lote e foram corrigidos.
+
+**Verificação.** Passaram 554 testes do servidor e 263 da interface, com dados fictícios, além da checagem TypeScript e do build da web. O contrato gerado pelo servidor é o de `web/openapi/finny.json`. A jornada foi feita com o servidor e dados fictícios em 1280 × 900 e 375 × 844: dividir, ocultar, desfazer, cadastrar gastos de dois meses e atualizar em dezembro já fechado.
+
+**Leitura do código.** Comece por [LancamentosEditaveis.cs](../api/src/Finny.Application/LancamentosEditaveis.cs), que diz o que pode ser editado, e siga para [ProximosJaCriados.cs](../api/src/Finny.Infrastructure/ProximosJaCriados.cs), dos recorrentes. Na tela, o mês enviado é `mesDaTela`, em [Geral.tsx](../web/src/features/geral/Geral.tsx). A regra principal está em [ArrumarCadaMesTests.cs](../api/tests/Finny.Tests/ArrumarCadaMesTests.cs), com as parcelas em [ArrumarParcelasFechadasTests.cs](../api/tests/Finny.Tests/ArrumarParcelasFechadasTests.cs) e o Pix em [PixEOutrosPorMesTests.cs](../api/tests/Finny.Tests/PixEOutrosPorMesTests.cs).
+
+### S3 · Saber quanto as próximas faturas aliviam
+
+Implementada em 24/12/2026 na branch local `feat/spec-08-s3-ultimas-parcelas`, critérios 21 a 27 do [plano](../.specs/features/faturas-e-meses/plan.md). Conferida com a fatura real e aprovada pelo usuário em 24/12/2026. Não há migração.
+
+- **Linha.** Na aba da pessoa, **Últimas parcelas** diz quanto alivia cada uma das próximas duas faturas. Ela começa fechada e abre com as compras que terminam em cada mês, da maior para a menor.
+- **Valor.** Conta só a parte da pessoa, nos cartões dela e nos de outras pessoas, com o estorno da parcela descontado. A parcela oculta e a toda estornada ficam fora. A calculada pelo Finny conta como a do banco. Nenhum total muda.
+- **Cartões marcados.** Com o filtro de cartões, a linha considera só os marcados. A busca e a categoria não mudam a linha.
+- **Quando some.** Na **Geral**, sem compra terminando nos dois meses ou com todas as faturas do mês fechadas.
+
+**Verificação.** Passaram 570 testes do servidor e 267 da interface, com dados fictícios, além da checagem TypeScript e do build da web. O contrato gerado pelo servidor é o de `web/openapi/finny.json`. A jornada foi feita com o servidor e dados fictícios em 1280 × 900 e 375 × 844: abrir a linha, com uma parcela calculada em janeiro, comparar com as capturas, atualizar com todos os bancos fechados e ir para janeiro.
+
+**Leitura do código.** Comece por [UltimasParcelas.cs](../api/src/Finny.Application/UltimasParcelas.cs), que escolhe as compras e calcula o valor. Quem decide se a linha aparece é `Projetar`, em [FaturaAberta.cs](../api/src/Finny.Application/FaturaAberta.cs). Na tela, ela está em [UltimasParcelas.tsx](../web/src/features/geral/UltimasParcelas.tsx). A regra principal está em [UltimasParcelasTests.cs](../api/tests/Finny.Tests/UltimasParcelasTests.cs), e a jornada, em [virada-da-fatura.spec.ts](../web/tests/virada-da-fatura.spec.ts).
+
+### S4 · Combinar limites por pessoa
+
+Implementada em 24/12/2026 na branch local `feat/spec-08-s4-limites-por-pessoa`, critérios 28 a 37 do [plano](../.specs/features/faturas-e-meses/plan.md). Conferida com a fatura real e aprovada pelo usuário em 25/12/2026. A migração `202612240022_LimitesDoResponsavel` cria uma tabela vazia e entra no banco real quando o app reiniciar.
+
+- **Definir.** Em **Configurações**, a engrenagem de quem tem cartão vinculado abre um limite para **Parcelados e recorrentes** e outro para **Compras do mês**. Em branco, a categoria fica sem limite. O valor vale para todos os meses.
+- **Sem cartão.** Quem não tem cartão vinculado não tem aba nem opção de limite. Ao perder o último cartão, os limites ficam guardados e voltam com o próximo.
+- **Acompanhar.** Na aba da pessoa, a barra diz quanto resta, **Quase no limite** a partir de 90% ou **Estourou**. A parte dela em outros cartões também conta, e a [conta do limite](#ajuste--conta-do-limite) mostra quanto é. **Pix e outros** não conta.
+- **Estorno.** O estorno desconta do gasto e do limite, conforme o [ajuste de 25/12/2026](#ajuste--estorno-descontado-do-gasto).
+- **Filtro de cartões.** Com só parte dos cartões marcada, as barras não aparecem.
+
+**Verificação.** Passaram 594 testes do servidor e 276 da interface, com dados fictícios, além da checagem TypeScript e do build da web. O contrato gerado pelo servidor é o de `web/openapi/finny.json`. A jornada foi feita com o servidor e dados fictícios em 1280 × 900 e 375 × 844: definir, ver quanto resta, chegar perto, estourar e tirar o limite. As telas foram comparadas com os quadros do canvas. Em uma cópia do banco real, a migração passou e os valores das colunas continuaram iguais depois de definir limites.
+
+**Leitura do código.** Comece por [LimitesDoResponsavel.cs](../api/src/Finny.Application/LimitesDoResponsavel.cs), que compara o gasto com o limite, e siga para [ResumoPessoal.cs](../api/src/Finny.Application/ResumoPessoal.cs), que soma o que conta. A gravação está em [LimitesDosResponsaveis.cs](../api/src/Finny.Infrastructure/LimitesDosResponsaveis.cs). Na tela, a barra está em [UsoDoLimite.tsx](../web/src/features/geral/UsoDoLimite.tsx), e a gaveta, em [EditarLimites.tsx](../web/src/features/configuracoes/EditarLimites.tsx). A regra principal está em [LimitesPorPessoaTests.cs](../api/tests/Finny.Tests/LimitesPorPessoaTests.cs), a gravação, em [DefinirLimitesApiTests.cs](../api/tests/Finny.Tests/DefinirLimitesApiTests.cs), e a jornada, em [limites-por-pessoa.spec.ts](../web/tests/limites-por-pessoa.spec.ts).
+
+#### Ajuste · Conta do limite
+
+Implementado em 25/12/2026 na branch local `feat/spec-08-s5-filtro-da-pessoa`, critério 28 do [plano](../.specs/features/faturas-e-meses/plan.md) (AD-095). Não há migração.
+
+- **Balão.** O valor **disponível** ou **acima** abre a conta: **Compras**, **Estornos**, **Em outros cartões** e **Conta no limite**. Só aparece quando há outros cartões ou estornos, e substitui a linha **Inclui R$ X em outros cartões**.
+
+**Leitura do código.** Comece por `UsoDoLimite.Comparar`, em [LimitesDoResponsavel.cs](../api/src/Finny.Application/LimitesDoResponsavel.cs). Na tela, a conta está em [UsoDoLimite.tsx](../web/src/features/geral/UsoDoLimite.tsx), e o balão, em [useBalao.ts](../web/src/shared/ui/useBalao.ts). A jornada está em [limites-por-pessoa.spec.ts](../web/tests/limites-por-pessoa.spec.ts), e o [quadro](../design/finny-canvas/project/Finny-3-Conta-Do-Limite.dc.html), na cópia local do canvas.
+
+#### Ajuste · Estorno descontado do gasto
+
+Implementado em 25/12/2026 na mesma branch, critério 48 (AD-096), a pedido do usuário depois de conferir a conta com a fatura real. Não há migração.
+
+- **Em todo lugar.** O estorno desconta do gasto na tabela **Totais**, nas colunas da pessoa e no limite. O parcelado desconta de **Parcelados e recorrentes**, e o à vista, de **Compras do mês**.
+- **Totais.** A coluna **Estornos e encargos** virou **Encargos**. As colunas somadas dão o total das faturas em cada linha.
+- **O que não muda.** O total da fatura, a parte de cada pessoa e os subtotais dos cartões já descontavam os estornos. O filtro **Estornos e encargos** da lista continua.
+
+**Verificação.** Passaram 614 testes do servidor e 286 da interface, com dados fictícios, além da checagem TypeScript. O esquema gerado pelo servidor é o de `web/openapi/finny.json`. Em uma cópia do banco real, sem consultar a Pluggy, **Parcelados e recorrentes** deu o valor que o usuário calculou, e as colunas fecharam com o total da fatura e o de cada pessoa em janeiro e fevereiro.
+
+**Leitura do código.** A regra é `CategoriaDaFatura.DoGasto`, em [RevisaoDaFatura.cs](../api/src/Finny.Application/RevisaoDaFatura.cs), usada por **Totais**, em [FaturaAberta.cs](../api/src/Finny.Application/FaturaAberta.cs), e pela aba da pessoa, em [ResumoPessoal.cs](../api/src/Finny.Application/ResumoPessoal.cs). Os casos estão em [LimitesPorPessoaTests.cs](../api/tests/Finny.Tests/LimitesPorPessoaTests.cs).
+
+### S5 · Ver só o que é da pessoa
+
+Implementada em 25/12/2026 na branch local `feat/spec-08-s5-filtro-da-pessoa`, critérios 38 a 44 do [plano](../.specs/features/faturas-e-meses/plan.md), depois do aceite do quadro (AD-094). Aguarda a conferência do usuário com a fatura real.
+
+- **Filtro da aba.** A lista oferece **Tudo** e **Somente meus lançamentos**. Nas abas das outras pessoas, o nome é **Somente de Gabi**. A **Geral** não mudou.
+- **Valor da parte.** Com o filtro ativo, a coluna **Valor** e os subtotais mostram só a parte da pessoa. A compra dividida mostra também **Compra de R$ 120,00**, e a busca encontra os dois valores.
+- **Edição.** Editar e selecionar alcançam a compra inteira. Quando a compra passa para outra pessoa, a linha sai, e o aviso oferece **Desfazer**.
+
+**Verificação.** Passaram 612 testes do servidor e 283 da interface, com dados fictícios, além da checagem TypeScript e do pacote da web. O esquema gerado pelo servidor é o de `web/openapi/finny.json`. Em uma cópia do banco real, sem consultar a Pluggy, a soma do filtro em cada aba foi igual à linha da pessoa na **Geral**, nas faturas de janeiro e fevereiro. As telas em 1280 × 900 e 375 × 844 foram comparadas com o quadro.
+
+**Leitura do código.** Comece por `Correspondentes` e `ParteNaAba`, em [RevisaoDaFatura.cs](../api/src/Finny.Application/RevisaoDaFatura.cs), e por `origensDe`, em [gastos.ts](../web/src/features/geral/gastos.ts). A regra principal está em [FiltroDaPessoaTests.cs](../api/tests/Finny.Tests/FiltroDaPessoaTests.cs), e a jornada, em [filtro-da-pessoa.spec.ts](../web/tests/filtro-da-pessoa.spec.ts).
+
+### Revisão da Spec 08
+
+A [revisão independente](../.specs/features/faturas-e-meses/review.md) de 25/12/2026 cobriu da S2 à S6 e os dois ajustes. Ela encontrou dois comportamentos errados, corrigidos no mesmo dia:
+
+- O estorno sugerido que a ADM confirmava em um cartão de outra pessoa descontava do gasto de **Você**. Agora fica com o dono do cartão.
+- **Somente meus lançamentos** mostrava uma compra de outra pessoa quando havia um estorno sugerido nela. A compra não aparece mais.
+
+O valor inteiro sob o filtrado também passou de 10 px para 12 px, como no quadro. As outras diferenças de tela que a revisão listou são anteriores à Spec 08 S2 e ficaram como estão.
+
+**Verificação.** Passaram 617 testes do servidor e 286 da interface, com dados fictícios, além da checagem TypeScript e do pacote da web.
+
+### S6 · Receber cada lançamento com o dono do cartão
+
+Implementada em 25/12/2026 na branch local `feat/spec-08-s5-filtro-da-pessoa`, critérios 45 a 47 do [plano](../.specs/features/faturas-e-meses/plan.md). Aguarda a conferência do usuário com uma compra nova. Só o servidor mudou, e não há migração.
+
+- **Lançamento novo.** Compra, encargo e estorno chegam com o responsável do cartão. Em cartão sem responsável, continuam começando com **Você**.
+- **O que já existe.** Nada do que já chegou muda. Trocar o dono do cartão vale para os próximos lançamentos.
+- **Parcelas.** A parcela que o Finny completa segue a anterior. Sem atribuição nela, fica com o dono do cartão.
+
+**Verificação.** Passaram 599 testes do servidor, com dados fictícios. A interface e o contrato não mudaram, e a suíte da interface não foi repetida.
+
+**Leitura do código.** Comece por [ResponsavelNaChegada.cs](../api/src/Finny.Infrastructure/ResponsavelNaChegada.cs), chamado por `GravarCobrancasAsync`, em [LeiturasFatura.cs](../api/src/Finny.Infrastructure/LeiturasFatura.cs), e pelas parcelas, em [CalculadasPersistidas.cs](../api/src/Finny.Infrastructure/CalculadasPersistidas.cs). A regra principal está em [ResponsavelNaChegadaTests.cs](../api/tests/Finny.Tests/ResponsavelNaChegadaTests.cs).

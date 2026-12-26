@@ -595,6 +595,13 @@ button.lancamento-nome{position:relative}button.lancamento-nome::after{content:"
 .gasto .bar:has(+.quase)>div{background:var(--cor-atencao)}
 .gasto .bar:has(+.estourou)>div{background:var(--cor-erro)}
 .gasto-limite{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;margin:0;font-size:13px;color:var(--cor-cinza)}
+.gasto-limite{position:relative}.conta-limite .resto-botao{position:relative}.conta-limite .resto-botao::after{inset:-6px -8px}
+.conta-limite.aberto .chev{transform:rotate(180deg)}
+.conta-limite .balao{position:absolute;z-index:20;top:100%;left:0;width:min(280px,100%);padding-top:8px;display:none}
+.conta-limite.aberto .balao{display:block}@media(hover:hover){.conta-limite:hover .balao{display:block}.conta-limite .resto-botao:hover::after{background:rgba(14,14,16,.05)}}
+.conta-limite dl{margin:0;padding:4px 14px;background:var(--cor-superficie);border:1px solid var(--cor-linha-forte);border-radius:var(--radius);box-shadow:0 14px 36px rgba(14,14,16,.16)}
+.conta-limite dl>div{display:flex;justify-content:space-between;gap:12px;padding:7px 0}.conta-limite dl>div:last-child{border-top:1px solid var(--cor-linha);font-weight:600;color:var(--cor-forte)}
+.conta-limite dd{margin:0;color:var(--cor-forte);white-space:nowrap}.conta-limite dd.neg{color:var(--cor-dentro)}
 .gasto-limite strong{font-weight:600;color:var(--cor-dentro)}
 .gasto-limite.quase strong{color:#9A5408}
 .gasto-limite.estourou strong{color:var(--cor-erro)}

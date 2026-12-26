@@ -5,10 +5,11 @@ namespace Finny.Application;
 /// <summary><c>EhCompra</c> separa as compras dos estornos e encargos na barra e no alcance das parcelas.</summary>
 public sealed record EstadoNaSelecao(int Versao, int VersaoTipo, long Centavos, bool EhCompra, bool OcultaDoTotal);
 public sealed record ItemSelecionado(Guid Id, EstadoNaSelecao Estado);
-public sealed record FiltrosDoLote(Guid? ResponsavelId, string[]? Cartoes, string? Busca, string? Categoria, string? Origem)
+/// <summary>O que a lista mostrava. Sem mês, é o inicial.</summary>
+public sealed record FiltrosDoLote(Guid? ResponsavelId, string[]? Cartoes, string? Busca, string? Categoria, string? Origem, string? Mes = null)
 {
     public ConsultaDoRecorte Consultar(LeituraPersistida leitura) => ConsultarFaturas.Projetar(leitura,
-        new(ResponsavelId, Cartoes), CriteriosDaRevisao.Ler(Busca, Categoria, Origem));
+        new(ResponsavelId, Cartoes, string.IsNullOrEmpty(Mes) ? null : Mes), CriteriosDaRevisao.Ler(Busca, Categoria, Origem));
 }
 
 public sealed record PedidoDePrevia(ItemSelecionado[] Itens, string Acao, FiltrosDoLote Filtros,
@@ -26,7 +27,7 @@ public sealed record PedidoDePrevia(ItemSelecionado[] Itens, string Acao, Filtro
             Itens.Select(item => item.Id).Distinct().Count() != Itens.Length)
             return ("itens", "Informe lançamentos distintos da lista.");
         if (Filtros is null) return ("filtros", "Informe os filtros da lista.");
-        return CriteriosDaRevisao.Recusar(Filtros.Categoria, Filtros.Origem)
+        return MesesDaFatura.Recusar(Filtros.Mes) ?? CriteriosDaRevisao.Recusar(Filtros.Categoria, Filtros.Origem, Filtros.ResponsavelId)
             ?? (Acao switch
             {
                 Atribuir => AtribuirCompra.Recusar(Escolha),

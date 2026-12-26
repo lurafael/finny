@@ -72,7 +72,7 @@ class Servidor {
   async instalar(page: Page, endereco = '/?responsavel=' + gabi.id) {
     await page.route('**/api/auth/sessao', route => route.fulfill({ json: { estado: 'autenticada',
       expiraEm: new Date(Date.now() + 3_600_000).toISOString(), antifalsificacao: 'token' } }));
-    await page.route('**/api/pluggy/atualizacoes', route => route.fulfill({ json: this.fatura() }));
+    await page.route('**/api/pluggy/atualizacoes*', route => route.fulfill({ json: this.fatura() }));
     await page.route('**/api/faturas/aberta*', route => {
       const consulta = new URL(route.request().url()).searchParams;
       this.consultas.push(consulta);
@@ -80,7 +80,7 @@ class Servidor {
       const responder = () => route.fulfill(typeof fatura === 'number' ? { status: fatura } : { json: fatura });
       return this.intervir ? this.intervir(route, consulta, responder) : responder();
     });
-    await page.route('**/lancamentos/*/atribuicao', route => {
+    await page.route('**/lancamentos/*/atribuicao*', route => {
       if (this.intervirNaAtribuicao) return this.intervirNaAtribuicao(route);
       const cartao = this.cartoes.find(item => route.request().url().includes('/compra-' + item.id.split('/')[2]))!;
       cartao.responsavel = route.request().postDataJSON().responsavelId;

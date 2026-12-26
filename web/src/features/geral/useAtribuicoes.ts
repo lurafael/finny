@@ -3,7 +3,8 @@ import { PedidoRecusado } from '../../shared/api/cliente';
 import { atribuirResponsavel, consultarFatura, desfazerAlcance, desfazerDivisao, desfazerParcelas, dividirLancamento,
   editarParcelas as gravarParcelas,
   type Escolha, type Fatura, type Lancamento, type PedidoDeParcelas } from '../../shared/api/fatura';
-import { centavosDe, mesmasPartes, partesDe, versaoDe, type Partes } from './divisao';
+import { centavosDe } from '../../shared/ui/dinheiro';
+import { mesmasPartes, partesDe, versaoDe, type Partes } from './divisao';
 import { lancamentosDe, type Alcance } from './gastos';
 import { contarParcelas, type EdicaoComAlcance } from './parcelas';
 
@@ -51,10 +52,10 @@ export interface DesfazimentoPendente { lote: Lote; motivo?: string }
 type Acompanhamentos = Record<string, Acompanhamento | undefined>;
 
 /**
- * Grava atribuições e divisões e descobre o estado confirmado quando a resposta não basta. As respostas trazem a fatura
- * da Geral. `exibir` devolve uma promessa quando a tela precisa de outra consulta para mostrar o resultado.
+ * Grava atribuições e divisões e descobre o estado confirmado quando a resposta não basta. As respostas trazem a
+ * Geral do mês da tela. `exibir` devolve uma promessa quando a tela precisa de outra consulta para mostrar o resultado.
  */
-export function useAtribuicoes(contexto: RefObject<AbortController | undefined>, exibir: (fatura: Fatura) => void | Promise<void>) {
+export function useAtribuicoes(contexto: RefObject<AbortController | undefined>, exibir: (fatura: Fatura) => void | Promise<void>, mes?: string) {
   const [acompanhamentos, definirAcompanhamentos] = useState<Acompanhamentos>({});
   const [saiuDaFatura, definirSaiuDaFatura] = useState(false);
   const [confirmada, definirConfirmada] = useState<GravacaoConfirmada>();
@@ -97,7 +98,7 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
 
   async function consultarEstado(envio: Envio, signal: AbortSignal, erro?: PedidoRecusado) {
     try {
-      const fatura = await consultarFatura(signal);
+      const fatura = await consultarFatura(signal, { mes });
       if (signal.aborted) return;
       const consulta = receber(fatura);
       if (consulta) await consulta;
@@ -116,7 +117,7 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
     limparAvisos();
     acompanhar(envio, 'salvando');
     try {
-      const { fatura, versaoConfirmada, quantidade, comProximos } = await gravar(envio, signal);
+      const { fatura, versaoConfirmada, quantidade, comProximos } = await gravar(envio, signal, mes);
       if (signal.aborted) return;
       const consulta = receber(fatura);
       if (consulta) await consulta;
@@ -147,7 +148,7 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
     limparAvisos();
     definirSalvandoParcelas(true);
     try {
-      const { fatura, quantidadeAlterada, estado, operacaoId } = await gravarParcelas(id, pedido, signal);
+      const { fatura, quantidadeAlterada, estado, operacaoId } = await gravarParcelas(id, pedido, signal, mes);
       if (signal.aborted) return;
       const consulta = receber(fatura);
       if (consulta) await consulta;
@@ -168,7 +169,7 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
     limparAvisos();
     definirSalvandoParcelas(true);
     try {
-      const { fatura, quantidadeAlterada } = await desfazerParcelas(lote.operacao, signal);
+      const { fatura, quantidadeAlterada } = await desfazerParcelas(lote.operacao, signal, mes);
       if (signal.aborted) return;
       const consulta = receber(fatura);
       if (consulta) await consulta;
@@ -188,7 +189,7 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
   async function reler() {
     const signal = contexto.current?.signal;
     if (!signal) return;
-    const fatura = await consultarFatura(signal).catch(() => undefined);
+    const fatura = await consultarFatura(signal, { mes }).catch(() => undefined);
     if (fatura && !signal.aborted) await receber(fatura);
   }
 
@@ -205,18 +206,19 @@ export function useAtribuicoes(contexto: RefObject<AbortController | undefined>,
     fecharConfirmada: () => definirConfirmada(undefined) };
 }
 
-async function gravar({ id, versao, compra, edicao }: Envio, signal: AbortSignal):
+async function gravar({ id, versao, compra, edicao }: Envio, signal: AbortSignal, mes?: string):
   Promise<{ fatura: Fatura; versaoConfirmada?: Envio['versao']; quantidade?: number | string; comProximos?: boolean }> {
   if (edicao.tipo === 'atribuir') {
-    const fatura = await atribuirResponsavel(id, { versao, ...edicao.escolha, alcance: edicao.alcance }, signal);
-    // Só o gasto que se repete tem aviso ao trocar o responsável. A resposta não traz a versão, que sempre avança um.
-    return { fatura, versaoConfirmada: edicao.alcance && Number(versao) + 1 };
+    const fatura = await atribuirResponsavel(id, { versao, ...edicao.escolha, alcance: edicao.alcance }, signal, mes);
+    // Trocar o responsável só tem aviso no gasto que se repete e no filtro da pessoa, em que a linha sai da lista.
+    // A resposta não traz a versão, que sempre avança um.
+    return { fatura, versaoConfirmada: edicao.alcance || compra.parteDaPessoa ? Number(versao) + 1 : undefined };
   }
   if (edicao.tipo === 'desfazer-alcance')
-    return { fatura: await desfazerAlcance(id, { versao }, signal), versaoConfirmada: Number(versao) + 1, comProximos: true };
+    return { fatura: await desfazerAlcance(id, { versao }, signal, mes), versaoConfirmada: Number(versao) + 1, comProximos: true };
   const exibida = { versao, valorDoLancamentoCentavos: centavosDe(compra.valor) };
   return edicao.tipo === 'dividir'
-    ? dividirLancamento(id, { ...exibida, ...edicao.partes, alcance: edicao.alcance }, signal) : desfazerDivisao(id, exibida, signal);
+    ? dividirLancamento(id, { ...exibida, ...edicao.partes, alcance: edicao.alcance }, signal, mes) : desfazerDivisao(id, exibida, signal, mes);
 }
 
 function confirmar({ id, compra: anterior, edicao }: Envio, compra: Lancamento, versao: Envio['versao'], quantidade: number,
@@ -230,7 +232,7 @@ function confirmar({ id, compra: anterior, edicao }: Envio, compra: Lancamento, 
     reversao: { id, versao, compra, edicao: { tipo: 'desfazer-alcance', responsavelId: anterior.atribuicao!.responsavelId } },
   };
   if (edicao.tipo === 'atribuir') return { mensagem: `${descricao} agora é de ${responsavel}`,
-    reversao: { id, versao, compra, edicao: { tipo: 'atribuir', escolha: { responsavelId: anterior.atribuicao!.responsavelId }, alcance: 'este' } } };
+    reversao: { id, versao, compra, edicao: { tipo: 'atribuir', escolha: { responsavelId: anterior.atribuicao!.responsavelId }, alcance: edicao.alcance && 'este' } } };
   // Dividir só este mês de novo também não traria os próximos de volta.
   if (comProximos) return { mensagem: `Divisão desfeita em ${descricao} e nos próximos` };
   // As parcelas divididas juntas voltam juntas. Dividir só esta de novo não seria o caminho de volta.

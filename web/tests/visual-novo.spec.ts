@@ -118,7 +118,7 @@ for (const width of [1280, 375])
     await instalar(page);
     const linhas = page.locator('.totais tr');
     await expect(linhas).toHaveCount(9);
-    await expect(linhas.first().locator('th')).toHaveText(['Responsável', 'Parcelados e recorrentes', 'Compras do mês', 'Estornos e encargos', 'Total das faturas']);
+    await expect(linhas.first().locator('th')).toHaveText(['Responsável', 'Parcelados e recorrentes', 'Compras do mês', 'Encargos', 'Total das faturas']);
     await expect(linhas.nth(5).locator('th, td')).toHaveText(['Gabi', 'R$ 0,00', 'R$ 50,00', 'R$ 0,00', 'R$ 50,00']);
     await expect(linhas.nth(5).locator('td').first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);

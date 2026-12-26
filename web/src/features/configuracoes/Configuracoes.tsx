@@ -1,10 +1,11 @@
-import { Fragment, useEffect, useRef, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { Responsavel } from '../../shared/api/fatura';
 import type { CartaoConfigurado, CartoesConfigurados, CartoesDoResponsavel } from '../../shared/api/configuracoes';
 import { AvisoDeGravacao } from '../../shared/ui/AvisoDeGravacao';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
 import { Bolinhas } from '../../shared/ui/Pessoa';
+import { EditarLimites } from './EditarLimites';
 import { FaixaDoCartao, FaixaNoAr, idDaFaixa, semResponsavel, type Destino } from './FaixaDoCartao';
 import { recebeCartoes, useArraste, type CartaoNoAr } from './useArraste';
 import { useCartoes } from './useCartoes';
@@ -12,9 +13,10 @@ import './configuracoes.css';
 
 const focarCartao = (id: string) => document.getElementById(idDaFaixa(id))?.focus();
 
-/** Os cartões importados e quem costuma pagar cada um. */
+/** Os cartões importados, quem costuma pagar cada um e os limites de cada pessoa. */
 export function Configuracoes() {
-  const { catalogo, falhou, movendo, recusa, confirmado, tentarDeNovo, mover, fecharConfirmado } = useCartoes();
+  const { catalogo, falhou, movendo, recusa, confirmado, tentarDeNovo, mover, limitar, reler, fecharConfirmado } = useCartoes();
+  const [editando, definirEditando] = useState<string>();
   const { noAr, area, voando, pegar } = useArraste({
     soltar: (cartao, destino) => void mover(cartao, destinoDe(catalogo!, destino)),
     terminar: cartao => focarCartao(cartao.id),
@@ -23,13 +25,14 @@ export function Configuracoes() {
 
   // O cartão muda de lugar na tela, e o foco vai com ele.
   useEffect(() => {
-    if (confirmado) focarCartao(confirmado.cartaoId);
+    if (confirmado?.cartaoId) focarCartao(confirmado.cartaoId);
   }, [confirmado]);
   useEffect(() => {
     if (recusa) void aviso.current?.scrollIntoView({ block: 'nearest' });
   }, [recusa]);
 
   const responsaveis = catalogo?.responsaveis.map(coluna => coluna.responsavel) ?? [];
+  const editada = catalogo?.responsaveis.find(coluna => coluna.responsavel.id === editando);
   const desenhar = (cartao: CartaoConfigurado) => <FaixaDoCartao cartao={cartao}
     responsaveis={responsaveis} movendo={movendo === cartao.id}
     bloqueado={movendo !== undefined} noAr={noAr?.cartao.id === cartao.id} mover={mover} pegar={pegar} />;
@@ -42,7 +45,7 @@ export function Configuracoes() {
       </div>
       {recusa && <section className="aviso aviso-erro" role="alert" ref={aviso}>
         <IconeCanvas nome="aviso" />
-        <div><strong>Não deu para mover {recusa.nome}.</strong> {recusa.motivo}</div>
+        <div><strong>{recusa.titulo}</strong> {recusa.motivo}</div>
         <button className="tentar" type="button" onClick={tentarDeNovo}>Recarregar</button>
       </section>}
       {falhou ? (
@@ -68,10 +71,18 @@ export function Configuracoes() {
           </div>
         </section>}
         <div className="donos">
-          {catalogo.responsaveis.map(coluna => <ColunaDoResponsavel key={coluna.responsavel.id} coluna={coluna} responsaveis={responsaveis} noAr={noAr} desenhar={desenhar} />)}
+          {catalogo.responsaveis.map(coluna => <ColunaDoResponsavel key={coluna.responsavel.id} coluna={coluna} responsaveis={responsaveis} noAr={noAr} desenhar={desenhar}
+            configurar={() => definirEditando(coluna.responsavel.id)} />)}
         </div>
       </>}
-      {confirmado && <AvisoDeGravacao key={confirmado.cartaoId} mensagem={confirmado.mensagem} fechar={fecharConfirmado} />}
+      {confirmado && <AvisoDeGravacao key={confirmado.cartaoId ?? confirmado.mensagem} mensagem={confirmado.mensagem} fechar={fecharConfirmado} />}
+      {editada?.limites && <EditarLimites key={editando} responsavel={editada.responsavel} limites={editada.limites}
+        salvar={async pedido => {
+          const atuais = await limitar(editada.responsavel, pedido);
+          if (!atuais) definirEditando(undefined);
+          return atuais;
+        }}
+        fechar={() => definirEditando(undefined)} reler={reler} />}
       {noAr && <FaixaNoAr cartao={noAr.cartao} origem={noAr.origem} ref={voando} />}
     </main>
   );
@@ -99,13 +110,16 @@ function CartoesDaColuna({ dono, cartoes, noAr, desenhar }: ArrasteNaColuna & { 
   );
 }
 
-function ColunaDoResponsavel({ coluna: { responsavel, total, cartoesNaFatura, cartoes }, responsaveis, noAr, desenhar }:
-  ArrasteNaColuna & { coluna: CartoesDoResponsavel; responsaveis: Responsavel[] }) {
+function ColunaDoResponsavel({ coluna: { responsavel, total, cartoesNaFatura, cartoes, limites }, responsaveis, noAr, desenhar, configurar }:
+  ArrasteNaColuna & { coluna: CartoesDoResponsavel; responsaveis: Responsavel[]; configurar: () => void }) {
   const quantidade = Number(cartoesNaFatura);
   const vazia = noAr?.destino !== responsavel.id && cartoes.every(cartao => cartao.id === noAr?.cartao.id);
   return (
     <section className="painel dono" aria-label={`Cartões de ${responsavel.nome}`} {...recebeCartoes(responsavel.id)}>
-      <div className="dono-topo"><Bolinhas ids={[responsavel.id]} responsaveis={responsaveis} /><h2>{responsavel.nome}</h2></div>
+      <div className="dono-topo"><Bolinhas ids={[responsavel.id]} responsaveis={responsaveis} /><h2>{responsavel.nome}</h2>
+        {limites && <button className="dono-configurar" type="button" aria-label={`Configurar ${responsavel.nome}`} title="Nome e limites" onClick={configurar}>
+          <IconeCanvas nome="config" /></button>}
+      </div>
       <div className="dono-total">
         <strong className={total ? undefined : 'dono-indisponivel'}>{total?.formatado ?? 'Total indisponível'}</strong>
         <span>cobrados em {quantidade} {quantidade === 1 ? 'cartão' : 'cartões'}</span>
@@ -114,6 +128,10 @@ function ColunaDoResponsavel({ coluna: { responsavel, total, cartoesNaFatura, ca
         <CartoesDaColuna dono={responsavel} cartoes={cartoes} noAr={noAr} desenhar={desenhar} />
         {vazia && <p className="sem-cartao">Arraste um cartão para cá.</p>}
       </div>
+      {limites && <dl className="dono-limites">
+        <dt>Parcelados e recorrentes</dt><dd>{limites.parcelados?.formatado ?? 'Sem limite'}</dd>
+        <dt>Compras do mês</dt><dd>{limites.comprasDoMes?.formatado ?? 'Sem limite'}</dd>
+      </dl>}
     </section>
   );
 }

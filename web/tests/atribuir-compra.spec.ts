@@ -44,8 +44,8 @@ test.beforeEach(({ page }) => page.route('**/api/auth/sessao', route => route.fu
 })));
 
 test('ATR-01 ATR-19 atribuir pelo menu atualiza a linha e transfere o valor em Totais', async ({ page }) => {
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura() }));
-  await page.route('**/lancamentos/mercado/atribuicao', route => {
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: fatura() }));
+  await page.route('**/lancamentos/mercado/atribuicao*', route => {
     expect(route.request().headers()['x-finny-antifalsificacao']).toBe('token');
     expect(route.request().postDataJSON()).toEqual({ versao: 0, responsavelId: ana.id });
     return route.fulfill({ json: fatura(comAna) });
@@ -63,8 +63,8 @@ test('ATR-01 ATR-19 atribuir pelo menu atualiza a linha e transfere o valor em T
 
 test('ATR-09 ATR-10 o menu identifica a escolha atual, volta a Você e ignora a repetição', async ({ page }) => {
   const pedidos: unknown[] = [];
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura(comAna) }));
-  await page.route('**/lancamentos/mercado/atribuicao', route => {
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: fatura(comAna) }));
+  await page.route('**/lancamentos/mercado/atribuicao*', route => {
     pedidos.push(route.request().postDataJSON());
     return route.fulfill({ json: fatura({ mercado: { responsavel: voce, versao: 2 } }) });
   });
@@ -88,8 +88,8 @@ test('ATR-09 ATR-10 o menu identifica a escolha atual, volta a Você e ignora a 
 });
 
 test('ATR-09 o teclado percorre o menu e escolhe', async ({ page }) => {
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura() }));
-  await page.route('**/lancamentos/mercado/atribuicao', route => route.fulfill({ json: fatura(comAna) }));
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: fatura() }));
+  await page.route('**/lancamentos/mercado/atribuicao*', route => route.fulfill({ json: fatura(comAna) }));
   await page.goto('/');
   await controle(page).focus();
   await page.keyboard.press('Enter');
@@ -107,8 +107,8 @@ test('ATR-09 o teclado percorre o menu e escolhe', async ({ page }) => {
 });
 
 test('ATR-11 criar o nome digitado atribui a compra e deixa o nome disponível nas outras', async ({ page }) => {
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura({}, [voce]) }));
-  await page.route('**/lancamentos/mercado/atribuicao', route => {
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: fatura({}, [voce]) }));
+  await page.route('**/lancamentos/mercado/atribuicao*', route => {
     expect(route.request().postDataJSON()).toEqual({ versao: 0, nome: 'Ana' });
     return route.fulfill({ json: fatura(comAna) });
   });
@@ -129,8 +129,8 @@ test('ATR-11 criar o nome digitado atribui a compra e deixa o nome disponível n
 test('ATR-11 digitar filtra as pessoas, e Enter escolhe a que já existe em vez de criar outra', async ({ page }) => {
   const pedidos: unknown[] = [];
   const adriana = { id: 'c0000000-0000-0000-0000-000000000003', nome: 'Adriana' };
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura({}, [voce, adriana, ana]) }));
-  await page.route('**/lancamentos/mercado/atribuicao', route => {
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: fatura({}, [voce, adriana, ana]) }));
+  await page.route('**/lancamentos/mercado/atribuicao*', route => {
     pedidos.push(route.request().postDataJSON());
     return route.fulfill({ json: fatura(comAna) });
   });
@@ -150,8 +150,8 @@ test('ATR-11 digitar filtra as pessoas, e Enter escolhe a que já existe em vez 
 });
 
 test('ATR-12 o nome recusado mostra o motivo no campo e mantém o texto para corrigir', async ({ page }) => {
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura({}, [voce]) }));
-  await page.route('**/lancamentos/mercado/atribuicao', route => route.request().postDataJSON().nome === 'Nome longo'
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: fatura({}, [voce]) }));
+  await page.route('**/lancamentos/mercado/atribuicao*', route => route.request().postDataJSON().nome === 'Nome longo'
     ? route.fulfill({ status: 400, contentType: 'application/problem+json',
       body: JSON.stringify({ status: 400, errors: { nome: ['Use até 60 caracteres.'] } }) })
     : route.fulfill({ json: fatura(comAna) }));
@@ -187,9 +187,9 @@ test('ATR-06 o conflito recarrega a fatura e pede revisão antes de outra tentat
   let gravadaEmOutraAba = false;
   const versoes: number[] = [];
   const comBia = { mercado: { responsavel: bia, versao: 1 } };
-  await page.route('**/api/faturas/aberta', route => route.fulfill({
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({
     json: gravadaEmOutraAba ? fatura(comBia, [voce, ana, bia]) : fatura() }));
-  await page.route('**/lancamentos/mercado/atribuicao', route => {
+  await page.route('**/lancamentos/mercado/atribuicao*', route => {
     versoes.push(route.request().postDataJSON().versao);
     if (gravadaEmOutraAba) return route.fulfill({ json: fatura({ mercado: { responsavel: ana, versao: 2 } }, [voce, ana, bia]) });
     gravadaEmOutraAba = true;
@@ -208,20 +208,20 @@ test('ATR-06 o conflito recarrega a fatura e pede revisão antes de outra tentat
 
 test('ATR-06 a compra que saiu da fatura em aberto mostra a fatura atual com aviso', async ({ page }) => {
   let fechou = false;
-  await page.route('**/api/faturas/aberta', route => route.fulfill({
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({
     json: fechou ? fatura({}, [voce, ana], [compras[1]]) : fatura() }));
-  await page.route('**/lancamentos/mercado/atribuicao', route => { fechou = true; return route.fulfill({ status: 409 }); });
+  await page.route('**/lancamentos/mercado/atribuicao*', route => { fechou = true; return route.fulfill({ status: 409 }); });
   await page.goto('/');
   await escolherAna(page);
-  await expect(page.getByRole('alert')).toContainText('A compra saiu da fatura em aberto.');
+  await expect(page.getByRole('alert')).toContainText('A compra saiu desta fatura.');
   await expect(controle(page)).toHaveCount(0);
   await expect(controle(page, 'Farmácia')).toBeVisible();
 });
 
 test('ATR-07 a falha depois da gravação mostra a atribuição confirmada pela consulta', async ({ page }) => {
   let gravada = false;
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura(gravada ? comAna : {}) }));
-  await page.route('**/lancamentos/mercado/atribuicao', route => { gravada = true; return route.fulfill({ status: 500 }); });
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: fatura(gravada ? comAna : {}) }));
+  await page.route('**/lancamentos/mercado/atribuicao*', route => { gravada = true; return route.fulfill({ status: 500 }); });
   await page.goto('/');
   await escolherAna(page);
   await expect(controle(page)).toHaveText('Ana');
@@ -232,10 +232,10 @@ test('ATR-07 a falha depois da gravação mostra a atribuição confirmada pela 
 test('ATR-07 sem resposta no prazo, a escolha fica indeterminada até a consulta confirmar', async ({ page }) => {
   let gravada = false;
   await page.clock.install();
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura(gravada ? comAna : {}) }));
-  await page.route('**/lancamentos/mercado/atribuicao', () => { /* O servidor não responde. */ });
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: fatura(gravada ? comAna : {}) }));
+  await page.route('**/lancamentos/mercado/atribuicao*', () => { /* O servidor não responde. */ });
   await page.goto('/');
-  const envio = page.waitForRequest('**/atribuicao');
+  const envio = page.waitForRequest('**/atribuicao*');
   await escolherAna(page);
   await envio;
   await expect(controle(page)).toContainText('Você');
@@ -257,8 +257,8 @@ test('ATR-07 sem resposta no prazo, a escolha fica indeterminada até a consulta
 test('ATR-07 repetir envia a mesma escolha e reconhece a primeira gravação tardia', async ({ page }) => {
   let gravada = false;
   const pedidos: unknown[] = [];
-  await page.route('**/api/faturas/aberta', route => pedidos.length === 1 ? route.abort() : route.fulfill({ json: fatura(gravada ? comAna : {}) }));
-  await page.route('**/lancamentos/mercado/atribuicao', route => {
+  await page.route('**/api/faturas/aberta*', route => pedidos.length === 1 ? route.abort() : route.fulfill({ json: fatura(gravada ? comAna : {}) }));
+  await page.route('**/lancamentos/mercado/atribuicao*', route => {
     pedidos.push(route.request().postDataJSON());
     if (pedidos.length === 1) return route.abort();
     gravada = true;
@@ -274,9 +274,9 @@ test('ATR-07 repetir envia a mesma escolha e reconhece a primeira gravação tar
 });
 
 test('ATR-07 a atualização do banco também resolve o resultado indeterminado', async ({ page }) => {
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura() }));
-  await page.route('**/lancamentos/mercado/atribuicao', route => route.fulfill({ status: 503 }));
-  await page.route('**/api/pluggy/atualizacoes', route => route.fulfill({ json: fatura(comAna) }));
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: fatura() }));
+  await page.route('**/lancamentos/mercado/atribuicao*', route => route.fulfill({ status: 503 }));
+  await page.route('**/api/pluggy/atualizacoes*', route => route.fulfill({ json: fatura(comAna) }));
   await page.goto('/');
   await escolherAna(page);
   await expect(page.getByRole('alert')).toHaveText(semConfirmacao);
@@ -286,8 +286,8 @@ test('ATR-07 a atualização do banco também resolve o resultado indeterminado'
 });
 
 test('ATR-07 a recusa do servidor aparece na linha e mantém a atribuição', async ({ page }) => {
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura() }));
-  await page.route('**/lancamentos/mercado/atribuicao', route => route.fulfill({ status: 404 }));
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: fatura() }));
+  await page.route('**/lancamentos/mercado/atribuicao*', route => route.fulfill({ status: 404 }));
   await page.goto('/');
   await escolherAna(page);
   await expect(page.getByRole('listitem').filter({ hasText: 'Mercado' }).getByRole('alert')).toContainText('Não deu para salvar.');
@@ -298,8 +298,8 @@ test('ATR-18 enquanto salva, anuncia o andamento só ao leitor de tela com o úl
   let pedidos = 0;
   let responder = () => {};
   const espera = new Promise<void>(resolve => { responder = resolve; });
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura() }));
-  await page.route('**/lancamentos/mercado/atribuicao', async route => {
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: fatura() }));
+  await page.route('**/lancamentos/mercado/atribuicao*', async route => {
     pedidos++;
     await espera;
     await route.fulfill({ json: fatura(comAna) });
@@ -322,7 +322,7 @@ test('ATR-18 enquanto salva, anuncia o andamento só ao leitor de tela com o úl
 
 test('ATR-18 cancelar o menu, mesmo com um nome digitado, devolve o foco sem alterar dados', async ({ page }) => {
   let pedidos = 0;
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura() }));
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: fatura() }));
   await page.route('**/atribuicao', route => { pedidos++; return route.abort(); });
   await page.goto('/');
   await controle(page).click();
@@ -345,8 +345,8 @@ test('ATR-04 perder a sessão ao salvar descarta a fatura e leva à entrada', as
   let encerrada = false;
   await page.route('**/api/auth/sessao', route => route.fulfill({ json: encerrada ? { estado: 'expirada', antifalsificacao: 'token' }
     : { estado: 'autenticada', expiraEm: new Date(Date.now() + 3_600_000).toISOString(), antifalsificacao: 'token' } }));
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura() }));
-  await page.route('**/lancamentos/mercado/atribuicao', route => { encerrada = true; return route.fulfill({ status: 401 }); });
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: fatura() }));
+  await page.route('**/lancamentos/mercado/atribuicao*', route => { encerrada = true; return route.fulfill({ status: 401 }); });
   await page.goto('/');
   await escolherAna(page);
   await expect(page.getByRole('button', { name: 'Entrar com o Google' })).toBeVisible();
@@ -356,7 +356,7 @@ test('ATR-04 perder a sessão ao salvar descarta a fatura e leva à entrada', as
 test('ATR-09 em 375 px o menu longo rola sozinho e a página não rola para o lado', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 844 });
   const pessoas = [voce, ana, ...Array.from({ length: 20 }, (_, indice) => ({ id: `p${indice}`, nome: `Pessoa com um nome bem comprido ${indice}` }))];
-  await page.route('**/api/faturas/aberta', route => route.fulfill({ json: fatura({}, pessoas) }));
+  await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: fatura({}, pessoas) }));
   await page.goto('/');
   await controle(page, 'Farmácia').click();
   // Responsáveis e divisões rolam juntos, abaixo do campo de busca.

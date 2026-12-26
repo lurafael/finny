@@ -29,7 +29,7 @@ public sealed partial class PixEOutrosTests : IDisposable
     private readonly OrigemDeTeste origem = new();
     private readonly RelogioDeTeste relogio = new();
 
-    [Fact(DisplayName = "02 03 05 o gasto aparece no mês da data, com o mês escrito, e o de outro mês espera a vez dele")]
+    [Fact(DisplayName = "02 03 05 o gasto aparece na tela do mês da data, com o mês escrito")]
     public async Task MostrarNoMesDaData()
     {
         await using var host = Host();
@@ -44,28 +44,11 @@ public sealed partial class PixEOutrosTests : IDisposable
         Assert.Equal(("Presente de aniversário", "22/12/2026", "Compra do mês", "Você", true), (Texto(linha, "descricao"), Texto(linha, "data"),
             Texto(linha, "tipo"), Texto(linha, "responsavel"), linha.GetProperty("manual").GetBoolean()));
 
-        await Cadastrar(cliente, Gasto("Seguro", 5000, "2027-02-05"));
+        await Cadastrar(cliente, Gasto("Seguro", 5000, "2027-01-05"));
         Assert.Equal(["Presente de aniversário"], Nomes(await Ler(cliente)));
-        relogio.Agora = Local(2027, 2, 1);
-        Assert.Equal(["Seguro"], Nomes(await Ler(cliente)));
-        Assert.Equal("fevereiro", Texto((await Ler(cliente)).GetProperty("pixEOutros"), "mesExibicao"));
-    }
-
-    [Fact(DisplayName = "05 o mês vira à meia-noite de São Paulo e não acompanha o vencimento da fatura")]
-    public async Task VirarOMes()
-    {
-        await using var host = Host();
-        using var cliente = await Abrir(host);
-        await Cadastrar(cliente, Gasto("Presente", 9000, "2026-12-22"));
-        origem.Vencimento = "2027-02";
-        await Importar(cliente);
-        Assert.Equal(["Presente"], Nomes(await Ler(cliente)));
-
-        relogio.Agora = Local(2026, 12, 31, 23, 30);
-        Assert.Equal(["Presente"], Nomes(await Ler(cliente)));
-        relogio.Agora = Local(2027, 1, 1);
-        Assert.Equal(JsonValueKind.Null, (await Ler(cliente)).GetProperty("pixEOutros").ValueKind);
-        Assert.Equal(1, await Contar("lancamentos WHERE ForaDoCartao = 1 AND Desfecho IS NULL"));
+        var janeiro = await Ler(cliente, "?mes=2027-02");
+        Assert.Equal(["Seguro"], Nomes(janeiro));
+        Assert.Equal("janeiro", Texto(janeiro.GetProperty("pixEOutros"), "mesExibicao"));
     }
 
     [Theory(DisplayName = "03 recusa o campo inválido com 400 sem gravar")]
@@ -489,6 +472,7 @@ public sealed partial class PixEOutrosTests : IDisposable
         ALTER TABLE lancamentos DROP COLUMN Calculada;
         ALTER TABLE lancamentos DROP COLUMN CompraChave;
         ALTER TABLE lancamentos DROP COLUMN HoraCompra;
+        DROP TABLE limites_do_responsavel;
         DROP TABLE faturas_fechadas;
         ALTER TABLE lancamentos DROP COLUMN Lancamento;
         ALTER TABLE lancamentos DROP COLUMN MesPrevisto;

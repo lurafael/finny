@@ -69,7 +69,9 @@ public sealed class SerieDeParcelas
         var ciclos = leitura.Ciclos.Where(ciclo => ciclo.Conexao == cobranca.Conexao &&
             ciclo.Credito == cobranca.Credito && ciclo.Mes == cobranca.Mes).ToArray();
         var aberta = ciclos.Any(ciclo => ciclo.Aberto && ciclo.Final == cobranca.Final);
-        var fechada = cobranca.FaturaOficial is not null || ciclos.Any(ciclo => !ciclo.Aberto);
+        // O cartão que só tem cobrança na fatura fechada não tem ciclo do banco.
+        var fechada = cobranca.FaturaOficial is not null || ciclos.Any(ciclo => !ciclo.Aberto) ||
+            (!aberta && cobranca.Mes is { } mes && CartoesDoMes.Fechou(leitura, cobranca.Conexao, cobranca.Credito, mes));
         return (aberta, fechada) switch
         {
             (true, true) => SituacaoDaParcela.Conflitante,

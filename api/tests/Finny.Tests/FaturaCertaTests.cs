@@ -135,6 +135,7 @@ public sealed partial class FaturaApiTests
             ALTER TABLE lancamentos DROP COLUMN CompraChave;
             ALTER TABLE lancamentos DROP COLUMN HoraCompra;
             DELETE FROM lancamentos WHERE Referencia LIKE 'calculada:%';
+            DROP TABLE limites_do_responsavel;
             DROP TABLE faturas_fechadas;
             ALTER TABLE lancamentos DROP COLUMN Lancamento;
             ALTER TABLE lancamentos DROP COLUMN MesPrevisto;

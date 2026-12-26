@@ -57,22 +57,22 @@ public sealed record RespostaDeParcelas<T>(ResultadoDaAtribuicao Resultado, T? V
 
 public sealed record GravacaoDeParcelas(string Estado, int QuantidadeAlterada);
 
-/// <summary>Grava e desfaz a edição de todas as parcelas de uma compra.</summary>
+/// <summary>Grava e desfaz a edição de todas as parcelas de uma compra. A resposta traz a fatura do mês pedido.</summary>
 public sealed class EditarParcelas(ILeiturasFatura leituras, AtualizacoesEmAndamento atualizacoes, ConsultarFaturas consultar)
 {
     public async Task<RespostaDeParcelas<OperacaoDeParcelas>> ExecutarAsync(
-        ContaId conta, Guid ancora, PedidoDeParcelas pedido, CancellationToken cancelamento) =>
-        await ResponderAsync(conta, pedido.OperacaoId, await leituras.EditarParcelasAsync(
+        ContaId conta, Guid ancora, PedidoDeParcelas pedido, string? mes, CancellationToken cancelamento) =>
+        await ResponderAsync(conta, pedido.OperacaoId, mes, await leituras.EditarParcelasAsync(
             conta, ancora, pedido, atualizacoes.EmAndamento(conta), cancelamento), cancelamento);
 
     public async Task<RespostaDeParcelas<OperacaoDeParcelas>> DesfazerAsync(
-        ContaId conta, Guid operacao, CancellationToken cancelamento) =>
-        await ResponderAsync(conta, operacao, await leituras.DesfazerParcelasAsync(
+        ContaId conta, Guid operacao, string? mes, CancellationToken cancelamento) =>
+        await ResponderAsync(conta, operacao, mes, await leituras.DesfazerParcelasAsync(
             conta, operacao, atualizacoes.EmAndamento(conta), cancelamento), cancelamento);
 
-    private async Task<RespostaDeParcelas<OperacaoDeParcelas>> ResponderAsync(ContaId conta, Guid operacao,
+    private async Task<RespostaDeParcelas<OperacaoDeParcelas>> ResponderAsync(ContaId conta, Guid operacao, string? mes,
         RespostaDeParcelas<GravacaoDeParcelas> gravacao, CancellationToken cancelamento) =>
         gravacao.Valor is not { } salva ? new(gravacao.Resultado, Motivo: gravacao.Motivo)
             : new(gravacao.Resultado, new(operacao, salva.Estado, salva.QuantidadeAlterada,
-                await consultar.ExecutarAsync(conta, cancelamento)));
+                await consultar.ExecutarAsync(conta, mes, cancelamento)));
 }

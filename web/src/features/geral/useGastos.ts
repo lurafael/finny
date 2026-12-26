@@ -18,11 +18,11 @@ const CONFIRMACOES: Record<MudancaDoGasto, Omit<GastoGravado, 'gasto'>> = {
 };
 
 /** Cadastra, remove e restaura gastos fora do cartão. `exibir` mostra a fatura que cada gravação devolve. */
-export function useGastos(contexto: RefObject<AbortController | undefined>, exibir: (fatura: Fatura) => void | Promise<void>) {
+export function useGastos(contexto: RefObject<AbortController | undefined>, exibir: (fatura: Fatura) => void | Promise<void>, mes?: string) {
   const [salvando, definirSalvando] = useState<string>();
   const [falha, definirFalha] = useState<FalhaDoGasto>();
 
-  /** Devolve a fatura da Geral ou nada quando a tela já saiu. */
+  /** Devolve a Geral do mês da tela ou nada quando a tela já saiu. */
   async function gravar(id: string, enviar: (signal: AbortSignal) => Promise<Fatura>) {
     const signal = contexto.current?.signal;
     if (!signal) return undefined;
@@ -43,12 +43,12 @@ export function useGastos(contexto: RefObject<AbortController | undefined>, exib
   }
 
   /** Uma recusa ou falta de resposta segue para a janela, que guarda o pedido e pode repeti-lo. */
-  const cadastrar = (gasto: CadastroDeGasto) => gravar(gasto.id, signal => cadastrarGasto(gasto, signal));
+  const cadastrar = (gasto: CadastroDeGasto) => gravar(gasto.id, signal => cadastrarGasto(gasto, signal, mes));
 
   async function mudar(mudanca: MudancaDoGasto, gasto: Gasto) {
     try {
-      const fatura = await gravar(gasto.id, signal => mudanca === 'restaurar' ? restaurarGasto(gasto.id, signal)
-        : removerGasto(gasto.id, { alcance: mudanca === 'encerrar' ? 'este-e-proximos' : 'este' }, signal));
+      const fatura = await gravar(gasto.id, signal => mudanca === 'restaurar' ? restaurarGasto(gasto.id, signal, mes)
+        : removerGasto(gasto.id, { alcance: mudanca === 'encerrar' ? 'este-e-proximos' : 'este' }, signal, mes));
       const { mensagem, desfazer } = CONFIRMACOES[mudanca];
       return fatura && { fatura, gravado: { gasto, mensagem: `${gasto.descricao} ${mensagem}`, desfazer } };
     } catch {

@@ -102,10 +102,10 @@ public sealed partial class AtribuirCompraApiTests : IDisposable
         var fatura = await Atribuir(cliente, Linha(await Consultar(cliente), "Mercado"), Ana);
         fatura = await Atribuir(cliente, Linha(fatura, "Curso 02/10"), Ana);
 
-        Assert.Equal(["Parcelados e recorrentes 0.00", "Compras do mês 50.00", "Estornos e encargos -5.00"], Celulas(0));
-        Assert.Equal(["Parcelados e recorrentes 30.00", "Compras do mês 100.00", "Estornos e encargos 0.00"], Celulas(1));
+        Assert.Equal(["Parcelados e recorrentes 0.00", "Compras do mês 38.00", "Encargos 7.00"], Celulas(0));
+        Assert.Equal(["Parcelados e recorrentes 30.00", "Compras do mês 100.00", "Encargos 0.00"], Celulas(1));
         Assert.Equal([("Você", "45.00"), ("Ana", "130.00")], Totais(fatura));
-        Assert.Equal(["Parcelados e recorrentes 30.00", "Compras do mês 150.00", "Estornos e encargos -5.00"],
+        Assert.Equal(["Parcelados e recorrentes 30.00", "Compras do mês 138.00", "Encargos 7.00"],
             Categorias(fatura));
         Assert.Equal("175.00", Decimal(fatura.GetProperty("total")));
 

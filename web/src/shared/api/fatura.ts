@@ -10,6 +10,8 @@ export type CompraSemVencimento = components['schemas']['CompraSemVencimento'];
 type EscolhaDoVencimento = components['schemas']['EscolhaDoVencimento'];
 export type Lancamento = components['schemas']['LancamentoExibido'];
 export type ResumoPessoal = components['schemas']['ResumoPessoal'];
+export type UsoDoLimite = components['schemas']['UsoDoLimite'];
+export type GrupoDeUltimasParcelas = components['schemas']['GrupoDeUltimasParcelas'];
 export type Categoria = components['schemas']['CategoriaExibida'];
 export type Responsavel = components['schemas']['Responsavel'];
 /** Um responsável já disponível ou o nome de um novo. */
@@ -19,7 +21,8 @@ export type OutrosCartoes = components['schemas']['OutrosCartoesExibido'];
 export type ParteEmOutroCartao = components['schemas']['ParteEmOutroCartao'];
 export type CadastroDeGasto = components['schemas']['CadastroDeGasto'];
 export type Revisao = components['schemas']['RevisaoExibida'];
-export type Origem = 'tudo' | 'cartoes' | 'pix-e-outros';
+/** De onde vem o que a lista mostra. `da-pessoa` só existe na aba de alguém e deixa a parte dessa pessoa. */
+export type Origem = 'tudo' | 'cartoes' | 'pix-e-outros' | 'da-pessoa';
 /** O que a ADM procura na lista. `categoria` é `todos` ou a chave de uma categoria da revisão. */
 export interface Criterios { busca: string; categoria: string; origem: Origem }
 export type DivisaoConfirmada = components['schemas']['DivisaoConfirmada'];
@@ -73,46 +76,49 @@ export async function consultarFatura(signal: AbortSignal, { mes, responsavelId,
   return responsavelId && responsavelId !== VOCE ? comLucas(fatura) : fatura;
 }
 
-export async function atualizarFatura(signal: AbortSignal) {
-  return (await escrever('/api/pluggy/atualizacoes', signal)).json() as Promise<Fatura>;
+/** As gravações respondem com a **Geral** do mês da tela. Sem `mes`, vale o inicial. */
+const noMes = (rota: string, mes?: string) => rota + (mes ? '?' + new URLSearchParams({ mes }) : '');
+
+export async function atualizarFatura(signal: AbortSignal, mes?: string) {
+  return (await escrever(noMes('/api/pluggy/atualizacoes', mes), signal)).json() as Promise<Fatura>;
 }
 
-export async function confirmarEstornoSugerido(id: string, signal: AbortSignal) {
-  return (await escrever('/api/faturas/aberta/estornos-sugeridos/' + encodeURIComponent(id), signal)).json() as Promise<Fatura>;
+export async function confirmarEstornoSugerido(id: string, signal: AbortSignal, mes?: string) {
+  return (await escrever(noMes('/api/faturas/aberta/estornos-sugeridos/' + encodeURIComponent(id), mes), signal)).json() as Promise<Fatura>;
 }
 
 /** Diz se a compra é do vencimento mostrado. `daFatura` nulo desfaz a resposta. */
-export function responderVencimento(id: string, escolha: EscolhaDoVencimento, signal: AbortSignal) {
+export function responderVencimento(id: string, escolha: EscolhaDoVencimento, signal: AbortSignal, mes?: string) {
   return comPrazo(signal, limite => escrever(
-    '/api/faturas/aberta/sem-vencimento/' + encodeURIComponent(id), limite, 'POST', escolha));
+    noMes('/api/faturas/aberta/sem-vencimento/' + encodeURIComponent(id), mes), limite, 'POST', escolha));
 }
 
-export function atribuirResponsavel(id: string, escolha: EscolhaDeResponsavel, signal: AbortSignal) {
+export function atribuirResponsavel(id: string, escolha: EscolhaDeResponsavel, signal: AbortSignal, mes?: string) {
   return comPrazo(signal, limite => escrever(
-    '/api/faturas/aberta/lancamentos/' + encodeURIComponent(id) + '/atribuicao', limite, 'POST', escolha));
+    noMes('/api/faturas/aberta/lancamentos/' + encodeURIComponent(id) + '/atribuicao', mes), limite, 'POST', escolha));
 }
 
 const rotaDasParcelas = (id: string) => '/api/faturas/aberta/lancamentos/' + encodeURIComponent(id) + '/parcelas';
 
 /** Repetir o mesmo pedido devolve a confirmação já gravada. */
-export function editarParcelas(id: string, pedido: PedidoDeParcelas, signal: AbortSignal) {
-  return comPrazo<OperacaoDeParcelas>(signal, limite => escrever(rotaDasParcelas(id), limite, 'POST', pedido));
+export function editarParcelas(id: string, pedido: PedidoDeParcelas, signal: AbortSignal, mes?: string) {
+  return comPrazo<OperacaoDeParcelas>(signal, limite => escrever(noMes(rotaDasParcelas(id), mes), limite, 'POST', pedido));
 }
 
 /** Restaura todas as parcelas da operação ou nenhuma. Repetir devolve o desfazimento já gravado. */
-export function desfazerParcelas(operacao: string, signal: AbortSignal) {
+export function desfazerParcelas(operacao: string, signal: AbortSignal, mes?: string) {
   return comPrazo<OperacaoDeParcelas>(signal, limite => escrever(
-    '/api/faturas/aberta/operacoes-de-parcelas/' + encodeURIComponent(operacao) + '/desfazer', limite));
+    noMes('/api/faturas/aberta/operacoes-de-parcelas/' + encodeURIComponent(operacao) + '/desfazer', mes), limite));
 }
 
-export function dividirLancamento(id: string, escolha: EscolhaDeDivisao, signal: AbortSignal) {
+export function dividirLancamento(id: string, escolha: EscolhaDeDivisao, signal: AbortSignal, mes?: string) {
   return comPrazo<DivisaoConfirmada>(signal, limite => escrever(
-    '/api/faturas/aberta/lancamentos/' + encodeURIComponent(id) + '/divisao', limite, 'POST', escolha));
+    noMes('/api/faturas/aberta/lancamentos/' + encodeURIComponent(id) + '/divisao', mes), limite, 'POST', escolha));
 }
 
-export function desfazerDivisao(id: string, pedido: DesfazimentoDaDivisao, signal: AbortSignal) {
+export function desfazerDivisao(id: string, pedido: DesfazimentoDaDivisao, signal: AbortSignal, mes?: string) {
   return comPrazo<DivisaoConfirmada>(signal, limite => escrever(
-    '/api/faturas/aberta/lancamentos/' + encodeURIComponent(id) + '/divisao/desfazer', limite, 'POST', pedido));
+    noMes('/api/faturas/aberta/lancamentos/' + encodeURIComponent(id) + '/divisao/desfazer', mes), limite, 'POST', pedido));
 }
 
 /** A resposta só confirma a gravação. Quem chama consulta de novo a visão ativa. */
@@ -122,8 +128,8 @@ export function classificarLancamento(id: string, escolha: EscolhaDeTipo, signal
 }
 
 /** Repetir o mesmo cadastro, com o mesmo ID, confirma o gasto sem gravar de novo. */
-export function cadastrarGasto(gasto: CadastroDeGasto, signal: AbortSignal) {
-  return comPrazo(signal, limite => escrever('/api/pix-e-outros', limite, 'POST', gasto));
+export function cadastrarGasto(gasto: CadastroDeGasto, signal: AbortSignal, mes?: string) {
+  return comPrazo(signal, limite => escrever(noMes('/api/pix-e-outros', mes), limite, 'POST', gasto));
 }
 
 /** Cadastra uma pessoa sem atribuir nada a ela. */
@@ -132,21 +138,21 @@ export function cadastrarResponsavel(nome: string, signal: AbortSignal) {
 }
 
 /** Volta um gasto que se repete e os próximos ao que eram antes da edição que gravou esta versão. */
-export function desfazerAlcance(id: string, pedido: DesfazimentoDoAlcance, signal: AbortSignal) {
-  return comPrazo(signal, limite => escrever('/api/pix-e-outros/' + encodeURIComponent(id) + '/alcance/desfazer', limite, 'POST', pedido));
+export function desfazerAlcance(id: string, pedido: DesfazimentoDoAlcance, signal: AbortSignal, mes?: string) {
+  return comPrazo(signal, limite => escrever(noMes('/api/pix-e-outros/' + encodeURIComponent(id) + '/alcance/desfazer', mes), limite, 'POST', pedido));
 }
 
 /** Remover e restaurar aceitam repetição. O gasto restaurado volta com o mesmo responsável, a mesma divisão e, se for o caso, a repetição. */
-export function removerGasto(id: string, pedido: RemocaoDoGasto, signal: AbortSignal) {
-  return comPrazo(signal, limite => escrever('/api/pix-e-outros/' + encodeURIComponent(id) + '/remover', limite, 'POST', pedido));
+export function removerGasto(id: string, pedido: RemocaoDoGasto, signal: AbortSignal, mes?: string) {
+  return comPrazo(signal, limite => escrever(noMes('/api/pix-e-outros/' + encodeURIComponent(id) + '/remover', mes), limite, 'POST', pedido));
 }
 
-export function restaurarGasto(id: string, signal: AbortSignal) {
-  return comPrazo(signal, limite => escrever('/api/pix-e-outros/' + encodeURIComponent(id) + '/restaurar', limite));
+export function restaurarGasto(id: string, signal: AbortSignal, mes?: string) {
+  return comPrazo(signal, limite => escrever(noMes('/api/pix-e-outros/' + encodeURIComponent(id) + '/restaurar', mes), limite));
 }
 
-export async function desfazerEstorno(id: string, signal: AbortSignal) {
-  return (await escrever('/api/faturas/aberta/estornos-sugeridos/' + encodeURIComponent(id), signal, 'DELETE')).json() as Promise<Fatura>;
+export async function desfazerEstorno(id: string, signal: AbortSignal, mes?: string) {
+  return (await escrever(noMes('/api/faturas/aberta/estornos-sugeridos/' + encodeURIComponent(id), mes), signal, 'DELETE')).json() as Promise<Fatura>;
 }
 
 export type PedidoDePrevia = components['schemas']['PedidoDePrevia'];
@@ -159,10 +165,10 @@ export function prepararLote(pedido: PedidoDePrevia, signal: AbortSignal) {
   return comPrazo<PreviaDoLote>(signal, limite => escrever(rotaDoLote + '/previa', limite, 'POST', pedido));
 }
 
-export function gravarLote(pedido: ConfirmacaoDoLote, signal: AbortSignal) {
-  return comPrazo<OperacaoDeParcelas>(signal, limite => escrever(rotaDoLote, limite, 'POST', pedido));
+export function gravarLote(pedido: ConfirmacaoDoLote, signal: AbortSignal, mes?: string) {
+  return comPrazo<OperacaoDeParcelas>(signal, limite => escrever(noMes(rotaDoLote, mes), limite, 'POST', pedido));
 }
 
-export function desfazerLote(id: string, signal: AbortSignal) {
-  return comPrazo<OperacaoDeParcelas>(signal, limite => escrever(rotaDoLote + '/' + encodeURIComponent(id) + '/desfazer', limite));
+export function desfazerLote(id: string, signal: AbortSignal, mes?: string) {
+  return comPrazo<OperacaoDeParcelas>(signal, limite => escrever(noMes(rotaDoLote + '/' + encodeURIComponent(id) + '/desfazer', mes), limite));
 }

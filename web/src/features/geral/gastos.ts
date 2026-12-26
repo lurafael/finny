@@ -1,4 +1,4 @@
-import type { Fatura, Lancamento } from '../../shared/api/fatura';
+import type { Fatura, Lancamento, Origem } from '../../shared/api/fatura';
 
 export const PIX_E_OUTROS = 'Pix e outros';
 export const EM_OUTROS_CARTOES = 'Em outros cartões';
@@ -7,6 +7,15 @@ type ForaDaFatura = Pick<Fatura, 'pixEOutros' | 'outrosCartoes'>;
 
 /** O nome do que fica à parte da fatura. Na aba de uma pessoa, ele reúne também a parte dela em outros cartões. */
 export const nomeDoGrupo = ({ outrosCartoes }: ForaDaFatura) => outrosCartoes ? 'Outros cartões e Pix' : PIX_E_OUTROS;
+
+/** As opções da lista. Na aba de uma pessoa, a escolha é entre tudo e só o que cabe a ela. Na Geral, a origem só aparece com algo à parte da fatura. */
+export function origensDe(fatura: Fatura, responsavelId?: string): [Origem, string][] {
+  if (responsavelId) {
+    const nome = fatura.abas?.find(({ id }) => id === responsavelId)?.nome;
+    return [['tudo', 'Tudo'], ['da-pessoa', !nome || nome === 'Você' ? 'Somente meus lançamentos' : `Somente de ${nome}`]];
+  }
+  return temGastos(fatura) ? [['tudo', 'Tudo'], ['cartoes', 'Cartões'], ['pix-e-outros', PIX_E_OUTROS]] : [];
+}
 
 /** O que o aviso e as ações precisam saber de um gasto que pode já ter saído da lista. */
 export type Gasto = Pick<Lancamento, 'id' | 'descricao'>;

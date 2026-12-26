@@ -33,6 +33,7 @@ builder.Services.AddScoped<ILeiturasFatura>(sp => sp.GetRequiredService<Leituras
 builder.Services.AddScoped<ConsultarFaturas>();
 builder.Services.AddScoped<ConsultarCartoes>();
 builder.Services.AddScoped<IVinculosDeCartao, VinculosDeCartao>();
+builder.Services.AddScoped<ILimitesDosResponsaveis, LimitesDosResponsaveis>();
 builder.Services.AddScoped<ICadastroDeResponsaveis, CadastroDeResponsaveis>();
 builder.Services.AddScoped<ImportarCobrancas>();
 builder.Services.AddScoped<EditarParcelas>();

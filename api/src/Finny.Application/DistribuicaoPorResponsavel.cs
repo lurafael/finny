@@ -16,9 +16,12 @@ public sealed class DistribuicaoPorResponsavel(LeituraPersistida leitura, IReadO
 
     public bool EstaDividida(Ocorrencia compra) => leitura.Divisoes.ContainsKey(compra.Id);
 
+    /// <summary>A compra que o estorno devolve ou nulo quando o Finny não sabe qual é.</summary>
+    public Ocorrencia? CompraEstornada(Ocorrencia estorno) => comprasEstornadas.GetValueOrDefault(estorno.Id);
+
     /// <summary>
     /// A compra segue a escolha da ADM, inteira ou em duas partes. O estorno ou encargo que ela atribuiu fica com a pessoa
-    /// escolhida. Sem essa escolha, o estorno segue a parcela que ele devolve, na mesma proporção, e o restante fica com Você.
+    /// escolhida. Sem essa escolha, o estorno segue a parcela que ele devolve, na mesma proporção, e o restante fica com quem tinha o cartão na chegada.
     /// </summary>
     public IReadOnlyList<ParteDoResponsavel> Partes(Ocorrencia item)
     {
@@ -26,8 +29,8 @@ public sealed class DistribuicaoPorResponsavel(LeituraPersistida leitura, IReadO
         var ehCompra = item.Cobranca.Natureza == Natureza.Compra;
         if (!ehCompra && Atribuicao(item) is { Propria: true } escolhida)
             return [new(Encontrar(escolhida.ResponsavelId), centavos)];
-        var compra = ehCompra ? item : comprasEstornadas.GetValueOrDefault(item.Id);
-        if (compra is null) return [new(Responsavel.Voce, centavos)];
+        var compra = ehCompra ? item : CompraEstornada(item);
+        if (compra is null) return [new(Encontrar(Atribuicao(item).ResponsavelId), centavos)];
         if (!leitura.Divisoes.TryGetValue(compra.Id, out var divisao))
             return [new(Encontrar(Atribuicao(compra).ResponsavelId), centavos)];
 
@@ -38,6 +41,10 @@ public sealed class DistribuicaoPorResponsavel(LeituraPersistida leitura, IReadO
 
     public IReadOnlyList<ParteDoResponsavel> PartesNoTotal(Ocorrencia item) =>
         item.OcultaDoTotal ? [] : Partes(item);
+
+    /// <summary>Quanto de cada ocorrência cabe à pessoa, mesmo oculta do total. Nulo quando ela não tem parte ou não há pessoa.</summary>
+    public Func<Ocorrencia, decimal?> ParteDe(Guid? pessoa) => item =>
+        Partes(item).FirstOrDefault(parte => parte.Responsavel.Id == pessoa)?.Centavos;
 
     /// <summary>Os nomes de quem responde pela ocorrência, como <c>Você e Gabi</c>.</summary>
     public string Nomes(Ocorrencia item) => string.Join(" e ", Partes(item).Select(parte => parte.Responsavel.Nome));

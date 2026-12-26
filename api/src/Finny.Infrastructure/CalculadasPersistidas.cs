@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Finny.Infrastructure;
 
 /// <summary>Grava as parcelas de <see cref="ParcelasCalculadas"/> e passa a linha delas para o banco quando ele as envia.</summary>
-internal sealed class CalculadasPersistidas(BancoFinny banco, ContaId conta)
+internal sealed class CalculadasPersistidas(BancoFinny banco, ContaId conta, ResponsavelNaChegada chegada)
 {
     public static CalculadaSalva[] Salvas(IEnumerable<CobrancaPersistida> cobrancas) =>
         [.. cobrancas.Where(item => item.Calculada).Select(item => new CalculadaSalva(item.Id, item.CompraChave, item.ParaDominio().Cobranca, item.Desfecho is not null))];
@@ -111,7 +111,7 @@ internal sealed class CalculadasPersistidas(BancoFinny banco, ContaId conta)
         item.TotalParcelas = cobranca.TotalParcelas;
     }
 
-    /// <summary>O responsável, a divisão e o tipo da parcela anterior. A anterior sem edição não deixa nada.</summary>
+    /// <summary>O responsável, a divisão e o tipo da parcela anterior. Sem atribuição na anterior, vale o responsável do cartão.</summary>
     private async Task HerdarEdicoesAsync(List<(CobrancaPersistida Nova, Guid Anterior)> novas, CancellationToken cancelamento)
     {
         if (novas.Count == 0) return;
@@ -125,6 +125,8 @@ internal sealed class CalculadasPersistidas(BancoFinny banco, ContaId conta)
         {
             if (atribuicoes.TryGetValue(anterior, out var atribuicao))
                 banco.Atribuicoes.Add(new() { ContaId = conta.Valor, LancamentoId = nova.Id, ResponsavelId = atribuicao.ResponsavelId, Versao = 1 });
+            else
+                chegada.Atribuir(nova);
             if (divisoes.TryGetValue(anterior, out var divisao) && divisao.ParaDominio().ParaValor(nova.Centavos) is { } partes)
                 banco.Divisoes.Add(new()
                 {

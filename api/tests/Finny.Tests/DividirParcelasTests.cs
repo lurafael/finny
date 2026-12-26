@@ -161,9 +161,8 @@ public sealed partial class AtribuirCompraApiTests
         Assert.Equal(["Você", "Ana", "Bia"], Nomes(repetida.GetProperty("fatura")));
     }
 
-    [Theory(DisplayName = "PAR-12 uma parcela alterada ou fechada impede desfazer qualquer uma")]
+    [Theory(DisplayName = "PAR-12 uma parcela alterada ou uma leitura incompleta impede desfazer qualquer uma")]
     [InlineData("revisada")]
-    [InlineData("fechou")]
     [InlineData("valor")]
     [InlineData("parcial")]
     public async Task RecusarDesfazerLote(string caso)
@@ -174,7 +173,6 @@ public sealed partial class AtribuirCompraApiTests
         if (caso == "revisada") await Desfazer(cliente, Linha(operacao.GetProperty("fatura"), "Loja Teste 03/04"));
         else
         {
-            if (caso == "fechou") origem.Ciclos = [Ciclo(Dezembro) with { Aberto = false }, Ciclo(Janeiro)];
             if (caso == "valor") origem.Cobrancas = [Parcela(3), Seguinte() with { Centavos = 1002 }];
             origem.Completa = caso != "parcial";
             await Importar(cliente);

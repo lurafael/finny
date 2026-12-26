@@ -45,7 +45,7 @@ public static class DividirLancamento
 
     /// <summary>A compra continua elegível, com a versão e o valor que a ADM estava vendo.</summary>
     public static bool PodeGravar(LeituraPersistida leitura, Guid lancamento, int versao, long valorCentavos) =>
-        AtribuirCompra.EstaNoRecorte(leitura, lancamento) &&
+        AtribuirCompra.PodeEditar(leitura, lancamento) &&
         leitura.Atribuicoes.GetValueOrDefault(lancamento, Atribuicao.Inicial).Versao == versao &&
         leitura.Cobrancas.Any(item => item.Id == lancamento && item.Cobranca.Centavos == valorCentavos);
 }

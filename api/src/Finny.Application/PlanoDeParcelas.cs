@@ -18,7 +18,7 @@ public sealed record AlvoDaSerie(Ocorrencia Ocorrencia, EstadoDaParcela Atual, E
 public sealed record AlvoGravado(Guid LancamentoId, string Mes, long Centavos, int Versao);
 
 /// <summary>
-/// O que a edição grava em cada parcela aberta da compra, no lugar do ajuste que ela já tiver. <c>Novo</c> é o
+/// O que a edição grava na parcela escolhida e em cada parcela aberta da compra, no lugar do ajuste que ela já tiver. <c>Novo</c> é o
 /// responsável que ainda precisa de cadastro.
 /// </summary>
 public sealed record PlanoDeParcelas(IReadOnlyList<AlvoDaSerie> Alvos, Responsavel? Novo)
@@ -34,8 +34,8 @@ public sealed record PlanoDeParcelas(IReadOnlyList<AlvoDaSerie> Alvos, Responsav
         var destino = edicao.Acao == EdicaoDeParcelas.Atribuir
             ? AtribuirCompra.Resolver(edicao.Escolha, leitura.Responsaveis) : null;
         if (!PessoasExistem(leitura, edicao, destino)) return RespostaDeParcelas<PlanoDeParcelas>.NaoEncontrada;
-        if (!AtribuirCompra.EstaNoRecorte(leitura, ancora))
-            return Recusar("Esta compra não pode mais ser editada na fatura em aberto.");
+        if (LancamentosEditaveis.EmMesIndisponivel(leitura, ancora)) return RespostaDeParcelas<PlanoDeParcelas>.NaoEncontrada;
+        if (!AtribuirCompra.PodeEditar(leitura, ancora)) return Recusar("Esta compra não pode mais ser editada.");
         if (Versao(leitura, ancora) != pedido.Versao || !AceitaAcao(Estado(leitura, ancora), edicao))
             return Recusar("Esta parcela mudou. Cancele e escolha de novo.");
         var alcance = AlvosEditaveis(leitura, referencia, atualizacaoEmAndamento);
@@ -54,6 +54,7 @@ public sealed record PlanoDeParcelas(IReadOnlyList<AlvoDaSerie> Alvos, Responsav
         static RespostaDeParcelas<PlanoDeParcelas> Recusar(string motivo) => RespostaDeParcelas<PlanoDeParcelas>.Conflito(motivo);
     }
 
+    /// <summary>A parcela escolhida, mesmo com a fatura fechada, e as que estão em faturas abertas. As outras fechadas ficam como estão.</summary>
     internal static (Ocorrencia[]? Itens, string? Motivo) AlvosEditaveis(
         LeituraPersistida leitura, Ocorrencia referencia, bool atualizacaoEmAndamento)
     {
@@ -67,7 +68,7 @@ public sealed record PlanoDeParcelas(IReadOnlyList<AlvoDaSerie> Alvos, Responsav
         if (serie.Parcelas.Any(item => item.Situacao == SituacaoDaParcela.Conflitante))
             return (null, "O banco informou a mesma fatura como aberta e fechada. Atualize os dados do banco e tente de novo.");
 
-        return (serie.Parcelas.Where(item => item.Situacao == SituacaoDaParcela.Editavel)
+        return (serie.Parcelas.Where(item => item.Situacao == SituacaoDaParcela.Editavel || item.Ocorrencia.Id == referencia.Id)
             .Select(item => item.Ocorrencia).ToArray(), null);
     }
 
@@ -76,10 +77,11 @@ public sealed record PlanoDeParcelas(IReadOnlyList<AlvoDaSerie> Alvos, Responsav
     {
         if (atualizacaoEmAndamento) return Atualizando;
         var cobrancas = leitura.Cobrancas.ToDictionary(item => item.Id);
+        var editaveis = LancamentosEditaveis.De(leitura).Select(item => item.Id).ToHashSet();
         foreach (var alvo in alvos)
         {
             if (!cobrancas.TryGetValue(alvo.LancamentoId, out var item) ||
-                SerieDeParcelas.Situar(leitura, item) != SituacaoDaParcela.Editavel ||
+                (SerieDeParcelas.Situar(leitura, item) != SituacaoDaParcela.Editavel && !editaveis.Contains(item.Id)) ||
                 !SerieDeParcelas.TemCoberturaCompleta(leitura, item.Cobranca))
                 return "Uma das parcelas não pode mais ser editada.";
             if (item.Cobranca.Mes != alvo.Mes || item.Cobranca.Centavos != alvo.Centavos ||

@@ -217,20 +217,6 @@ test('14 a categoria sem linhas esconde o grupo, e Ver limpa o filtro', async ({
   await expect(page.getByRole('group', { name: 'Categoria' }).getByRole('button', { name: /^Todos/ })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('15 a origem Outros cartões e Pix aparece sem Pix no mês e separa as linhas', async ({ page }) => {
-  const servidor = new Servidor();
-  servidor.pix = null;
-  await servidor.instalar(page);
-  const origens = page.getByRole('group', { name: 'Origem' }).getByRole('button');
-  await expect(origens).toHaveText(['Tudo', 'Cartões', 'Outros cartões e Pix']);
-  await origens.nth(2).click();
-  await expect(page.locator('.situacao-revisao')).toContainText('Mostrando 2 de 3 lançamentos · Outros cartões e Pix R$ 109,85');
-  await expect(page.locator('.banco:not(.grupo-pix)')).toHaveCount(0);
-  await origens.nth(1).click();
-  await expect(page.locator('.situacao-revisao')).toContainText('Mostrando 1 de 3 lançamentos · subtotal visível na fatura R$ 50,00');
-  await expect(grupo(page)).toHaveCount(0);
-});
-
 test('15 a fatura zerada da pessoa continua com o estilo de zerada quando só há compras em outros cartões', async ({ page }) => {
   const servidor = new Servidor();
   servidor.semTotalDaMae = true;

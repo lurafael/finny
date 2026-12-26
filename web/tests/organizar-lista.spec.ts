@@ -65,11 +65,11 @@ class Servidor {
       expiraEm: new Date(Date.now() + 3_600_000).toISOString(), antifalsificacao: 'token' } }));
     await page.route('**/api/faturas/aberta*', route =>
       route.fulfill({ json: this.fatura(new URL(route.request().url()).searchParams.get('busca') ?? '') }));
-    await page.route('**/estornos-sugeridos/estorno-1', route => {
+    await page.route('**/estornos-sugeridos/estorno-1*', route => {
       this.confirmado = route.request().method() === 'POST';
       return route.fulfill({ json: this.fatura() });
     });
-    await page.route('**/lancamentos/restaurante/atribuicao', route => {
+    await page.route('**/lancamentos/restaurante/atribuicao*', route => {
       if (this.falhar) return route.fulfill({ status: 400 });
       this.dono = gabi;
       return route.fulfill({ json: this.fatura() });

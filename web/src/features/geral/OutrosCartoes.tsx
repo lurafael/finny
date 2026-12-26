@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { Fatura, OutrosCartoes, ParteEmOutroCartao, PixEOutros } from '../../shared/api/fatura';
 import { Seta } from '../../shared/ui/Menu';
 import { Bolinhas, idsDoNome } from '../../shared/ui/Pessoa';
-import { ListaComDatas, ResponsavelFixo, Valor, type AcoesDaFatura } from './CartaoDaFatura';
+import { CompraInteira, ListaComDatas, ResponsavelFixo, Valor, type AcoesDaFatura } from './CartaoDaFatura';
 import { EM_OUTROS_CARTOES, PIX_E_OUTROS } from './gastos';
 import type { Escolhas } from './ListaPorBanco';
 import { LancamentosDePixEOutros } from './PixEOutros';
@@ -64,7 +64,7 @@ function LinhaDaParte({ parte, acoes, data }: { parte: ParteEmOutroCartao; acoes
       {data}
       <div className="lanc-nome">
         <span className="lancamento-nome">{parte.descricao}</span>
-        {parte.valorDaCompra && <div className="lancamento-info"><span>Compra de <strong>{parte.valorDaCompra.formatado}</strong></span></div>}
+        {parte.valorDaCompra && <CompraInteira valor={parte.valorDaCompra} />}
         <div className="lancamento-info"><span>{parte.cartao}</span>{!parte.dia && <span>{parte.data}</span>}</div>
       </div>
       <Valor valor={parte.valor} />

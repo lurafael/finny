@@ -7,6 +7,10 @@ namespace Finny.Api;
 
 public sealed record ContaLocal(ContaId Id);
 
+/// <summary>
+/// A consulta da fatura e as edições dela. Toda edição que devolve a fatura aceita <c>mes</c>, que é o da tela, e responde com
+/// a Geral dele. Sem <c>mes</c>, vale o inicial.
+/// </summary>
 [ApiController]
 public sealed partial class FaturaController(ContaLocal conta, ConsultarFaturas consultar, AtualizacoesEmAndamento atualizacoes,
     ILeiturasFatura leituras, EditarParcelas editarParcelas, Finny.Infrastructure.LeiturasFatura lotes,
@@ -18,14 +22,12 @@ public sealed partial class FaturaController(ContaLocal conta, ConsultarFaturas 
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<FaturaAberta>> Consultar([FromQuery] string? busca, [FromQuery] string? categoria,
-        [FromQuery] Guid? responsavelId, [FromQuery] string[]? cartaoId, [FromQuery] string? origem, [FromQuery] string? mes,
+        [FromQuery] Guid? responsavelId, [FromQuery] string[]? cartaoId, [FromQuery] string? origem, [FromQuery, MesValido] string? mes,
         CancellationToken cancelamento)
     {
-        if (MesesDaFatura.Recusar(mes) is { } mesInvalido) return Recusar(mesInvalido);
-        if (CriteriosDaRevisao.Recusar(categoria, origem) is { } recusa) return Recusar(recusa);
+        if (CriteriosDaRevisao.Recusar(categoria, origem, responsavelId) is { } recusa) return Recusar(recusa);
         var criterios = CriteriosDaRevisao.Ler(busca, categoria, origem);
-        var recorte = new RecorteDaFatura(responsavelId, cartaoId is { Length: > 0 } ? cartaoId : null,
-            string.IsNullOrEmpty(mes) ? null : mes);
+        var recorte = new RecorteDaFatura(responsavelId, cartaoId is { Length: > 0 } ? cartaoId : null, mes);
         var consulta = await consultar.ExecutarAsync(conta.Id, recorte, criterios, cancelamento);
         switch (consulta.Resultado)
         {
@@ -47,10 +49,10 @@ public sealed partial class FaturaController(ContaLocal conta, ConsultarFaturas 
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<FaturaAberta>> ConfirmarEstorno(Guid id, CancellationToken cancelamento)
+    public async Task<ActionResult<FaturaAberta>> ConfirmarEstorno(Guid id, [FromQuery, MesValido] string? mes, CancellationToken cancelamento)
     {
         if (!await leituras.ConfirmarEstornoAsync(conta.Id, id, cancelamento)) return Conflict();
-        return await consultar.ExecutarAsync(conta.Id, cancelamento);
+        return await consultar.ExecutarAsync(conta.Id, mes, cancelamento);
     }
 
     [HttpDelete("/api/faturas/aberta/estornos-sugeridos/{id:guid}")]
@@ -58,13 +60,13 @@ public sealed partial class FaturaController(ContaLocal conta, ConsultarFaturas 
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<FaturaAberta>> DesfazerEstorno(Guid id, CancellationToken cancelamento)
+    public async Task<ActionResult<FaturaAberta>> DesfazerEstorno(Guid id, [FromQuery, MesValido] string? mes, CancellationToken cancelamento)
     {
         if (!await leituras.DesfazerEstornoAsync(conta.Id, id, cancelamento)) return Conflict();
-        return await consultar.ExecutarAsync(conta.Id, cancelamento);
+        return await consultar.ExecutarAsync(conta.Id, mes, cancelamento);
     }
 
-    /// <summary>Diz se uma compra que o banco enviou sem vencimento é da fatura em aberto, ou desfaz a resposta.</summary>
+    /// <summary>Diz se uma compra que o banco enviou sem vencimento é da fatura do mês inicial, ou desfaz a resposta.</summary>
     [HttpPost("/api/faturas/aberta/sem-vencimento/{id:guid}")]
     [ProducesResponseType<FaturaAberta>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -72,12 +74,12 @@ public sealed partial class FaturaController(ContaLocal conta, ConsultarFaturas 
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<FaturaAberta>> ResponderVencimento(
-        Guid id, EscolhaDoVencimento escolha, CancellationToken cancelamento) =>
+        Guid id, EscolhaDoVencimento escolha, [FromQuery, MesValido] string? mes, CancellationToken cancelamento) =>
         await leituras.ResponderVencimentoAsync(conta.Id, id, escolha, cancelamento) switch
         {
             ResultadoDaAtribuicao.NaoEncontrada => NotFound(),
             ResultadoDaAtribuicao.Conflito => Conflict(),
-            _ => await consultar.ExecutarAsync(conta.Id, cancelamento),
+            _ => await consultar.ExecutarAsync(conta.Id, mes, cancelamento),
         };
 
     [HttpPost("/api/faturas/aberta/lancamentos/{id:guid}/atribuicao")]
@@ -88,7 +90,7 @@ public sealed partial class FaturaController(ContaLocal conta, ConsultarFaturas 
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<FaturaAberta>> Atribuir(
-        Guid id, EscolhaDeResponsavel escolha, CancellationToken cancelamento)
+        Guid id, EscolhaDeResponsavel escolha, [FromQuery, MesValido] string? mes, CancellationToken cancelamento)
     {
         if (AtribuirCompra.Recusar(escolha) is { } recusa)
         {
@@ -100,7 +102,7 @@ public sealed partial class FaturaController(ContaLocal conta, ConsultarFaturas 
             ResultadoDaAtribuicao.FaltaAlcance => Recusar(AlcanceDoGasto.Recusa),
             ResultadoDaAtribuicao.NaoEncontrada => NotFound(),
             ResultadoDaAtribuicao.Conflito => Conflict(),
-            _ => await consultar.ExecutarAsync(conta.Id, cancelamento),
+            _ => await consultar.ExecutarAsync(conta.Id, mes, cancelamento),
         };
     }
 
@@ -112,14 +114,14 @@ public sealed partial class FaturaController(ContaLocal conta, ConsultarFaturas 
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<DivisaoConfirmada>> Dividir(
-        Guid id, EscolhaDeDivisao escolha, CancellationToken cancelamento)
+        Guid id, EscolhaDeDivisao escolha, [FromQuery, MesValido] string? mes, CancellationToken cancelamento)
     {
         if (DividirLancamento.Recusar(escolha) is { } recusa)
         {
             ModelState.AddModelError(recusa.Campo, recusa.Motivo);
             return ValidationProblem();
         }
-        return await Responder(await leituras.DividirAsync(conta.Id, id, escolha, cancelamento), cancelamento);
+        return await Responder(await leituras.DividirAsync(conta.Id, id, escolha, cancelamento), mes, cancelamento);
     }
 
     /// <summary>Desfaz a divisão como ela foi feita: só neste lançamento ou nas parcelas divididas junto com ele.</summary>
@@ -131,16 +133,16 @@ public sealed partial class FaturaController(ContaLocal conta, ConsultarFaturas 
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<DivisaoConfirmada>> DesfazerDivisao(
-        Guid id, DesfazimentoDaDivisao pedido, CancellationToken cancelamento) =>
-        await Responder(await leituras.DesfazerDivisaoAsync(conta.Id, id, pedido, cancelamento), cancelamento);
+        Guid id, DesfazimentoDaDivisao pedido, [FromQuery, MesValido] string? mes, CancellationToken cancelamento) =>
+        await Responder(await leituras.DesfazerDivisaoAsync(conta.Id, id, pedido, cancelamento), mes, cancelamento);
 
     private async Task<ActionResult<DivisaoConfirmada>> Responder(
-        GravacaoDaDivisao gravacao, CancellationToken cancelamento) => gravacao.Resultado switch
+        GravacaoDaDivisao gravacao, string? mes, CancellationToken cancelamento) => gravacao.Resultado switch
         {
             ResultadoDaAtribuicao.FaltaAlcance => Recusar(AlcanceDoGasto.Recusa),
             ResultadoDaAtribuicao.NaoEncontrada => NotFound(),
             ResultadoDaAtribuicao.Conflito => Conflict(),
-            _ => new DivisaoConfirmada(gravacao.Versao, gravacao.Quantidade, await consultar.ExecutarAsync(conta.Id, cancelamento),
+            _ => new DivisaoConfirmada(gravacao.Versao, gravacao.Quantidade, await consultar.ExecutarAsync(conta.Id, mes, cancelamento),
                 gravacao.ComProximos),
         };
 
@@ -172,7 +174,7 @@ public sealed partial class FaturaController(ContaLocal conta, ConsultarFaturas 
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<FaturaAberta>> CadastrarGasto(CadastroDeGasto gasto, CancellationToken cancelamento)
+    public async Task<ActionResult<FaturaAberta>> CadastrarGasto(CadastroDeGasto gasto, [FromQuery, MesValido] string? mes, CancellationToken cancelamento)
     {
         var gravacao = await leituras.CadastrarGastoAsync(conta.Id, gasto, cancelamento);
         if (gravacao.Recusa is { } recusa) return Recusar(recusa);
@@ -180,7 +182,7 @@ public sealed partial class FaturaController(ContaLocal conta, ConsultarFaturas 
         {
             ResultadoDaAtribuicao.NaoEncontrada => NotFound(),
             ResultadoDaAtribuicao.Conflito => Conflict(),
-            _ => await consultar.ExecutarAsync(conta.Id, cancelamento),
+            _ => await consultar.ExecutarAsync(conta.Id, mes, cancelamento),
         };
     }
 
@@ -192,12 +194,12 @@ public sealed partial class FaturaController(ContaLocal conta, ConsultarFaturas 
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<FaturaAberta>> DesfazerAlcance(Guid id, DesfazimentoDoAlcance pedido, CancellationToken cancelamento) =>
+    public async Task<ActionResult<FaturaAberta>> DesfazerAlcance(Guid id, DesfazimentoDoAlcance pedido, [FromQuery, MesValido] string? mes, CancellationToken cancelamento) =>
         await leituras.DesfazerAlcanceAsync(conta.Id, id, pedido.Versao, cancelamento) switch
         {
             ResultadoDaAtribuicao.NaoEncontrada => NotFound(),
             ResultadoDaAtribuicao.Conflito => Conflict(),
-            _ => await consultar.ExecutarAsync(conta.Id, cancelamento),
+            _ => await consultar.ExecutarAsync(conta.Id, mes, cancelamento),
         };
 
     [HttpPost("/api/pix-e-outros/{id:guid}/remover")]
@@ -207,14 +209,14 @@ public sealed partial class FaturaController(ContaLocal conta, ConsultarFaturas 
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<FaturaAberta>> RemoverGasto(Guid id,
-        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] RemocaoDoGasto? pedido, CancellationToken cancelamento)
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] RemocaoDoGasto? pedido, [FromQuery, MesValido] string? mes, CancellationToken cancelamento)
     {
         if (AlcanceDoGasto.Recusar(pedido?.Alcance) is { } recusa) return Recusar(recusa);
         return await leituras.RemoverGastoAsync(conta.Id, id, pedido?.Alcance, cancelamento) switch
         {
             ResultadoDaAtribuicao.FaltaAlcance => Recusar(AlcanceDoGasto.Recusa),
             ResultadoDaAtribuicao.NaoEncontrada => NotFound(),
-            _ => await consultar.ExecutarAsync(conta.Id, cancelamento),
+            _ => await consultar.ExecutarAsync(conta.Id, mes, cancelamento),
         };
     }
 
@@ -223,10 +225,10 @@ public sealed partial class FaturaController(ContaLocal conta, ConsultarFaturas 
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<FaturaAberta>> RestaurarGasto(Guid id, CancellationToken cancelamento) =>
-        await leituras.RestaurarGastoAsync(conta.Id, id, cancelamento) ? await consultar.ExecutarAsync(conta.Id, cancelamento) : NotFound();
+    public async Task<ActionResult<FaturaAberta>> RestaurarGasto(Guid id, [FromQuery, MesValido] string? mes, CancellationToken cancelamento) =>
+        await leituras.RestaurarGastoAsync(conta.Id, id, cancelamento) ? await consultar.ExecutarAsync(conta.Id, mes, cancelamento) : NotFound();
 
-    /// <summary>Edita todas as parcelas abertas da compra ou nenhuma.</summary>
+    /// <summary>Edita a parcela escolhida e todas as abertas da compra ou nenhuma.</summary>
     [HttpPost("/api/faturas/aberta/lancamentos/{id:guid}/parcelas")]
     [ProducesResponseType<OperacaoDeParcelas>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -235,8 +237,8 @@ public sealed partial class FaturaController(ContaLocal conta, ConsultarFaturas 
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<OperacaoDeParcelas>> EditarTodasAsParcelas(
-        Guid id, PedidoDeParcelas pedido, CancellationToken cancelamento) => pedido.Recusar() is { } recusa
-            ? Recusar(recusa) : Responder(await editarParcelas.ExecutarAsync(conta.Id, id, pedido, cancelamento));
+        Guid id, PedidoDeParcelas pedido, [FromQuery, MesValido] string? mes, CancellationToken cancelamento) => pedido.Recusar() is { } recusa
+            ? Recusar(recusa) : Responder(await editarParcelas.ExecutarAsync(conta.Id, id, pedido, mes, cancelamento));
 
     /// <summary>Restaura todas as parcelas da operação ou nenhuma.</summary>
     [HttpPost("/api/faturas/aberta/operacoes-de-parcelas/{id:guid}/desfazer")]
@@ -245,8 +247,8 @@ public sealed partial class FaturaController(ContaLocal conta, ConsultarFaturas 
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
-    public async Task<ActionResult<OperacaoDeParcelas>> DesfazerParcelas(Guid id, CancellationToken cancelamento) =>
-        Responder(await editarParcelas.DesfazerAsync(conta.Id, id, cancelamento));
+    public async Task<ActionResult<OperacaoDeParcelas>> DesfazerParcelas(Guid id, [FromQuery, MesValido] string? mes, CancellationToken cancelamento) =>
+        Responder(await editarParcelas.DesfazerAsync(conta.Id, id, mes, cancelamento));
 
     private ActionResult Recusar((string Campo, string Motivo) recusa)
     {
@@ -264,8 +266,13 @@ public sealed partial class FaturaController(ContaLocal conta, ConsultarFaturas 
 
     [HttpPost("/api/pluggy/atualizacoes")]
     [ProducesResponseType<FaturaAberta>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status500InternalServerError)]
-    public Task<FaturaAberta> Atualizar(CancellationToken cancelamento) =>
-        atualizacoes.AtualizarAsync(conta.Id, cancelamento);
+    public async Task<ActionResult<FaturaAberta>> Atualizar([FromQuery, MesValido] string? mes, CancellationToken cancelamento)
+    {
+        // Quem pede durante uma atualização espera a mesma, que traz o mês inicial. Outro mês é lido depois dela.
+        var inicial = await atualizacoes.AtualizarAsync(conta.Id, cancelamento);
+        return mes is null ? inicial : await consultar.ExecutarAsync(conta.Id, mes, cancelamento);
+    }
 }

@@ -146,9 +146,19 @@
    "expand": "fill",
    "is_interactive": true
   },
-  "Finny-3-Ultimas-Parcelas.dc.html": {
+  "Finny-3-Conta-Do-Limite.dc.html": {
    "page": "g",
    "x": 1360,
+   "y": 1794,
+   "w": 1280,
+   "h": 1294,
+   "title": "3 · Visão Você, conta do limite aberta",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-3-Ultimas-Parcelas.dc.html": {
+   "page": "g",
+   "x": 2720,
    "y": 1794,
    "w": 1280,
    "h": 1459,
@@ -156,9 +166,29 @@
    "expand": "fill",
    "is_interactive": true
   },
+  "Finny-3-Somente-Meus.dc.html": {
+   "page": "g",
+   "x": 4080,
+   "y": 1794,
+   "w": 1280,
+   "h": 2709,
+   "title": "3 · Visão Você, Somente meus lançamentos",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-3-Somente-Da-Gabi.dc.html": {
+   "page": "g",
+   "x": 5440,
+   "y": 1794,
+   "w": 1280,
+   "h": 1963,
+   "title": "3 · Visão Gabi, Somente de Gabi",
+   "expand": "fill",
+   "is_interactive": true
+  },
   "Finny-3-Mais-Pessoas.dc.html": {
    "page": "g",
-   "x": 2720,
+   "x": 6800,
    "y": 1794,
    "w": 1280,
    "h": 1294,
@@ -168,7 +198,7 @@
   },
   "Finny-3-Um-Limite.dc.html": {
    "page": "g",
-   "x": 4080,
+   "x": 8160,
    "y": 1794,
    "w": 1280,
    "h": 1200,
@@ -178,7 +208,7 @@
   },
   "Finny-3-Sem-Limite.dc.html": {
    "page": "g",
-   "x": 5440,
+   "x": 9520,
    "y": 1794,
    "w": 1280,
    "h": 1516,
@@ -188,7 +218,7 @@
   },
   "Finny-3-Mae.dc.html": {
    "page": "g",
-   "x": 6800,
+   "x": 10880,
    "y": 1794,
    "w": 1280,
    "h": 1065,
@@ -198,7 +228,7 @@
   },
   "Finny-3-Geral-Parcial.dc.html": {
    "page": "g",
-   "x": 8160,
+   "x": 12240,
    "y": 1794,
    "w": 1280,
    "h": 1501,
@@ -209,7 +239,7 @@
   "Finny-3-Geral-Incompleta.dc.html": {
    "page": "g",
    "x": 0,
-   "y": 3430,
+   "y": 4623,
    "w": 1280,
    "h": 1482,
    "title": "3 · Leitura parcial, faltam cartões",
@@ -219,7 +249,7 @@
   "Finny-3e-Indisponivel.dc.html": {
    "page": "g",
    "x": 1360,
-   "y": 3430,
+   "y": 4623,
    "w": 1280,
    "h": 1088,
    "title": "3e · Falha ao carregar, total indisponível",
@@ -229,7 +259,7 @@
   "Finny-3f-Primeira-Leitura.dc.html": {
    "page": "g",
    "x": 2720,
-   "y": 3430,
+   "y": 4623,
    "w": 1280,
    "h": 900,
    "title": "3f · Primeira leitura",
@@ -239,7 +269,7 @@
   "Finny-3g-Atualizando.dc.html": {
    "page": "g",
    "x": 4080,
-   "y": 3430,
+   "y": 4623,
    "w": 1280,
    "h": 1482,
    "title": "3g · Atualizando com dados na tela",
@@ -249,7 +279,7 @@
   "Finny-3h-Sem-Lancamentos.dc.html": {
    "page": "g",
    "x": 5440,
-   "y": 3430,
+   "y": 4623,
    "w": 1280,
    "h": 905,
    "title": "3h · Fatura zerada e lista vazia",
@@ -259,7 +289,7 @@
   "Finny-3i-Estorno-A-Confirmar.dc.html": {
    "page": "g",
    "x": 0,
-   "y": 5032,
+   "y": 6225,
    "w": 1280,
    "h": 1751,
    "title": "3i · Compra agrupada, estorno a confirmar",
@@ -269,7 +299,7 @@
   "Finny-3j-Ajuste-Manual.dc.html": {
    "page": "g",
    "x": 2206,
-   "y": 5032,
+   "y": 6225,
    "w": 434,
    "h": 2901,
    "title": "3j · Compra agrupada, ajuste confirmado",
@@ -279,7 +309,7 @@
   "Finny-3k-Sem-Vencimento.dc.html": {
    "page": "g",
    "x": 2720,
-   "y": 5032,
+   "y": 6225,
    "w": 1280,
    "h": 1733,
    "title": "3k · Compras sem vencimento, esperando resposta",
@@ -796,7 +826,10 @@
   "Finny-2x-Compra-Com-Estornos.dc.html",
   "Finny-2y-Filtro-Ocultos.dc.html",
   "Finny-3c-Tudo-Fechado.dc.html",
-  "Finny-3-Ultimas-Parcelas.dc.html"
+  "Finny-3-Ultimas-Parcelas.dc.html",
+  "Finny-3-Somente-Meus.dc.html",
+  "Finny-3-Somente-Da-Gabi.dc.html",
+  "Finny-3-Conta-Do-Limite.dc.html"
  ],
  "notes": {
   "t-folha": {
@@ -821,7 +854,7 @@
    "page": "g",
    "text": "Decidir: os limites contam só os cartões da visão ou tudo o que foi atribuído à pessoa?",
    "w": 320,
-   "x": 9520,
+   "x": 13600,
    "y": 1794
   },
   "t-r": {
