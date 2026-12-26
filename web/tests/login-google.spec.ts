@@ -26,7 +26,8 @@ async function servidor(page: Page) {
       return route.fulfill({ status: 400 });
     if (caminho === '/api/auth/sessao' && api.tentativa === 'autorizada') await api.token;
     if (caminho === '/api/auth/sessao') return route.fulfill({
-      json: { estado: api.sessao, expiraEm: api.sessao === 'autenticada' ? api.expiraEm : null, antifalsificacao: `token-${api.sessao}` },
+      json: { estado: api.sessao, expiraEm: api.sessao === 'autenticada' ? api.expiraEm : null, antifalsificacao: `token-${api.sessao}`,
+        papel: api.sessao === 'autenticada' ? 'adm' : null },
     });
     if (caminho === '/api/auth/tentativas') {
       const id = `t${++api.abertas}`;

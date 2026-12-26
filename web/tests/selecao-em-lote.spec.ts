@@ -49,7 +49,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 375, height: 844 
     await page.setViewportSize(viewport);
     let atribuidas: string[] = [];
     await page.route('**/api/auth/sessao', route => route.fulfill({
-      json: { estado: 'autenticada', expiraEm: new Date(Date.now() + 3600000).toISOString(), antifalsificacao: 'token' },
+      json: { estado: 'autenticada', papel: 'adm', expiraEm: new Date(Date.now() + 3600000).toISOString(), antifalsificacao: 'token' },
     }));
     await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: fatura(atribuidas) }));
     await page.route('**/api/faturas/aberta/lancamentos/lote/previa', route => {
@@ -118,7 +118,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 375, height: 844 
     let liberarBusca: () => void = () => {};
     const aguardarBusca = new Promise<void>(resolve => { liberarBusca = resolve; });
     await page.route('**/api/auth/sessao', route => route.fulfill({
-      json: { estado: 'autenticada', expiraEm: new Date(Date.now() + 3600000).toISOString(), antifalsificacao: 'token' },
+      json: { estado: 'autenticada', papel: 'adm', expiraEm: new Date(Date.now() + 3600000).toISOString(), antifalsificacao: 'token' },
     }));
     await page.route('**/api/faturas/aberta*', async route => {
       const parametros = new URL(route.request().url()).searchParams;
@@ -197,7 +197,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 375, height: 844 
       selecao: { ...estorno.selecao, centavos: -4870, ehCompra: false } });
     let enviados: string[] = [];
     await page.route('**/api/auth/sessao', route => route.fulfill({
-      json: { estado: 'autenticada', expiraEm: new Date(Date.now() + 3600000).toISOString(), antifalsificacao: 'token' },
+      json: { estado: 'autenticada', papel: 'adm', expiraEm: new Date(Date.now() + 3600000).toISOString(), antifalsificacao: 'token' },
     }));
     await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: dados }));
     await page.route('**/api/faturas/aberta/lancamentos/lote/previa', route => {
@@ -269,7 +269,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 375, height: 844 
     let proxima = atual;
     let pedido: { acao: string; itens: { id: string }[]; responsavelId?: string } | undefined;
     await page.route('**/api/auth/sessao', route => route.fulfill({
-      json: { estado: 'autenticada', expiraEm: new Date(Date.now() + 3600000).toISOString(), antifalsificacao: 'token' },
+      json: { estado: 'autenticada', papel: 'adm', expiraEm: new Date(Date.now() + 3600000).toISOString(), antifalsificacao: 'token' },
     }));
     await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: atual }));
     await page.route('**/api/faturas/aberta/lancamentos/lote/previa', route => {
@@ -343,7 +343,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 375, height: 844 
     let ocultos = ['mercado', 'farmacia', 'livraria'];
     let pedido: { acao: string; itens: { id: string }[]; filtros: { categoria: string } } | undefined;
     await page.route('**/api/auth/sessao', route => route.fulfill({
-      json: { estado: 'autenticada', expiraEm: new Date(Date.now() + 3600000).toISOString(), antifalsificacao: 'token' },
+      json: { estado: 'autenticada', papel: 'adm', expiraEm: new Date(Date.now() + 3600000).toISOString(), antifalsificacao: 'token' },
     }));
     await page.route('**/api/faturas/aberta*', route => {
       const parametros = new URL(route.request().url()).searchParams;

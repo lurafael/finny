@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Finny.Application;
 using Finny.Infrastructure;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
@@ -26,6 +28,7 @@ internal static class AutenticacaoDoFinny
         services.AddSingleton<TentativasDeLogin>();
         services.AddSingleton<ITicketStore, TicketsNoBanco>();
         services.AddScoped<SessoesDoFinny>();
+        services.AddScoped<AlcanceDaSessao>();
         services.AddAntiforgery(antifalsificacao =>
         {
             antifalsificacao.HeaderName = "X-Finny-Antifalsificacao";
@@ -38,9 +41,11 @@ internal static class AutenticacaoDoFinny
             .Configure<ITicketStore>((cookie, tickets) => cookie.SessionStore = tickets);
         services.AddOptions<OpenIdConnectOptions>(Google).Configure<ConfiguracaoDoLogin>(ConfigurarGoogle);
 
-        // Toda rota exige a sessão da ADM, exceto as marcadas como públicas.
-        services.AddAuthorizationBuilder().SetFallbackPolicy(
-            new AuthorizationPolicyBuilder(Sessao).RequireAuthenticatedUser().Build());
+        // Toda rota exige a sessão da ADM, exceto as marcadas como públicas. Uma rota nova já nasce fechada para as outras contas.
+        services.AddAuthorization();
+        services.AddOptions<AuthorizationOptions>().Configure<ConfiguracaoDoLogin>((autorizacao, login) =>
+            autorizacao.DefaultPolicy = autorizacao.FallbackPolicy = new AuthorizationPolicyBuilder(Sessao).RequireAuthenticatedUser()
+                .RequireAssertion(pedido => login.EhAdm(pedido.User.FindFirst("sub")?.Value)).Build());
     }
 
     /// <summary>As escritas da API exigem o token antifalsificação da identidade atual.</summary>
@@ -64,11 +69,12 @@ internal static class AutenticacaoDoFinny
         cookie.SlidingExpiration = false;
         cookie.Events.OnRedirectToLogin = contexto => Responder(contexto, StatusCodes.Status401Unauthorized);
         cookie.Events.OnRedirectToAccessDenied = contexto => Responder(contexto, StatusCodes.Status403Forbidden);
-        // Uma sessão antiga deixa de valer se o operador trocar ou remover a ADM configurada.
+        // Uma sessão antiga da ADM não guarda e-mail, então deixa de valer se o operador trocar ou remover a ADM configurada.
         cookie.Events.OnValidatePrincipal = contexto =>
         {
             var login = contexto.HttpContext.RequestServices.GetRequiredService<ConfiguracaoDoLogin>();
-            if (!login.EhAdm(contexto.Principal?.FindFirst("sub")?.Value)) contexto.RejectPrincipal();
+            var deOutraConta = login.Completa && contexto.Principal?.FindFirst(AlcanceDaSessao.Email) is not null;
+            if (!deOutraConta && !login.EhAdm(contexto.Principal?.FindFirst("sub")?.Value)) contexto.RejectPrincipal();
             return Task.CompletedTask;
         };
     }
@@ -91,6 +97,8 @@ internal static class AutenticacaoDoFinny
         google.Prompt = "select_account";
         google.Scope.Clear();
         google.Scope.Add("openid");
+        // Sem este escopo, o Google não envia o e-mail nem diz se ele foi verificado.
+        google.Scope.Add("email");
         google.MapInboundClaims = false;
         google.SaveTokens = false;
         google.RemoteAuthenticationTimeout = login.PrazoDaTentativa;
@@ -101,7 +109,7 @@ internal static class AutenticacaoDoFinny
         {
             if (IdDaTentativa(contexto.Properties) is { } id)
                 Tentativas(contexto.HttpContext).ReceberIdentidade(id, Vinculo(contexto.HttpContext),
-                    contexto.Principal?.FindFirst("sub")?.Value);
+                    Conta(contexto.Principal));
             contexto.HandleResponse();
             return PaginaDaJanela.EscreverAsync(contexto.HttpContext);
         };
@@ -112,6 +120,14 @@ internal static class AutenticacaoDoFinny
             contexto.HandleResponse();
             return PaginaDaJanela.EscreverAsync(contexto.HttpContext);
         };
+    }
+
+    private static ContaDoGoogle? Conta(ClaimsPrincipal? google)
+    {
+        if (google?.FindFirst("sub")?.Value is not { Length: > 0 } sub) return null;
+        var verificado = string.Equals(google.FindFirst("email_verified")?.Value, "true", StringComparison.OrdinalIgnoreCase);
+        var email = verificado ? google.FindFirst("email")?.Value : null;
+        return new(sub, string.IsNullOrWhiteSpace(email) ? null : EmailDeAcesso.Normalizar(email));
     }
 
     public static string? Vinculo(HttpContext http) => http.Request.Cookies[CookieDaTentativa];

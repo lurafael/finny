@@ -65,9 +65,10 @@ class Servidor {
   }
 
   async instalar(page: Page, endereco = '/configuracoes') {
-    await page.route('**/api/auth/sessao', route => route.fulfill({ json: { estado: 'autenticada',
+    await page.route('**/api/auth/sessao', route => route.fulfill({ json: { estado: 'autenticada', papel: 'adm',
       expiraEm: new Date(Date.now() + 3_600_000).toISOString(), antifalsificacao: 'token' } }));
     await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: this.fatura(new URL(route.request().url()).searchParams.get('responsavelId')) }));
+    await page.route('**/api/acessos', route => route.fulfill({ json: [] }));
     await page.route('**/api/configuracoes/cartoes', route => route.fulfill({ json: this.catalogo() }));
     await page.route('**/api/configuracoes/responsaveis/*/limites', route => {
       const id = route.request().url().split('/responsaveis/')[1].split('/')[0];

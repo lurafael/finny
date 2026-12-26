@@ -34,6 +34,7 @@ builder.Services.AddScoped<ConsultarFaturas>();
 builder.Services.AddScoped<ConsultarCartoes>();
 builder.Services.AddScoped<IVinculosDeCartao, VinculosDeCartao>();
 builder.Services.AddScoped<ILimitesDosResponsaveis, LimitesDosResponsaveis>();
+builder.Services.AddScoped<IAcessosDoResponsavel, AcessosDoResponsavel>();
 builder.Services.AddScoped<ICadastroDeResponsaveis, CadastroDeResponsaveis>();
 builder.Services.AddScoped<ImportarCobrancas>();
 builder.Services.AddScoped<EditarParcelas>();

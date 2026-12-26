@@ -42,3 +42,13 @@
   .pilha-cartao { padding: 15px 18px 16px; }
   .aviso-entrada, .entrada-acao { max-width: none; }
 }
+
+/* Medidas de .vazio na folha do canvas. */
+.conta-sem-fatura { display: grid; justify-items: center; gap: 10px; margin-top: 20px; padding: 48px; text-align: center; }
+.conta-sem-fatura h1 { margin: 0; font: 600 20px/1.2 "Inter Tight Variable", Inter, sans-serif; letter-spacing: -.02em; }
+.conta-sem-fatura > p { max-width: 460px; color: var(--cor-cinza); overflow-wrap: anywhere; }
+.conta-sem-fatura > p.erro-do-campo { color: var(--cor-erro-texto); }
+.conta-sem-fatura > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 8px; }
+.conta-sem-fatura .outra-conta { border-color: transparent; background: none; color: var(--cor-texto); }
+.conta-sem-fatura .outra-conta:hover { background: #0e0e100f; }
+.conta-sem-fatura .novo-botao:disabled { cursor: progress; opacity: .6; }

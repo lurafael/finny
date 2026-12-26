@@ -60,7 +60,7 @@ class Servidor {
 
   async instalar(page: Page, caminho = '/') {
     await page.clock.setFixedTime(new Date('2026-12-22T15:00:00Z'));
-    await page.route('**/api/auth/sessao', route => route.fulfill({ json: { estado: 'autenticada', expiraEm: '2026-12-22T23:00:00Z', antifalsificacao: 'token' } }));
+    await page.route('**/api/auth/sessao', route => route.fulfill({ json: { estado: 'autenticada', papel: 'adm', expiraEm: '2026-12-22T23:00:00Z', antifalsificacao: 'token' } }));
     await page.route('**/api/faturas/aberta*', route => {
       const consulta = new URL(route.request().url()).searchParams;
       this.leituras++;

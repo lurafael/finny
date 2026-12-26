@@ -7,15 +7,18 @@ import { IconeCanvas } from '../../shared/ui/IconeCanvas';
 import { Bolinhas } from '../../shared/ui/Pessoa';
 import { EditarLimites } from './EditarLimites';
 import { FaixaDoCartao, FaixaNoAr, idDaFaixa, semResponsavel, type Destino } from './FaixaDoCartao';
+import { QuemAcessa } from './QuemAcessa';
+import { useAcessos } from './useAcessos';
 import { recebeCartoes, useArraste, type CartaoNoAr } from './useArraste';
 import { useCartoes } from './useCartoes';
 import './configuracoes.css';
 
 const focarCartao = (id: string) => document.getElementById(idDaFaixa(id))?.focus();
 
-/** Os cartões importados, quem costuma pagar cada um e os limites de cada pessoa. */
+/** Os cartões importados, quem costuma pagar cada um, quem pode acessar e os limites de cada pessoa. */
 export function Configuracoes() {
-  const { catalogo, falhou, movendo, recusa, confirmado, tentarDeNovo, mover, limitar, reler, fecharConfirmado } = useCartoes();
+  const { catalogo, falhou, movendo, recusa, confirmado, tentarDeNovo, mover, limitar, reler, avisar, fecharConfirmado } = useCartoes();
+  const { acessos, falhou: semAcessos, liberar, remover, tentarDeNovo: relerAcessos } = useAcessos(avisar);
   const [editando, definirEditando] = useState<string>();
   const { noAr, area, voando, pegar } = useArraste({
     soltar: (cartao, destino) => void mover(cartao, destinoDe(catalogo!, destino)),
@@ -41,7 +44,7 @@ export function Configuracoes() {
     <main className={'largura configuracoes' + (noAr ? ' arrastando-cartao' : '')} ref={area}>
       <div>
         <h1>Configurações</h1>
-        <p>Arraste cada cartão para quem costuma pagar.</p>
+        <p>Arraste cada cartão para quem costuma pagar e diga quem pode acessar.</p>
       </div>
       {recusa && <section className="aviso aviso-erro" role="alert" ref={aviso}>
         <IconeCanvas nome="aviso" />
@@ -61,6 +64,11 @@ export function Configuracoes() {
           <Link className="tentar" to="/">Abrir a Geral</Link>
         </section>
       ) : <>
+        {semAcessos && <section className="aviso aviso-parcial" role="alert">
+          <IconeCanvas nome="aviso" />
+          <div><strong>Os acessos não carregaram.</strong> Dá para mover cartões. Para ver quem acessa, tente de novo.</div>
+          <button className="tentar" type="button" onClick={relerAcessos}>Tentar de novo</button>
+        </section>}
         {catalogo.semResponsavel.length > 0 && <section className="sem-dono" aria-label="Sem responsável" {...recebeCartoes(null)}>
           <div>
             <h2>Sem responsável</h2>
@@ -72,7 +80,10 @@ export function Configuracoes() {
         </section>}
         <div className="donos">
           {catalogo.responsaveis.map(coluna => <ColunaDoResponsavel key={coluna.responsavel.id} coluna={coluna} responsaveis={responsaveis} noAr={noAr} desenhar={desenhar}
-            configurar={() => definirEditando(coluna.responsavel.id)} />)}
+            configurar={() => definirEditando(coluna.responsavel.id)}>
+            <QuemAcessa responsavel={coluna.responsavel} acessos={acessos?.filter(acesso => acesso.responsavelId === coluna.responsavel.id)}
+              falhou={semAcessos} liberar={liberar} remover={remover} />
+          </ColunaDoResponsavel>)}
         </div>
       </>}
       {confirmado && <AvisoDeGravacao key={confirmado.cartaoId ?? confirmado.mensagem} mensagem={confirmado.mensagem} fechar={fecharConfirmado} />}
@@ -110,8 +121,8 @@ function CartoesDaColuna({ dono, cartoes, noAr, desenhar }: ArrasteNaColuna & { 
   );
 }
 
-function ColunaDoResponsavel({ coluna: { responsavel, total, cartoesNaFatura, cartoes, limites }, responsaveis, noAr, desenhar, configurar }:
-  ArrasteNaColuna & { coluna: CartoesDoResponsavel; responsaveis: Responsavel[]; configurar: () => void }) {
+function ColunaDoResponsavel({ coluna: { responsavel, total, cartoesNaFatura, cartoes, limites }, responsaveis, noAr, desenhar, configurar, children }:
+  ArrasteNaColuna & { coluna: CartoesDoResponsavel; responsaveis: Responsavel[]; configurar: () => void; children: ReactNode }) {
   const quantidade = Number(cartoesNaFatura);
   const vazia = noAr?.destino !== responsavel.id && cartoes.every(cartao => cartao.id === noAr?.cartao.id);
   return (
@@ -124,6 +135,7 @@ function ColunaDoResponsavel({ coluna: { responsavel, total, cartoesNaFatura, ca
         <strong className={total ? undefined : 'dono-indisponivel'}>{total?.formatado ?? 'Total indisponível'}</strong>
         <span>cobrados em {quantidade} {quantidade === 1 ? 'cartão' : 'cartões'}</span>
       </div>
+      {children}
       <div className="dono-cartoes">
         <CartoesDaColuna dono={responsavel} cartoes={cartoes} noAr={noAr} desenhar={desenhar} />
         {vazia && <p className="sem-cartao">Arraste um cartão para cá.</p>}
@@ -139,7 +151,7 @@ function ColunaDoResponsavel({ coluna: { responsavel, total, cartoesNaFatura, ca
 function Abrindo() {
   return (
     <>
-      <p className="abrindo" role="status"><span className="giro" aria-hidden="true" />Abrindo cartões…</p>
+      <p className="abrindo" role="status"><span className="giro" aria-hidden="true" />Abrindo cartões e acessos…</p>
       <div className="donos" aria-hidden="true">
         {[3, 2, 1].map(quantidade => (
           <section className="painel dono" key={quantidade}>

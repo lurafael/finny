@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Finny.Application;
 
 namespace Finny.Api.Auth;
 
@@ -36,8 +37,10 @@ internal sealed class TentativasDeLogin(ConfiguracaoDoLogin configuracao, TimePr
     public bool IniciarGoogle(string id, string? vinculo) =>
         Mudar(id, vinculo, EstadoDaTentativa.NoGoogle, EstadoDaTentativa.Aberta);
 
-    public bool ReceberIdentidade(string id, string? vinculo, string? sub) => Mudar(id, vinculo,
-        configuracao.EhAdm(sub) ? EstadoDaTentativa.Autorizada : EstadoDaTentativa.Recusada, EstadoDaTentativa.NoGoogle);
+    /// <summary>Entram a ADM e qualquer conta com e-mail verificado. O que cada uma vê é decidido depois, em cada chamada.</summary>
+    public bool ReceberIdentidade(string id, string? vinculo, ContaDoGoogle? conta) => Mudar(id, vinculo,
+        conta is not null && (configuracao.EhAdm(conta.Sub) || conta.EmailVerificado is not null)
+            ? EstadoDaTentativa.Autorizada : EstadoDaTentativa.Recusada, conta, EstadoDaTentativa.NoGoogle);
 
     public bool Falhar(string id, string? vinculo) =>
         Mudar(id, vinculo, EstadoDaTentativa.Falhou, EstadoDaTentativa.NoGoogle);
@@ -46,20 +49,28 @@ internal sealed class TentativasDeLogin(ConfiguracaoDoLogin configuracao, TimePr
     public bool Cancelar(string id, string? vinculo) => Mudar(id, vinculo, EstadoDaTentativa.Cancelada,
         EstadoDaTentativa.Aberta, EstadoDaTentativa.NoGoogle, EstadoDaTentativa.Autorizada);
 
-    public bool Concluir(string id, string? vinculo) =>
-        Mudar(id, vinculo, EstadoDaTentativa.Concluida, EstadoDaTentativa.Autorizada);
+    /// <summary>Devolve a conta que entrou, uma única vez.</summary>
+    public ContaDoGoogle? Concluir(string id, string? vinculo)
+    {
+        lock (trava)
+            return Mudar(id, vinculo, EstadoDaTentativa.Concluida, EstadoDaTentativa.Autorizada) ? tentativas[id].Conta : null;
+    }
 
     public EstadoDaTentativa? Consultar(string id, string? vinculo)
     {
         lock (trava) return Obter(id, vinculo)?.Estado;
     }
 
-    private bool Mudar(string id, string? vinculo, EstadoDaTentativa novo, params EstadoDaTentativa[] anteriores)
+    private bool Mudar(string id, string? vinculo, EstadoDaTentativa novo, params EstadoDaTentativa[] anteriores) =>
+        Mudar(id, vinculo, novo, null, anteriores);
+
+    private bool Mudar(string id, string? vinculo, EstadoDaTentativa novo, ContaDoGoogle? conta, params EstadoDaTentativa[] anteriores)
     {
         lock (trava)
         {
             if (Obter(id, vinculo) is not { } tentativa || !anteriores.Contains(tentativa.Estado)) return false;
             tentativa.Estado = novo;
+            tentativa.Conta ??= conta;
             return true;
         }
     }
@@ -80,5 +91,6 @@ internal sealed class TentativasDeLogin(ConfiguracaoDoLogin configuracao, TimePr
         public string Vinculo { get; } = vinculo;
         public DateTimeOffset ExpiraEm { get; } = expiraEm;
         public EstadoDaTentativa Estado { get; set; }
+        public ContaDoGoogle? Conta { get; set; }
     }
 }

@@ -85,7 +85,7 @@ class Servidor {
   }
 
   async instalar(page: Page, endereco = '/configuracoes') {
-    await page.route('**/api/auth/sessao', route => route.fulfill({ json: { estado: this.sessao ? 'autenticada' : 'ausente',
+    await page.route('**/api/auth/sessao', route => route.fulfill({ json: { estado: this.sessao ? 'autenticada' : 'ausente', papel: this.sessao ? 'adm' : null,
       expiraEm: this.sessao ? new Date(Date.now() + 3_600_000).toISOString() : null, antifalsificacao: 'token' } }));
     await page.route('**/api/pluggy/atualizacoes*', route => {
       this.escritasNoBanco++;
@@ -98,6 +98,7 @@ class Servidor {
       if (responsavel && !this.cartoes.some(cartao => cartao.dono === responsavel)) return route.fulfill({ status: 404 });
       return route.fulfill({ json: this.fatura(responsavel, url.searchParams.get('busca') ?? '') });
     });
+    await page.route('**/api/acessos', route => route.fulfill({ json: [] }));
     await page.route('**/api/configuracoes/cartoes', route => {
       if (!this.sessao) return route.fulfill({ status: 401 });
       return this.lerCatalogo ? this.lerCatalogo(route) : route.fulfill({ json: this.catalogo() });
@@ -294,7 +295,7 @@ test('RESP-07 a leitura demorada e a falha aparecem, e tentar de novo recupera',
   const espera = new Promise<void>(resolve => { responder = resolve; });
   servidor.lerCatalogo = async route => { await espera; await route.fulfill({ status: 500 }); };
   await servidor.instalar(page);
-  await expect(page.getByRole('status')).toHaveText('Abrindo cartões…');
+  await expect(page.getByRole('status')).toHaveText('Abrindo cartões e acessos…');
   responder();
   await expect(page.getByRole('alert')).toContainText('Os vínculos salvos continuam valendo na Geral');
   await page.getByRole('link', { name: 'Geral' }).click();

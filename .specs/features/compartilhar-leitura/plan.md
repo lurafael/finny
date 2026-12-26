@@ -2,7 +2,7 @@
 
 [Índice do Finny](../../../README.md) · [Estado do projeto](../../STATE.md#handoff) · [Roteiro](../../../docs/entregas.md#sequência-de-specs)
 
-**Approved**: <aguarda a aprovação do usuário depois da rodada de quebra>
+**Approved**: 2026-12-26 - user: "Aprovo o plano, com o nome Fatura no menu da pessoa e a lista de Must never como está."
 **Settled mid-build:** none
 **Review:** <depois da última fatia>
 **Fix pass:** <depois da revisão>
@@ -175,8 +175,8 @@ Já se sabe que a publicação mexe em três pontos: `Program.cs` só atende loc
 | --- | --- | --- | --- | --- |
 | `GET /api/acessos` | - | acessos por responsável | 200, 401, 403 | ADM. Convidada recebe 403 |
 | `POST /api/acessos` | responsável, e-mail | acesso criado | 200, 400, 401, 403, 404, 409 | ADM. Convidada recebe 403 |
-| `POST /api/acessos/{id}/remover` | versão | - | 204, 401, 403, 404, 409 | ADM. Convidada recebe 403 |
-| `GET /api/auth/sessao` | - | ganha papel, nome e e-mail da própria conta | 200 | anyone |
+| `POST /api/acessos/{id}/remover` | versão | - | 204, 400, 401, 403, 404, 409 | ADM. Convidada recebe 403 |
+| `GET /api/auth/sessao` | - | ganha papel, o nome de quem são os cartões liberados e o e-mail da própria conta. Os dois últimos ficam nulos para a ADM | 200 | anyone |
 | `GET /api/faturas/aberta` | como hoje | recortada pelo alcance, com a situação nova `semCartoesNoMes` | 200, 400, 401, 403, 404 | ADM e convidada. Sem concessão, 403 |
 | Edições em `/api/faturas/aberta` e `/api/pix-e-outros` | como hoje, mais a aba opcional e o comprovante no desfazer | recortada pelo alcance, com a confirmação e o comprovante | 200, 400, 401, 403, 404, 409 | ADM e, na S3, convidada. Fora do alcance, 404 |
 | `POST /api/pluggy/atualizacoes` | como hoje, mais a aba opcional | recortada pelo alcance | 200, 400, 401, 403, 500 | ADM e, na S3, convidada. Sem concessão, 403 |
@@ -229,10 +229,10 @@ Mover cartão continua só da ADM, com 403 para a convidada.
 | Nome da ADM para as outras contas | **Lucas** | Resposta do usuário em Answers | y - AD-104 |
 | Mover cartões | Só a ADM. A pessoa vê só a coluna dela, então não há destino | Resposta do usuário em Answers | y - AD-105 |
 | **Pode ver** e **Pode editar** do canvas | Não aparecem. Todo acesso permite editar o que é da pessoa | Resposta do usuário em Answers | y - AD-105 |
-| Nome no menu do topo da pessoa | **Fatura**, no lugar de **Geral** | Ela não tem a **Geral** | n |
+| Nome no menu do topo da pessoa | **Fatura**, no lugar de **Geral** | Ela não tem a **Geral** | y - AD-107 |
 | **Atualizar dados do banco** e **Criar** responsável | Continuam como hoje também para a pessoa. A atualização busca todos os cartões, e ela vê só os dela | Resposta do usuário em Answers | y - AD-106 |
 
-**Open questions:** o nome **Fatura** no menu da pessoa, com a recomendação de aceitar, e a lista de `Must never`, com a pergunta se falta algum item. As duas são respondidas na aprovação.
+**Open questions:** none
 
 ## Answers
 
@@ -246,6 +246,7 @@ Mover cartão continua só da ADM, com 403 para a convidada.
 - Mover cartões: "ela só vai ver o delaaaaaaaaaaa" - criteria 22, 23 / AD-105.
 - **Pode ver** e **Pode editar**: "se vc limitar tanto config quanto a aba só dela, ja resolve tudo" - criteria 2, 18 / AD-105.
 - **Atualizar dados do banco** também para ela, os dois itens acima e o ajuste dos desenhos no canvas local: "ok pode ser, segue a tlc hein vc esta fazendo isso?" - criterion 20 / AD-105 e AD-106.
+- Nome **Fatura** e lista de `Must never`: "Aprovo o plano, com o nome Fatura no menu da pessoa e a lista de Must never como está." - AD-107.
 
 ## Differences from the source
 
@@ -253,6 +254,8 @@ Mover cartão continua só da ADM, com 403 para a convidada.
 | --- | --- | --- |
 | Os quadros antigos **5 · Somente leitura** e **5b · Edita os cartões dela**, com **Geral** e outras abas | Os quadros novos 5, 5a, 5b e 5c, só com o que é da Gabi. Os antigos saíram do canvas local em 2026-12-26 | y - AD-097 e AD-105 |
 | **Pode ver** e **Pode editar** em cada acesso | Sem o seletor, também no canvas local | y - AD-105 |
+| **Gabi** e **Rafael**, o nome de quem já entrou | O e-mail. A door 1 não guarda nome, e o Google só o envia com o escopo `profile`, que o plano não pede | n - mostrar ao usuário na conferência da S1 |
+| **Novo responsável** no topo de **Configurações** | Continua fora, como hoje. O cadastro fica em **Novo**, na **Geral** | y - AD-017 |
 
 O canvas online ainda não foi atualizado.
 

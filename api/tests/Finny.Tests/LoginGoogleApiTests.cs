@@ -29,7 +29,7 @@ public sealed class LoginGoogleApiTests : IDisposable
         var tentativa = await AbrirNoGoogle(navegador);
         var pedido = ProvedorDeTeste.LerPedido(tentativa.Desafio);
         Assert.Equal("code", pedido["response_type"]);
-        Assert.Equal("openid", pedido["scope"]);
+        Assert.Equal("openid email", pedido["scope"]);
         Assert.Equal("https://localhost/signin-oidc", pedido["redirect_uri"]);
 
         using var janela = await navegador.GetAsync(google.Autorizar(tentativa.Desafio, Adm));

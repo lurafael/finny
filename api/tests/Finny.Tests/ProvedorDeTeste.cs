@@ -15,17 +15,18 @@ internal sealed class ProvedorDeTeste : HttpMessageHandler
 {
     public const string ClientId = "cliente-de-teste";
     private const string Emissor = "https://accounts.google.com";
-    private static readonly RsaSecurityKey Chave = new(RSA.Create(2048)) { KeyId = "teste" };
-    private readonly ConcurrentDictionary<string, (Dictionary<string, string> Pedido, string Sub, string Email)> codigos = new();
+    // O .NET só gera a chave no primeiro uso. Com os parâmetros exportados aqui, duas suítes em paralelo usam a mesma.
+    private static readonly RsaSecurityKey Chave = new(RSA.Create(2048).ExportParameters(true)) { KeyId = "teste" };
+    private readonly ConcurrentDictionary<string, (Dictionary<string, string> Pedido, string Sub, string Email, bool Verificado)> codigos = new();
 
     public bool ForaDoAr { get; set; }
 
     /// <summary>A pessoa escolhe a conta. Devolve o endereço de retorno que o Google abriria.</summary>
-    public string Autorizar(Uri desafio, string sub, string email = "pessoa@exemplo.com")
+    public string Autorizar(Uri desafio, string sub, string email = "pessoa@exemplo.com", bool verificado = false)
     {
         var pedido = LerPedido(desafio);
         var codigo = Guid.NewGuid().ToString("N");
-        codigos[codigo] = (pedido, sub, email);
+        codigos[codigo] = (pedido, sub, email, verificado);
         return QueryHelpers.AddQueryString(pedido["redirect_uri"], new Dictionary<string, string?>
         {
             ["code"] = codigo, ["state"] = pedido["state"],
@@ -50,7 +51,7 @@ internal sealed class ProvedorDeTeste : HttpMessageHandler
                     token_endpoint = Emissor + "/token", jwks_uri = Emissor + "/certs",
                 });
             case "/certs":
-                var publica = Chave.Rsa.ExportParameters(false);
+                var publica = Chave.Parameters;
                 return Json(new { keys = new[] { new { kty = "RSA", use = "sig", alg = "RS256", kid = Chave.KeyId,
                     n = Base64UrlEncoder.Encode(publica.Modulus), e = Base64UrlEncoder.Encode(publica.Exponent) } } });
             case "/token":
@@ -65,13 +66,14 @@ internal sealed class ProvedorDeTeste : HttpMessageHandler
         }
     }
 
-    private static string Assinar((Dictionary<string, string> Pedido, string Sub, string Email) autorizacao) =>
+    private static string Assinar((Dictionary<string, string> Pedido, string Sub, string Email, bool Verificado) autorizacao) =>
         new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
         {
             Issuer = Emissor,
             Audience = ClientId,
             Expires = DateTime.UtcNow.AddMinutes(5),
             Subject = new ClaimsIdentity([new("sub", autorizacao.Sub), new("email", autorizacao.Email),
+                new("email_verified", autorizacao.Verificado ? "true" : "false", ClaimValueTypes.Boolean),
                 new("nonce", autorizacao.Pedido["nonce"])]),
             SigningCredentials = new(Chave, SecurityAlgorithms.RsaSha256),
         });

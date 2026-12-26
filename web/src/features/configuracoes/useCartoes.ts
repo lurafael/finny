@@ -94,7 +94,7 @@ export function useCartoes() {
   }
 
   return { catalogo, falhou, movendo, recusa, confirmado, tentarDeNovo, mover, limitar, reler: () => void ler(contexto.current!.signal),
-    fecharConfirmado: () => definirConfirmado(undefined) };
+    avisar: (mensagem: string) => definirConfirmado({ mensagem }), fecharConfirmado: () => definirConfirmado(undefined) };
 }
 
 /** O responsável do cartão no catálogo. Indefinido quando o cartão não está nele. */
