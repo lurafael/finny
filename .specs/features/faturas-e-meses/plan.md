@@ -11,8 +11,8 @@
 - **Faturas fechadas** considera todos os bancos do mês, também na aba de uma pessoa.
 - **Pix e outros** aparece só no mês inicial até a S2, que o separa por mês (criterion 19).
 - `CartoesDoMes` já reúne o cartão aberto por resposta em qualquer mês. `AbrirCartoesConfirmados` ficou como estava.
-**Review:** not sent
-**Fix pass:** none yet
+**Review:** sent at caed6e3
+**Fix pass:** done - o estorno confirmado fica com o dono do cartão (critério 45); o estorno sugerido não traz a compra de outra pessoa para o filtro (critério 39); o valor inteiro sob o filtrado passou de 10 px para 12 px. As outras diferenças de tela da [revisão](review.md) são anteriores a esta entrega e ficaram como estão, para o usuário decidir.
 **Break the plan:** round 1 - critical: 2 - a fatura que chega antes do `billId` levava as compras para janeiro: elas ficam no mês salvo (criterion 9); compras idênticas recriadas pela Pluggy sumiam do banco fechado: a regra que tirava da soma o que o banco parou de enviar saiu do plano, a pedido do usuário (criterion 9, AD-087). High: 5, todas incorporadas - `billId` antes da fatura (criterion 9), resposta das edições no mês da tela (criterion 14), Pix recorrente mudado em um mês passado (criterion 19), conexão recriada e cartão aberto por resposta (criterion 8). S4 e S5, round 1 em 2026-12-24 - critical: 0. High: 5 - editar a compra dividida com o filtro ativo falhava, porque `Valor` viraria a parte: ele continua inteiro, e a parte vem em campo próprio (criterion 40); o filtro se desligava após uma edição (criterion 42); cartão sem nada da pessoa ficava na tela com aviso falso (criterion 39); limite de quem não tem cartão nunca aparecia: só quem tem cartão vinculado tem limite (criterion 33); compra estornada continuava gastando o limite: o estorno devolve o valor (criterion 28)
 
 ## Problem
@@ -291,6 +291,7 @@ Pedida pelo usuário em 25/12/2026 (AD-093). A compra nova no cartão da Gabi j�
 **Acceptance Criteria**
 
 45. WHEN o banco envia um lançamento novo, compra, encargo ou estorno, THEN o Finny SHALL deixá-lo com o responsável do cartão naquele momento. Em cartão sem responsável, ele fica com **Você**. O estorno ligado a uma compra continua com quem tem a compra.
+   - estorno sugerido que a ADM confirma → fica com o dono do cartão, salvo quando ela escolheu outra pessoa para os outros estornos da compra
 46. O que já chegou e o que a ADM escolheu SHALL NOT mudar, nem em outra atualização, nem ao trocar o dono do cartão. O novo dono vale para os próximos lançamentos.
 47. WHEN o Finny completa uma parcela que o banco ainda não enviou THEN ela SHALL seguir a atribuição da parcela anterior e, sem atribuição nela, o responsável do cartão.
 48. O estorno SHALL descontar do gasto em todos os valores por categoria: a tabela **Totais** da **Geral**, as colunas da aba da pessoa e o limite. O parcelado desconta de **Parcelados e recorrentes**, e o à vista, de **Compras do mês**, mesmo quando a compra dele não está na fatura (AD-096).
@@ -397,7 +398,7 @@ None - the product matches the source, nas S1 a S3. Na S4:
 | Engrenagem e limites em todas as colunas | Só na coluna de quem tem cartão vinculado | y - AD-091 |
 | Na aba, **Tudo**, **Cartões** e **Outros cartões e Pix** | S5: **Tudo** e **Somente meus lançamentos** | y - AD-090 |
 
-Os quadros anteriores do canvas mostravam outra navegação e outra fatura fechada. Eles foram atualizados com o que o usuário decidiu (AD-081 a AD-084), e não há diferença entre o canvas local e este plano.
+Os quadros anteriores do canvas mostravam outra navegação e outra fatura fechada. Eles foram atualizados com o que o usuário decidiu (AD-081 a AD-084). A [revisão](review.md) listou diferenças de tela entre o canvas e o app que são anteriores a esta entrega.
 
 ## Sources
 

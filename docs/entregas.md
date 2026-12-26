@@ -820,6 +820,17 @@ Implementada em 25/12/2026 na branch local `feat/spec-08-s5-filtro-da-pessoa`, c
 
 **Leitura do código.** Comece por `Correspondentes` e `ParteNaAba`, em [RevisaoDaFatura.cs](../api/src/Finny.Application/RevisaoDaFatura.cs), e por `origensDe`, em [gastos.ts](../web/src/features/geral/gastos.ts). A regra principal está em [FiltroDaPessoaTests.cs](../api/tests/Finny.Tests/FiltroDaPessoaTests.cs), e a jornada, em [filtro-da-pessoa.spec.ts](../web/tests/filtro-da-pessoa.spec.ts).
 
+### Revisão da Spec 08
+
+A [revisão independente](../.specs/features/faturas-e-meses/review.md) de 25/12/2026 cobriu da S2 à S6 e os dois ajustes. Ela encontrou dois comportamentos errados, corrigidos no mesmo dia:
+
+- O estorno sugerido que a ADM confirmava em um cartão de outra pessoa descontava do gasto de **Você**. Agora fica com o dono do cartão.
+- **Somente meus lançamentos** mostrava uma compra de outra pessoa quando havia um estorno sugerido nela. A compra não aparece mais.
+
+O valor inteiro sob o filtrado também passou de 10 px para 12 px, como no quadro. As outras diferenças de tela que a revisão listou são anteriores à Spec 08 S2 e ficaram como estão.
+
+**Verificação.** Passaram 617 testes do servidor e 286 da interface, com dados fictícios, além da checagem TypeScript e do pacote da web.
+
 ### S6 · Receber cada lançamento com o dono do cartão
 
 Implementada em 25/12/2026 na branch local `feat/spec-08-s5-filtro-da-pessoa`, critérios 45 a 47 do [plano](../.specs/features/faturas-e-meses/plan.md). Aguarda a conferência do usuário com uma compra nova. Só o servidor mudou, e não há migração.
