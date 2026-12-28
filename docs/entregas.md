@@ -916,7 +916,7 @@ Implementada em 28/12/2026 na branch local `feat/spec-09-s2-ver-so-o-que-e-dela`
 
 ### S3 · Ajustar o que é dela
 
-Implementada em 28/12/2026 na branch local `feat/spec-09-s3-ajustar-o-que-e-dela`, critérios 18 a 24. Falta o usuário conferir com a segunda conta Google e a fatura real.
+Implementada em 28/12/2026 na branch local `feat/spec-09-s3-ajustar-o-que-e-dela`, critérios 18 a 24. O usuário aprovou no mesmo dia.
 
 - **Editar.** Nos cartões dela e nos gastos dela em **Pix e outros**, a pessoa usa as funções de hoje: responsável, divisão, parcelas, tipo, ocultar, seleção em lote, estorno, compra sem vencimento, **Novo** e **Desfazer**. **Em outros cartões** continua só para consulta.
 - **O que não é dela.** O servidor responde `404` e não grava nada. Um lote com um único item de fora é recusado inteiro.
