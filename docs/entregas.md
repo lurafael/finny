@@ -889,7 +889,7 @@ Pedido e aprovado pelo usuário em 28/12/2026, critérios 26 a 29. A ADM não pr
 
 ### S2 · Ver só o que é dela
 
-Implementada em 28/12/2026 na branch local `feat/spec-09-s2-ver-so-o-que-e-dela`, critérios 9 a 17. Falta o usuário conferir com a segunda conta Google e a fatura real.
+Implementada em 28/12/2026 na branch local `feat/spec-09-s2-ver-so-o-que-e-dela`, critérios 9 a 17. O usuário validou e aprovou no mesmo dia.
 
 - **A aba dela.** A pessoa liberada entra direto na própria aba, sem **Geral** nem outras abas. No menu, **Fatura** fica no lugar de **Geral**. Um e-mail com duas pessoas liberadas vê as duas abas.
 - **O que aparece.** A fatura inteira dos cartões dela, também com as compras de outras pessoas, os limites dela, e, em **Outros cartões e Pix**, só a parte dela.
@@ -910,6 +910,6 @@ Implementada em 28/12/2026 na branch local `feat/spec-09-s2-ver-so-o-que-e-dela`
 
 **Diferenças do quadro.** O canvas ainda mostra **Gabi (você)** e **Conta de Gabi** no topo, que saíram a pedido do usuário. **Novo**, as caixas de seleção, os menus de tipo e responsável, a atualização dos dados do banco e **Configurações** entram na S3. **Copiar resumo** ainda não existe no Finny.
 
-**Verificação.** Passaram 645 testes do servidor e 308 da interface, com dados fictícios, além da checagem TypeScript e do pacote da web. O contrato gerado pelo servidor é o de `web/openapi/finny.json`. A conta da pessoa foi aberta no Chrome com o servidor, o SQLite e um banco e um Google fictícios, em 1280 × 900 e 375 × 812, com os valores do quadro e o mês sem cartão. A fatura real ainda não foi conferida.
+**Verificação.** Passaram 645 testes do servidor e 308 da interface, com dados fictícios, além da checagem TypeScript e do pacote da web. O contrato gerado pelo servidor é o de `web/openapi/finny.json`. A conta da pessoa foi aberta no Chrome com o servidor, o SQLite e um banco e um Google fictícios, em 1280 × 900 e 375 × 812, com os valores do quadro e o mês sem cartão.
 
 **Leitura do código.** Comece por `Consultar`, em [FaturaController.cs](../api/src/Finny.Api/FaturaController.cs), que recebe o alcance da sessão. A regra principal, o que sai da resposta, está em [FaturaDaConvidada.cs](../api/src/Finny.Application/FaturaDaConvidada.cs). Verifique em [FaturaDaConvidadaTests.cs](../api/tests/Finny.Tests/FaturaDaConvidadaTests.cs), que procura os dados de outras pessoas na resposta inteira, e em [AcessosApiTests.cs](../api/tests/Finny.Tests/AcessosApiTests.cs), que percorre todas as rotas com a sessão da pessoa. A tela é a mesma [Geral.tsx](../web/src/features/geral/Geral.tsx), com `convidada`, e os testes estão em [ver-so-o-que-e-dela.spec.ts](../web/tests/ver-so-o-que-e-dela.spec.ts).
