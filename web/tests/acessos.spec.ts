@@ -7,6 +7,7 @@ const gabi = { id: 'a0000000-0000-0000-0000-000000000001', nome: 'Gabi' };
 const semLimite = { parcelados: null, comprasDoMes: null, versao: 0 };
 
 interface Acesso { id: string; responsavelId: string; email: string; jaEntrou: boolean; versao: number }
+interface Conta { id: string; email: string; alcanca: string[] }
 
 /** Guarda os acessos como o servidor. `papel` é o da sessão aberta. */
 class Servidor {
@@ -15,6 +16,8 @@ class Servidor {
   sessaoFora = false;
   privadas = 0;
   acessos: Acesso[] = [];
+  entraram: Conta[] = [];
+  escolhas: (string | undefined)[] = [];
   /** Assume a resposta da próxima gravação. */
   intervir?: (route: Route, gravar: () => void) => Promise<void>;
   leituraFalha = false;
@@ -39,7 +42,11 @@ class Servidor {
         { responsavel: gabi, total: dinheiro(8000), totalParcial: false, cartoesNaFatura: 1, cartoes: [cartao('inter', 'Inter', gabi.id)], limites: semLimite },
       ] } }));
       await page.route('**/api/acessos', route => route.request().method() === 'GET'
-        ? route.fulfill(this.leituraFalha ? { status: 500 } : { json: this.acessos }) : this.liberar(route));
+        ? route.fulfill(this.leituraFalha ? { status: 500 } : { json: { liberados: this.acessos, entraram: this.entraram } }) : this.liberar(route));
+      await page.route('**/api/acessos/contas/*/remover', route => {
+        const id = route.request().url().split('/').at(-2);
+        return this.gravar(route, { status: 204 }, () => { this.entraram = this.entraram.filter(item => item.id !== id); });
+      });
       await page.route('**/api/acessos/*/remover', route => {
         const id = route.request().url().split('/').at(-2);
         const acesso = this.acessos.find(item => item.id === id);
@@ -51,15 +58,19 @@ class Servidor {
   }
 
   private liberar(route: Route) {
-    const { responsavelId, email: digitado } = route.request().postDataJSON();
+    const { responsavelId, email: digitado, contaQueEntrou } = route.request().postDataJSON();
     this.liberacoes.push(digitado);
+    this.escolhas.push(contaQueEntrou);
     const email = digitado.trim().toLowerCase();
     if (!/^\S+@\S+\.\S+$/.test(email))
       return route.fulfill({ status: 400, json: { errors: { email: ['Digite o e-mail completo, como nome@exemplo.com.'] } } });
     if (this.acessos.some(acesso => acesso.responsavelId === responsavelId && acesso.email === email))
       return route.fulfill({ status: 409, json: { detail: 'Este e-mail já tem acesso a estes cartões.' } });
-    const acesso = { id: `acesso-${this.liberacoes.length}`, responsavelId, email, jaEntrou: false, versao: 1 };
-    return this.gravar(route, { json: acesso }, () => { this.acessos = [...this.acessos, acesso]; });
+    const acesso = { id: `acesso-${this.liberacoes.length}`, responsavelId, email, jaEntrou: contaQueEntrou !== undefined, versao: 1 };
+    return this.gravar(route, { json: acesso }, () => {
+      this.acessos = [...this.acessos, acesso];
+      this.entraram = this.entraram.map(conta => conta.id === contaQueEntrou ? { ...conta, alcanca: [...conta.alcanca, responsavelId] } : conta);
+    });
   }
 
   private gravar(route: Route, resposta: Parameters<Route['fulfill']>[0], gravar: () => void) {
@@ -94,6 +105,103 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
     expect(page.url()).not.toContain('exemplo');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   });
+
+const joana: Conta = { id: 'conta-joana', email: 'joana@exemplo.com', alcanca: [] };
+const rafael: Conta = { id: 'conta-rafael', email: 'rafael.com.endereco.bem.comprido@exemplo.com', alcanca: [voce.id] };
+const sugestoes = (page: Page, nome = 'Gabi') => coluna(page, nome).getByRole('list', { name: 'Quem já entrou no Finny' });
+
+for (const [largura, altura] of [[1280, 900], [375, 844]])
+  test(`26 27 em ${largura} px, quem entrou aparece ao abrir o campo, e escolher libera só aquela conta`, async ({ page }) => {
+    await page.setViewportSize({ width: largura, height: altura });
+    const servidor = new Servidor();
+    servidor.entraram = [joana, rafael];
+    await servidor.instalar(page);
+    await campo(page, 'Você').click();
+    await expect(sugestoes(page, 'Você').getByRole('listitem')).toHaveText([/^joana@exemplo\.com/]);
+    await campo(page).click();
+    await expect(sugestoes(page, 'Você')).toHaveCount(0);
+    await expect(sugestoes(page).getByRole('listitem')).toHaveCount(2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    // O endereço comprido aparece inteiro, para a ADM saber quem está liberando.
+    expect(await sugestoes(page).getByText(rafael.email).evaluate(item => item.scrollWidth <= item.parentElement!.clientWidth)).toBe(true);
+    await campo(page).fill('JOA');
+    await expect(sugestoes(page).getByRole('listitem')).toHaveCount(1);
+    await sugestoes(page).getByRole('button', { name: 'joana@exemplo.com Já entrou no Finny' }).click();
+    await expect(lista(page)).toHaveText(['joana@exemplo.com']);
+    await expect(page.getByText('joana@exemplo.com já acessa os cartões de Gabi')).toBeVisible();
+    await expect(sugestoes(page)).toHaveCount(0);
+    await expect(campo(page)).toBeFocused();
+    await expect(campo(page)).toHaveValue('');
+    await campo(page).click();
+    await expect(sugestoes(page).getByRole('listitem')).toHaveText([/^rafael/]);
+    expect(servidor.escolhas).toEqual(['conta-joana']);
+  });
+
+test('26 27 pelo teclado, a lista abre com o foco, o Esc e o Tab fecham, e o e-mail inteiro escolhe a conta', async ({ page }) => {
+  const servidor = new Servidor();
+  servidor.entraram = [joana];
+  await servidor.instalar(page);
+  await campo(page).focus();
+  await expect(sugestoes(page)).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(sugestoes(page).getByRole('button', { name: /^joana/ })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(sugestoes(page)).toHaveCount(0);
+  await expect(campo(page)).toBeFocused();
+  await campo(page).click();
+  await expect(sugestoes(page)).toBeVisible();
+  await page.keyboard.press('Shift+Tab');
+  await expect(sugestoes(page)).toHaveCount(0);
+  await campo(page).fill(' Joana@exemplo.com');
+  await expect(coluna(page, 'Gabi').getByText('Liberar antes da primeira entrada')).toHaveCount(0);
+  await campo(page).press('Enter');
+  await expect(lista(page)).toHaveText(['joana@exemplo.com']);
+  expect(servidor.escolhas).toEqual(['conta-joana']);
+});
+
+test('26 quem entra com a tela aberta aparece ao abrir o campo, e uma falha mantém a lista', async ({ page }) => {
+  const servidor = new Servidor();
+  await servidor.instalar(page);
+  await expect(campo(page)).toBeEnabled();
+  servidor.entraram = [joana];
+  await campo(page).click();
+  await expect(sugestoes(page).getByRole('listitem')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  servidor.leituraFalha = true;
+  const leitura = page.waitForResponse('**/api/acessos');
+  await campo(page).click();
+  await leitura;
+  await expect(sugestoes(page).getByRole('listitem')).toHaveCount(1);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('27 a conta que mudou mostra o motivo no campo', async ({ page }) => {
+  const servidor = new Servidor();
+  servidor.entraram = [joana];
+  await servidor.instalar(page);
+  servidor.intervir = route => route.fulfill({ status: 409, json: { detail: 'Esta conta mudou. Confira a lista e escolha de novo.' } });
+  await campo(page).click();
+  await sugestoes(page).getByRole('button', { name: /^joana/ }).click();
+  await expect(coluna(page, 'Gabi').getByRole('alert')).toHaveText('Esta conta mudou. Confira a lista e escolha de novo.');
+  await expect(lista(page)).toHaveCount(0);
+});
+
+test('29 o X tira da lista só quem não acessa nada, e a falha mostra o motivo', async ({ page }) => {
+  const servidor = new Servidor();
+  servidor.entraram = [joana, rafael];
+  await servidor.instalar(page);
+  await campo(page).click();
+  await expect(sugestoes(page).getByRole('button', { name: /^Tirar / })).toHaveCount(1);
+  const tirar = page.getByRole('button', { name: 'Tirar joana@exemplo.com da lista' });
+  servidor.intervir = route => route.fulfill({ status: 500 });
+  await tirar.click();
+  await expect(coluna(page, 'Gabi').getByRole('alert')).toHaveText('Não deu para tirar joana@exemplo.com da lista. Tente de novo.');
+  await campo(page).click();
+  await tirar.click();
+  await expect(page.getByText('joana@exemplo.com saiu da lista')).toBeVisible();
+  await campo(page).click();
+  await expect(sugestoes(page).getByRole('listitem')).toHaveText([/^rafael/]);
+});
 
 test('3 o e-mail inválido ou repetido mostra o motivo no campo, que some ao digitar', async ({ page }) => {
   const servidor = new Servidor();

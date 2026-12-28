@@ -18,7 +18,7 @@ const focarCartao = (id: string) => document.getElementById(idDaFaixa(id))?.focu
 /** Os cartões importados, quem costuma pagar cada um, quem pode acessar e os limites de cada pessoa. */
 export function Configuracoes() {
   const { catalogo, falhou, movendo, recusa, confirmado, tentarDeNovo, mover, limitar, reler, avisar, fecharConfirmado } = useCartoes();
-  const { acessos, falhou: semAcessos, liberar, remover, tentarDeNovo: relerAcessos } = useAcessos(avisar);
+  const { quemAcessa, falhou: semAcessos, liberar, remover, esquecer, atualizar, tentarDeNovo: relerAcessos } = useAcessos(avisar);
   const [editando, definirEditando] = useState<string>();
   const { noAr, area, voando, pegar } = useArraste({
     soltar: (cartao, destino) => void mover(cartao, destinoDe(catalogo!, destino)),
@@ -81,8 +81,9 @@ export function Configuracoes() {
         <div className="donos">
           {catalogo.responsaveis.map(coluna => <ColunaDoResponsavel key={coluna.responsavel.id} coluna={coluna} responsaveis={responsaveis} noAr={noAr} desenhar={desenhar}
             configurar={() => definirEditando(coluna.responsavel.id)}>
-            <QuemAcessa responsavel={coluna.responsavel} acessos={acessos?.filter(acesso => acesso.responsavelId === coluna.responsavel.id)}
-              falhou={semAcessos} liberar={liberar} remover={remover} />
+            <QuemAcessa responsavel={coluna.responsavel} acessos={quemAcessa?.liberados.filter(acesso => acesso.responsavelId === coluna.responsavel.id)}
+              entraram={quemAcessa?.entraram.filter(conta => !conta.alcanca.includes(coluna.responsavel.id)) ?? []}
+              falhou={semAcessos} liberar={liberar} remover={remover} esquecer={esquecer} atualizar={atualizar} />
           </ColunaDoResponsavel>)}
         </div>
       </>}

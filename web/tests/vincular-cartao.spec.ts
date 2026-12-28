@@ -98,7 +98,7 @@ class Servidor {
       if (responsavel && !this.cartoes.some(cartao => cartao.dono === responsavel)) return route.fulfill({ status: 404 });
       return route.fulfill({ json: this.fatura(responsavel, url.searchParams.get('busca') ?? '') });
     });
-    await page.route('**/api/acessos', route => route.fulfill({ json: [] }));
+    await page.route('**/api/acessos', route => route.fulfill({ json: { liberados: [], entraram: [] } }));
     await page.route('**/api/configuracoes/cartoes', route => {
       if (!this.sessao) return route.fulfill({ status: 401 });
       return this.lerCatalogo ? this.lerCatalogo(route) : route.fulfill({ json: this.catalogo() });

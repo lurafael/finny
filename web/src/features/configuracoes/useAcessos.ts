@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { consultarAcessos, liberarAcesso, removerAcesso, type Acesso } from '../../shared/api/acessos';
+import { consultarAcessos, esquecerConta, liberarAcesso, removerAcesso, type Acesso, type ContaQueEntrou, type QuemAcessa } from '../../shared/api/acessos';
 import { PedidoRecusado } from '../../shared/api/cliente';
 import type { Responsavel } from '../../shared/api/fatura';
 
@@ -7,9 +7,10 @@ const chave = (email: string) => email.trim().toLowerCase();
 
 /** Lê e grava quem acessa os cartões de cada pessoa. Uma falha aqui não impede mover cartões. */
 export function useAcessos(avisar: (mensagem: string) => void) {
-  const [acessos, definirAcessos] = useState<Acesso[]>();
+  const [quemAcessa, definirQuemAcessa] = useState<QuemAcessa>();
   const [falhou, definirFalhou] = useState(false);
   const contexto = useRef<AbortController>(undefined);
+  const leituras = useRef(0);
 
   useEffect(() => {
     const tela = new AbortController();
@@ -20,25 +21,34 @@ export function useAcessos(avisar: (mensagem: string) => void) {
 
   /** Devolve a lista lida ou nada quando a leitura falha ou a tela já fechou. */
   async function ler(signal: AbortSignal) {
+    leituras.current++;
     try {
       const lidos = await consultarAcessos(signal);
       if (signal.aborted) return;
-      definirAcessos(lidos);
+      definirQuemAcessa(lidos);
       definirFalhou(false);
       return lidos;
     } catch {
       if (signal.aborted) return;
-      definirAcessos(undefined);
+      definirQuemAcessa(undefined);
       definirFalhou(true);
     }
   }
 
+  /** Procura quem entrou depois que a tela abriu. Uma falha mantém a lista atual, e uma leitura mais nova vale no lugar desta. */
+  async function atualizar() {
+    const signal = contexto.current!.signal;
+    const vez = leituras.current;
+    const lidos = await consultarAcessos(signal).catch(() => undefined);
+    if (lidos && !signal.aborted && vez === leituras.current) definirQuemAcessa(lidos);
+  }
+
   /** Devolve o motivo quando o e-mail não foi liberado. */
-  async function liberar({ id, nome }: Responsavel, email: string): Promise<string | undefined> {
+  async function liberar({ id, nome }: Responsavel, email: string, escolhida?: ContaQueEntrou): Promise<string | undefined> {
     const signal = contexto.current!.signal;
     let recusa: PedidoRecusado | undefined;
     try {
-      await liberarAcesso(id, email, signal);
+      await liberarAcesso(id, email, escolhida?.id, signal);
     } catch (falha) {
       if (falha instanceof PedidoRecusado) recusa = falha;
     }
@@ -48,9 +58,9 @@ export function useAcessos(avisar: (mensagem: string) => void) {
     if (signal.aborted) return;
     if (recusa) return recusa.campos.email?.[0] ?? recusa.detalhe ?? 'Não deu para liberar. Tente de novo.';
     if (!lidos) return 'Não deu para confirmar se foi liberado. Confira os acessos.';
-    const salvo = lidos.find(acesso => acesso.responsavelId === id && acesso.email === chave(email));
+    const salvo = lidos.liberados.find(acesso => acesso.responsavelId === id && acesso.email === chave(email));
     if (!salvo) return 'Não deu para liberar. Tente de novo.';
-    avisar(`${salvo.email} vai acessar os cartões de ${nome} quando entrar`);
+    avisar(salvo.jaEntrou ? `${salvo.email} já acessa os cartões de ${nome}` : `${salvo.email} vai acessar os cartões de ${nome} quando entrar`);
   }
 
   /** Devolve o motivo quando o acesso continua valendo. */
@@ -66,9 +76,21 @@ export function useAcessos(avisar: (mensagem: string) => void) {
     const lidos = await ler(signal);
     if (signal.aborted) return;
     if (!lidos) return 'Não deu para confirmar se o acesso foi tirado. Confira os acessos.';
-    if (lidos.some(({ id }) => id === acesso.id))
+    if (lidos.liberados.some(({ id }) => id === acesso.id))
       return mudou ? `${acesso.email} acabou de entrar no Finny. Tire o acesso de novo.` : `Não deu para tirar o acesso de ${acesso.email}. Tente de novo.`;
     avisar(`${acesso.email} não acessa mais os cartões de ${nome}`);
+  }
+
+  /** Devolve o motivo quando a conta continua na lista. */
+  async function esquecer(conta: ContaQueEntrou): Promise<string | undefined> {
+    const signal = contexto.current!.signal;
+    await esquecerConta(conta, signal).catch(() => {});
+    if (signal.aborted) return;
+    const lidos = await ler(signal);
+    if (signal.aborted) return;
+    if (!lidos) return 'Não deu para confirmar se o e-mail saiu da lista. Confira os acessos.';
+    if (lidos.entraram.some(({ id }) => id === conta.id)) return `Não deu para tirar ${conta.email} da lista. Tente de novo.`;
+    avisar(`${conta.email} saiu da lista`);
   }
 
   function tentarDeNovo() {
@@ -76,5 +98,5 @@ export function useAcessos(avisar: (mensagem: string) => void) {
     void ler(contexto.current!.signal);
   }
 
-  return { acessos, falhou, liberar, remover, tentarDeNovo };
+  return { quemAcessa, falhou, liberar, remover, esquecer, atualizar, tentarDeNovo };
 }

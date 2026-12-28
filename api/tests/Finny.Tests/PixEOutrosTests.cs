@@ -472,6 +472,7 @@ public sealed partial class PixEOutrosTests : IDisposable
         ALTER TABLE lancamentos DROP COLUMN Calculada;
         ALTER TABLE lancamentos DROP COLUMN CompraChave;
         ALTER TABLE lancamentos DROP COLUMN HoraCompra;
+        DROP TABLE contas_que_entraram;
         DROP TABLE acessos_do_responsavel;
         DROP TABLE limites_do_responsavel;
         DROP TABLE faturas_fechadas;

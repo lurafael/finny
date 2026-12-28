@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Finny.Application;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -81,12 +82,17 @@ public sealed class AuthController(IServiceProvider servicos) : ControllerBase
     [HttpPost("tentativas/{id}/concluir")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> Concluir(string id, [FromServices] TimeProvider relogio)
+    public async Task<IActionResult> Concluir(string id, [FromServices] TimeProvider relogio, CancellationToken cancelamento)
     {
         if (tentativas.Concluir(id, Vinculo) is not { } conta) return Conflict();
         // O e-mail só serve para achar a liberação. A ADM é reconhecida pelo sub, e a sessão dela não o guarda.
         var identidade = new ClaimsIdentity([new Claim("sub", conta.Sub)], AutenticacaoDoFinny.Sessao);
-        if (!login.EhAdm(conta.Sub)) identidade.AddClaim(new(AlcanceDaSessao.Email, conta.EmailVerificado!));
+        if (!login.EhAdm(conta.Sub))
+        {
+            identidade.AddClaim(new(AlcanceDaSessao.Email, conta.EmailVerificado!));
+            await servicos.GetRequiredService<IAcessosDoResponsavel>().RegistrarEntradaAsync(
+                servicos.GetRequiredService<ContaLocal>().Id, conta, cancelamento);
+        }
         var agora = relogio.GetUtcNow();
         await HttpContext.SignInAsync(AutenticacaoDoFinny.Sessao, new ClaimsPrincipal(identidade), new AuthenticationProperties
         {

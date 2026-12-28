@@ -849,7 +849,7 @@ Entrega da [Spec 09](../.specs/features/compartilhar-leitura/plan.md), com o pla
 
 ### S1 · Liberar e entrar
 
-Implementada em 26/12/2026 na branch local `feat/spec-09-compartilhar-leitura`, critérios 1 a 8. Aguarda o teste do usuário com uma segunda conta Google.
+Implementada em 26/12/2026 na branch `feat/spec-09-compartilhar-leitura`, critérios 1 a 8. O usuário testou com uma segunda conta Google e aprovou em 28/12/2026, quando pediu a [lista de quem já entrou](#complemento-da-s1--escolher-quem-já-entrou).
 
 - **Liberar.** Em **Configurações**, cada coluna tem **Quem acessa estes cartões**. A ADM digita o e-mail e confirma. A pessoa aparece com **Ainda não entrou** até a primeira entrada. O **X** tira o acesso.
 - **Entrar.** A primeira conta Google que chega com o e-mail verificado fica dona do acesso. Outra conta com o mesmo e-mail não entra no lugar dela.
@@ -866,8 +866,23 @@ Implementada em 26/12/2026 na branch local `feat/spec-09-compartilhar-leitura`, 
 6. Recarregue **Configurações**. **Ainda não entrou** some.
 7. Tire o acesso e use **Verificar de novo** na janela anônima. O primeiro aviso volta.
 
-**Diferenças do quadro.** Quem já entrou aparece pelo e-mail, e não pelo nome, e isso aguarda a decisão do usuário. **Novo responsável** continua fora (AD-017).
+**Diferenças do quadro.** Quem já entrou aparece pelo e-mail, e não pelo nome, decisão registrada na AD-109. **Novo responsável** continua fora (AD-017).
 
-**Verificação.** Passaram 631 testes do servidor e 294 da interface, com dados fictícios, além da checagem TypeScript e do pacote da web. O contrato gerado pelo servidor é o de `web/openapi/finny.json`. A jornada foi feita no navegador com o servidor, o SQLite e um banco e um Google fictícios, em 1280 × 900 e 375 × 844: entrar sem acesso, liberar, verificar, entrar com outra conta do mesmo e-mail e tirar o acesso. O login com o Google real e uma segunda conta está pendente.
+**Verificação.** Passaram 631 testes do servidor e 294 da interface, com dados fictícios, além da checagem TypeScript e do pacote da web. O contrato gerado pelo servidor é o de `web/openapi/finny.json`. A jornada foi feita no navegador com o servidor, o SQLite e um banco e um Google fictícios, em 1280 × 900 e 375 × 844: entrar sem acesso, liberar, verificar, entrar com outra conta do mesmo e-mail e tirar o acesso.
 
 **Leitura do código.** Comece por [QuemAcessa.tsx](../web/src/features/configuracoes/QuemAcessa.tsx) e [useAcessos.ts](../web/src/features/configuracoes/useAcessos.ts), para liberar, e por [ContaSemFatura.tsx](../web/src/features/login/ContaSemFatura.tsx), para a tela da pessoa. A regra principal, que decide de quem é cada acesso, está em `AlcancadosAsync`, de [AcessosDoResponsavel.cs](../api/src/Finny.Infrastructure/AcessosDoResponsavel.cs). A sessão a consulta em [AlcanceDaSessao.cs](../api/src/Finny.Api/Auth/AlcanceDaSessao.cs), e o bloqueio das rotas está em [AutenticacaoDoFinny.cs](../api/src/Finny.Api/Auth/AutenticacaoDoFinny.cs). Verifique em [AcessosApiTests.cs](../api/tests/Finny.Tests/AcessosApiTests.cs) e [acessos.spec.ts](../web/tests/acessos.spec.ts).
+
+#### Complemento da S1 · Escolher quem já entrou
+
+Pedido e aprovado pelo usuário em 28/12/2026, critérios 26 a 29. A ADM não precisa mais digitar o e-mail de quem já entrou.
+
+- **Escolher.** O campo **Quem acessa estes cartões** abre com os e-mails de quem já entrou e ainda não acessa aquela coluna. Digitar filtra a lista. O e-mail completo continua valendo para liberar antes da primeira entrada.
+- **Só aquela conta.** A escolha libera a conta Google que entrou, e não outra com o mesmo e-mail.
+- **Tirar da lista.** O **X** apaga quem não tem nenhum acesso. Se a pessoa entrar de novo, ela volta para a lista.
+- **Não dá acesso.** Estar na lista não mostra nada à pessoa. Só a ADM vê a lista.
+
+**Como testar.** A primeira execução cria a tabela `contas_que_entraram`. Copie `dados/finny.db` antes. Quem entrou antes desta versão precisa sair e entrar mais uma vez para aparecer. Tire o acesso da pessoa em **Configurações**, clique no campo da coluna dela e escolha o e-mail.
+
+**Verificação.** Passaram 634 testes do servidor e 300 da interface, com dados fictícios, além da checagem TypeScript e do pacote da web. A jornada foi feita no navegador com o servidor, o SQLite e um banco e um Google fictícios, em 1280 × 900 e 375 × 844. A lista ainda não foi conferida com o Google real.
+
+**Leitura do código.** A tela está em [QuemAcessa.tsx](../web/src/features/configuracoes/QuemAcessa.tsx). A regra principal são `EmailDeOutra` e `Alcanca`, em [AcessosDoResponsavel.cs](../api/src/Finny.Infrastructure/AcessosDoResponsavel.cs), com os casos 26 a 29 de [AcessosApiTests.cs](../api/tests/Finny.Tests/AcessosApiTests.cs).

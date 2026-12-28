@@ -24,6 +24,7 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
     internal DbSet<VinculoPersistido> Vinculos => Set<VinculoPersistido>();
     internal DbSet<LimitesPersistidos> Limites => Set<LimitesPersistidos>();
     internal DbSet<AcessoPersistido> Acessos => Set<AcessoPersistido>();
+    internal DbSet<EntradaPersistida> Entradas => Set<EntradaPersistida>();
     internal DbSet<SessaoPersistida> Sessoes => Set<SessaoPersistida>();
 
     protected override void OnModelCreating(ModelBuilder modelo)
@@ -131,6 +132,17 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
             acesso.Property(item => item.Versao).HasColumnName("versao");
             acesso.HasIndex(item => new { item.ContaId, item.ResponsavelId, item.Email }).IsUnique();
             acesso.HasOne<ContaPersistida>().WithMany().HasForeignKey(item => item.ContaId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelo.Entity<EntradaPersistida>(entrada =>
+        {
+            entrada.ToTable("contas_que_entraram").HasKey(item => item.Id);
+            entrada.Property(item => item.Id).HasColumnName("id");
+            entrada.Property(item => item.ContaId).HasColumnName("conta_id");
+            entrada.Property(item => item.Sub).HasColumnName("sub");
+            entrada.Property(item => item.Email).HasColumnName("email");
+            entrada.HasIndex(item => new { item.ContaId, item.Sub }).IsUnique();
+            entrada.HasIndex(item => new { item.ContaId, item.Email }).IsUnique();
+            entrada.HasOne<ContaPersistida>().WithMany().HasForeignKey(item => item.ContaId).OnDelete(DeleteBehavior.Restrict);
         });
         modelo.Entity<SessaoPersistida>().ToTable("sessoes").HasKey(item => item.Chave);
         modelo.Entity<SessaoPersistida>().HasIndex(item => item.ExpiraEm);

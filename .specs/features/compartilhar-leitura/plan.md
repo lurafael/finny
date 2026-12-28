@@ -3,7 +3,7 @@
 [Índice do Finny](../../../README.md) · [Estado do projeto](../../STATE.md#handoff) · [Roteiro](../../../docs/entregas.md#sequência-de-specs)
 
 **Approved**: 2026-12-26 - user: "Aprovo o plano, com o nome Fatura no menu da pessoa e a lista de Must never como está."
-**Settled mid-build:** none
+**Settled mid-build:** 2026-12-28 - S1 aprovada depois do teste com uma segunda conta Google: "a legal, segue a tlc e vamos finalizar a s1, aprovei". A lista de quem já entrou, para não digitar o e-mail, entra na S1 (critérios 26 a 29): "eu gostaria q aparecesse pra mim a lista de emails das pessoas q entraram, para eu nao ter q digitar". PR da S1, sem a S2: "é só pra finalizar a s1 vc entendeu ne? abrir o pr e td mais, nao é pra fazer a s2"
 **Review:** <depois da última fatia>
 **Fix pass:** <depois da revisão>
 **Break the plan:** round 1 - critical: 1 - a pessoa podia encerrar um Pix recorrente da ADM a partir de um mês que era dela: a repetição e os próximos passam a contar como alvos (critérios 19 e 24). High: 4, todas incorporadas - o **Desfazer** sumia ou era recusado depois de passar algo para outra pessoa (critério 21, door 2); a tela pedia a **Geral** ao abrir e ao se recuperar de erro (critérios 9 e 20); o mês sem cartão ficava sem setas (critério 13); **Verificar de novo** não funcionava para quem entrou antes da liberação (critério 6)
@@ -73,7 +73,7 @@ erDiagram
     CONTA ||--o{ SESSAO : "guarda"
 ```
 
-New: `ACESSO`, um por conta, responsável e e-mail. One-way constraints: e-mail normalizado único por responsável (door 1).
+New: `ACESSO`, um por conta, responsável e e-mail. One-way constraints: e-mail normalizado único por responsável (door 1). `CONTA_QUE_ENTROU`, uma por conta Google, só sugere a quem liberar e não dá acesso (door 3).
 
 ```mermaid
 stateDiagram-v2
@@ -120,6 +120,12 @@ stateDiagram-v2
    - acesso removido e liberado de novo com a sessão aberta -> volta a abrir
 7. WHEN a ADM remove um acesso THEN a chamada seguinte dessa pessoa SHALL ser recusada, mesmo com a sessão aberta, e a tela SHALL apagar os dados.
 8. O Finny SHALL NOT escrever o e-mail em log nem em endereço.
+26. WHEN a ADM abre o campo **Quem acessa estes cartões** THEN o Finny SHALL listar os e-mails das contas que já entraram e ainda não acessam aquela coluna, e filtrar conforme ela digita. A conta da ADM não aparece.
+27. WHEN a ADM escolhe um e-mail da lista THEN o Finny SHALL liberar a coluna só para a conta Google que entrou, já sem **Ainda não entrou**. IF essa conta mudou ou saiu da lista THEN SHALL recusar e dizer o motivo.
+28. IF o e-mail já é usado em um acesso de outra conta Google THEN o Finny SHALL deixar a conta nova fora da lista, para o critério 5 continuar valendo.
+29. WHEN a ADM usa o **X** de um e-mail da lista THEN o Finny SHALL apagá-lo da lista. O **X** só aparece para quem não tem nenhum acesso. Se a pessoa entra de novo, ela volta para a lista.
+
+Os critérios 26 a 29 foram acrescentados em 2026-12-28 e ficam no fim da numeração para não mudar a dos outros.
 
 Até a S2, a pessoa liberada vê uma tela sem valores. Assim, a S1 não expõe nada antes do recorte existir.
 
@@ -165,7 +171,7 @@ Até a S2, a pessoa liberada vê uma tela sem valores. Assim, a S1 não expõe n
 
 **Acceptance Criteria**
 
-25. WHEN alguém abre o endereço publicado THEN o Finny SHALL responder em HTTPS, com a sessão, o banco e as credenciais protegidos. Os critérios desta fatia serão escritos depois da escolha da hospedagem, antes de qualquer deploy.
+25. WHEN alguém abre o endereço publicado THEN o Finny SHALL responder em HTTPS, com a sessão, o banco e as credenciais protegidos. Quando qualquer conta Google puder entrar, decidir como limitar a lista de quem já entrou (critério 26). Os critérios desta fatia serão escritos depois da escolha da hospedagem, antes de qualquer deploy.
 
 Já se sabe que a publicação mexe em três pontos: `Program.cs` só atende localhost, as chaves da sessão usam a proteção do Windows (DPAPI), e o endereço de retorno do Google precisa ser cadastrado.
 
@@ -173,8 +179,9 @@ Já se sabe que a publicação mexe em três pontos: `Program.cs` só atende loc
 
 | Route | In | Out | Status | Who |
 | --- | --- | --- | --- | --- |
-| `GET /api/acessos` | - | acessos por responsável | 200, 401, 403 | ADM. Convidada recebe 403 |
-| `POST /api/acessos` | responsável, e-mail | acesso criado | 200, 400, 401, 403, 404, 409 | ADM. Convidada recebe 403 |
+| `GET /api/acessos` | - | `liberados`, os acessos por responsável, e `entraram`, as contas que já entraram, sem o `sub` | 200, 401, 403 | ADM. Convidada recebe 403 |
+| `POST /api/acessos` | responsável, e-mail e, na escolha pela lista, a conta que entrou | acesso criado | 200, 400, 401, 403, 404, 409 | ADM. Convidada recebe 403 |
+| `POST /api/acessos/contas/{id}/remover` | - | - | 204, 400, 401, 403, 404, 409 | ADM. Convidada recebe 403 |
 | `POST /api/acessos/{id}/remover` | versão | - | 204, 400, 401, 403, 404, 409 | ADM. Convidada recebe 403 |
 | `GET /api/auth/sessao` | - | ganha papel, o nome de quem são os cartões liberados e o e-mail da própria conta. Os dois últimos ficam nulos para a ADM | 200 | anyone |
 | `GET /api/faturas/aberta` | como hoje | recortada pelo alcance, com a situação nova `semCartoesNoMes` | 200, 400, 401, 403, 404 | ADM e convidada. Sem concessão, 403 |
@@ -192,13 +199,14 @@ Mover cartão continua só da ADM, com 403 para a convidada.
 | --- | --- | --- |
 | 1. Tabela de acessos | `acessos_do_responsavel(id, conta_id, responsavel_id, email, sub null, versao)`, com `email` em minúsculas e sem espaços, único com `conta_id` e `responsavel_id`. `responsavel_id` guarda o identificador fixo também para **Você**, como em `limites_do_responsavel` | E-mails no `.env`: a ADM não conseguiria liberar pela tela. Só o e-mail, sem `sub`: quem herdasse o endereço herdaria o acesso |
 | 2. Comprovante do desfazer | Texto assinado por `IDataProtector`, com propósito `Finny.Desfazer.v1`: operação, gastos e repetições que ela gravou com as versões, `sub` e validade de 10 minutos. Segue o padrão de `Finny.PreviaDoLote.v1` | Guardar o autor em cada gasto: daria acesso permanente a um gasto que já é de outra pessoa |
+| 3. Contas que já entraram | `contas_que_entraram(id, conta_id, sub, email)`, com `email` normalizado, único com `conta_id`, e `sub` único com `conta_id`. A linha nasce ou muda em cada entrada de quem não é a ADM. Se o e-mail muda de conta, fica só a mais recente | Tirar a lista das sessões abertas: quem saiu sumiria, e o e-mail está cifrado no ticket. Liberar só pelo e-mail: outra conta poderia usar a liberação antes da escolhida |
 
 - Nothing else in this change is hard to reverse
 
 ## Slices
 
 1. **Canvas.** Atualizar os quadros com a aprovação do usuário, antes da tela.
-2. **S1.** Critérios 1 a 8. Teste com uma segunda conta Google neste computador.
+2. **S1.** Critérios 1 a 8 e 26 a 29. Teste com uma segunda conta Google neste computador.
 3. **S2.** Critérios 9 a 17. Teste com a mesma conta e a fatura real.
 4. **S3.** Critérios 18 a 24. Editar e definir limites com a segunda conta e conferir na ADM.
 5. **S4.** Critério 25, depois de escolher a hospedagem.
@@ -254,7 +262,8 @@ Mover cartão continua só da ADM, com 403 para a convidada.
 | --- | --- | --- |
 | Os quadros antigos **5 · Somente leitura** e **5b · Edita os cartões dela**, com **Geral** e outras abas | Os quadros novos 5, 5a, 5b e 5c, só com o que é da Gabi. Os antigos saíram do canvas local em 2026-12-26 | y - AD-097 e AD-105 |
 | **Pode ver** e **Pode editar** em cada acesso | Sem o seletor, também no canvas local | y - AD-105 |
-| **Gabi** e **Rafael**, o nome de quem já entrou | O e-mail. A door 1 não guarda nome, e o Google só o envia com o escopo `profile`, que o plano não pede | n - mostrar ao usuário na conferência da S1 |
+| **Gabi** e **Rafael**, o nome de quem já entrou | O e-mail. A door 1 não guarda nome, e o Google só o envia com o escopo `profile`, que o plano não pede | y - AD-109 |
+| O campo de e-mail abre só ao digitar | Abre ao receber o foco, com quem já entrou, quando há alguém | y - AD-109 |
 | **Novo responsável** no topo de **Configurações** | Continua fora, como hoje. O cadastro fica em **Novo**, na **Geral** | y - AD-017 |
 
 O canvas online ainda não foi atualizado.
