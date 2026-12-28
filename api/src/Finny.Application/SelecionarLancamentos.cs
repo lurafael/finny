@@ -8,8 +8,11 @@ public sealed record ItemSelecionado(Guid Id, EstadoNaSelecao Estado);
 /// <summary>O que a lista mostrava. Sem mês, é o inicial.</summary>
 public sealed record FiltrosDoLote(Guid? ResponsavelId, string[]? Cartoes, string? Busca, string? Categoria, string? Origem, string? Mes = null)
 {
-    public ConsultaDoRecorte Consultar(LeituraPersistida leitura) => ConsultarFaturas.Projetar(leitura,
-        new(ResponsavelId, Cartoes, string.IsNullOrEmpty(Mes) ? null : Mes), CriteriosDaRevisao.Ler(Busca, Categoria, Origem));
+    /// <summary>A convidada nunca seleciona na Geral. Sem aba no pedido, vale a que ela abre primeiro.</summary>
+    public ConsultaDoRecorte Consultar(QuemEdita quem, LeituraPersistida leitura) => ConsultarFaturas.Projetar(leitura,
+        new(AbaDe(quem), Cartoes, string.IsNullOrEmpty(Mes) ? null : Mes), CriteriosDaRevisao.Ler(Busca, Categoria, Origem));
+
+    public Guid? AbaDe(QuemEdita quem) => quem.Alcancados is { } alcancados ? FaturaDaConvidada.Aba(alcancados, ResponsavelId) : ResponsavelId;
 }
 
 public sealed record PedidoDePrevia(ItemSelecionado[] Itens, string Acao, FiltrosDoLote Filtros,
@@ -44,6 +47,7 @@ public sealed record PlanoDoLote(AlvoDoLote[] Alvos, ProximosDoLote[] Proximos, 
 public sealed record OpcaoDoLote(string Referencia, AlvoDoLote[] Alvos, int Recorrencias);
 public sealed record PreviaDoLote(OpcaoDoLote NesteMes, OpcaoDoLote? Completa, bool ExigeConfirmacao, string? MotivoDoAlcance);
 public sealed record ConfirmacaoDoLote(Guid OperacaoId, string Referencia, bool Confirmada);
+public sealed record DesfazimentoDoLote(string? Comprovante = null);
 public sealed record PreviaProtegida(Guid Conta, PedidoDePrevia Pedido, bool Completa, PlanoDoLote Plano);
 
 /// <summary>Usa as mesmas ocorrências filtradas da revisão para validar a seleção e planejar cada alcance.</summary>
@@ -53,16 +57,19 @@ public static class SelecionarLancamentos
         item is { Sugestao: false, MotivoPendente: null } && item.Cobranca.Natureza != Natureza.Pagamento
             ? new(versao, item.Classificacao.Versao, item.Cobranca.Centavos, AtribuirCompra.Aceita(item), item.OcultaDoTotal) : null;
 
-    public static RespostaDeParcelas<PlanoDoLote> Planejar(LeituraPersistida leitura, PedidoDePrevia pedido,
+    public static RespostaDeParcelas<PlanoDoLote> Planejar(QuemEdita quem, LeituraPersistida leitura, PedidoDePrevia pedido,
         bool completa, bool atualizando)
     {
+        var ocorrencias = leitura.Cobrancas.ToDictionary(item => item.Id);
+        if (!quem.EhAdm && (!quem.Alcanca(pedido.Filtros.AbaDe(quem)) || pedido.Itens.Any(item =>
+            !ocorrencias.TryGetValue(item.Id, out var ocorrencia) || !AlcanceDaEdicao.Alcanca(quem, leitura, ocorrencia))))
+            return RespostaDeParcelas<PlanoDoLote>.NaoEncontrada;
         if (atualizando) return Conflito("Espere a atualização do banco terminar.");
-        var fatura = pedido.Filtros.Consultar(leitura).Fatura;
+        var fatura = pedido.Filtros.Consultar(quem, leitura).Fatura;
         LancamentoExibido[] exibidas = fatura is null ? [] : [.. fatura.Cartoes.SelectMany(cartao => cartao.Lancamentos),
             .. fatura.PixEOutros?.Lancamentos ?? []];
         var linhas = exibidas.SelectMany(linha => linha.Itens ?? [linha])
             .Where(linha => linha.Selecao is not null).ToDictionary(linha => linha.Id);
-        var ocorrencias = leitura.Cobrancas.ToDictionary(item => item.Id);
         var alvos = new Dictionary<Guid, Ocorrencia>();
         foreach (var item in pedido.Itens)
         {
@@ -100,7 +107,10 @@ public static class SelecionarLancamentos
             foreach (var repeticao in recorrentes)
             {
                 var desde = selecionadas.Where(item => item.RecorrenciaId == repeticao.Id).Min(item => item.Cobranca.Data);
-                foreach (var item in leitura.Cobrancas.Where(item => item.RecorrenciaId == repeticao.Id && item.Cobranca.Data > desde))
+                var criados = leitura.Cobrancas.Where(item => item.RecorrenciaId == repeticao.Id && item.Cobranca.Data > desde).ToArray();
+                if (!AlcanceDaEdicao.AlcancaProximos(quem, leitura, repeticao, criados.Select(item => item.Id)))
+                    return Conflito(AlcanceDaEdicao.ProximosDeOutraPessoa);
+                foreach (var item in criados)
                     alvos.TryAdd(item.Id, item);
             }
         }

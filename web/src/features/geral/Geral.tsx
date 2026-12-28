@@ -2,7 +2,7 @@ import { memo, useEffect, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { useSearchParams } from 'react-router';
 import { PedidoRecusado } from '../../shared/api/cliente';
-import { atualizarFatura, avisoDaAba, confirmarEstornoSugerido, consultarFatura, desfazerEstorno, responderVencimento, type CadastroDeGasto, type Categoria, type Fatura } from '../../shared/api/fatura';
+import { atualizarFatura, avisoDaAba, confirmarEstornoSugerido, consultarFatura, desfazerEstorno, responderVencimento, type CadastroDeGasto, type Categoria, type Fatura, type Tela } from '../../shared/api/fatura';
 import { AvisoDeGravacao } from '../../shared/ui/AvisoDeGravacao';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
 import { Pessoa } from '../../shared/ui/Pessoa';
@@ -92,8 +92,7 @@ const listaDeOrigens = new Intl.ListFormat('pt-BR');
 
 function AvisoDeCobertura({ fatura, atualizando, tentar }: {
   fatura: Fatura; atualizando: boolean;
-  /** Ausente para quem só consulta. */
-  tentar?: () => void;
+  tentar: () => void;
 }) {
   const pendentes = fatura.cobertura?.filter(origem => origem.situacao !== 'completa') ?? [];
   // O que só depende de resposta já aparece em ComprasSemVencimento, e tentar de novo não resolve.
@@ -121,9 +120,9 @@ function AvisoDeCobertura({ fatura, atualizando, tentar }: {
         </>}
         {comDados && <p>Última leitura útil: {fatura.ultimaLeituraExibicao}.</p>}
       </div>
-      {tentar && <button className="tentar" type="button" onClick={tentar} disabled={atualizando}>
+      <button className="tentar" type="button" onClick={tentar} disabled={atualizando}>
         {atualizando ? 'Tentando…' : 'Tentar de novo'}
-      </button>}
+      </button>
     </section>
   );
 }
@@ -232,8 +231,8 @@ function FaturaDaVisao({ mes, responsavelId, convidada, lugarDoFiltro, aoLer, ao
   const mesDaTela = mes ?? integral?.mes?.id;
   // Sem aba no endereço, a da convidada vem na leitura. Na Geral da ADM, ela é nula.
   const abaDaTela = responsavelId ?? integral?.abaAtiva ?? undefined;
-  // A S3 da Spec 09 libera as edições da convidada. Até lá, o servidor recusa toda escrita dela.
-  const soConsulta = convidada;
+  // As gravações da convidada devolvem a aba dela. As da ADM devolvem a Geral.
+  const tela: Tela = { mes: mesDaTela, aba: convidada ? abaDaTela : undefined };
   // A consulta filtrada também traz os valores integrais, mais novos que os da última leitura integral.
   const [filtrada, definirFiltrada] = useState<Fatura>();
   const confirmada = integral && selecaoDe(integral);
@@ -251,10 +250,10 @@ function FaturaDaVisao({ mes, responsavelId, convidada, lugarDoFiltro, aoLer, ao
   const contexto = useRef<AbortController>(undefined);
   const consulta = useRef<AbortController>(undefined);
   const botaoDoFiltro = useRef<HTMLButtonElement>(null);
-  const atribuicoes = useAtribuicoes(contexto, exibirResposta, mesDaTela);
+  const atribuicoes = useAtribuicoes(contexto, exibirResposta, tela);
   // A falha desta releitura aparece junto da confirmação do tipo.
-  const tipos = useTipos(contexto, () => consultarRecorte(() => {}), mesDaTela);
-  const gastos = useGastos(contexto, exibirResposta, mesDaTela);
+  const tipos = useTipos(contexto, () => consultarRecorte(() => {}), tela);
+  const gastos = useGastos(contexto, exibirResposta, tela);
   const [adicionando, definirAdicionando] = useState<'lancamento' | 'responsavel'>();
   const [responsavelAdicionado, definirResponsavelAdicionado] = useState<string>();
   const [lugarDosOcultos, definirLugarDosOcultos] = useState<HTMLDivElement | null>(null);
@@ -279,12 +278,12 @@ function FaturaDaVisao({ mes, responsavelId, convidada, lugarDoFiltro, aoLer, ao
     aoLer(leitura);
   }
 
-  /** Quem atualiza ou edita recebe a Geral do mês da tela. Em uma aba ou seleção de cartões, a tela consulta o recorte de novo. */
+  /** Quem atualiza ou edita recebe a Geral do mês da tela, e a convidada, a aba dela. Em outra aba ou seleção de cartões, a tela consulta o recorte de novo. */
   function exibirResposta(leitura: Fatura): void | Promise<void> {
     consulta.current?.abort();
     // Um mês que deixou de abrir volta como o inicial. A consulta descobre isso e leva a tela para ele.
     const outroMes = mesDaTela !== undefined && leitura.mes?.id !== mesDaTela;
-    if (outroMes || responsavelId || selecao.current.marcada) return consultarRecorte().then(() => {});
+    if (outroMes || (responsavelId && !convidada) || selecao.current.marcada) return consultarRecorte().then(() => {});
     exibirIntegral(leitura);
     definirSelecaoComFalha(undefined);
     definirErro(false);
@@ -380,7 +379,7 @@ function FaturaDaVisao({ mes, responsavelId, convidada, lugarDoFiltro, aoLer, ao
     definirAtualizando(true);
     limparAvisos();
     try {
-      const leitura = await atualizarFatura(signal, mesDaTela);
+      const leitura = await atualizarFatura(signal, tela);
       if (signal.aborted) return;
       const consulta = exibirResposta(leitura);
       if (consulta) await consulta;
@@ -393,13 +392,13 @@ function FaturaDaVisao({ mes, responsavelId, convidada, lugarDoFiltro, aoLer, ao
     }
   }
 
-  async function ajustar(id: string, salvar: (id: string, signal: AbortSignal, mes?: string) => Promise<Fatura>) {
+  async function ajustar(id: string, salvar: (id: string, signal: AbortSignal, tela: Tela) => Promise<Fatura>) {
     const signal = contexto.current?.signal;
     if (ocupado || !signal) return;
     definirAjustando(id);
     limparAvisos();
     try {
-      const leitura = await salvar(id, signal, mesDaTela);
+      const leitura = await salvar(id, signal, tela);
       if (signal.aborted) return;
       const consulta = exibirResposta(leitura);
       if (consulta) await consulta;
@@ -416,7 +415,7 @@ function FaturaDaVisao({ mes, responsavelId, convidada, lugarDoFiltro, aoLer, ao
   async function responder(id: string, daFatura: boolean | null) {
     const vencimento = integral?.vencimento;
     if (ocupado || !vencimento) return;
-    await ajustar(id, (compra, signal, mes) => responderVencimento(compra, { vencimento, daFatura }, signal, mes));
+    await ajustar(id, (compra, signal, tela) => responderVencimento(compra, { vencimento, daFatura }, signal, tela));
     definirFocoDaResposta(true);
   }
 
@@ -438,8 +437,13 @@ function FaturaDaVisao({ mes, responsavelId, convidada, lugarDoFiltro, aoLer, ao
     const leitura = await gastos.cadastrar(pedido);
     if (!leitura) return;
     const doMes = encontrar(leitura, pedido.id) !== undefined;
+    // Para a convidada, o gasto de outra pessoa não volta na resposta, em mês nenhum.
+    const deOutra = convidada && !leitura.abas?.some(aba => aba.id === pedido.responsavelId);
+    const nome = leitura.responsaveis?.find(pessoa => pessoa.id === pedido.responsavelId)?.nome ?? 'outra pessoa';
     aoGravarGasto({ gasto: pedido, desfazer: pedido.tipo === 'recorrente' ? 'encerrar' : 'remover',
-      mensagem: `${pedido.descricao} adicionado em ${PIX_E_OUTROS}${doMes ? '' : ' de ' + mesPorExtenso(pedido.data)}` });
+      comprovante: deOutra ? leitura.comprovante ?? undefined : undefined,
+      mensagem: deOutra ? `${pedido.descricao} adicionado para ${nome}`
+        : `${pedido.descricao} adicionado em ${PIX_E_OUTROS}${doMes ? '' : ' de ' + mesPorExtenso(pedido.data)}` });
     fecharCadastro();
     if (doMes) revelarGasto(leitura, pedido.id);
   }
@@ -461,10 +465,10 @@ function FaturaDaVisao({ mes, responsavelId, convidada, lugarDoFiltro, aoLer, ao
     mostrarPix(id);
   }
 
-  async function mudarGasto(mudanca: MudancaDoGasto, gasto: Gasto) {
+  async function mudarGasto(mudanca: MudancaDoGasto, gasto: Gasto, comprovante?: string) {
     if (ocupado) return;
     limparAvisos();
-    const resultado = await gastos.mudar(mudanca, gasto);
+    const resultado = await gastos.mudar(mudanca, gasto, comprovante);
     if (!resultado) return;
     aoGravarGasto(resultado.gravado);
     // O gasto removido saiu com o botão, então o foco vai para a lista.
@@ -511,8 +515,10 @@ function FaturaDaVisao({ mes, responsavelId, convidada, lugarDoFiltro, aoLer, ao
 
   // Com filtro ativo, a leitura mais nova é a filtrada, mas a compra pode estar fora dela.
   const compraAtual = (id: string) => encontrar(filtrada, id) ?? encontrar(integral, id);
-  // Um gasto de Pix e outros sai da aba quando deixa de ter parte da pessoa, e o aviso ainda precisa trazê-lo de volta.
-  const saiuDaAba = ({ id, compra }: Envio) => responsavelId !== undefined && compra.manual && !compraAtual(id);
+  // Um gasto de Pix e outros sai da aba quando deixa de ter parte da pessoa, e o aviso ainda precisa trazê-lo de volta. A
+  // convidada só consegue com o comprovante.
+  const saiuDaAba = ({ id, compra, comprovante }: Envio) => !compraAtual(id) &&
+    (convidada ? comprovante !== undefined : responsavelId !== undefined && compra.manual);
   const podeReverter = ({ reversao, lote }: GravacaoConfirmada) =>
     reversao ? saiuDaAba(reversao) || versaoDe(compraAtual(reversao.id)) === reversao.versao
       : lote !== undefined && versaoDe(compraAtual(lote.ancora)) === lote.versao;
@@ -526,7 +532,7 @@ function FaturaDaVisao({ mes, responsavelId, convidada, lugarDoFiltro, aoLer, ao
   const proximoMes = fatura?.mes?.proximo;
   const acoes: AcoesDaFatura = {
     responsaveis: fatura?.responsaveis ?? [],
-    soConsulta,
+    convidada,
     bloqueado: ocupado,
     proximoMes: proximoMes ? { nome: proximoMes.nome, bloqueado: ocupado, abrir: () => abrirMes(proximoMes.id) } : undefined,
     salvando: ajustando ?? gastos.salvando ?? null,
@@ -567,7 +573,7 @@ function FaturaDaVisao({ mes, responsavelId, convidada, lugarDoFiltro, aoLer, ao
           <strong>Não deu para consultar a fatura.</strong>
           {fatura?.ultimaLeituraExibicao && <p>Última leitura útil: {fatura.ultimaLeituraExibicao}.</p>}
         </div>
-        <button className="tentar" type="button" onClick={soConsulta ? () => void consultarRecorte() : atualizar} disabled={atualizando}>
+        <button className="tentar" type="button" onClick={atualizar} disabled={atualizando}>
           {atualizando ? 'Tentando…' : 'Tentar de novo'}
         </button>
       </section>}
@@ -576,32 +582,37 @@ function FaturaDaVisao({ mes, responsavelId, convidada, lugarDoFiltro, aoLer, ao
         fatura.situacao === 'semCartoesNoMes' ? <SemCartoesNoMes mes={fatura.mes} /> :
           <>
             <div className={fatura.pixEOutros && !abaDaTela ? 'resumos com-pix' : 'resumos'}>
-              <ResumoFatura fatura={fatura} atualizando={atualizando} bloqueado={ocupado} atualizar={soConsulta ? undefined : atualizar} lugarDosOcultos={definirLugarDosOcultos} />
+              <ResumoFatura fatura={fatura} atualizando={atualizando} bloqueado={ocupado} atualizar={atualizar} lugarDosOcultos={definirLugarDosOcultos} />
               {fatura.pixEOutros && !abaDaTela && <ResumoDePixEOutros pix={fatura.pixEOutros} ver={() => mostrarPix('grupo')} />}
             </div>
-            {!erro && <AvisoDeCobertura fatura={fatura} atualizando={atualizando} tentar={soConsulta ? undefined : atualizar} />}
+            {!erro && <AvisoDeCobertura fatura={fatura} atualizando={atualizando} tentar={atualizar} />}
             <AvisoDoRecorte fatura={fatura} bloqueado={ocupado} mostrarTodos={mostrarTodos} />
             {atribuicoes.saiuDaFatura && <section className="aviso aviso-parcial" role="alert">
               <IconeCanvas nome="aviso" />
-              <div><strong>A compra saiu desta fatura.</strong> Estes são os valores atuais.</div>
+              <div><strong>{convidada ? 'O lançamento saiu da sua fatura.' : 'A compra saiu desta fatura.'}</strong> Estes são os valores atuais.</div>
+            </section>}
+            {atribuicoes.semVolta && <section className="aviso aviso-erro" role="alert">
+              <IconeCanvas nome="aviso" />
+              <div><strong>Não deu para desfazer.</strong> {atribuicoes.semVolta}</div>
             </section>}
             {divisoesComFalha.map(({ envio, atual }) => <FalhaDaDivisao key={envio.id} envio={envio} atual={atual}
               bloqueado={ocupado} repetir={acoes.repetir} />)}
             {atribuicoes.desfazimento && <FalhaDoDesfazimento desfazimento={atribuicoes.desfazimento} bloqueado={ocupado}
               repetir={desfazerLote} />}
             {gastos.falha && <section className="aviso aviso-erro" role="alert">
-              <div><strong>{gastos.falha.mudanca === 'restaurar' ? `Não deu para confirmar se ${gastos.falha.gasto.descricao} voltou para a lista.`
-                : `Não deu para confirmar se ${gastos.falha.gasto.descricao} foi removido.`}</strong></div>
-              <button className="tentar" type="button" disabled={ocupado}
-                onClick={() => void mudarGasto(gastos.falha!.mudanca, gastos.falha!.gasto)}>Tentar de novo</button>
+              <div>{gastos.falha.motivo ? <><strong>{gastos.falha.gasto.descricao} {gastos.falha.mudanca === 'restaurar' ? 'não voltou para a lista' : 'não foi removido'}.</strong> {gastos.falha.motivo}</>
+                : <strong>{gastos.falha.mudanca === 'restaurar' ? `Não deu para confirmar se ${gastos.falha.gasto.descricao} voltou para a lista.`
+                : `Não deu para confirmar se ${gastos.falha.gasto.descricao} foi removido.`}</strong>}</div>
+              {!gastos.falha.motivo && <button className="tentar" type="button" disabled={ocupado}
+                onClick={() => void mudarGasto(gastos.falha!.mudanca, gastos.falha!.gasto, gastos.falha!.comprovante)}>Tentar de novo</button>}
             </section>}
             {tipos.resultado && <AvisoDoTipo resultado={tipos.resultado} bloqueado={ocupado} repetir={troca => trocarTipo(troca, true)}
               conferir={tipos.conferir} recarregar={tipos.recarregar} />}
             {fatura.resumoPessoal ? <GastosDaPessoa fatura={fatura} gastos={fatura.resumoPessoal.gastos} verPix={() => mostrarPix('grupo')} /> : <Totais fatura={fatura} />}
             {fatura.ultimasParcelas && <UltimasParcelas grupos={fatura.ultimasParcelas} />}
-            <ComprasSemVencimento fatura={fatura} bloqueado={ocupado} salvando={ajustando} falha={falhaDoAjuste}
-              responder={soConsulta ? undefined : (id, daFatura) => void responder(id, daFatura)} />
-            {fatura.situacao !== 'primeiraLeitura' && integral && <ListaDeLancamentos integral={integral} mes={mesDaTela} responsavelId={abaDaTela} convidada={convidada} acoes={acoes} contexto={contexto}
+            <ComprasSemVencimento fatura={fatura} bloqueado={ocupado} salvando={ajustando} falha={falhaDoAjuste} convidada={convidada}
+              responder={(id, daFatura) => void responder(id, daFatura)} />
+            {fatura.situacao !== 'primeiraLeitura' && integral && <ListaDeLancamentos integral={integral} tela={tela} responsavelId={abaDaTela} convidada={convidada} acoes={acoes} contexto={contexto}
               lugarDosOcultos={lugarDosOcultos} gravandoLote={gravandoLote} mudancaDosCartoes={mudancaDosCartoes} trocandoCartoes={!mesmaSelecao(marcados, confirmada)}
               aoGravarLote={gravarLote} aoConcluirLote={exibirResposta} aoConflitoDoLote={consultarRecorte}
               aoConsultar={definirFiltrada} aoReler={exibirReleitura}
@@ -609,14 +620,14 @@ function FaturaDaVisao({ mes, responsavelId, convidada, lugarDoFiltro, aoLer, ao
               alvo={alvoDoPix} aoMostrar={() => mostrarPix(undefined)} adicionarLancamento={() => definirAdicionando('lancamento')}
               adicionarResponsavel={() => definirAdicionando('responsavel')} />}
           </>}
-      {adicionando === 'lancamento' && fatura?.responsaveis && <AdicionarLancamento responsaveis={fatura.responsaveis} adicionar={adicionarGasto}
+      {adicionando === 'lancamento' && fatura?.responsaveis && <AdicionarLancamento responsaveis={fatura.responsaveis} inicial={convidada ? abaDaTela : undefined} adicionar={adicionarGasto}
         fechar={fecharCadastro} reler={() => void consultarRecorte()} />}
       {adicionando === 'responsavel' && fatura?.responsaveis && <AdicionarResponsavel responsaveis={fatura.responsaveis} contexto={contexto}
         aoAdicionar={mostrarResponsavel} fechar={fecharCadastro} reler={() => void consultarRecorte()} />}
       {responsavelAdicionado && <AvisoDeGravacao mensagem={`${responsavelAdicionado} adicionado`} fechar={() => definirResponsavelAdicionado(undefined)} />}
       {gastoGravado && <AvisoDeGravacao key={gastoGravado.gasto.id + gastoGravado.mensagem} mensagem={gastoGravado.mensagem} fechar={() => aoGravarGasto(undefined)}>
         {gastoGravado.desfazer && <button type="button" disabled={ocupado}
-          onClick={() => void mudarGasto(gastoGravado.desfazer!, gastoGravado.gasto)}>Desfazer</button>}
+          onClick={() => void mudarGasto(gastoGravado.desfazer!, gastoGravado.gasto, gastoGravado.comprovante)}>Desfazer</button>}
       </AvisoDeGravacao>}
       {atribuicoes.confirmada && <AvisoDeGravacao mensagem={avisoDaAba(atribuicoes.confirmada.mensagem, responsavelId)} fechar={atribuicoes.fecharConfirmada}>
         {podeReverter(atribuicoes.confirmada) && <button type="button" disabled={ocupado}

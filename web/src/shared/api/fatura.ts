@@ -76,49 +76,57 @@ export async function consultarFatura(signal: AbortSignal, { mes, responsavelId,
   return responsavelId && responsavelId !== VOCE ? comLucas(fatura) : fatura;
 }
 
-/** As gravações respondem com a **Geral** do mês da tela. Sem `mes`, vale o inicial. */
-const noMes = (rota: string, mes?: string) => rota + (mes ? '?' + new URLSearchParams({ mes }) : '');
+/**
+ * A tela que pediu a gravação, para a resposta trazer o mesmo mês. Sem `mes`, vale o inicial. A `aba` só vem na conta da
+ * convidada, que recebe a própria aba. A ADM recebe sempre a Geral.
+ */
+export interface Tela { mes?: string; aba?: string }
 
-export async function atualizarFatura(signal: AbortSignal, mes?: string) {
-  return (await escrever(noMes('/api/pluggy/atualizacoes', mes), signal)).json() as Promise<Fatura>;
+function naTela(rota: string, { mes, aba }: Tela) {
+  const consulta = new URLSearchParams({ ...(mes && { mes }), ...(aba && { responsavelId: aba }) }).toString();
+  return rota + (consulta && '?' + consulta);
 }
 
-export async function confirmarEstornoSugerido(id: string, signal: AbortSignal, mes?: string) {
-  return (await escrever(noMes('/api/faturas/aberta/estornos-sugeridos/' + encodeURIComponent(id), mes), signal)).json() as Promise<Fatura>;
+export async function atualizarFatura(signal: AbortSignal, tela: Tela = {}) {
+  return (await escrever(naTela('/api/pluggy/atualizacoes', tela), signal)).json() as Promise<Fatura>;
+}
+
+export async function confirmarEstornoSugerido(id: string, signal: AbortSignal, tela: Tela = {}) {
+  return (await escrever(naTela('/api/faturas/aberta/estornos-sugeridos/' + encodeURIComponent(id), tela), signal)).json() as Promise<Fatura>;
 }
 
 /** Diz se a compra é do vencimento mostrado. `daFatura` nulo desfaz a resposta. */
-export function responderVencimento(id: string, escolha: EscolhaDoVencimento, signal: AbortSignal, mes?: string) {
+export function responderVencimento(id: string, escolha: EscolhaDoVencimento, signal: AbortSignal, tela: Tela = {}) {
   return comPrazo(signal, limite => escrever(
-    noMes('/api/faturas/aberta/sem-vencimento/' + encodeURIComponent(id), mes), limite, 'POST', escolha));
+    naTela('/api/faturas/aberta/sem-vencimento/' + encodeURIComponent(id), tela), limite, 'POST', escolha));
 }
 
-export function atribuirResponsavel(id: string, escolha: EscolhaDeResponsavel, signal: AbortSignal, mes?: string) {
+export function atribuirResponsavel(id: string, escolha: EscolhaDeResponsavel, signal: AbortSignal, tela: Tela = {}) {
   return comPrazo(signal, limite => escrever(
-    noMes('/api/faturas/aberta/lancamentos/' + encodeURIComponent(id) + '/atribuicao', mes), limite, 'POST', escolha));
+    naTela('/api/faturas/aberta/lancamentos/' + encodeURIComponent(id) + '/atribuicao', tela), limite, 'POST', escolha));
 }
 
 const rotaDasParcelas = (id: string) => '/api/faturas/aberta/lancamentos/' + encodeURIComponent(id) + '/parcelas';
 
 /** Repetir o mesmo pedido devolve a confirmação já gravada. */
-export function editarParcelas(id: string, pedido: PedidoDeParcelas, signal: AbortSignal, mes?: string) {
-  return comPrazo<OperacaoDeParcelas>(signal, limite => escrever(noMes(rotaDasParcelas(id), mes), limite, 'POST', pedido));
+export function editarParcelas(id: string, pedido: PedidoDeParcelas, signal: AbortSignal, tela: Tela = {}) {
+  return comPrazo<OperacaoDeParcelas>(signal, limite => escrever(naTela(rotaDasParcelas(id), tela), limite, 'POST', pedido));
 }
 
 /** Restaura todas as parcelas da operação ou nenhuma. Repetir devolve o desfazimento já gravado. */
-export function desfazerParcelas(operacao: string, signal: AbortSignal, mes?: string) {
+export function desfazerParcelas(operacao: string, signal: AbortSignal, tela: Tela = {}) {
   return comPrazo<OperacaoDeParcelas>(signal, limite => escrever(
-    noMes('/api/faturas/aberta/operacoes-de-parcelas/' + encodeURIComponent(operacao) + '/desfazer', mes), limite));
+    naTela('/api/faturas/aberta/operacoes-de-parcelas/' + encodeURIComponent(operacao) + '/desfazer', tela), limite));
 }
 
-export function dividirLancamento(id: string, escolha: EscolhaDeDivisao, signal: AbortSignal, mes?: string) {
+export function dividirLancamento(id: string, escolha: EscolhaDeDivisao, signal: AbortSignal, tela: Tela = {}) {
   return comPrazo<DivisaoConfirmada>(signal, limite => escrever(
-    noMes('/api/faturas/aberta/lancamentos/' + encodeURIComponent(id) + '/divisao', mes), limite, 'POST', escolha));
+    naTela('/api/faturas/aberta/lancamentos/' + encodeURIComponent(id) + '/divisao', tela), limite, 'POST', escolha));
 }
 
-export function desfazerDivisao(id: string, pedido: DesfazimentoDaDivisao, signal: AbortSignal, mes?: string) {
+export function desfazerDivisao(id: string, pedido: DesfazimentoDaDivisao, signal: AbortSignal, tela: Tela = {}) {
   return comPrazo<DivisaoConfirmada>(signal, limite => escrever(
-    noMes('/api/faturas/aberta/lancamentos/' + encodeURIComponent(id) + '/divisao/desfazer', mes), limite, 'POST', pedido));
+    naTela('/api/faturas/aberta/lancamentos/' + encodeURIComponent(id) + '/divisao/desfazer', tela), limite, 'POST', pedido));
 }
 
 /** A resposta só confirma a gravação. Quem chama consulta de novo a visão ativa. */
@@ -128,8 +136,8 @@ export function classificarLancamento(id: string, escolha: EscolhaDeTipo, signal
 }
 
 /** Repetir o mesmo cadastro, com o mesmo ID, confirma o gasto sem gravar de novo. */
-export function cadastrarGasto(gasto: CadastroDeGasto, signal: AbortSignal, mes?: string) {
-  return comPrazo(signal, limite => escrever(noMes('/api/pix-e-outros', mes), limite, 'POST', gasto));
+export function cadastrarGasto(gasto: CadastroDeGasto, signal: AbortSignal, tela: Tela = {}) {
+  return comPrazo(signal, limite => escrever(naTela('/api/pix-e-outros', tela), limite, 'POST', gasto));
 }
 
 /** Cadastra uma pessoa sem atribuir nada a ela. */
@@ -138,21 +146,21 @@ export function cadastrarResponsavel(nome: string, signal: AbortSignal) {
 }
 
 /** Volta um gasto que se repete e os próximos ao que eram antes da edição que gravou esta versão. */
-export function desfazerAlcance(id: string, pedido: DesfazimentoDoAlcance, signal: AbortSignal, mes?: string) {
-  return comPrazo(signal, limite => escrever(noMes('/api/pix-e-outros/' + encodeURIComponent(id) + '/alcance/desfazer', mes), limite, 'POST', pedido));
+export function desfazerAlcance(id: string, pedido: DesfazimentoDoAlcance, signal: AbortSignal, tela: Tela = {}) {
+  return comPrazo(signal, limite => escrever(naTela('/api/pix-e-outros/' + encodeURIComponent(id) + '/alcance/desfazer', tela), limite, 'POST', pedido));
 }
 
 /** Remover e restaurar aceitam repetição. O gasto restaurado volta com o mesmo responsável, a mesma divisão e, se for o caso, a repetição. */
-export function removerGasto(id: string, pedido: RemocaoDoGasto, signal: AbortSignal, mes?: string) {
-  return comPrazo(signal, limite => escrever(noMes('/api/pix-e-outros/' + encodeURIComponent(id) + '/remover', mes), limite, 'POST', pedido));
+export function removerGasto(id: string, pedido: RemocaoDoGasto, signal: AbortSignal, tela: Tela = {}) {
+  return comPrazo(signal, limite => escrever(naTela('/api/pix-e-outros/' + encodeURIComponent(id) + '/remover', tela), limite, 'POST', pedido));
 }
 
-export function restaurarGasto(id: string, signal: AbortSignal, mes?: string) {
-  return comPrazo(signal, limite => escrever(noMes('/api/pix-e-outros/' + encodeURIComponent(id) + '/restaurar', mes), limite));
+export function restaurarGasto(id: string, signal: AbortSignal, tela: Tela = {}) {
+  return comPrazo(signal, limite => escrever(naTela('/api/pix-e-outros/' + encodeURIComponent(id) + '/restaurar', tela), limite));
 }
 
-export async function desfazerEstorno(id: string, signal: AbortSignal, mes?: string) {
-  return (await escrever(noMes('/api/faturas/aberta/estornos-sugeridos/' + encodeURIComponent(id), mes), signal, 'DELETE')).json() as Promise<Fatura>;
+export async function desfazerEstorno(id: string, signal: AbortSignal, tela: Tela = {}) {
+  return (await escrever(naTela('/api/faturas/aberta/estornos-sugeridos/' + encodeURIComponent(id), tela), signal, 'DELETE')).json() as Promise<Fatura>;
 }
 
 export type PedidoDePrevia = components['schemas']['PedidoDePrevia'];
@@ -165,10 +173,12 @@ export function prepararLote(pedido: PedidoDePrevia, signal: AbortSignal) {
   return comPrazo<PreviaDoLote>(signal, limite => escrever(rotaDoLote + '/previa', limite, 'POST', pedido));
 }
 
-export function gravarLote(pedido: ConfirmacaoDoLote, signal: AbortSignal, mes?: string) {
-  return comPrazo<OperacaoDeParcelas>(signal, limite => escrever(noMes(rotaDoLote, mes), limite, 'POST', pedido));
+export function gravarLote(pedido: ConfirmacaoDoLote, signal: AbortSignal, tela: Tela = {}) {
+  return comPrazo<OperacaoDeParcelas>(signal, limite => escrever(naTela(rotaDoLote, tela), limite, 'POST', pedido));
 }
 
-export function desfazerLote(id: string, signal: AbortSignal, mes?: string) {
-  return comPrazo<OperacaoDeParcelas>(signal, limite => escrever(noMes(rotaDoLote + '/' + encodeURIComponent(id) + '/desfazer', mes), limite));
+/** O `comprovante` só é preciso quando a convidada passou os lançamentos a outra pessoa. */
+export function desfazerLote(id: string, comprovante: string | undefined, signal: AbortSignal, tela: Tela = {}) {
+  return comPrazo<OperacaoDeParcelas>(signal, limite => escrever(naTela(rotaDoLote + '/' + encodeURIComponent(id) + '/desfazer', tela), limite,
+    'POST', comprovante ? { comprovante } : undefined));
 }

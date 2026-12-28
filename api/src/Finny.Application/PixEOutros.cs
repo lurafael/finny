@@ -13,7 +13,8 @@ public sealed record CadastroDeGasto(
     string? Frequencia = null);
 
 /// <summary>O desfecho do cadastro. <c>Recusa</c> traz o campo e o motivo quando o gasto é inválido.</summary>
-public sealed record GravacaoDoGasto(ResultadoDaAtribuicao Resultado, (string Campo, string Motivo)? Recusa = null);
+public sealed record GravacaoDoGasto(ResultadoDaAtribuicao Resultado, (string Campo, string Motivo)? Recusa = null,
+    MarcasDaEdicao? Marcas = null);
 
 /// <summary>
 /// Os gastos do mês da tela que cabem à visão: todos na Geral e, na aba de uma pessoa, aqueles em que ela tem parte.

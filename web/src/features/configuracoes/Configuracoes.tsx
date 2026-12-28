@@ -79,12 +79,10 @@ export function Configuracoes() {
           </div>
         </section>}
         <div className="donos">
-          {catalogo.responsaveis.map(coluna => <ColunaDoResponsavel key={coluna.responsavel.id} coluna={coluna} responsaveis={responsaveis} noAr={noAr} desenhar={desenhar}
-            configurar={() => definirEditando(coluna.responsavel.id)}>
-            <QuemAcessa responsavel={coluna.responsavel} acessos={quemAcessa?.liberados.filter(acesso => acesso.responsavelId === coluna.responsavel.id)}
+          {catalogo.responsaveis.map(coluna => <ColunaQueRecebe key={coluna.responsavel.id} coluna={coluna} responsaveis={responsaveis} noAr={noAr} desenhar={desenhar}
+            configurar={() => definirEditando(coluna.responsavel.id)} acessos={<QuemAcessa responsavel={coluna.responsavel} acessos={quemAcessa?.liberados.filter(acesso => acesso.responsavelId === coluna.responsavel.id)}
               entraram={quemAcessa?.entraram.filter(conta => !conta.alcanca.includes(coluna.responsavel.id)) ?? []}
-              falhou={semAcessos} liberar={liberar} remover={remover} esquecer={esquecer} atualizar={atualizar} />
-          </ColunaDoResponsavel>)}
+              falhou={semAcessos} liberar={liberar} remover={remover} esquecer={esquecer} atualizar={atualizar} />} />)}
         </div>
       </>}
       {confirmado && <AvisoDeGravacao key={confirmado.cartaoId ?? confirmado.mensagem} mensagem={confirmado.mensagem} fechar={fecharConfirmado} />}
@@ -122,10 +120,23 @@ function CartoesDaColuna({ dono, cartoes, noAr, desenhar }: ArrasteNaColuna & { 
   );
 }
 
-function ColunaDoResponsavel({ coluna: { responsavel, total, cartoesNaFatura, cartoes, limites }, responsaveis, noAr, desenhar, configurar, children }:
-  ArrasteNaColuna & { coluna: CartoesDoResponsavel; responsaveis: Responsavel[]; configurar: () => void; children: ReactNode }) {
-  const quantidade = Number(cartoesNaFatura);
+interface Coluna { coluna: CartoesDoResponsavel; responsaveis: Responsavel[]; configurar: () => void; acessos?: ReactNode }
+
+/** A coluna em que a ADM solta os cartões. */
+function ColunaQueRecebe({ noAr, desenhar, ...resto }: ArrasteNaColuna & Coluna) {
+  const { responsavel, cartoes } = resto.coluna;
   const vazia = noAr?.destino !== responsavel.id && cartoes.every(cartao => cartao.id === noAr?.cartao.id);
+  return (
+    <ColunaDoResponsavel {...resto}>
+      <CartoesDaColuna dono={responsavel} cartoes={cartoes} noAr={noAr} desenhar={desenhar} />
+      {vazia && <p className="sem-cartao">Arraste um cartão para cá.</p>}
+    </ColunaDoResponsavel>
+  );
+}
+
+/** O total, os cartões e os limites de uma pessoa. */
+export function ColunaDoResponsavel({ coluna: { responsavel, total, cartoesNaFatura, limites }, responsaveis, configurar, acessos, children }: Coluna & { children: ReactNode }) {
+  const quantidade = Number(cartoesNaFatura);
   return (
     <section className="painel dono" aria-label={`Cartões de ${responsavel.nome}`} {...recebeCartoes(responsavel.id)}>
       <div className="dono-topo"><Bolinhas ids={[responsavel.id]} responsaveis={responsaveis} /><h2>{responsavel.nome}</h2>
@@ -136,11 +147,8 @@ function ColunaDoResponsavel({ coluna: { responsavel, total, cartoesNaFatura, ca
         <strong className={total ? undefined : 'dono-indisponivel'}>{total?.formatado ?? 'Total indisponível'}</strong>
         <span>cobrados em {quantidade} {quantidade === 1 ? 'cartão' : 'cartões'}</span>
       </div>
-      {children}
-      <div className="dono-cartoes">
-        <CartoesDaColuna dono={responsavel} cartoes={cartoes} noAr={noAr} desenhar={desenhar} />
-        {vazia && <p className="sem-cartao">Arraste um cartão para cá.</p>}
-      </div>
+      {acessos}
+      <div className="dono-cartoes">{children}</div>
       {limites && <dl className="dono-limites">
         <dt>Parcelados e recorrentes</dt><dd>{limites.parcelados?.formatado ?? 'Sem limite'}</dd>
         <dt>Compras do mês</dt><dd>{limites.comprasDoMes?.formatado ?? 'Sem limite'}</dd>
@@ -149,12 +157,12 @@ function ColunaDoResponsavel({ coluna: { responsavel, total, cartoesNaFatura, ca
   );
 }
 
-function Abrindo() {
+export function Abrindo({ texto = 'Abrindo cartões e acessos…', colunas = [3, 2, 1] }: { texto?: string; colunas?: number[] }) {
   return (
     <>
-      <p className="abrindo" role="status"><span className="giro" aria-hidden="true" />Abrindo cartões e acessos…</p>
+      <p className="abrindo" role="status"><span className="giro" aria-hidden="true" />{texto}</p>
       <div className="donos" aria-hidden="true">
-        {[3, 2, 1].map(quantidade => (
+        {colunas.map(quantidade => (
           <section className="painel dono" key={quantidade}>
             <span className="esqueleto osso-dono" />
             <div className="dono-cartoes">{Array.from({ length: quantidade }, (_, indice) => <span className="esqueleto osso-faixa" key={indice} />)}</div>

@@ -50,7 +50,7 @@ public static class AlcanceDoGasto
 }
 
 /// <summary>O que tirar da lista. O alcance é obrigatório no gasto que se repete.</summary>
-public sealed record RemocaoDoGasto(string? Alcance = null);
+public sealed record RemocaoDoGasto(string? Alcance = null, string? Comprovante = null);
 
 /// <summary>A versão que a edição de Este e os próximos gravou no gasto.</summary>
-public sealed record DesfazimentoDoAlcance([property: JsonRequired] int Versao);
+public sealed record DesfazimentoDoAlcance([property: JsonRequired] int Versao, string? Comprovante = null);

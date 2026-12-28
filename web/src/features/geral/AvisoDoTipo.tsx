@@ -2,12 +2,12 @@ import { focarTipo } from './MenuDoTipo';
 import { NOMES_DOS_TIPOS } from './tipos';
 import type { ResultadoDaTroca, Troca } from './useTipos';
 
-/** O que a ADM precisa saber quando a troca de tipo não terminou como esperado. A troca salva aparece no aviso de gravação. */
+/** O que a pessoa precisa saber quando a troca de tipo não terminou como esperado. A troca salva aparece no aviso de gravação. */
 export function AvisoDoTipo({ resultado, bloqueado, repetir, conferir, recarregar }: {
   resultado: ResultadoDaTroca; bloqueado: boolean;
   repetir: (troca: Troca) => void; conferir: (troca: Troca) => void; recarregar: (resultado: ResultadoDaTroca) => void;
 }) {
-  const { troca, situacao, relida } = resultado;
+  const { troca, situacao, relida, motivo } = resultado;
   if (situacao === 'salva') return null;
   const { descricao } = troca;
   const tipo = NOMES_DOS_TIPOS[troca.tipo];
@@ -25,6 +25,7 @@ export function AvisoDoTipo({ resultado, bloqueado, repetir, conferir, recarrega
           {relida ? 'Confira o tipo atual e tente de novo.' : 'Recarregue para ver o tipo atual.'}</div>
         {!relida && botao('Recarregar lista', () => recarregar(resultado))}
       </>}
+      {situacao === 'recusada' && <div><strong>O tipo de {descricao} não foi trocado.</strong> {motivo}</div>}
       {situacao === 'falha' && <>
         <div><strong>Não deu para mudar {descricao} para {tipo}.</strong> O tipo anterior continua valendo.</div>
         {botao('Tentar de novo', () => repetir(troca))}

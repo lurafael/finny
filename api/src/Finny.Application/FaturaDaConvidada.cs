@@ -16,6 +16,12 @@ public static class FaturaDaConvidada
 
     public static string NomeDe(Responsavel responsavel) => responsavel.Id == Responsavel.Voce.Id ? NomeDaAdm : responsavel.Nome;
 
+    /// <summary>
+    /// Digitar o nome com que a ADM aparece escolhe a ADM. Sem isto, <c>Lucas</c> viraria uma pessoa nova, porque no cadastro
+    /// ela é Você.
+    /// </summary>
+    public static bool EhNomeDaAdm(string? nome) => nome is not null && Responsavel.Chave(nome) == Responsavel.Chave(NomeDaAdm);
+
     /// <summary>A aba pedida ou, sem pedido, a primeira liberada. A convidada nunca recebe a Geral.</summary>
     public static Guid Aba(IReadOnlyList<Responsavel> alcancados, Guid? pedida) => pedida ?? alcancados[0].Id;
 

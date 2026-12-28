@@ -144,7 +144,7 @@ test('EST-04 pede para recarregar quando a sugestão deixou de existir', async (
   await page.route('**/estornos-sugeridos/estorno-1*', route => route.fulfill({ status: 409 }));
   await page.goto('/');
   await page.getByRole('button', { name: 'Confirmar', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('Recarregue a Geral');
+  await expect(page.getByRole('alert')).toContainText('Recarregue a página');
 });
 
 test('EST-08 EST-11 mostra estorno verde e ajuste em conferência sem rolagem lateral', async ({ page }) => {

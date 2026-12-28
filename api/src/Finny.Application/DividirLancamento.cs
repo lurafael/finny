@@ -8,13 +8,14 @@ namespace Finny.Application;
 public sealed record EscolhaDeDivisao(
     [property: JsonRequired] int Versao, [property: JsonRequired] long ValorDoLancamentoCentavos,
     [property: JsonRequired] Guid PrimeiroResponsavelId, [property: JsonRequired] Guid SegundoResponsavelId,
-    [property: JsonRequired] long PrimeiraParteCentavos, string? Alcance = null);
+    [property: JsonRequired] long PrimeiraParteCentavos, string? Alcance = null, string? Comprovante = null);
 
 public sealed record DesfazimentoDaDivisao(
-    [property: JsonRequired] int Versao, [property: JsonRequired] long ValorDoLancamentoCentavos);
+    [property: JsonRequired] int Versao, [property: JsonRequired] long ValorDoLancamentoCentavos, string? Comprovante = null);
 
 /// <summary>O desfecho da escrita, a versão que ela confirmou e quantos lançamentos mudaram.</summary>
-public sealed record GravacaoDaDivisao(ResultadoDaAtribuicao Resultado, int Versao = 0, int Quantidade = 1, bool ComProximos = false);
+public sealed record GravacaoDaDivisao(ResultadoDaAtribuicao Resultado, int Versao = 0, int Quantidade = 1, bool ComProximos = false,
+    MarcasDaEdicao? Marcas = null);
 
 /// <summary>
 /// A versão é a da própria escrita. A fatura é lida depois e pode trazer uma edição mais nova. <c>Quantidade</c> passa

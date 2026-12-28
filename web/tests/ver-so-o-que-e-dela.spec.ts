@@ -34,7 +34,7 @@ for (const [largura, altura] of [[1280, 900], [375, 812]])
     await expect(page.getByRole('button', { name: 'Gabi', exact: true }).first()).toHaveAttribute('aria-current', 'true');
     await expect(page.getByRole('button', { name: 'Geral', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Lucas', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('navigation').getByRole('link')).toHaveText(['Fatura']);
+    await expect(page.getByRole('navigation').getByRole('link')).toHaveText(['Fatura', 'Configurações']);
     await expect(page.getByText(/^Conta de/)).toHaveCount(0);
     await expect(page.getByRole('region', { name: 'Gastos de Gabi' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Somente meus lançamentos' })).toBeVisible();
@@ -46,25 +46,11 @@ for (const [largura, altura] of [[1280, 900], [375, 812]])
     expect(recusadas).toEqual([]);
   });
 
-test('15 a aba é só leitura e não mostra nada que grava', async ({ page }) => {
-  const { recusadas } = await entrar(page);
-  await abrirBancos(page);
-  await expect(page.getByText('Feira de sábado')).toBeVisible();
-  await expect(page.getByRole('checkbox')).toHaveCount(0);
-  for (const nome of [/^Novo/, /Atualizar/, /^Responsável por/, /^Tipo d/, /Remover/, /Desfazer/, /Confirmar/])
-    await expect(page.getByRole('button', { name: nome })).toHaveCount(0);
-  await expect(page.locator('.lanc').first()).toContainText('Compra do mês');
-  await expect(page.locator('.lanc').first()).toContainText('Gabi');
-  expect(recusadas).toEqual([]);
-});
-
-test('14 o endereço da aba de outra pessoa e o das Configurações voltam para a aba dela', async ({ page }) => {
+test('14 o endereço da aba de outra pessoa volta para a aba dela', async ({ page }) => {
   const { recusadas } = await entrar(page, consulta => consulta.get('responsavelId') === voce.id ? 404 : faturaDaGabi(), '/?responsavel=' + voce.id);
   const aba = page.getByRole('button', { name: 'Gabi', exact: true }).first();
   await expect(aba).toHaveAttribute('aria-current', 'true');
   await expect(page).not.toHaveURL(/responsavel=0000/);
-  await page.goto('/configuracoes');
-  await expect(aba).toHaveAttribute('aria-current', 'true');
   expect(recusadas).toEqual([]);
 });
 
@@ -83,15 +69,5 @@ for (const [largura, altura] of [[1280, 900], [375, 812]])
 test('13 antes da primeira leitura, o aviso aparece sem mês e nada é pedido ao banco', async ({ page }) => {
   const { recusadas } = await entrar(page, () => semCartoes(null));
   await expect(page.getByText('Nenhum cartão seu por enquanto')).toBeVisible();
-  expect(recusadas).toEqual([]);
-});
-
-test('15 quando a consulta falha, Tentar de novo consulta outra vez, sem atualizar pelo banco', async ({ page }) => {
-  let falha = true;
-  const { recusadas } = await entrar(page, () => falha ? 500 : faturaDaGabi());
-  await expect(page.getByRole('alert')).toContainText('Não deu para consultar a fatura.');
-  falha = false;
-  await page.getByRole('button', { name: 'Tentar de novo' }).click();
-  await expect(page.getByRole('region', { name: 'Gastos de Gabi' })).toBeVisible();
   expect(recusadas).toEqual([]);
 });

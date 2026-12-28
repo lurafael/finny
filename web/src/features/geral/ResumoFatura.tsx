@@ -22,8 +22,7 @@ export function ResumoFatura({ fatura, atualizando, bloqueado, atualizar, lugarD
   fatura: Fatura;
   atualizando: boolean;
   bloqueado: boolean;
-  /** Ausente para quem só consulta. */
-  atualizar?: () => void;
+  atualizar: () => void;
   lugarDosOcultos: (elemento: HTMLDivElement | null) => void;
 }) {
   const recortada = selecaoDe(fatura) !== undefined;
@@ -47,10 +46,10 @@ export function ResumoFatura({ fatura, atualizando, bloqueado, atualizar, lugarD
               fatura.situacao === 'indisponivel'
                 ? fatura.ultimaTentativaExibicao && <p>Última tentativa {fatura.ultimaTentativaExibicao}</p>
                 : fatura.ultimaLeituraExibicao && <p><span className={pessoal ? 'visualmente-oculto' : undefined}>Dados do banco: </span>{fatura.ultimaLeituraExibicao}</p>}
-            {atualizar && <button type="button" className="atualizar" disabled={atualizando || bloqueado} onClick={atualizar}
+            <button type="button" className="atualizar" disabled={atualizando || bloqueado} onClick={atualizar}
               aria-label="Atualizar dados do banco" title="Atualizar dados do banco">
               <IconeCanvas nome="atualizar" />
-            </button>}
+            </button>
           </div>
           {!pessoal && <p>{fatura.coberturaExibicao}</p>}
           {recortada && <p>{referenciaDaVisao(fatura)}</p>}

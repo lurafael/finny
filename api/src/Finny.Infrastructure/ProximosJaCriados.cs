@@ -33,12 +33,13 @@ public sealed partial class LeiturasFatura
     }
 
     /// <summary>
-    /// Devolve os meses já criados ao que eram antes da edição do gasto nesta versão. O que nasceu depois dela recebe
-    /// <paramref name="anterior"/>, que é como teria nascido sem a edição. Um mês editado sozinho depois não muda.
+    /// O que cada mês já criado volta a ser quando a edição do gasto nesta versão é desfeita. O que nasceu depois dela recebe
+    /// <paramref name="anterior"/>, que é como teria nascido sem a edição. Um mês editado sozinho depois não muda e fica de fora.
     /// </summary>
-    private async Task DevolverJaCriadosAsync(ContaId conta, LeituraPersistida leitura, Guid gasto, int versao, Recorrencia repeticao,
-        EstadoDaParcela anterior, CancellationToken cancelamento)
+    private async Task<Dictionary<Guid, EstadoDaParcela>> DestinosDosJaCriadosAsync(ContaId conta, LeituraPersistida leitura, Guid gasto,
+        int versao, Recorrencia repeticao, EstadoDaParcela anterior, CancellationToken cancelamento)
     {
+        var destinos = new Dictionary<Guid, EstadoDaParcela>();
         var guardados = (await JaEditadosAsync(conta, gasto, versao, cancelamento)).ToDictionary(item => item.Depois.Id);
         var gravado = await banco.Cobrancas.SingleAsync(item => item.ContaId == conta.Valor && item.Id == gasto, cancelamento);
         foreach (var criado in await PosterioresAsync(gravado, cancelamento))
@@ -46,8 +47,14 @@ public sealed partial class LeiturasFatura
             var atual = SelecionarLancamentos.Retratar(leitura, criado.ParaDominio());
             var destino = guardados.TryGetValue(criado.Id, out var edicao) ? (edicao.Depois.Versao == atual.Versao ? edicao.Antes.Estado : null)
                 : atual.Versao == PixEOutros.VersaoDoCadastro && atual.Estado == repeticao.Proximos ? anterior : null;
-            if (destino is not null) await GravarEstadoAsync(conta, criado.Id, destino, cancelamento);
+            if (destino is not null) destinos.Add(criado.Id, destino);
         }
+        return destinos;
+    }
+
+    private async Task DevolverJaCriadosAsync(ContaId conta, Dictionary<Guid, EstadoDaParcela> destinos, CancellationToken cancelamento)
+    {
+        foreach (var (criado, destino) in destinos) await GravarEstadoAsync(conta, criado, destino, cancelamento);
     }
 
     /// <summary>Algum mês que a edição mudou recebeu outra edição depois dela.</summary>

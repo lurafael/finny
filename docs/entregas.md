@@ -25,7 +25,7 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | 07.4 · [Selecionar vários lançamentos](#selecionar-vários-lançamentos) | Marcar vários lançamentos, atribuir todos de uma vez ou ocultá-los do total, e depois mostrá-los de novo. Entra após a 07.3 e antes da Spec 08. |
 | 07.5 · [Outros cartões e Pix na aba da pessoa](#outros-cartões-e-pix-na-aba-da-pessoa) | Abrir a aba da Mãe e encontrar a parte dela nas compras feitas em cartões de outras pessoas, com o mesmo valor da linha dela na **Geral**. Entra após a 07.4. |
 | 08 · [Virada da fatura e últimas parcelas](#virada-da-fatura-e-últimas-parcelas) | Com um banco fechado e outro aberto, conferir que o total de dezembro não muda, dividir uma compra em janeiro, voltar a dezembro para pagar, ver quanto as próximas duas faturas aliviam e, com um limite definido para a pessoa, quanto resta dele. Entra após a 07.5 e antes da Spec 09. |
-| 09 · Cada pessoa no Finny dela | A conta ADM libera um e-mail para um responsável. Com uma segunda conta, confira que ela vê só a própria aba, edita os próprios lançamentos, define os próprios limites e perde o acesso após a revogação. [Plano](../.specs/features/compartilhar-leitura/plan.md) · [S1](#s1--liberar-e-entrar) · [S2](#s2--ver-só-o-que-é-dela) |
+| 09 · Cada pessoa no Finny dela | A conta ADM libera um e-mail para um responsável. Com uma segunda conta, confira que ela vê só a própria aba, edita os próprios lançamentos, define os próprios limites e perde o acesso após a revogação. [Plano](../.specs/features/compartilhar-leitura/plan.md) · [S1](#s1--liberar-e-entrar) · [S2](#s2--ver-só-o-que-é-dela) · [S3](#s3--ajustar-o-que-é-dela) |
 | 10 · Delegar a revisão por responsável | Absorvida pela Spec 09 em 26/12/2026 (AD-101). |
 | 11 · Animar a interface conforme o canvas | Conferir as animações e transições de elementos, menus, botões, campos, carregamento, janelas, painel lateral e avisos nas telas entregues. Com a redução de movimento ativa no sistema, as telas funcionam sem animação. [Folha de estilo do canvas](../design/finny-canvas/project/finny.css) |
 
@@ -913,3 +913,31 @@ Implementada em 28/12/2026 na branch local `feat/spec-09-s2-ver-so-o-que-e-dela`
 **Verificação.** Passaram 645 testes do servidor e 308 da interface, com dados fictícios, além da checagem TypeScript e do pacote da web. O contrato gerado pelo servidor é o de `web/openapi/finny.json`. A conta da pessoa foi aberta no Chrome com o servidor, o SQLite e um banco e um Google fictícios, em 1280 × 900 e 375 × 812, com os valores do quadro e o mês sem cartão.
 
 **Leitura do código.** Comece por `Consultar`, em [FaturaController.cs](../api/src/Finny.Api/FaturaController.cs), que recebe o alcance da sessão. A regra principal, o que sai da resposta, está em [FaturaDaConvidada.cs](../api/src/Finny.Application/FaturaDaConvidada.cs). Verifique em [FaturaDaConvidadaTests.cs](../api/tests/Finny.Tests/FaturaDaConvidadaTests.cs), que procura os dados de outras pessoas na resposta inteira, e em [AcessosApiTests.cs](../api/tests/Finny.Tests/AcessosApiTests.cs), que percorre todas as rotas com a sessão da pessoa. A tela é a mesma [Geral.tsx](../web/src/features/geral/Geral.tsx), com `convidada`, e os testes estão em [ver-so-o-que-e-dela.spec.ts](../web/tests/ver-so-o-que-e-dela.spec.ts).
+
+### S3 · Ajustar o que é dela
+
+Implementada em 28/12/2026 na branch local `feat/spec-09-s3-ajustar-o-que-e-dela`, critérios 18 a 24. O usuário aprovou no mesmo dia.
+
+- **Editar.** Nos cartões dela e nos gastos dela em **Pix e outros**, a pessoa usa as funções de hoje: responsável, divisão, parcelas, tipo, ocultar, seleção em lote, estorno, compra sem vencimento, **Novo** e **Desfazer**. **Em outros cartões** continua só para consulta.
+- **O que não é dela.** O servidor responde `404` e não grava nada. Um lote com um único item de fora é recusado inteiro.
+- **Passar para outra pessoa.** Os menus mostram só os nomes. Uma compra do cartão dela continua na aba. Um Pix sai da aba, e o **Desfazer** do aviso o traz de volta por 10 minutos, desde que ninguém o tenha mudado depois.
+- **Próximos meses.** Se a edição mexeria em meses de um Pix em que ela não tem parte, aparece **Os próximos meses são de outra pessoa** e nada muda. **Só este** continua valendo.
+- **Configurações.** Ela vê os próprios cartões e define os próprios limites pela engrenagem. Mover cartões e liberar acessos continuam só com a ADM.
+- **Novo.** Na conta dela, o responsável já vem com o nome dela.
+
+**Como testar.** Não há migração nova.
+
+1. Reinicie com `npm.cmd --prefix web start`.
+2. Em uma janela anônima, entre com a segunda conta. Os menus, as caixas de seleção, **Novo** e **Configurações** devem aparecer.
+3. Passe uma compra do cartão dela para **Lucas**. A linha continua na aba. Recarregue a sua janela e confira a mudança. Use **Desfazer**.
+4. Em **Novo**, cadastre um Pix para ela e passe-o para **Lucas**. A linha some da aba dela e aparece na sua. Use **Desfazer** e confira que voltou.
+5. Repita o passo 4, mas mude o gasto na sua janela antes de usar **Desfazer**. Deve aparecer **Não deu para desfazer**, e a sua mudança fica.
+6. Em **Configurações**, na janela anônima, defina um limite pela engrenagem e confira o mesmo valor na sua janela.
+
+**Diferenças do quadro.** As da S2 continuam: sem **(você)**, sem **Conta de Gabi** e sem **Copiar resumo**.
+
+**Limite conhecido.** Um Pix cuja repetição já foi encerrada por outra pessoa também responde **Os próximos meses são de outra pessoa** quando ela troca o tipo.
+
+**Verificação.** Passaram 657 testes do servidor e 318 da interface, com dados fictícios, além da checagem TypeScript e do pacote da web. A conta da pessoa foi percorrida no Chrome com o servidor, o SQLite e um banco e um Google fictícios, em 1280 × 900 e 375 × 812: passar uma compra e um Pix para Lucas, desfazer os dois, receber a recusa dos próximos meses e salvar um limite.
+
+**Leitura do código.** Comece por [EdicaoDaFatura.cs](../api/src/Finny.Api/EdicaoDaFatura.cs), que lê quem edita e devolve a aba dela. A regra principal, o que ela pode mudar, é `AlcanceDaEdicao`, em [QuemEdita.cs](../api/src/Finny.Application/QuemEdita.cs). [EdicaoComAlcance.cs](../api/src/Finny.Infrastructure/EdicaoComAlcance.cs) a aplica antes de gravar, e [ComprovantesDoDesfazer.cs](../api/src/Finny.Api/ComprovantesDoDesfazer.cs) assina o **Desfazer**. Verifique em [EdicaoDaConvidadaTests.cs](../api/tests/Finny.Tests/EdicaoDaConvidadaTests.cs). Na tela, o aviso do que saiu da aba está em `confirmarSaida`, de [useAtribuicoes.ts](../web/src/features/geral/useAtribuicoes.ts), e as Configurações dela, em [ConfiguracoesDaConvidada.tsx](../web/src/features/configuracoes/ConfiguracoesDaConvidada.tsx), com os testes em [ajustar-o-que-e-dela.spec.ts](../web/tests/ajustar-o-que-e-dela.spec.ts).

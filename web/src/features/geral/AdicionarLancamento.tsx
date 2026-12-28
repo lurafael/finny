@@ -22,9 +22,11 @@ type Etapa =
   | { tipo: 'mudou' };
 
 /** Cadastra um gasto fora do cartão. O ID nasce com a janela, para uma repetição não criar outro gasto. */
-export function AdicionarLancamento({ responsaveis, adicionar, fechar, reler }: {
+export function AdicionarLancamento({ responsaveis, inicial, adicionar, fechar, reler }: {
   /** Com Você primeiro, como o servidor envia. */
   responsaveis: Responsavel[];
+  /** Quem já vem escolhido. */
+  inicial?: string;
   /** Rejeita quando o servidor recusa ou não responde. Quando dá certo, quem chamou fecha a janela. */
   adicionar: (gasto: CadastroDeGasto) => Promise<void>;
   fechar: () => void;
@@ -37,7 +39,7 @@ export function AdicionarLancamento({ responsaveis, adicionar, fechar, reler }: 
   const [descricao, definirDescricao] = useState('');
   const [valor, definirValor] = useState('');
   const [data, definirData] = useState(() => paraCampoDeData(hojeEmSaoPaulo()));
-  const [responsavelId, definirResponsavelId] = useState(responsaveis[0].id);
+  const [responsavelId, definirResponsavelId] = useState(inicial ?? responsaveis[0].id);
   // O erro de um campo só aparece depois que a pessoa passa por ele.
   const [visitados, definirVisitados] = useState<Partial<Record<Campo, boolean>>>({});
   const [recusas, definirRecusas] = useState<Partial<Record<Campo, string>>>({});

@@ -105,6 +105,7 @@ export interface paths {
             parameters: {
                 query?: {
                     mes?: string;
+                    responsavelId?: string;
                 };
                 header?: never;
                 path: {
@@ -138,6 +139,28 @@ export interface paths {
                 };
                 /** @description Unauthorized */
                 401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -164,6 +187,7 @@ export interface paths {
             parameters: {
                 query?: {
                     mes?: string;
+                    responsavelId?: string;
                 };
                 header?: never;
                 path: {
@@ -197,6 +221,28 @@ export interface paths {
                 };
                 /** @description Unauthorized */
                 401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -237,6 +283,7 @@ export interface paths {
             parameters: {
                 query?: {
                     mes?: string;
+                    responsavelId?: string;
                 };
                 header?: never;
                 path?: never;
@@ -268,6 +315,28 @@ export interface paths {
                 };
                 /** @description Unauthorized */
                 401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -561,6 +630,7 @@ export interface paths {
             parameters: {
                 query?: {
                     mes?: string;
+                    responsavelId?: string;
                 };
                 header?: never;
                 path: {
@@ -663,6 +733,7 @@ export interface paths {
             parameters: {
                 query?: {
                     mes?: string;
+                    responsavelId?: string;
                 };
                 header?: never;
                 path: {
@@ -765,6 +836,7 @@ export interface paths {
             parameters: {
                 query?: {
                     mes?: string;
+                    responsavelId?: string;
                 };
                 header?: never;
                 path: {
@@ -967,6 +1039,7 @@ export interface paths {
             parameters: {
                 query?: {
                     mes?: string;
+                    responsavelId?: string;
                 };
                 header?: never;
                 path: {
@@ -1069,6 +1142,7 @@ export interface paths {
             parameters: {
                 query?: {
                     mes?: string;
+                    responsavelId?: string;
                 };
                 header?: never;
                 path: {
@@ -1170,6 +1244,17 @@ export interface paths {
                 };
                 /** @description Unauthorized */
                 401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1322,6 +1407,7 @@ export interface paths {
             parameters: {
                 query?: {
                     mes?: string;
+                    responsavelId?: string;
                 };
                 header?: never;
                 path: {
@@ -1361,6 +1447,17 @@ export interface paths {
                 };
                 /** @description Unauthorized */
                 401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1413,6 +1510,7 @@ export interface paths {
             parameters: {
                 query?: {
                     mes?: string;
+                    responsavelId?: string;
                 };
                 header?: never;
                 path?: never;
@@ -1513,6 +1611,7 @@ export interface paths {
             parameters: {
                 query?: {
                     mes?: string;
+                    responsavelId?: string;
                 };
                 header?: never;
                 path: {
@@ -1615,6 +1714,7 @@ export interface paths {
             parameters: {
                 query?: {
                     mes?: string;
+                    responsavelId?: string;
                 };
                 header?: never;
                 path: {
@@ -1685,6 +1785,17 @@ export interface paths {
                         "text/json": components["schemas"]["ProblemDetails"];
                     };
                 };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
             };
         };
         delete?: never;
@@ -1706,6 +1817,7 @@ export interface paths {
             parameters: {
                 query?: {
                     mes?: string;
+                    responsavelId?: string;
                 };
                 header?: never;
                 path: {
@@ -1750,6 +1862,17 @@ export interface paths {
                 };
                 /** @description Not Found */
                 404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ProblemDetails"];
+                        "application/json": components["schemas"]["ProblemDetails"];
+                        "text/json": components["schemas"]["ProblemDetails"];
+                    };
+                };
+                /** @description Conflict */
+                409: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -1976,6 +2099,7 @@ export interface paths {
             parameters: {
                 query?: {
                     mes?: string;
+                    responsavelId?: string;
                 };
                 header?: never;
                 path?: never;
@@ -2076,6 +2200,7 @@ export interface paths {
             parameters: {
                 query?: {
                     mes?: string;
+                    responsavelId?: string;
                 };
                 header?: never;
                 path: {
@@ -2083,7 +2208,13 @@ export interface paths {
                 };
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody?: {
+                content: {
+                    "application/json": null | components["schemas"]["DesfazimentoDoLote"];
+                    "text/json": null | components["schemas"]["DesfazimentoDoLote"];
+                    "application/*+json": null | components["schemas"]["DesfazimentoDoLote"];
+                };
+            };
             responses: {
                 /** @description OK */
                 200: {
@@ -2674,6 +2805,7 @@ export interface components {
             outrosCartoes?: null | components["schemas"]["OutrosCartoesExibido"];
             mes: null | components["schemas"]["MesDaTela"];
             ultimasParcelas?: null | components["schemas"]["GrupoDeUltimasParcelas"][];
+            comprovante?: null | string;
         };
         LancamentoExibido: {
             /** Format: uuid */
@@ -2726,6 +2858,7 @@ export interface components {
         };
         RemocaoDoGasto: {
             alcance?: null | string;
+            comprovante?: null | string;
         };
         ResultadoDaTentativa: {
             estado: string;
@@ -2762,6 +2895,7 @@ export interface components {
             responsavelId?: null | string;
             nome?: null | string;
             alcance?: null | string;
+            comprovante?: null | string;
         };
         Responsavel: {
             /** Format: uuid */
@@ -2805,10 +2939,12 @@ export interface components {
             versao: number | string;
             /** Format: int64 */
             valorDoLancamentoCentavos: number | string;
+            comprovante?: null | string;
         };
         DesfazimentoDoAlcance: {
             /** Format: int32 */
             versao: number | string;
+            comprovante?: null | string;
         };
         DivisaoConfirmada: {
             /** Format: int32 */
@@ -2837,6 +2973,7 @@ export interface components {
             /** Format: int64 */
             primeiraParteCentavos: number | string;
             alcance?: null | string;
+            comprovante?: null | string;
         };
         ParteExibida: {
             /** Format: uuid */
@@ -2892,6 +3029,7 @@ export interface components {
         CartoesConfigurados: {
             semResponsavel: components["schemas"]["CartaoConfigurado"][];
             responsaveis: components["schemas"]["CartoesDoResponsavel"][];
+            pessoas?: null | components["schemas"]["Responsavel"][];
         };
         CartoesDoResponsavel: {
             responsavel: components["schemas"]["Responsavel"];
@@ -3189,6 +3327,9 @@ export interface components {
         QuemAcessa: {
             liberados: components["schemas"]["AcessoLiberado"][];
             entraram: components["schemas"]["ContaQueEntrou"][];
+        };
+        DesfazimentoDoLote: {
+            comprovante?: null | string;
         };
     };
     responses: never;

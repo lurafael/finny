@@ -14,30 +14,30 @@ public interface ILeiturasFatura
 {
     Task<LeituraPersistida?> ConsultarAsync(ContaId conta, CancellationToken cancelamento);
     Task GravarAsync(ContaId conta, LeituraBancaria leitura, DateTimeOffset instante, CancellationToken cancelamento);
-    Task<bool> ConfirmarEstornoAsync(ContaId conta, Guid sugestao, CancellationToken cancelamento);
+    Task<ResultadoDaAtribuicao> ConfirmarEstornoAsync(QuemEdita quem, Guid sugestao, CancellationToken cancelamento);
     Task<ResultadoDaAtribuicao> ResponderVencimentoAsync(
-        ContaId conta, Guid compra, EscolhaDoVencimento escolha, CancellationToken cancelamento);
-    Task<bool> DesfazerEstornoAsync(ContaId conta, Guid ajuste, CancellationToken cancelamento);
-    Task<ResultadoDaAtribuicao> AtribuirAsync(
-        ContaId conta, Guid lancamento, EscolhaDeResponsavel escolha, CancellationToken cancelamento);
+        QuemEdita quem, Guid compra, EscolhaDoVencimento escolha, CancellationToken cancelamento);
+    Task<ResultadoDaAtribuicao> DesfazerEstornoAsync(QuemEdita quem, Guid ajuste, CancellationToken cancelamento);
+    Task<GravacaoDaAtribuicao> AtribuirAsync(
+        QuemEdita quem, Guid lancamento, EscolhaDeResponsavel escolha, CancellationToken cancelamento);
     Task<GravacaoDaDivisao> DividirAsync(
-        ContaId conta, Guid lancamento, EscolhaDeDivisao escolha, CancellationToken cancelamento);
+        QuemEdita quem, Guid lancamento, EscolhaDeDivisao escolha, CancellationToken cancelamento);
     Task<GravacaoDaDivisao> DesfazerDivisaoAsync(
-        ContaId conta, Guid lancamento, DesfazimentoDaDivisao pedido, CancellationToken cancelamento);
-    Task<RespostaDeParcelas<GravacaoDeParcelas>> EditarParcelasAsync(ContaId conta, Guid ancora,
+        QuemEdita quem, Guid lancamento, DesfazimentoDaDivisao pedido, CancellationToken cancelamento);
+    Task<RespostaDeParcelas<GravacaoDeParcelas>> EditarParcelasAsync(QuemEdita quem, Guid ancora,
         PedidoDeParcelas pedido, bool atualizacaoEmAndamento, CancellationToken cancelamento);
     Task<RespostaDeParcelas<GravacaoDeParcelas>> DesfazerParcelasAsync(
-        ContaId conta, Guid operacao, bool atualizacaoEmAndamento, CancellationToken cancelamento);
-    Task<GravacaoDoGasto> CadastrarGastoAsync(ContaId conta, CadastroDeGasto gasto, CancellationToken cancelamento);
+        QuemEdita quem, Guid operacao, bool atualizacaoEmAndamento, CancellationToken cancelamento);
+    Task<GravacaoDoGasto> CadastrarGastoAsync(QuemEdita quem, CadastroDeGasto gasto, CancellationToken cancelamento);
     /// <summary>Grava uma vez os meses dos gastos recorrentes que chegaram desde a última consulta.</summary>
     Task GravarRepeticoesAsync(ContaId conta, CancellationToken cancelamento);
     /// <summary>Volta o gasto e os próximos ao que eram antes da edição que gravou esta versão.</summary>
-    Task<ResultadoDaAtribuicao> DesfazerAlcanceAsync(ContaId conta, Guid gasto, int versao, CancellationToken cancelamento);
+    Task<ResultadoDaAtribuicao> DesfazerAlcanceAsync(QuemEdita quem, Guid gasto, int versao, CancellationToken cancelamento);
     /// <summary>Tira o gasto da lista sem apagar o registro. Com os próximos, também encerra a repetição.</summary>
-    Task<ResultadoDaAtribuicao> RemoverGastoAsync(ContaId conta, Guid gasto, string? alcance, CancellationToken cancelamento);
+    Task<ResultadoDaAtribuicao> RemoverGastoAsync(QuemEdita quem, Guid gasto, string? alcance, CancellationToken cancelamento);
     /// <summary>Devolve o gasto e, se a remoção encerrou a repetição, os próximos. Falso quando a conta não tem o gasto.</summary>
-    Task<bool> RestaurarGastoAsync(ContaId conta, Guid gasto, CancellationToken cancelamento);
-    Task<GravacaoDoTipo> ClassificarAsync(ContaId conta, Guid lancamento, EscolhaDeTipo escolha, CancellationToken cancelamento);
+    Task<ResultadoDaAtribuicao> RestaurarGastoAsync(QuemEdita quem, Guid gasto, CancellationToken cancelamento);
+    Task<GravacaoDoTipo> ClassificarAsync(QuemEdita quem, Guid lancamento, EscolhaDeTipo escolha, CancellationToken cancelamento);
 }
 
 public sealed record Ocorrencia(Guid Id, CobrancaBancaria Cobranca, string? MotivoPendente = null,
@@ -130,7 +130,8 @@ public sealed record CartaoDaVisao(string Id, string Nome, bool Selecionado);
 /// <c>AbaAtiva</c> fica nula na Geral. <c>TotalDaVisao</c> e <c>SituacaoDaVisao</c> consideram todos os <c>CartoesDaVisao</c>.
 /// <c>ResumoPessoal</c> e <c>OutrosCartoes</c> só vêm na aba de uma pessoa. <c>UltimasParcelas</c> também, enquanto o mês tem
 /// alguma fatura aberta e alguma compra dela termina nele ou no seguinte. A situação <c>semCartoesNoMes</c> só vai para a
-/// convidada, em <see cref="FaturaDaConvidada"/>.
+/// convidada, em <see cref="FaturaDaConvidada"/>. <c>Comprovante</c> também: ele vem na resposta de uma gravação e autoriza
+/// desfazê-la, mesmo que o gasto tenha saído da aba.
 /// </summary>
 public sealed record FaturaAberta(
     string Situacao, string? Vencimento, MesDaTela? Mes, DateTimeOffset? UltimaLeituraUtil,
@@ -143,7 +144,8 @@ public sealed record FaturaAberta(
     IReadOnlyList<CartaoDaVisao>? CartoesDaVisao = null, ValorExibido? TotalDaVisao = null, string? SituacaoDaVisao = null,
     ResumoPessoal? ResumoPessoal = null, IReadOnlyList<BancoDaLista>? Bancos = null,
     IReadOnlyList<CompraSemVencimento>? SemVencimento = null, PixEOutrosExibido? PixEOutros = null,
-    OutrosCartoesExibido? OutrosCartoes = null, IReadOnlyList<GrupoDeUltimasParcelas>? UltimasParcelas = null);
+    OutrosCartoesExibido? OutrosCartoes = null, IReadOnlyList<GrupoDeUltimasParcelas>? UltimasParcelas = null,
+    string? Comprovante = null);
 
 /// <summary>A visão pedida. Sem responsável, é a Geral. Sem cartões, vale a visão inteira. Sem mês, vale o inicial.</summary>
 public sealed record RecorteDaFatura(Guid? Responsavel = null, IReadOnlyCollection<string>? Cartoes = null, string? Mes = null)
@@ -169,6 +171,12 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
     public async Task<FaturaAberta> ExecutarAsync(ContaId conta, string? mes, CancellationToken cancelamento) =>
         (await ExecutarAsync(conta, new(Mes: mes), CriteriosDaRevisao.Nenhum, cancelamento)).Fatura ??
         (await ExecutarAsync(conta, RecorteDaFatura.Geral, CriteriosDaRevisao.Nenhum, cancelamento)).Fatura!;
+
+    /// <summary>A resposta de uma gravação: a Geral para a ADM e só a aba da tela para a convidada.</summary>
+    public async Task<FaturaAberta> ExecutarAsync(QuemEdita quem, string? mes, CancellationToken cancelamento) =>
+        quem.Alcancados is not { } alcancados ? await ExecutarAsync(quem.Conta, mes, cancelamento)
+            : (await ExecutarParaConvidadaAsync(quem.Conta, alcancados, new(quem.Aba, Mes: mes), CriteriosDaRevisao.Nenhum, cancelamento)).Fatura ??
+                (await ExecutarParaConvidadaAsync(quem.Conta, alcancados, new(quem.Aba), CriteriosDaRevisao.Nenhum, cancelamento)).Fatura!;
 
     /// <summary>
     /// O recorte escolhe os cartões do resumo, de Totais e da lista. Os critérios escolhem só o que a lista mostra.

@@ -140,9 +140,9 @@ public sealed class FiltroDaPessoaTests
         var dividida = Dividir(Comprar("Dividida", 12000), 6000);
         var daGabi = Atribuir(Comprar("Da Gabi", 5000), Gabi);
         var filtros = new FiltrosDoLote(Você.Id, null, null, null, OrigemDaLista.DaPessoa);
-        var plano = SelecionarLancamentos.Planejar(Ler(), Pedido(dividida, 0), completa: false, atualizando: false).Valor!;
+        var plano = SelecionarLancamentos.Planejar(new(new(Guid.Empty)), Ler(), Pedido(dividida, 0), completa: false, atualizando: false).Valor!;
         Assert.Equal(12000, Assert.Single(plano.Alvos).Centavos);
-        Assert.Equal(ResultadoDaAtribuicao.Conflito, SelecionarLancamentos.Planejar(Ler(), Pedido(daGabi, 1), completa: false, atualizando: false).Resultado);
+        Assert.Equal(ResultadoDaAtribuicao.Conflito, SelecionarLancamentos.Planejar(new(new(Guid.Empty)), Ler(), Pedido(daGabi, 1), completa: false, atualizando: false).Resultado);
 
         PedidoDePrevia Pedido(Ocorrencia item, int versao) =>
             new([new(item.Id, SelecionarLancamentos.Exibir(item, versao)!)], PedidoDePrevia.Atribuir, filtros, Gabi.Id);

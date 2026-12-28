@@ -151,19 +151,19 @@ public sealed class ResumoPessoalTests
     {
         public Task<LeituraPersistida?> ConsultarAsync(ContaId conta, CancellationToken cancelamento) => Task.FromResult<LeituraPersistida?>(leitura);
         public Task GravarAsync(ContaId conta, LeituraBancaria nova, DateTimeOffset instante, CancellationToken cancelamento) => throw new NotSupportedException();
-        public Task<bool> ConfirmarEstornoAsync(ContaId conta, Guid sugestao, CancellationToken cancelamento) => throw new NotSupportedException();
-        public Task<ResultadoDaAtribuicao> ResponderVencimentoAsync(ContaId conta, Guid compra, EscolhaDoVencimento escolha, CancellationToken cancelamento) => throw new NotSupportedException();
-        public Task<bool> DesfazerEstornoAsync(ContaId conta, Guid ajuste, CancellationToken cancelamento) => throw new NotSupportedException();
-        public Task<ResultadoDaAtribuicao> AtribuirAsync(ContaId conta, Guid lancamento, EscolhaDeResponsavel escolha, CancellationToken cancelamento) => throw new NotSupportedException();
-        public Task<GravacaoDaDivisao> DividirAsync(ContaId conta, Guid lancamento, EscolhaDeDivisao escolha, CancellationToken cancelamento) => throw new NotSupportedException();
-        public Task<GravacaoDaDivisao> DesfazerDivisaoAsync(ContaId conta, Guid lancamento, DesfazimentoDaDivisao pedido, CancellationToken cancelamento) => throw new NotSupportedException();
-        public Task<RespostaDeParcelas<GravacaoDeParcelas>> EditarParcelasAsync(ContaId conta, Guid ancora, PedidoDeParcelas pedido, bool atualizacaoEmAndamento, CancellationToken cancelamento) => throw new NotSupportedException();
-        public Task<GravacaoDoGasto> CadastrarGastoAsync(ContaId conta, CadastroDeGasto gasto, CancellationToken cancelamento) => throw new NotSupportedException();
+        public Task<ResultadoDaAtribuicao> ConfirmarEstornoAsync(QuemEdita quem, Guid sugestao, CancellationToken cancelamento) => throw new NotSupportedException();
+        public Task<ResultadoDaAtribuicao> ResponderVencimentoAsync(QuemEdita quem, Guid compra, EscolhaDoVencimento escolha, CancellationToken cancelamento) => throw new NotSupportedException();
+        public Task<ResultadoDaAtribuicao> DesfazerEstornoAsync(QuemEdita quem, Guid ajuste, CancellationToken cancelamento) => throw new NotSupportedException();
+        public Task<GravacaoDaAtribuicao> AtribuirAsync(QuemEdita quem, Guid lancamento, EscolhaDeResponsavel escolha, CancellationToken cancelamento) => throw new NotSupportedException();
+        public Task<GravacaoDaDivisao> DividirAsync(QuemEdita quem, Guid lancamento, EscolhaDeDivisao escolha, CancellationToken cancelamento) => throw new NotSupportedException();
+        public Task<GravacaoDaDivisao> DesfazerDivisaoAsync(QuemEdita quem, Guid lancamento, DesfazimentoDaDivisao pedido, CancellationToken cancelamento) => throw new NotSupportedException();
+        public Task<RespostaDeParcelas<GravacaoDeParcelas>> EditarParcelasAsync(QuemEdita quem, Guid ancora, PedidoDeParcelas pedido, bool atualizacaoEmAndamento, CancellationToken cancelamento) => throw new NotSupportedException();
+        public Task<GravacaoDoGasto> CadastrarGastoAsync(QuemEdita quem, CadastroDeGasto gasto, CancellationToken cancelamento) => throw new NotSupportedException();
         public Task GravarRepeticoesAsync(ContaId conta, CancellationToken cancelamento) => throw new NotSupportedException();
-        public Task<ResultadoDaAtribuicao> DesfazerAlcanceAsync(ContaId conta, Guid gasto, int versao, CancellationToken cancelamento) => throw new NotSupportedException();
-        public Task<ResultadoDaAtribuicao> RemoverGastoAsync(ContaId conta, Guid gasto, string? alcance, CancellationToken cancelamento) => throw new NotSupportedException();
-        public Task<bool> RestaurarGastoAsync(ContaId conta, Guid gasto, CancellationToken cancelamento) => throw new NotSupportedException();
-        public Task<GravacaoDoTipo> ClassificarAsync(ContaId conta, Guid lancamento, EscolhaDeTipo escolha, CancellationToken cancelamento) => throw new NotSupportedException();
-        public Task<RespostaDeParcelas<GravacaoDeParcelas>> DesfazerParcelasAsync(ContaId conta, Guid operacao, bool atualizacaoEmAndamento, CancellationToken cancelamento) => throw new NotSupportedException();
+        public Task<ResultadoDaAtribuicao> DesfazerAlcanceAsync(QuemEdita quem, Guid gasto, int versao, CancellationToken cancelamento) => throw new NotSupportedException();
+        public Task<ResultadoDaAtribuicao> RemoverGastoAsync(QuemEdita quem, Guid gasto, string? alcance, CancellationToken cancelamento) => throw new NotSupportedException();
+        public Task<ResultadoDaAtribuicao> RestaurarGastoAsync(QuemEdita quem, Guid gasto, CancellationToken cancelamento) => throw new NotSupportedException();
+        public Task<GravacaoDoTipo> ClassificarAsync(QuemEdita quem, Guid lancamento, EscolhaDeTipo escolha, CancellationToken cancelamento) => throw new NotSupportedException();
+        public Task<RespostaDeParcelas<GravacaoDeParcelas>> DesfazerParcelasAsync(QuemEdita quem, Guid operacao, bool atualizacaoEmAndamento, CancellationToken cancelamento) => throw new NotSupportedException();
     }
 }
