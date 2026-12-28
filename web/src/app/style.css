@@ -30,7 +30,10 @@ nav a { display: block; border-radius: 8px; padding: 0 18px; color: var(--cor-ci
 nav a:hover { background: #0e0e100d; color: var(--cor-forte); }
 nav a[aria-current="page"] { background: var(--cor-preto); color: #d9bb76; }
 nav a:focus-visible, .abas button:focus-visible, .filtro-botao:focus-visible, .sem-responsavel:focus-visible { outline: 2px solid var(--cor-ouro); outline-offset: 2px; }
-.sair { justify-self: end; }
+.topo-conta { display: flex; justify-self: end; align-items: center; gap: 8px; min-width: 0; }
+.chip-conta { display: inline-flex; align-items: center; gap: 6px; min-width: 0; height: 24px; padding: 0 9px; border-radius: 8px; background: var(--cor-superficie); font: 600 12px/1 "Inter Variable", Inter, sans-serif; white-space: nowrap; }
+.chip-conta > span { overflow: hidden; line-height: 1.4; text-overflow: ellipsis; }
+.chip-conta .icone-canvas { flex: none; width: 13px; height: 13px; }
 /* O aviso de gravação fica no pé da tela e não pode cobrir a última linha da lista. */
 .geral { display: grid; gap: 32px; padding-block: 20px 120px; }
 .lista-cartoes { display: grid; gap: 24px; min-width: 0; }

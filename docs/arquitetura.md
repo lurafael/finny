@@ -100,7 +100,7 @@ Cada regra é provada uma vez, na camada que a executa. O servidor prova cálcul
 | Responsável, divisão e parcelas | `atribuir dividir editar` | `"AtribuirCompra\|Dividir\|EditarParcelas"` |
 | Abas, cartões e vínculos | `filtrar resumo vincular` | `"FiltrarCartoes\|ResumoPessoal\|VincularCartao"` |
 | Importação e estorno | `geral` | `"FaturaApi"` |
-| Entrada, sessão e acessos | `login acessos` | `"Login\|Acessos"` |
+| Entrada, sessão e acessos | `login acessos ver-so-o-que-e-dela` | `"Login\|Acessos\|FaturaDaConvidada"` |
 
 Sem argumentos, os dois comandos rodam a suíte completa. A da interface monta o Finny uma vez e usa 5 navegadores. Ela para na 10ª falha.
 

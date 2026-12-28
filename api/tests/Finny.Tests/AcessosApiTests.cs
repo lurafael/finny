@@ -144,7 +144,7 @@ public sealed class AcessosApiTests : IDisposable
         Assert.Equal("convidada", (await Papel(pessoa)).Papel);
     }
 
-    [Theory(DisplayName = "6 7 nenhuma rota privada responde a outra conta, com ou sem cartões liberados")]
+    [Theory(DisplayName = "6 7 15 nenhuma rota privada responde a outra conta, salvo a consulta da fatura para quem tem cartões liberados")]
     [InlineData(true)]
     [InlineData(false)]
     public async Task FecharAsRotas(bool liberada)
@@ -162,11 +162,18 @@ public sealed class AcessosApiTests : IDisposable
 
         var privadas = rotas.Where(rota => rota.Metadata.GetMetadata<IAllowAnonymous>() is null).ToArray();
         Assert.True(privadas.Length > 15);
+        // A única rota aberta à convidada. Cada exceção nova entra aqui de propósito (AD-108).
+        string[] daConvidada = liberada ? ["GET /api/faturas/aberta"] : [];
         foreach (var rota in privadas)
             foreach (var metodo in rota.Metadata.GetRequiredMetadata<HttpMethodMetadata>().HttpMethods)
             {
                 var caminho = "/" + Regex.Replace(rota.RoutePattern.RawText!.TrimStart('/'), @"\{[^}]+\}", Guid.NewGuid().ToString());
                 using var resposta = await Escrever(pessoa, caminho, new { }, new(metodo));
+                if (daConvidada.Contains($"{metodo} {caminho}"))
+                {
+                    Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+                    continue;
+                }
                 Assert.True(resposta.StatusCode == HttpStatusCode.Forbidden, $"{metodo} {caminho} respondeu {resposta.StatusCode}");
                 Assert.Empty(await resposta.Content.ReadAsByteArrayAsync());
             }
@@ -175,6 +182,34 @@ public sealed class AcessosApiTests : IDisposable
         using var saida = await Escrever(pessoa, "/api/auth/sair");
         Assert.Equal(HttpStatusCode.NoContent, saida.StatusCode);
         Assert.Equal("ausente", (await Sessao(pessoa)).GetProperty("estado").GetString());
+    }
+
+    [Fact(DisplayName = "7 9 14 16 a convidada recebe só a aba dela, 404 no que é de outra pessoa e 403 sem o acesso")]
+    public async Task ConsultarSoOAlcance()
+    {
+        await using var host = Host(new OrigemComDoisCartoes());
+        using var adm = await EntrarComoAdm(host);
+        var gabi = await Cadastrar(adm, "Gabi");
+        await Vincular(adm, "item/itau/1234", gabi);
+        await Vincular(adm, "item/nubank/5530", Guid.Empty);
+        await Liberar(adm, gabi, Email);
+        using var pessoa = await Entrar(host, ContaDaGabi, Email);
+
+        var texto = await pessoa.GetStringAsync("/api/faturas/aberta");
+        var fatura = JsonDocument.Parse(texto).RootElement;
+        Assert.Equal((gabi, "30.00"), (fatura.GetProperty("abaAtiva").GetGuid(), fatura.GetProperty("total").GetProperty("decimal").GetString()));
+        Assert.DoesNotContain("Nubank", texto);
+        Assert.DoesNotContain("777", Regex.Replace(texto, "[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", ""));
+        Assert.Equal(HttpStatusCode.OK, await Abrir(pessoa, "?origem=da-pessoa"));
+        foreach (var alheio in new[] { "?responsavelId=" + Guid.Empty, "?responsavelId=" + Guid.NewGuid(), "?cartaoId=item/nubank/5530",
+            $"?responsavelId={gabi}&cartaoId=item/nubank/5530", "?mes=2020-01" })
+            Assert.Equal(HttpStatusCode.NotFound, await Abrir(pessoa, alheio));
+
+        await Vincular(adm, "item/itau/1234", Guid.Empty, versao: 1);
+        Assert.Equal("semCartoesNoMes", (await pessoa.GetFromJsonAsync<JsonElement>("/api/faturas/aberta")).GetProperty("situacao").GetString());
+        await Remover(adm, Assert.Single(await Listar(adm)));
+        Assert.Equal(HttpStatusCode.Forbidden, await Abrir(pessoa, ""));
+        Assert.Contains("Nubank", await adm.GetStringAsync("/api/faturas/aberta"));
     }
 
     [Fact(DisplayName = "8 o e-mail e a conta do Google não aparecem no log")]
@@ -309,6 +344,18 @@ public sealed class AcessosApiTests : IDisposable
         return resposta.StatusCode;
     }
 
+    private static async Task<HttpStatusCode> Abrir(HttpClient navegador, string consulta)
+    {
+        using var resposta = await navegador.GetAsync("/api/faturas/aberta" + consulta);
+        return resposta.StatusCode;
+    }
+
+    private static async Task Vincular(HttpClient adm, string cartaoId, Guid responsavelId, int versao = 0)
+    {
+        using var resposta = await Escrever(adm, "/api/configuracoes/cartoes/vinculo", new { cartaoId, responsavelId, versaoEsperada = versao });
+        Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+    }
+
     private static async Task<HttpStatusCode> Remover(HttpClient adm, AcessoLiberado acesso)
     {
         using var resposta = await Escrever(adm, $"/api/acessos/{acesso.Id}/remover", new { versaoEsperada = acesso.Versao });
@@ -350,7 +397,7 @@ public sealed class AcessosApiTests : IDisposable
         return await navegador.SendAsync(pedido);
     }
 
-    private WebApplicationFactory<Program> Host() => new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+    private WebApplicationFactory<Program> Host(IOrigemCobrancas? origem = null) => new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
     {
         builder.UseSetting("Finny:Banco", banco);
         builder.UseSetting("Finny:Chaves", banco + "-chaves");
@@ -361,7 +408,7 @@ public sealed class AcessosApiTests : IDisposable
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<IOrigemCobrancas>();
-            services.AddSingleton<IOrigemCobrancas>(new OrigemComPrevisao(new OrigemVazia()));
+            services.AddSingleton<IOrigemCobrancas>(new OrigemComPrevisao(origem ?? new OrigemVazia()));
             services.Configure<OpenIdConnectOptions>("Google", opcoes => opcoes.BackchannelHttpHandler = google);
         });
     });
@@ -377,6 +424,21 @@ public sealed class AcessosApiTests : IDisposable
     {
         public Task<LeituraBancaria> LerAsync(CancellationToken cancelamento) =>
             Task.FromResult(new LeituraBancaria([], [], [new("item", "credito", "Banco Exemplo", true, null)]));
+    }
+
+    /// <summary>Uma compra de R$ 30,00 no Itaú e uma de R$ 777,00 no Nubank.</summary>
+    private sealed class OrigemComDoisCartoes : IOrigemCobrancas
+    {
+        private const string Mes = "2027-01";
+
+        public Task<LeituraBancaria> LerAsync(CancellationToken cancelamento) => Task.FromResult(new LeituraBancaria(
+            [Ciclo("itau", "Itaú", "1234"), Ciclo("nubank", "Nubank", "5530")],
+            [Compra("itau", "1234", "Padaria", 3000), Compra("nubank", "5530", "Oficina", 77700)],
+            [new("item", "itau", "Itaú", true, null), new("item", "nubank", "Nubank", true, null)]));
+
+        private static CicloBancario Ciclo(string credito, string banco, string final) => new("item", credito, banco, final, null, Mes, null);
+        private static CobrancaBancaria Compra(string credito, string final, string descricao, long centavos) =>
+            new("item", credito, "ref-" + credito, null, final, null, descricao, new(2026, 12, 10), centavos, Natureza.Compra, Mes, null, null, null, null);
     }
 
     private sealed class LogDeTeste : ILoggerProvider, ILogger

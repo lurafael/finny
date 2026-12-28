@@ -18,6 +18,8 @@ internal static class AutenticacaoDoFinny
     public const string CookieDaSessao = "finny.sessao";
     public const string CookieDaTentativa = "finny.tentativa";
     public const string ItemDaTentativa = "finny.tentativa";
+    /// <summary>A política das rotas que também atendem a convidada. Elas leem o <see cref="Alcance"/> em <c>HttpContext.Features</c>.</summary>
+    public const string ComAlcance = "ComAlcance";
 
     public static void AddLoginGoogle(this IServiceCollection services, string diretorioDasChaves)
     {
@@ -44,8 +46,21 @@ internal static class AutenticacaoDoFinny
         // Toda rota exige a sessão da ADM, exceto as marcadas como públicas. Uma rota nova já nasce fechada para as outras contas.
         services.AddAuthorization();
         services.AddOptions<AuthorizationOptions>().Configure<ConfiguracaoDoLogin>((autorizacao, login) =>
+        {
             autorizacao.DefaultPolicy = autorizacao.FallbackPolicy = new AuthorizationPolicyBuilder(Sessao).RequireAuthenticatedUser()
-                .RequireAssertion(pedido => login.EhAdm(pedido.User.FindFirst("sub")?.Value)).Build());
+                .RequireAssertion(pedido => login.EhAdm(pedido.User.FindFirst("sub")?.Value)).Build();
+            autorizacao.AddPolicy(ComAlcance, politica => politica.AddAuthenticationSchemes(Sessao).RequireAuthenticatedUser()
+                .RequireAssertion(AlcancarAsync));
+        });
+    }
+
+    /// <summary>Lê o alcance uma vez por chamada e o entrega à rota, para ela não decidir com outra leitura.</summary>
+    private static async Task<bool> AlcancarAsync(AuthorizationHandlerContext pedido)
+    {
+        if (pedido.Resource is not HttpContext http) return false;
+        var alcance = await http.RequestServices.GetRequiredService<AlcanceDaSessao>().LerAsync(pedido.User, http.RequestAborted);
+        http.Features.Set(alcance);
+        return alcance.EhAdm || alcance.Responsaveis.Count > 0;
     }
 
     /// <summary>As escritas da API exigem o token antifalsificação da identidade atual.</summary>

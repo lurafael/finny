@@ -14,9 +14,10 @@ import { OCULTOS, temFiltro, useRevisao } from './useRevisao';
 export const ID_DA_LISTA = 'lancamentos';
 
 /** Os lançamentos por banco e cartão, com a busca e as categorias. Digitar atualiza só os controles. */
-export function ListaDeLancamentos({ integral, mes, responsavelId, acoes, contexto, aoConsultar, aoReler, aoPerderRecorte, mostrarTodos, alvo, aoMostrar, adicionarLancamento, adicionarResponsavel, mudancaDosCartoes, trocandoCartoes, gravandoLote, lugarDosOcultos, aoGravarLote, aoConcluirLote, aoConflitoDoLote }: {
+export function ListaDeLancamentos({ integral, mes, responsavelId, convidada, acoes, contexto, aoConsultar, aoReler, aoPerderRecorte, mostrarTodos, alvo, aoMostrar, adicionarLancamento, adicionarResponsavel, mudancaDosCartoes, trocandoCartoes, gravandoLote, lugarDosOcultos, aoGravarLote, aoConcluirLote, aoConflitoDoLote }: {
   /** A leitura do recorte sem busca nem categoria. */
   integral: Fatura;
+  convidada: boolean;
   mudancaDosCartoes: number;
   trocandoCartoes: boolean;
   gravandoLote: boolean;
@@ -45,7 +46,7 @@ export function ListaDeLancamentos({ integral, mes, responsavelId, acoes, contex
   const campo = useRef<HTMLInputElement>(null);
   const [procurado, definirProcurado] = useState<string>();
   const exibida = resultado?.fatura ?? integral;
-  const origens = origensDe(integral, responsavelId);
+  const origens = origensDe(integral, responsavelId, convidada);
   const { revisao, pixEOutros } = exibida;
   // Sem o total da fatura e sem nada à parte dela, não há o que listar nem buscar.
   const temLista = Boolean(exibida.total || pixEOutros || temGastos(exibida));
@@ -58,7 +59,7 @@ export function ListaDeLancamentos({ integral, mes, responsavelId, acoes, contex
   });
   const acoesDaLista = useMemo(() => ({
     ...acoes, bloqueado: acoes.bloqueado || desatualizada,
-    marcacao: lote.marcacao,
+    marcacao: acoes.soConsulta ? undefined : lote.marcacao,
     mostrarNoTotal: (linha: Lancamento) => lote.mostrar([linha]),
     atribuirCompra: lote.atribuirCompra,
   }), [acoes, desatualizada, lote.marcacao]);
@@ -93,7 +94,7 @@ export function ListaDeLancamentos({ integral, mes, responsavelId, acoes, contex
               disabled={gravandoLote || Boolean(lote.pendente)} onClick={() => escolherCategoria(chave)}>{nome} <span>{quantidade}</span></button>
           ))}
         </div>}
-        <Novo bloqueado={acoes.bloqueado} adicionarLancamento={adicionarLancamento} adicionarResponsavel={adicionarResponsavel} />
+        {!acoes.soConsulta && <Novo bloqueado={acoes.bloqueado} adicionarLancamento={adicionarLancamento} adicionarResponsavel={adicionarResponsavel} />}
       </div>
       {temLista && revisao && <>
         <div className="filtros">
@@ -106,7 +107,7 @@ export function ListaDeLancamentos({ integral, mes, responsavelId, acoes, contex
             {origens.map(([chave, nome]) => <button key={chave} type="button" aria-pressed={criterios.origem === chave}
               disabled={gravandoLote || Boolean(lote.pendente)} onClick={() => escolherOrigem(chave)}>{nome}</button>)}
           </div>}
-          {lote.todos.length > 0 && <Marcar itens={lote.todos} marcacao={lote.marcacao}
+          {!acoes.soConsulta && lote.todos.length > 0 && <Marcar itens={lote.todos} marcacao={lote.marcacao}
             rotulo={temFiltro(criterios) && !lote.marcacao.soOcultos ? 'Selecionar visíveis' : 'Selecionar todos'} />}
         </div>
         {situacao === 'falha' ? (
@@ -126,8 +127,8 @@ export function ListaDeLancamentos({ integral, mes, responsavelId, acoes, contex
       {lugarDosOcultos && revisao?.ocultos && lote.ocultos.length > 0 && createPortal(
         <p className="fora-do-total-resumo">
           {revisao.ocultos.quantidade} {Number(revisao.ocultos.quantidade) === 1 ? 'oculto' : 'ocultos'} · {revisao.ocultos.valor.formatado} fora do total
-          {' '}<button type="button" className="desfazer-ajuste" disabled={lote.marcacao.bloqueada}
-            onClick={() => lote.mostrar(lote.ocultos)}>Mostrar todos</button>
+          {!acoes.soConsulta && <>{' '}<button type="button" className="desfazer-ajuste" disabled={lote.marcacao.bloqueada}
+            onClick={() => lote.mostrar(lote.ocultos)}>Mostrar todos</button></>}
         </p>, lugarDosOcultos)}
       <BarraDaSelecao lote={lote} responsaveis={acoes.responsaveis} />
       {/* A lista só se esconde na falha, para lembrar o que estava aberto quando a busca for limpa. */}

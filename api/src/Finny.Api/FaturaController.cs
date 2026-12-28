@@ -1,5 +1,7 @@
+using Finny.Api.Auth;
 using Finny.Application;
 using Finny.Domain;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 
@@ -16,19 +18,24 @@ public sealed partial class FaturaController(ContaLocal conta, ConsultarFaturas 
     ILeiturasFatura leituras, EditarParcelas editarParcelas, Finny.Infrastructure.LeiturasFatura lotes,
     Microsoft.AspNetCore.DataProtection.IDataProtectionProvider protecao) : ControllerBase
 {
-    [HttpGet("/api/faturas/aberta")]
+    /// <summary>A ADM vê a Geral e todas as abas. A convidada recebe só as abas que alcança, pelo recorte de <see cref="FaturaDaConvidada"/>.</summary>
+    [HttpGet("/api/faturas/aberta"), Authorize(AutenticacaoDoFinny.ComAlcance)]
     [ProducesResponseType<FaturaAberta>(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<FaturaAberta>> Consultar([FromQuery] string? busca, [FromQuery] string? categoria,
         [FromQuery] Guid? responsavelId, [FromQuery] string[]? cartaoId, [FromQuery] string? origem, [FromQuery, MesValido] string? mes,
         CancellationToken cancelamento)
     {
-        if (CriteriosDaRevisao.Recusar(categoria, origem, responsavelId) is { } recusa) return Recusar(recusa);
+        var alcance = HttpContext.Features.Get<Alcance>()!;
+        var aba = alcance.EhAdm ? responsavelId : FaturaDaConvidada.Aba(alcance.Responsaveis, responsavelId);
+        if (CriteriosDaRevisao.Recusar(categoria, origem, aba) is { } recusa) return Recusar(recusa);
         var criterios = CriteriosDaRevisao.Ler(busca, categoria, origem);
-        var recorte = new RecorteDaFatura(responsavelId, cartaoId is { Length: > 0 } ? cartaoId : null, mes);
-        var consulta = await consultar.ExecutarAsync(conta.Id, recorte, criterios, cancelamento);
+        var recorte = new RecorteDaFatura(aba, cartaoId is { Length: > 0 } ? cartaoId : null, mes);
+        var consulta = alcance.EhAdm ? await consultar.ExecutarAsync(conta.Id, recorte, criterios, cancelamento)
+            : await consultar.ExecutarParaConvidadaAsync(conta.Id, alcance.Responsaveis, recorte, criterios, cancelamento);
         switch (consulta.Resultado)
         {
             // O motivo separa os dois casos: sem o mês, a tela volta ao inicial. Sem a aba, ela abre a Geral do mesmo mês.

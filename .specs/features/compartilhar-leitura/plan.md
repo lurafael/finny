@@ -3,7 +3,7 @@
 [Índice do Finny](../../../README.md) · [Estado do projeto](../../STATE.md#handoff) · [Roteiro](../../../docs/entregas.md#sequência-de-specs)
 
 **Approved**: 2026-12-26 - user: "Aprovo o plano, com o nome Fatura no menu da pessoa e a lista de Must never como está."
-**Settled mid-build:** 2026-12-28 - S1 aprovada depois do teste com uma segunda conta Google: "a legal, segue a tlc e vamos finalizar a s1, aprovei". A lista de quem já entrou, para não digitar o e-mail, entra na S1 (critérios 26 a 29): "eu gostaria q aparecesse pra mim a lista de emails das pessoas q entraram, para eu nao ter q digitar". PR da S1, sem a S2: "é só pra finalizar a s1 vc entendeu ne? abrir o pr e td mais, nao é pra fazer a s2"
+**Settled mid-build:** 2026-12-28 - S1 aprovada depois do teste com uma segunda conta Google: "a legal, segue a tlc e vamos finalizar a s1, aprovei". A lista de quem já entrou, para não digitar o e-mail, entra na S1 (critérios 26 a 29): "eu gostaria q aparecesse pra mim a lista de emails das pessoas q entraram, para eu nao ter q digitar". PR da S1, sem a S2: "é só pra finalizar a s1 vc entendeu ne? abrir o pr e td mais, nao é pra fazer a s2" 2026-12-28 - Na conta da pessoa, o nome dela fica sem **(você)**: "(Você) nao faz sentido se só vai ter a pessoa" (critério 17, AD-110).
 **Review:** <depois da última fatia>
 **Fix pass:** <depois da revisão>
 **Break the plan:** round 1 - critical: 1 - a pessoa podia encerrar um Pix recorrente da ADM a partir de um mês que era dela: a repetição e os próximos passam a contar como alvos (critérios 19 e 24). High: 4, todas incorporadas - o **Desfazer** sumia ou era recusado depois de passar algo para outra pessoa (critério 21, door 2); a tela pedia a **Geral** ao abrir e ao se recuperar de erro (critérios 9 e 20); o mês sem cartão ficava sem setas (critério 13); **Verificar de novo** não funcionava para quem entrou antes da liberação (critério 6)
@@ -90,7 +90,7 @@ stateDiagram-v2
 | Front | What changes |
 | --- | --- |
 | domain | A sessão significava a ADM e passa a significar uma conta com alcance. A identidade é conferida em `AutenticacaoDoFinny.cs`, `TentativasDeLogin.cs` e `AuthController.cs` |
-| domain | **Você** é um responsável fixo, que é a ADM. Para a convidada, ele aparece como **Lucas**, também em **Novo**, cuja primeira opção passa a ser a própria pessoa (critério 17) |
+| domain | **Você** é um responsável fixo, que é a ADM. Para a convidada, ele aparece como **Lucas**, também em **Novo**, cuja primeira opção passa a ser a própria pessoa (critério 17). |
 | stored data | Uma tabela nova, vazia. Nenhum dado salvo muda. As sessões abertas da ADM continuam valendo |
 | readers | **Geral**, **Configurações**, a entrada e a tela **Nenhum cartão liberado** |
 | shared code | `ConsultarFaturas.ExecutarAsync` - chamada em `FaturaController.cs`, `LotesDaFaturaController.cs`, `EditarParcelas.cs` e na importação em `FaturaAberta.cs`. Toda resposta à convidada passa pelo recorte (critérios 14 e 20) |
@@ -144,7 +144,7 @@ Até a S2, a pessoa liberada vê uma tela sem valores. Assim, a S1 não expõe n
 14. IF ela pede a aba ou o cartão de outra pessoa pelo endereço ou pela API THEN o servidor SHALL responder 404. A resposta da aba dela SHALL NOT trazer cartões, totais, limites nem avisos de leitura de outras pessoas.
 15. WHILE a S3 não foi entregue, o Finny SHALL mostrar a aba só para consulta e responder 403 a toda escrita da pessoa, menos sair.
 16. WHEN a ADM move um cartão para outro responsável THEN o acesso a ele SHALL acompanhar o novo vínculo na consulta seguinte, também nos meses anteriores.
-17. O Finny SHALL mostrar, na conta da pessoa, a ADM como **Lucas** e a pessoa como **Gabi (você)**.
+17. O Finny SHALL mostrar, na conta da pessoa, a ADM como **Lucas** e a pessoa pelo nome, como **Gabi**, sem **(você)** (AD-110).
 
 ### S3: Ajustar o que é dela (P1)
 
@@ -264,6 +264,7 @@ Mover cartão continua só da ADM, com 403 para a convidada.
 | **Pode ver** e **Pode editar** em cada acesso | Sem o seletor, também no canvas local | y - AD-105 |
 | **Gabi** e **Rafael**, o nome de quem já entrou | O e-mail. A door 1 não guarda nome, e o Google só o envia com o escopo `profile`, que o plano não pede | y - AD-109 |
 | O campo de e-mail abre só ao digitar | Abre ao receber o foco, com quem já entrou, quando há alguém | y - AD-109 |
+| **Gabi (você)** na conta da pessoa | **Gabi** | y - AD-110 |
 | **Novo responsável** no topo de **Configurações** | Continua fora, como hoje. O cadastro fica em **Novo**, na **Geral** | y - AD-017 |
 
 O canvas online ainda não foi atualizado.
