@@ -908,7 +908,7 @@ Implementada em 28/12/2026 na branch local `feat/spec-09-s2-ver-so-o-que-e-dela`
 5. Troque de mês pelas setas nas duas janelas e compare de novo.
 6. Tire o acesso em **Configurações** e troque de mês na janela anônima. Deve aparecer **Nenhum cartão liberado para você**.
 
-**Diferenças do quadro.** O canvas ainda mostra **Gabi (você)**. **Novo**, as caixas de seleção, os menus de tipo e responsável, a atualização dos dados do banco e **Configurações** entram na S3. **Copiar resumo** ainda não existe no Finny.
+**Diferenças do quadro.** O canvas ainda mostra **Gabi (você)** e **Conta de Gabi** no topo, que saíram a pedido do usuário. **Novo**, as caixas de seleção, os menus de tipo e responsável, a atualização dos dados do banco e **Configurações** entram na S3. **Copiar resumo** ainda não existe no Finny.
 
 **Verificação.** Passaram 645 testes do servidor e 308 da interface, com dados fictícios, além da checagem TypeScript e do pacote da web. O contrato gerado pelo servidor é o de `web/openapi/finny.json`. A conta da pessoa foi aberta no Chrome com o servidor, o SQLite e um banco e um Google fictícios, em 1280 × 900 e 375 × 812, com os valores do quadro e o mês sem cartão. A fatura real ainda não foi conferida.
 

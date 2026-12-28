@@ -35,7 +35,7 @@ for (const [largura, altura] of [[1280, 900], [375, 812]])
     await expect(page.getByRole('button', { name: 'Geral', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Lucas', exact: true })).toHaveCount(0);
     await expect(page.getByRole('navigation').getByRole('link')).toHaveText(['Fatura']);
-    await expect(page.getByText('Conta de Gabi', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Conta de/)).toHaveCount(0);
     await expect(page.getByRole('region', { name: 'Gastos de Gabi' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Somente meus lançamentos' })).toBeVisible();
     await abrirBancos(page);
