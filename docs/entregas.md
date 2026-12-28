@@ -25,7 +25,7 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | 07.4 · [Selecionar vários lançamentos](#selecionar-vários-lançamentos) | Marcar vários lançamentos, atribuir todos de uma vez ou ocultá-los do total, e depois mostrá-los de novo. Entra após a 07.3 e antes da Spec 08. |
 | 07.5 · [Outros cartões e Pix na aba da pessoa](#outros-cartões-e-pix-na-aba-da-pessoa) | Abrir a aba da Mãe e encontrar a parte dela nas compras feitas em cartões de outras pessoas, com o mesmo valor da linha dela na **Geral**. Entra após a 07.4. |
 | 08 · [Virada da fatura e últimas parcelas](#virada-da-fatura-e-últimas-parcelas) | Com um banco fechado e outro aberto, conferir que o total de dezembro não muda, dividir uma compra em janeiro, voltar a dezembro para pagar, ver quanto as próximas duas faturas aliviam e, com um limite definido para a pessoa, quanto resta dele. Entra após a 07.5 e antes da Spec 09. |
-| 09 · Cada pessoa no Finny dela | A conta ADM libera um e-mail para um responsável. Com uma segunda conta, confira que ela vê só a própria aba, edita os próprios lançamentos, define os próprios limites e perde o acesso após a revogação. [Plano](../.specs/features/compartilhar-leitura/plan.md) · [S1](#s1--liberar-e-entrar) |
+| 09 · Cada pessoa no Finny dela | A conta ADM libera um e-mail para um responsável. Com uma segunda conta, confira que ela vê só a própria aba, edita os próprios lançamentos, define os próprios limites e perde o acesso após a revogação. [Plano](../.specs/features/compartilhar-leitura/plan.md) · [S1](#s1--liberar-e-entrar) · [S2](#s2--ver-só-o-que-é-dela) |
 | 10 · Delegar a revisão por responsável | Absorvida pela Spec 09 em 26/12/2026 (AD-101). |
 | 11 · Animar a interface conforme o canvas | Conferir as animações e transições de elementos, menus, botões, campos, carregamento, janelas, painel lateral e avisos nas telas entregues. Com a redução de movimento ativa no sistema, as telas funcionam sem animação. [Folha de estilo do canvas](../design/finny-canvas/project/finny.css) |
 
@@ -854,7 +854,7 @@ Implementada em 26/12/2026 na branch `feat/spec-09-compartilhar-leitura`, crité
 - **Liberar.** Em **Configurações**, cada coluna tem **Quem acessa estes cartões**. A ADM digita o e-mail e confirma. A pessoa aparece com **Ainda não entrou** até a primeira entrada. O **X** tira o acesso.
 - **Entrar.** A primeira conta Google que chega com o e-mail verificado fica dona do acesso. Outra conta com o mesmo e-mail não entra no lugar dela.
 - **Sem acesso.** A pessoa vê **Nenhum cartão liberado para você**, com **Verificar de novo** e **Usar outra conta**.
-- **Sem valores por enquanto.** Quem foi liberado vê **Seu acesso está liberado**. A fatura dela chega na S2. Até lá, toda rota privada responde `403` a quem não é a ADM.
+- **Sem valores por enquanto.** Quem foi liberado vê **Seu acesso está liberado**. A fatura dela chegou na [S2](#s2--ver-só-o-que-é-dela). Até lá, toda rota privada responde `403` a quem não é a ADM.
 
 **Como testar.** Antes, copie `dados/finny.db`, porque a primeira execução cria a tabela `acessos_do_responsavel`. Os lançamentos não mudam.
 
@@ -886,3 +886,30 @@ Pedido e aprovado pelo usuário em 28/12/2026, critérios 26 a 29. A ADM não pr
 **Verificação.** Passaram 634 testes do servidor e 300 da interface, com dados fictícios, além da checagem TypeScript e do pacote da web. A jornada foi feita no navegador com o servidor, o SQLite e um banco e um Google fictícios, em 1280 × 900 e 375 × 844. A lista ainda não foi conferida com o Google real.
 
 **Leitura do código.** A tela está em [QuemAcessa.tsx](../web/src/features/configuracoes/QuemAcessa.tsx). A regra principal são `EmailDeOutra` e `Alcanca`, em [AcessosDoResponsavel.cs](../api/src/Finny.Infrastructure/AcessosDoResponsavel.cs), com os casos 26 a 29 de [AcessosApiTests.cs](../api/tests/Finny.Tests/AcessosApiTests.cs).
+
+### S2 · Ver só o que é dela
+
+Implementada em 28/12/2026 na branch local `feat/spec-09-s2-ver-so-o-que-e-dela`, critérios 9 a 17. O usuário validou e aprovou no mesmo dia.
+
+- **A aba dela.** A pessoa liberada entra direto na própria aba, sem **Geral** nem outras abas. No menu, **Fatura** fica no lugar de **Geral**. Um e-mail com duas pessoas liberadas vê as duas abas.
+- **O que aparece.** A fatura inteira dos cartões dela, também com as compras de outras pessoas, os limites dela, e, em **Outros cartões e Pix**, só a parte dela.
+- **O que não sai do servidor.** Cartões, totais, limites, Pix e falhas de leitura de outras pessoas. Pedir a aba ou o cartão de outra pessoa pelo endereço responde `404`.
+- **Os nomes.** A ADM aparece como **Lucas** e a pessoa pelo nome, sem **(você)**, a pedido do usuário (AD-110).
+- **Mês sem cartão.** A tela mostra **Nenhum cartão seu em novembro**, com as setas.
+- **Só leitura.** Até a S3, os controles que gravam não aparecem, e o servidor responde `403` a toda escrita dela, menos **Sair**.
+- **Acesso retirado.** Na próxima consulta, os valores saem da tela.
+
+**Como testar.** Não há migração nova.
+
+1. Reinicie com `npm.cmd --prefix web start`.
+2. Em **Configurações**, confirme que o e-mail da segunda conta está na coluna da pessoa.
+3. Em uma janela anônima, entre com a segunda conta. Ela deve abrir na aba da pessoa.
+4. Compare o total e as linhas com a aba da mesma pessoa na sua conta. Só os nomes mudam.
+5. Troque de mês pelas setas nas duas janelas e compare de novo.
+6. Tire o acesso em **Configurações** e troque de mês na janela anônima. Deve aparecer **Nenhum cartão liberado para você**.
+
+**Diferenças do quadro.** O canvas ainda mostra **Gabi (você)** e **Conta de Gabi** no topo, que saíram a pedido do usuário. **Novo**, as caixas de seleção, os menus de tipo e responsável, a atualização dos dados do banco e **Configurações** entram na S3. **Copiar resumo** ainda não existe no Finny.
+
+**Verificação.** Passaram 645 testes do servidor e 308 da interface, com dados fictícios, além da checagem TypeScript e do pacote da web. O contrato gerado pelo servidor é o de `web/openapi/finny.json`. A conta da pessoa foi aberta no Chrome com o servidor, o SQLite e um banco e um Google fictícios, em 1280 × 900 e 375 × 812, com os valores do quadro e o mês sem cartão.
+
+**Leitura do código.** Comece por `Consultar`, em [FaturaController.cs](../api/src/Finny.Api/FaturaController.cs), que recebe o alcance da sessão. A regra principal, o que sai da resposta, está em [FaturaDaConvidada.cs](../api/src/Finny.Application/FaturaDaConvidada.cs). Verifique em [FaturaDaConvidadaTests.cs](../api/tests/Finny.Tests/FaturaDaConvidadaTests.cs), que procura os dados de outras pessoas na resposta inteira, e em [AcessosApiTests.cs](../api/tests/Finny.Tests/AcessosApiTests.cs), que percorre todas as rotas com a sessão da pessoa. A tela é a mesma [Geral.tsx](../web/src/features/geral/Geral.tsx), com `convidada`, e os testes estão em [ver-so-o-que-e-dela.spec.ts](../web/tests/ver-so-o-que-e-dela.spec.ts).

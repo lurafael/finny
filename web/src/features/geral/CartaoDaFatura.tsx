@@ -22,6 +22,8 @@ export type GrupoDaLista = Pick<Cartao, 'nome' | 'lancamentos' | 'partes'> & { f
 
 export interface AcoesDaFatura {
   responsaveis: Responsavel[];
+  /** A linha não mostra menus nem botões que gravam. */
+  soConsulta: boolean;
   marcacao?: Marcacao;
   mostrarNoTotal?: (linha: Lancamento) => void;
   /** Troca o responsável de todas as parcelas e estornos da compra. */
@@ -52,17 +54,17 @@ export interface AcoesDaFatura {
 }
 
 /** O que a data em destaque não conta: a situação do crédito ou a data que falta nela. */
-function detalheDe(item: Lancamento) {
-  if (item.sugestao) return 'O banco ainda não enviou este crédito. Se ele já aparece na sua fatura, confirme para descontar do total.';
+function detalheDe(item: Lancamento, soConsulta: boolean) {
+  if (item.sugestao) return soConsulta ? 'O banco ainda não enviou este crédito, e ele não está descontado do total.' : 'O banco ainda não enviou este crédito. Se ele já aparece na sua fatura, confirme para descontar do total.';
   if (item.emConferencia) return 'Em conferência. O banco enviou mais de um crédito igual, por isso este ajuste está fora do total.';
-  if (item.vencimentoConfirmado) return 'Você confirmou que é desta fatura.';
+  if (item.vencimentoConfirmado) return soConsulta ? 'O banco não informou o vencimento. Alguém confirmou que é desta fatura.' : 'Você confirmou que é desta fatura.';
   if (item.repeticao) return `Vence em ${item.data.slice(0, 5)} · ${FREQUENCIAS[item.repeticao].toLowerCase()}`;
   return item.dia ? undefined : item.data;
 }
 
 /** A compra que aceita a troca tem o menu. Parcela, estorno, encargo e gasto fora do cartão têm só a etiqueta. */
 function TipoDoLancamento({ item, acoes }: { item: Lancamento; acoes: AcoesDaFatura }) {
-  if (item.versaoTipo != null) return <MenuDoTipo item={item} bloqueado={acoes.bloqueado} trocar={acoes.trocarTipo} />;
+  if (item.versaoTipo != null && !acoes.soConsulta) return <MenuDoTipo item={item} bloqueado={acoes.bloqueado} trocar={acoes.trocarTipo} />;
   return <span className={'etiqueta ' + corDoTipo(item.tipo)}>{item.tipo}</span>;
 }
 
@@ -122,7 +124,7 @@ function RemoverGasto({ item, acoes }: { item: Lancamento; acoes: AcoesDaFatura 
 const ForaDoTotal = ({ linha, acoes, botao }: { linha: Lancamento; acoes: AcoesDaFatura; botao: boolean }) =>
   <div className="linha-fora-do-total">
     <IconeCanvas nome="ocultar" /><span>Fora do total</span>
-    {botao && <button type="button" className="desfazer-ajuste" disabled={acoes.marcacao?.bloqueada}
+    {botao && !acoes.soConsulta && <button type="button" className="desfazer-ajuste" disabled={acoes.marcacao?.bloqueada}
       aria-label={`Mostrar ${linha.descricao} no total`} onClick={() => acoes.mostrarNoTotal?.(linha)}>Mostrar</button>}
   </div>;
 
@@ -135,11 +137,11 @@ function LinhaDoLancamento({ item, cartao, acoes, data }: {
 }) {
   const classes = ['lanc', !data && 'item-compra', item.sugestao && 'estorno-sugerido', item.emConferencia && 'ajuste-em-conferencia',
     (item.selecao || item.ocultaDoTotal || (!data && item.sugestao)) && acoes.marcacao && 'lanc-selecionavel', item.id === acoes.recem && 'recem'];
-  const detalhe = detalheDe(item);
+  const detalhe = detalheDe(item, acoes.soConsulta);
   const salvando = acoes.salvando === item.id;
   const acompanhamento = acoes.acompanhamentos[item.id];
   const semResultado = acompanhamento?.situacao === 'indeterminada' || acompanhamento?.situacao === 'conferindo';
-  const desfazerEstorno = item.manual && <button className="desfazer-ajuste" type="button" disabled={acoes.bloqueado}
+  const desfazerEstorno = item.manual && !acoes.soConsulta && <button className="desfazer-ajuste" type="button" disabled={acoes.bloqueado}
     onClick={() => acoes.desfazer(item.id)}>{salvando ? 'Desfazendo…' : 'Desfazer'}</button>;
   if (item.ocultaDoTotal) return (
     <li className={classes.concat('lanc-oculto').filter(Boolean).join(' ')}>
@@ -167,8 +169,8 @@ function LinhaDoLancamento({ item, cartao, acoes, data }: {
         <span className="lancamento-nome">{item.descricao}</span>{item.manual && <span className="estorno-manual">Manual</span>}
         <ValorInteiro item={item} />
         {detalhe && <div className="lancamento-info">{detalhe}</div>}
-        {cartao.foraDoCartao ? <RemoverGasto item={item} acoes={acoes} /> : desfazerEstorno}
-        {item.vencimentoConfirmado && <button className="desfazer-ajuste" type="button" disabled={acoes.bloqueado}
+        {cartao.foraDoCartao && !acoes.soConsulta ? <RemoverGasto item={item} acoes={acoes} /> : desfazerEstorno}
+        {item.vencimentoConfirmado && !acoes.soConsulta && <button className="desfazer-ajuste" type="button" disabled={acoes.bloqueado}
           onClick={() => acoes.desfazerVencimento(item.id)}>{salvando ? 'Desfazendo…' : 'Desfazer'}</button>}
         {acoes.falha === item.id && <small role="alert">Não deu para salvar. Recarregue a Geral e tente de novo.</small>}
         {acompanhamento && <AvisoDaAtribuicao acompanhamento={acompanhamento} acoes={acoes} />}
@@ -177,7 +179,7 @@ function LinhaDoLancamento({ item, cartao, acoes, data }: {
       <div className="lanc-campos">
         <div className="lanc-tipo"><TipoDoLancamento item={item} acoes={acoes} /></div>
         <div className="lanc-resp">
-          {item.sugestao
+          {acoes.soConsulta ? <ResponsavelFixo item={item} acoes={acoes} /> : item.sugestao
             ? <button className="confirmar-estorno" type="button" disabled={acoes.bloqueado}
                 onClick={() => acoes.confirmar(item.id)}>{salvando ? 'Confirmando…' : 'Confirmar'}</button>
             : data && (item.atribuicao || item.divisao)

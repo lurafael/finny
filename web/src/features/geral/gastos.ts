@@ -8,11 +8,12 @@ type ForaDaFatura = Pick<Fatura, 'pixEOutros' | 'outrosCartoes'>;
 /** O nome do que fica à parte da fatura. Na aba de uma pessoa, ele reúne também a parte dela em outros cartões. */
 export const nomeDoGrupo = ({ outrosCartoes }: ForaDaFatura) => outrosCartoes ? 'Outros cartões e Pix' : PIX_E_OUTROS;
 
-/** As opções da lista. Na aba de uma pessoa, a escolha é entre tudo e só o que cabe a ela. Na Geral, a origem só aparece com algo à parte da fatura. */
-export function origensDe(fatura: Fatura, responsavelId?: string): [Origem, string][] {
+/** As opções da lista. Na aba de uma pessoa, a escolha é entre tudo e só o que cabe a ela. Na Geral, a origem só aparece com algo à parte da fatura. Na conta de uma convidada, a única aba é a dela. */
+export function origensDe(fatura: Fatura, responsavelId?: string, convidada = false): [Origem, string][] {
   if (responsavelId) {
     const nome = fatura.abas?.find(({ id }) => id === responsavelId)?.nome;
-    return [['tudo', 'Tudo'], ['da-pessoa', !nome || nome === 'Você' ? 'Somente meus lançamentos' : `Somente de ${nome}`]];
+    const propria = !nome || nome === 'Você' || (convidada && fatura.abas?.length === 1);
+    return [['tudo', 'Tudo'], ['da-pessoa', propria ? 'Somente meus lançamentos' : `Somente de ${nome}`]];
   }
   return temGastos(fatura) ? [['tudo', 'Tudo'], ['cartoes', 'Cartões'], ['pix-e-outros', PIX_E_OUTROS]] : [];
 }

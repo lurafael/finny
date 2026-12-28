@@ -1,7 +1,7 @@
 import type { Fatura, Mes } from '../../shared/api/fatura';
 
 /** O que a última leitura informa sobre o mês e as abas disponíveis. */
-export type Navegacao = Pick<Fatura, 'mes' | 'abas'>;
+export type Navegacao = Pick<Fatura, 'mes' | 'abas' | 'abaAtiva'>;
 
 /** O mês pedido, antes de a leitura dele chegar. O que ainda não se sabe fica de fora. */
 function mesPedido(lido: Mes, id?: string): Pick<Mes, 'nome' | 'anterior' | 'proximo'> & { vencimento?: string } {
@@ -26,8 +26,10 @@ function SetaDoMes({ rotulo, mes, traco, bloqueada, escolher }: {
 }
 
 /** O mês das compras e as abas. Uma pessoa aparece quando tem cartão no mês, com a fatura aberta ou fechada. */
-export function NavegacaoDaFatura({ navegacao: { mes: lido, abas }, mes: pedido, escolherMes, ativa, bloqueada, escolher, lugarDoFiltro }: {
+export function NavegacaoDaFatura({ navegacao: { mes: lido, abas }, semGeral, mes: pedido, escolherMes, ativa, bloqueada, escolher, lugarDoFiltro }: {
   navegacao: Navegacao;
+  /** A convidada só tem as abas que alcança. */
+  semGeral: boolean;
   /** O mês do endereço. Ausente no mês inicial. */
   mes?: string;
   escolherMes: (id: string) => void;
@@ -55,7 +57,7 @@ export function NavegacaoDaFatura({ navegacao: { mes: lido, abas }, mes: pedido,
         <small id="visao-dos-cartoes">Visão dos cartões</small>
         <div className="visao-controles">
           {!!abas?.length && <div className="abas" role="group" aria-labelledby="visao-dos-cartoes">
-            {[{ id: undefined, nome: 'Geral' }, ...abas].map(({ id, nome }) => (
+            {[...(semGeral ? [] : [{ id: undefined, nome: 'Geral' }]), ...abas].map(({ id, nome }) => (
               <button key={id ?? 'geral'} type="button" aria-current={id === ativa ? 'true' : undefined} aria-disabled={bloqueada}
                 onClick={() => { if (!bloqueada && id !== ativa) escolher(id); }}>{nome}</button>
             ))}

@@ -129,7 +129,8 @@ public sealed record CartaoDaVisao(string Id, string Nome, bool Selecionado);
 /// A fatura de um mês, com os cartões selecionados na Geral ou em uma aba. <c>Abas</c> traz quem tem cartão neste mês, e
 /// <c>AbaAtiva</c> fica nula na Geral. <c>TotalDaVisao</c> e <c>SituacaoDaVisao</c> consideram todos os <c>CartoesDaVisao</c>.
 /// <c>ResumoPessoal</c> e <c>OutrosCartoes</c> só vêm na aba de uma pessoa. <c>UltimasParcelas</c> também, enquanto o mês tem
-/// alguma fatura aberta e alguma compra dela termina nele ou no seguinte.
+/// alguma fatura aberta e alguma compra dela termina nele ou no seguinte. A situação <c>semCartoesNoMes</c> só vai para a
+/// convidada, em <see cref="FaturaDaConvidada"/>.
 /// </summary>
 public sealed record FaturaAberta(
     string Situacao, string? Vencimento, MesDaTela? Mes, DateTimeOffset? UltimaLeituraUtil,
@@ -173,7 +174,15 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
     /// O recorte escolhe os cartões do resumo, de Totais e da lista. Os critérios escolhem só o que a lista mostra.
     /// </summary>
     public async Task<ConsultaDoRecorte> ExecutarAsync(
-        ContaId conta, RecorteDaFatura recorte, CriteriosDaRevisao criterios, CancellationToken cancelamento)
+        ContaId conta, RecorteDaFatura recorte, CriteriosDaRevisao criterios, CancellationToken cancelamento) =>
+        Projetar(await LerAsync(conta, cancelamento), recorte, criterios);
+
+    /// <summary>A mesma consulta para uma conta que não é a ADM, só com o que ela alcança.</summary>
+    public async Task<ConsultaDoRecorte> ExecutarParaConvidadaAsync(ContaId conta, IReadOnlyList<Responsavel> alcancados,
+        RecorteDaFatura recorte, CriteriosDaRevisao criterios, CancellationToken cancelamento) =>
+        FaturaDaConvidada.Projetar(await LerAsync(conta, cancelamento), alcancados, recorte, criterios);
+
+    private async Task<LeituraPersistida?> LerAsync(ContaId conta, CancellationToken cancelamento)
     {
         var leitura = await leituras.ConsultarAsync(conta, cancelamento);
         if (leitura is not null && PixEOutros.RepeticoesQueFaltam(leitura).Any())
@@ -181,7 +190,7 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
             await leituras.GravarRepeticoesAsync(conta, cancelamento);
             leitura = await leituras.ConsultarAsync(conta, cancelamento);
         }
-        return Projetar(leitura, recorte, criterios);
+        return leitura;
     }
 
     public static ConsultaDoRecorte Projetar(LeituraPersistida? leitura, RecorteDaFatura recorte, CriteriosDaRevisao criterios)

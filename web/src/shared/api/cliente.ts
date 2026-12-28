@@ -2,7 +2,7 @@ import type { components } from './esquema';
 
 export type Sessao = components['schemas']['SessaoAtual'];
 
-/** O servidor deixou de aceitar a sessão durante uma chamada privada. */
+/** O servidor deixou de aceitar a sessão, ou tirou o acesso dela, durante uma chamada privada. */
 export class SessaoPerdida extends Error {}
 
 /** O servidor respondeu e recusou o pedido. `campos` traz o motivo de cada campo inválido, e `detalhe`, o do conflito. */
@@ -14,7 +14,7 @@ export class PedidoRecusado extends Error {
 
 const aoPerderSessao = new Set<() => void>();
 
-/** Avisa quem controla a área privada quando uma chamada recebe 401. */
+/** Avisa quem controla a área privada quando uma chamada recebe 401 ou 403. */
 export function ouvirSessaoPerdida(ouvinte: () => void) {
   aoPerderSessao.add(ouvinte);
   return () => { aoPerderSessao.delete(ouvinte); };
@@ -22,7 +22,8 @@ export function ouvirSessaoPerdida(ouvinte: () => void) {
 
 export async function requisitar(caminho: string, init: RequestInit = {}): Promise<Response> {
   const resposta = await fetch(caminho, { ...init, headers: { accept: 'application/json', ...init.headers } });
-  if (resposta.status === 401) {
+  // Com 403, a sessão continua, mas a ADM pode ter tirado o acesso. A nova consulta à sessão decide a tela.
+  if (resposta.status === 401 || resposta.status === 403) {
     if (!init.signal?.aborted) aoPerderSessao.forEach(avisar => avisar());
     throw new SessaoPerdida('A sessão terminou.');
   }

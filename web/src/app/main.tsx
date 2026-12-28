@@ -10,19 +10,21 @@ import { useSessao } from '../features/login/useSessao';
 import { IconeCanvas } from '../shared/ui/IconeCanvas';
 import './style.css';
 
-function AreaPrivada({ sair }: { sair: () => void }) {
+function AreaPrivada({ convidada, sair }: { convidada: boolean; sair: () => void }) {
   return (
     <BrowserRouter>
       <header className="topo">
         <div className="largura topo-conteudo">
           <div className="marca"><span><IconeCanvas nome="cartao" /></span> Finny</div>
-          <nav aria-label="Principal"><NavLink to="/" end>Geral</NavLink><NavLink to="/configuracoes">Configurações</NavLink></nav>
+          <nav aria-label="Principal"><NavLink to="/" end>{convidada ? 'Fatura' : 'Geral'}</NavLink>
+            {!convidada && <NavLink to="/configuracoes">Configurações</NavLink>}</nav>
           <button className="tentar sair" type="button" onClick={sair}>Sair</button>
         </div>
       </header>
       <Routes>
-        <Route path="/" element={<Geral />} />
-        <Route path="/configuracoes" element={<Configuracoes />} />
+        <Route path="/" element={<Geral convidada={convidada} />} />
+        {/* As Configurações da convidada chegam na S3 da Spec 09. */}
+        {!convidada && <Route path="/configuracoes" element={<Configuracoes />} />}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
@@ -33,10 +35,9 @@ function App() {
   const { acesso, confirmar, revalidar, entrou, sair } = useSessao();
   switch (acesso.estado) {
     case 'autenticada':
-      if (acesso.papel !== 'adm')
-        return <ContaSemFatura email={acesso.email ?? 'outra conta'} nome={acesso.nome ?? undefined} verificar={revalidar} sair={sair} />;
+      if (acesso.papel !== 'adm' && !acesso.nome) return <ContaSemFatura email={acesso.email ?? 'outra conta'} verificar={revalidar} sair={sair} />;
       // Uma sessão nova recomeça a área privada, sem dados da anterior.
-      return <AreaPrivada key={acesso.expiraEm} sair={sair} />;
+      return <AreaPrivada key={acesso.expiraEm} convidada={acesso.papel !== 'adm'} sair={sair} />;
     case 'verificando':
       return <main className="largura conferindo" role="status">Conferindo seu acesso…</main>;
     case 'saindo':

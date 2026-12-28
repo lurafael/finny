@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { faturaDaGabi } from './fatura-da-convidada';
 
 // Os casos levam o número do critério no plano da Spec 09.
 const dinheiro = (centavos: number) => ({ decimal: (centavos / 100).toFixed(2), formatado: `R$ ${(centavos / 100).toFixed(2).replace('.', ',')}` });
@@ -269,8 +270,8 @@ for (const endereco of ['/', '/configuracoes'])
     const servidor = new Servidor();
     servidor.papel = 'semAcesso';
     await servidor.instalar(page, endereco);
+    await page.route('**/api/faturas/aberta*', route => route.fulfill(servidor.papel === 'convidada' ? { json: faturaDaGabi() } : { status: 403 }));
     const semCartao = page.getByRole('heading', { name: 'Nenhum cartão liberado para você' });
-    const liberado = page.getByRole('heading', { name: 'Seu acesso está liberado' });
     const verificar = page.getByRole('button', { name: 'Verificar de novo' });
     await expect(semCartao).toBeVisible();
     await expect(page.getByText('Você entrou com gabi@exemplo.com. Peça a quem cuida dos cartões para liberar esse e-mail.')).toBeVisible();
@@ -283,12 +284,14 @@ for (const endereco of ['/', '/configuracoes'])
     servidor.sessaoFora = false;
     Object.assign(servidor, { papel: 'convidada', nome: 'Gabi' });
     await verificar.click();
-    await expect(liberado).toBeVisible();
-    await expect(page.getByRole('alert')).toHaveCount(0);
-    await expect(page.getByText('R$')).toHaveCount(0);
+    await expect(page.getByRole('group', { name: 'Totais' })).toContainText('Gabi');
+    await expect(semCartao).toHaveCount(0);
+
+    // A ADM tira o acesso com a fatura aberta. A próxima consulta é recusada, e os valores saem da tela.
     Object.assign(servidor, { papel: 'semAcesso', nome: null });
-    await verificar.click();
+    await page.getByLabel('Buscar por valor ou lançamento').fill('feira');
     await expect(semCartao).toBeVisible();
+    await expect(page.getByText('R$')).toHaveCount(0);
     await expect(page.getByText('Gabi', { exact: true })).toHaveCount(0);
     expect(servidor.privadas).toBe(0);
 

@@ -7,14 +7,11 @@ namespace Finny.Api.Auth;
 /// <summary>O que a sessão pode ver. A ADM vê tudo. As outras contas veem só os <c>Responsaveis</c> liberados.</summary>
 internal sealed record Alcance(bool EhAdm, IReadOnlyList<Responsavel> Responsaveis)
 {
-    /// <summary>Como a ADM aparece para as outras contas, que a leriam como elas mesmas em Você (AD-104).</summary>
-    private const string NomeDaAdm = "Lucas";
-
     public string Papel => EhAdm ? "adm" : Responsaveis.Count > 0 ? "convidada" : "semAcesso";
 
     /// <summary>De quem são os cartões liberados. Nulo para a ADM e para quem não tem acesso.</summary>
     public string? Nome => Papel == "convidada"
-        ? string.Join(" e ", Responsaveis.Select(item => item.Id == Responsavel.Voce.Id ? NomeDaAdm : item.Nome)) : null;
+        ? string.Join(" e ", Responsaveis.Select(item => FaturaDaConvidada.NomeDe(item))) : null;
 }
 
 /// <summary>Lê a liberação do banco em cada chamada. Assim, tirar um acesso vale também para uma sessão aberta.</summary>
