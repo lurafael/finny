@@ -26,6 +26,7 @@ internal static class CopiaDosDados
     public static async Task<ResultadoDaCopia> ExecutarAsync(string arquivo, BancoFinny novo, CancellationToken cancelamento)
     {
         await using var antigo = await BancoAntigo.AbrirAsync(arquivo, cancelamento);
+        await ArredondarInstantesAsync(antigo, cancelamento);
         await novo.Database.MigrateAsync(cancelamento);
         await using var transacao = await novo.EntrarNaFilaAsync("copia", cancelamento);
 
@@ -35,7 +36,6 @@ internal static class CopiaDosDados
             if (await LerAsync(novo, tabela.Classe, cancelamento) is { Length: > 0 })
                 throw new CopiaRecusada($"O banco novo já tem dados em {tabela.Nome}. A cópia só começa em um banco vazio.");
             var antigas = await LerAsync(antigo, tabela.Classe, cancelamento);
-            foreach (var conta in antigas.OfType<ContaPersistida>()) ArredondarInstantes(conta);
             novo.AddRange(antigas);
             linhas[tabela.Nome] = Conteudo(antigas);
         }
@@ -102,11 +102,19 @@ internal static class CopiaDosDados
     private static LeiturasFatura Leituras(BancoFinny banco, string[] conexoes) =>
         new(banco, TimeProvider.System, new ConfiguracaoPluggy(null, null, conexoes), NullLogger<LeiturasFatura>.Instance);
 
-    /// <summary>O Postgres guarda microssegundos. Sem arredondar antes, o último dígito mudaria ao gravar.</summary>
-    private static void ArredondarInstantes(ContaPersistida conta)
+    /// <summary>
+    /// O Postgres guarda microssegundos, e o SQLite, um dígito a mais. O arredondamento é feito na memória, antes de comparar, e
+    /// não chega ao arquivo.
+    /// </summary>
+    private static async Task ArredondarInstantesAsync(BancoAntigo antigo, CancellationToken cancelamento)
     {
-        conta.UltimaLeituraUtil = Arredondar(conta.UltimaLeituraUtil);
-        conta.UltimaTentativa = Arredondar(conta.UltimaTentativa);
+        foreach (var conta in await antigo.Contas.ToListAsync(cancelamento))
+        {
+            conta.UltimaLeituraUtil = Arredondar(conta.UltimaLeituraUtil);
+            conta.UltimaTentativa = Arredondar(conta.UltimaTentativa);
+        }
+        await antigo.SaveChangesAsync(cancelamento);
+        antigo.ChangeTracker.Clear();
 
         static DateTimeOffset? Arredondar(DateTimeOffset? instante) =>
             instante?.ToUniversalTime() is { } utc ? utc.AddTicks(-(utc.Ticks % TimeSpan.TicksPerMicrosecond)) : null;

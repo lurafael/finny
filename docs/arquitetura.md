@@ -12,7 +12,7 @@ O Finny é um monólito modular. C# com ASP.NET Core sobre .NET 10 LTS executa a
 | `Finny.Application` | Casos de uso, contratos de entrada e saída e interfaces necessárias para ler a Pluggy, gravar e consultar dados. | `Domain`. |
 | `Finny.Infrastructure` | Cliente e normalização da Pluggy, consultas em Postgres, mapeamentos e migrações do EF Core. Implementa as interfaces da aplicação. | `Application` e `Domain`. |
 | `Finny.Api` | Controllers, configuração, identidade da conta em uso, tratamento HTTP e registro das dependências em `Program.cs`. | `Application`. A referência a `Infrastructure` serve à composição. |
-| `Finny.Copia` | Comando que leva os dados do SQLite antigo para o Postgres e confere o resultado. É o único projeto que ainda conhece o SQLite. | `Infrastructure`. |
+| `Finny.Copia` | Comandos que levam os dados do SQLite antigo para o Postgres, guardam uma cópia de segurança e a devolvem, sempre conferindo o resultado. É o único projeto que ainda conhece o SQLite. | `Infrastructure`. |
 | `Finny.Tests` | Testes de domínio, casos de uso e integração com HTTP e Postgres separados por cenário. | Projetos exercitados pelo teste. |
 
 ```mermaid
@@ -104,7 +104,7 @@ Cada regra é provada uma vez, na camada que a executa. O servidor prova cálcul
 | Abas, cartões e vínculos | `filtrar resumo vincular` | `"FiltrarCartoes\|ResumoPessoal\|VincularCartao"` |
 | Importação e estorno | `geral` | `"FaturaApi"` |
 | Entrada, sessão e acessos | `login acessos ver-so-o-que-e-dela ajustar-o-que-e-dela` | `"Login\|Acessos\|FaturaDaConvidada"` |
-| Banco, dois servidores e cópia | - | `"DoisServidores\|CopiaDosDados"` |
+| Banco, dois servidores, cópia e publicação | - | `"DoisServidores\|CopiaDosDados\|LoginGoogle"` |
 
 Os testes do servidor precisam de um Postgres 18. Eles usam `FINNY_POSTGRES_DE_TESTE` ou, sem essa variável, `Host=127.0.0.1;Port=54329;Username=finny`, e nunca leem o banco do `.env`. O usuário precisa poder criar bancos. Cada execução cria os próprios bancos, com nome iniciado por `finny_teste_`, e os apaga no fim. Uma execução interrompida pode deixar alguns, que podem ser apagados.
 

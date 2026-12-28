@@ -169,7 +169,7 @@ Até a S2, a pessoa liberada vê uma tela sem valores. Assim, a S1 não expõe n
 
 ### S4: Publicar na Vercel, com o banco no Neon
 
-**Situação:** critérios aprovados pelo usuário em 28/12/2026, “Faça a etapa 1 e depois pare: S4a”. Ele escolheu a Vercel com o Neon (AD-111). A S4a foi [implementada](../../../docs/entregas.md#s4a--trocar-o-banco) em 28/12/2026 com dados fictícios. A S4b espera o usuário liberar.
+**Situação:** critérios aprovados pelo usuário em 28/12/2026, “Faça a etapa 1 e depois pare: S4a”. Ele escolheu a Vercel com o Neon (AD-111). A S4a foi [implementada](../../../docs/entregas.md#s4a--trocar-o-banco) em 28/12/2026 com dados fictícios. A S4b foi liberada no mesmo dia, “pode fazer mas quero todos os meus dados atuais la”, e tem o [código pronto](../../../docs/entregas.md#s4b--publicar). Faltam as contas, a cópia dos dados reais para o Neon e o merge.
 
 A tela em React e o servidor em .NET continuam como são, no mesmo contêiner. O SQLite dá lugar ao Postgres, porque a Vercel não guarda arquivos. Nenhuma função muda de comportamento.
 

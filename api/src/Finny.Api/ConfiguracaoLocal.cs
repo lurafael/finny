@@ -29,13 +29,17 @@ internal static class ConfiguracaoLocal
 
     public static ConfiguracaoDoBanco LerBanco(IConfiguration configuracao, string arquivo)
     {
-        var obter = Leitor(configuracao, arquivo, "FINNY_BANCO", "FINNY_SEGREDO_DAS_CHAVES");
-        if (obter("FINNY_BANCO") is not { } conexao || string.IsNullOrWhiteSpace(conexao))
-            throw new InvalidOperationException("Informe em FINNY_BANCO a conexão com o Postgres. O arquivo .env.example mostra como.");
-        if (obter("FINNY_SEGREDO_DAS_CHAVES") is not { Length: >= 32 } segredo)
+        var conexao = LerConexao(configuracao, arquivo);
+        if (Leitor(configuracao, arquivo, "FINNY_SEGREDO_DAS_CHAVES")("FINNY_SEGREDO_DAS_CHAVES") is not { Length: >= 32 } segredo)
             throw new InvalidOperationException("Informe em FINNY_SEGREDO_DAS_CHAVES um segredo com 32 caracteres ou mais.");
         return new(conexao, segredo);
     }
+
+    public static string LerConexao(IConfiguration configuracao, string arquivo) =>
+        Leitor(configuracao, arquivo, "FINNY_BANCO")("FINNY_BANCO") is { } conexao && !string.IsNullOrWhiteSpace(conexao)
+            ? ConexaoDoBanco.Ler(conexao)
+            : throw new InvalidOperationException(
+                $"Informe em FINNY_BANCO, no arquivo {Path.GetFileName(arquivo)}, a conexão com o Postgres. O .env.example mostra como.");
 
     private static Func<string, string?> Leitor(IConfiguration configuracao, string arquivo, params string[] chaves)
     {
