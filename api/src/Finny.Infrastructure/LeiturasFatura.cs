@@ -70,12 +70,14 @@ public sealed partial class LeiturasFatura(
     }
 
     public async Task<ResultadoDaAtribuicao> ResponderVencimentoAsync(
-        ContaId conta, Guid compra, EscolhaDoVencimento escolha, CancellationToken cancelamento)
+        QuemEdita quem, Guid compra, EscolhaDoVencimento escolha, CancellationToken cancelamento)
     {
+        var conta = quem.Conta;
         await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
         var leitura = await LerAsync(conta, cancelamento);
         var item = leitura?.Cobrancas.SingleOrDefault(item => item.Id == compra);
         if (leitura is null || item is null) return ResultadoDaAtribuicao.NaoEncontrada;
+        if (Recusar(AlcanceDaEdicao.Conferir(quem, leitura, compra)) is { } fora) return fora;
         // O vencimento pode ter virado, ou o banco pode ter respondido, desde que a tela foi aberta.
         if (ConsultarFaturas.MesAberto(leitura) != escolha.Vencimento ||
             !ComprasSemVencimento.AceitaResposta(leitura, item, escolha.Vencimento))
@@ -89,15 +91,17 @@ public sealed partial class LeiturasFatura(
         return ResultadoDaAtribuicao.Salva;
     }
 
-    public async Task<bool> ConfirmarEstornoAsync(ContaId conta, Guid sugestao, CancellationToken cancelamento)
+    public async Task<ResultadoDaAtribuicao> ConfirmarEstornoAsync(QuemEdita quem, Guid sugestao, CancellationToken cancelamento)
     {
+        var conta = quem.Conta;
         await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
         var leitura = await LerAsync(conta, cancelamento);
-        if (leitura is null) return false;
-        if (leitura.Cobrancas.Any(item => item is { Manual: true, ForaDoCartao: false } && item.Id == sugestao)) return true;
+        if (leitura is null) return quem.EhAdm ? ResultadoDaAtribuicao.Conflito : ResultadoDaAtribuicao.NaoEncontrada;
+        if (Recusar(AlcanceDaEdicao.Conferir(quem, leitura, sugestao)) is { } fora) return fora;
+        if (leitura.Cobrancas.Any(item => item is { Manual: true, ForaDoCartao: false } && item.Id == sugestao)) return ResultadoDaAtribuicao.Salva;
 
         var compra = LancamentosEditaveis.ComprasComSugestao(leitura).SingleOrDefault(bloco => bloco.Itens.Any(item => item.Id == sugestao));
-        if (compra is null) return false;
+        if (compra is null) return ResultadoDaAtribuicao.Conflito;
 
         var origem = compra.Itens.Single(item => item.Id == sugestao).Cobranca;
         var manual = await banco.Cobrancas.SingleOrDefaultAsync(item => item.ContaId == conta.Valor && item.Id == sugestao, cancelamento);
@@ -117,7 +121,7 @@ public sealed partial class LeiturasFatura(
         await AcompanharCompraAsync(conta, leitura, compra, sugestao, cancelamento);
         await banco.SaveChangesAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);
-        return true;
+        return ResultadoDaAtribuicao.Salva;
     }
 
     /// <summary>
@@ -140,44 +144,55 @@ public sealed partial class LeiturasFatura(
         await GravarOcultacaoAsync(conta, estorno, oculta, cancelamento);
     }
 
-    public async Task<bool> DesfazerEstornoAsync(ContaId conta, Guid ajuste, CancellationToken cancelamento)
+    public async Task<ResultadoDaAtribuicao> DesfazerEstornoAsync(QuemEdita quem, Guid ajuste, CancellationToken cancelamento)
     {
+        var conta = quem.Conta;
         await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
         var manual = await banco.Cobrancas.SingleOrDefaultAsync(
             item => item.ContaId == conta.Valor && item.Id == ajuste && item.Manual && !item.ForaDoCartao, cancelamento);
-        if (manual is null || manual.Desfecho == DesfechoDoAjuste.Substituido) return false;
+        if (!quem.EhAdm && (manual is null || await LerAsync(conta, cancelamento) is not { } leitura ||
+            !AlcanceDaEdicao.Alcanca(quem, leitura, manual.ParaDominio()))) return ResultadoDaAtribuicao.NaoEncontrada;
+        if (manual is null || manual.Desfecho == DesfechoDoAjuste.Substituido) return ResultadoDaAtribuicao.Conflito;
 
         manual.Desfecho = DesfechoDoAjuste.Desfeito;
         manual.MotivoPendente = null;
         await banco.SaveChangesAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);
-        return true;
+        return ResultadoDaAtribuicao.Salva;
     }
 
-    public async Task<ResultadoDaAtribuicao> AtribuirAsync(
-        ContaId conta, Guid lancamento, EscolhaDeResponsavel escolha, CancellationToken cancelamento)
+    public async Task<GravacaoDaAtribuicao> AtribuirAsync(
+        QuemEdita quem, Guid lancamento, EscolhaDeResponsavel escolha, CancellationToken cancelamento)
     {
+        var conta = quem.Conta;
         // A transação já começa com a trava de escrita do SQLite. Outra gravação só lê a versão depois desta terminar.
         await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
         var leitura = await LerAsync(conta, cancelamento);
-        if (leitura is null) return ResultadoDaAtribuicao.NaoEncontrada;
-        if (!await ConheceAsync(conta, leitura, lancamento, cancelamento)) return ResultadoDaAtribuicao.NaoEncontrada;
+        if (leitura is null) return new(ResultadoDaAtribuicao.NaoEncontrada);
+        if (!await ConheceAsync(conta, leitura, lancamento, cancelamento)) return new(ResultadoDaAtribuicao.NaoEncontrada);
+        var permissao = AlcanceDaEdicao.Conferir(quem, leitura, lancamento, EdicaoComDesfazer.Atribuicao);
+        if (Recusar(permissao) is { } fora) return new(fora);
         if (AtribuirCompra.Resolver(escolha, leitura.Responsaveis) is not { } responsavel)
-            return ResultadoDaAtribuicao.NaoEncontrada;
+            return new(ResultadoDaAtribuicao.NaoEncontrada);
+        // O comprovante só traz o gasto de volta para a pessoa. Ele não serve para passá-lo a mais alguém.
+        if (permissao == Permissao.PorComprovante && (!quem.Alcanca(responsavel.Id) || escolha.Alcance == AlcanceDoGasto.EsteEProximos))
+            return new(ResultadoDaAtribuicao.NaoEncontrada);
 
         var atual = leitura.Atribuicoes.GetValueOrDefault(lancamento, Atribuicao.Inicial);
         if (!AtribuirCompra.PodeEditar(leitura, lancamento) || atual.Versao != escolha.Versao ||
             leitura.Divisoes.ContainsKey(lancamento))
-            return ResultadoDaAtribuicao.Conflito;
+            return new(ResultadoDaAtribuicao.Conflito);
         var repeticao = PixEOutros.Repeticao(leitura, lancamento);
-        if (AlcanceDoGasto.Conferir(repeticao, escolha.Alcance) is { } recusa) return recusa;
+        if (AlcanceDoGasto.Conferir(repeticao, escolha.Alcance) is { } recusa) return new(recusa);
         var proximos = escolha.Alcance == AlcanceDoGasto.EsteEProximos ? new EstadoDaParcela(responsavel.Id, null) : null;
         // Com a repetição parada não há pergunta. Se ela voltar, os próximos ficam como o gasto ficou.
         var alvo = proximos is null ? PixEOutros.RepeticaoParada(leitura, lancamento) : repeticao;
         var criados = alvo is null ? [] : await PosterioresAsync((await GastoAsync(conta, lancamento, cancelamento))!, cancelamento);
+        if (alvo is not null && ProximosDeOutraPessoa(quem, permissao, leitura, alvo, criados.Select(item => item.Id)))
+            return new(ResultadoDaAtribuicao.ProximosDeOutraPessoa);
         if (atual.ResponsavelId == responsavel.Id && (proximos is null ||
             (proximos == repeticao!.Proximos && criados.All(item => SelecionarLancamentos.Retratar(leitura, item.ParaDominio()).Estado == proximos))))
-            return ResultadoDaAtribuicao.Salva;
+            return new(ResultadoDaAtribuicao.Salva);
 
         CadastrarSeForNovo(conta, leitura, responsavel);
         var atribuicao = await AvancarVersaoAsync(conta, lancamento, cancelamento);
@@ -187,19 +202,24 @@ public sealed partial class LeiturasFatura(
             await EditarProximosAsync(conta, lancamento, alvo, new(responsavel.Id, null), atual.ResponsavelId, atribuicao.Versao, cancelamento);
             await EditarJaCriadosAsync(conta, leitura, lancamento, atribuicao.Versao, criados, _ => new(responsavel.Id, null), cancelamento);
         }
-        await banco.SaveChangesAsync(cancelamento);
-        await transacao.CommitAsync(cancelamento);
-        return ResultadoDaAtribuicao.Salva;
+        return new(ResultadoDaAtribuicao.Salva, await ConcluirAsync(quem, transacao, cancelamento));
     }
 
     public async Task<GravacaoDaDivisao> DividirAsync(
-        ContaId conta, Guid lancamento, EscolhaDeDivisao escolha, CancellationToken cancelamento)
+        QuemEdita quem, Guid lancamento, EscolhaDeDivisao escolha, CancellationToken cancelamento)
     {
+        var conta = quem.Conta;
         await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
         var leitura = await LerAsync(conta, cancelamento);
         if (leitura is null || !await ConheceAsync(conta, leitura, lancamento, cancelamento))
             return new(ResultadoDaAtribuicao.NaoEncontrada);
+        var permissao = AlcanceDaEdicao.Conferir(quem, leitura, lancamento, EdicaoComDesfazer.FimDaDivisao, EdicaoComDesfazer.Divisao);
+        if (Recusar(permissao) is { } fora) return new(fora);
         var partes = DividirLancamento.Partes(escolha);
+        // O comprovante só refaz uma divisão em que a pessoa tem parte.
+        if (permissao == Permissao.PorComprovante &&
+            (!quem.TemParte(new(partes.PrimeiroResponsavelId, partes)) || escolha.Alcance == AlcanceDoGasto.EsteEProximos))
+            return new(ResultadoDaAtribuicao.NaoEncontrada);
         var disponiveis = leitura.Responsaveis.Append(Responsavel.Voce).Select(item => item.Id).ToHashSet();
         if (!disponiveis.Contains(partes.PrimeiroResponsavelId) || !disponiveis.Contains(partes.SegundoResponsavelId))
             return new(ResultadoDaAtribuicao.NaoEncontrada);
@@ -210,36 +230,49 @@ public sealed partial class LeiturasFatura(
         var comProximos = escolha.Alcance == AlcanceDoGasto.EsteEProximos;
         // Editar uma divisão vale só para o mês da tela.
         if (comProximos && leitura.Divisoes.ContainsKey(lancamento)) return new(ResultadoDaAtribuicao.Conflito);
+        var alvo = comProximos ? repeticao : PixEOutros.RepeticaoParada(leitura, lancamento);
+        var criados = alvo is null ? [] : await PosterioresAsync((await GastoAsync(conta, lancamento, cancelamento))!, cancelamento);
+        if (alvo is not null && ProximosDeOutraPessoa(quem, permissao, leitura, alvo, criados.Select(item => item.Id)))
+            return new(ResultadoDaAtribuicao.ProximosDeOutraPessoa);
         if (leitura.Divisoes.GetValueOrDefault(lancamento) == partes)
             return new(ResultadoDaAtribuicao.Salva, escolha.Versao);
 
         // O responsável da atribuição não muda: é para ele que o valor volta quando a divisão for desfeita.
         var atribuicao = await AvancarVersaoAsync(conta, lancamento, cancelamento);
         await GravarPartesAsync(conta, lancamento, partes, cancelamento);
-        if ((comProximos ? repeticao : PixEOutros.RepeticaoParada(leitura, lancamento)) is { } alvo)
+        if (alvo is not null)
         {
             var dono = leitura.Atribuicoes.GetValueOrDefault(lancamento, Atribuicao.Inicial).ResponsavelId;
             // O dono deste mês pode ter sido escolhido com Só este. Os próximos conservam o deles, salvo com a repetição parada.
             await EditarProximosAsync(conta, lancamento, alvo, new(comProximos ? alvo.Proximos.ResponsavelId : dono, partes), dono, atribuicao.Versao, cancelamento);
-            var criados = await PosterioresAsync((await GastoAsync(conta, lancamento, cancelamento))!, cancelamento);
             await EditarJaCriadosAsync(conta, leitura, lancamento, atribuicao.Versao, criados,
                 estado => new(comProximos ? estado.ResponsavelId : dono, partes), cancelamento);
         }
-        await banco.SaveChangesAsync(cancelamento);
-        await transacao.CommitAsync(cancelamento);
-        return new(ResultadoDaAtribuicao.Salva, atribuicao.Versao, ComProximos: comProximos);
+        return new(ResultadoDaAtribuicao.Salva, atribuicao.Versao, ComProximos: comProximos,
+            Marcas: await ConcluirAsync(quem, transacao, cancelamento));
     }
 
     public async Task<GravacaoDaDivisao> DesfazerDivisaoAsync(
-        ContaId conta, Guid lancamento, DesfazimentoDaDivisao pedido, CancellationToken cancelamento)
+        QuemEdita quem, Guid lancamento, DesfazimentoDaDivisao pedido, CancellationToken cancelamento)
     {
+        var conta = quem.Conta;
         await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
         var leitura = await LerAsync(conta, cancelamento);
         if (leitura is null || !await ConheceAsync(conta, leitura, lancamento, cancelamento))
             return new(ResultadoDaAtribuicao.NaoEncontrada);
+        var permissao = AlcanceDaEdicao.Conferir(quem, leitura, lancamento, EdicaoComDesfazer.Divisao);
+        if (Recusar(permissao) is { } fora) return new(fora);
         if (!leitura.Divisoes.ContainsKey(lancamento) ||
             !DividirLancamento.PodeGravar(leitura, lancamento, pedido.Versao, pedido.ValorDoLancamentoCentavos))
             return new(ResultadoDaAtribuicao.Conflito);
+
+        var repeticao = PixEOutros.Repeticao(leitura, lancamento);
+        var alvo = repeticao ?? PixEOutros.RepeticaoParada(leitura, lancamento);
+        var proximos = repeticao is not null ? await ProximosAntesDaDivisaoAsync(conta, lancamento, repeticao, pedido.Versao, cancelamento)
+            : alvo is not null ? new(leitura.Atribuicoes.GetValueOrDefault(lancamento, Atribuicao.Inicial).ResponsavelId, null) : null;
+        var criados = proximos is null ? [] : await DestinosDosJaCriadosAsync(conta, leitura, lancamento, pedido.Versao, alvo!, proximos, cancelamento);
+        if (proximos is not null && ProximosDeOutraPessoa(quem, permissao, leitura, alvo!, criados.Keys))
+            return new(ResultadoDaAtribuicao.ProximosDeOutraPessoa);
 
         var divididas = await DivididasJuntoAsync(conta, leitura, lancamento, pedido.Versao, cancelamento);
         foreach (var id in divididas.Append(lancamento))
@@ -247,19 +280,13 @@ public sealed partial class LeiturasFatura(
             var dono = leitura.Atribuicoes.GetValueOrDefault(id, Atribuicao.Inicial).ResponsavelId;
             await GravarEstadoAsync(conta, id, new(dono, null), cancelamento);
         }
-        var repeticao = PixEOutros.Repeticao(leitura, lancamento);
-        var parada = PixEOutros.RepeticaoParada(leitura, lancamento);
-        var proximos = repeticao is not null ? await ProximosAntesDaDivisaoAsync(conta, lancamento, repeticao, pedido.Versao, cancelamento)
-            : parada is not null ? new(leitura.Atribuicoes.GetValueOrDefault(lancamento, Atribuicao.Inicial).ResponsavelId, null) : null;
         if (proximos is not null)
         {
-            var alvo = (repeticao ?? parada)!;
-            GravarProximos(await RecorrenciaAsync(conta, alvo.Id, cancelamento), proximos);
-            await DevolverJaCriadosAsync(conta, leitura, lancamento, pedido.Versao, alvo, proximos, cancelamento);
+            GravarProximos(await RecorrenciaAsync(conta, alvo!.Id, cancelamento), proximos);
+            await DevolverJaCriadosAsync(conta, criados, cancelamento);
         }
-        await banco.SaveChangesAsync(cancelamento);
-        await transacao.CommitAsync(cancelamento);
-        return new(ResultadoDaAtribuicao.Salva, pedido.Versao + 1, divididas.Length + 1, repeticao is not null && proximos is not null);
+        return new(ResultadoDaAtribuicao.Salva, pedido.Versao + 1, divididas.Length + 1, repeticao is not null && proximos is not null,
+            await ConcluirAsync(quem, transacao, cancelamento));
     }
 
     /// <summary>
@@ -311,11 +338,14 @@ public sealed partial class LeiturasFatura(
         recorrencia.SegundaParteCentavos = divisao?.SegundaParteCentavos;
     }
 
-    public async Task<ResultadoDaAtribuicao> DesfazerAlcanceAsync(ContaId conta, Guid gasto, int versao, CancellationToken cancelamento)
+    public async Task<ResultadoDaAtribuicao> DesfazerAlcanceAsync(QuemEdita quem, Guid gasto, int versao, CancellationToken cancelamento)
     {
+        var conta = quem.Conta;
         await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
         var leitura = await LerAsync(conta, cancelamento);
         if (leitura is null || !await ConheceAsync(conta, leitura, gasto, cancelamento)) return ResultadoDaAtribuicao.NaoEncontrada;
+        var permissao = AlcanceDaEdicao.Conferir(quem, leitura, gasto, EdicaoComDesfazer.Atribuicao, EdicaoComDesfazer.Divisao);
+        if (Recusar(permissao) is { } fora) return fora;
         var edicao = await banco.EdicoesDeRecorrencia.SingleOrDefaultAsync(
             item => item.ContaId == conta.Valor && item.LancamentoId == gasto && item.VersaoConfirmada == versao, cancelamento);
         if (edicao is null || PixEOutros.Repeticao(leitura, gasto) is not { } repeticao || !AtribuirCompra.PodeEditar(leitura, gasto) ||
@@ -323,9 +353,12 @@ public sealed partial class LeiturasFatura(
             await JaCriadoMudouAsync(conta, leitura, gasto, versao, cancelamento))
             return ResultadoDaAtribuicao.Conflito;
 
+        var proximos = edicao.ProximosAnteriores();
+        var criados = await DestinosDosJaCriadosAsync(conta, leitura, gasto, versao, repeticao, proximos, cancelamento);
+        if (ProximosDeOutraPessoa(quem, permissao, leitura, repeticao, criados.Keys)) return ResultadoDaAtribuicao.ProximosDeOutraPessoa;
         await GravarEstadoAsync(conta, gasto, new(edicao.ResponsavelAnteriorId ?? Responsavel.Voce.Id, null), cancelamento);
-        GravarProximos(await RecorrenciaAsync(conta, repeticao.Id, cancelamento), edicao.ProximosAnteriores());
-        await DevolverJaCriadosAsync(conta, leitura, gasto, versao, repeticao, edicao.ProximosAnteriores(), cancelamento);
+        GravarProximos(await RecorrenciaAsync(conta, repeticao.Id, cancelamento), proximos);
+        await DevolverJaCriadosAsync(conta, criados, cancelamento);
         await banco.SaveChangesAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);
         return ResultadoDaAtribuicao.Salva;
@@ -353,11 +386,14 @@ public sealed partial class LeiturasFatura(
     private static AlvoGravado Gravado(AlvoDeParcelasPersistido alvo) =>
         new(alvo.LancamentoId, alvo.Mes, alvo.Centavos, alvo.VersaoConfirmada);
 
-    public async Task<RespostaDeParcelas<GravacaoDeParcelas>> EditarParcelasAsync(ContaId conta, Guid ancora,
+    public async Task<RespostaDeParcelas<GravacaoDeParcelas>> EditarParcelasAsync(QuemEdita quem, Guid ancora,
         PedidoDeParcelas pedido, bool atualizacaoEmAndamento, CancellationToken cancelamento)
     {
+        var conta = quem.Conta;
         // Com a trava de escrita, nada muda entre conferir a versão e gravar todas as parcelas.
         await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        var leitura = await LerAsync(conta, cancelamento);
+        if (leitura is not null && Recusar(AlcanceDaEdicao.Conferir(quem, leitura, ancora)) is { } fora) return new(fora);
         var conteudo = pedido.Conteudo(ancora);
         var anterior = await banco.OperacoesDeParcelas.AsNoTracking().SingleOrDefaultAsync(
             item => item.ContaId == conta.Valor && item.OperacaoId == pedido.OperacaoId, cancelamento);
@@ -366,7 +402,6 @@ public sealed partial class LeiturasFatura(
                 : new(ResultadoDaAtribuicao.Salva, new(anterior.Estado, await banco.AlvosDeParcelas.CountAsync(
                     item => item.ContaId == conta.Valor && item.OperacaoId == pedido.OperacaoId, cancelamento)));
 
-        var leitura = await LerAsync(conta, cancelamento);
         if (leitura is null) return RespostaDeParcelas<GravacaoDeParcelas>.NaoEncontrada;
         var resposta = PlanoDeParcelas.Criar(leitura, ancora, pedido, atualizacaoEmAndamento);
         if (resposta.Valor is not { } plano) return new(resposta.Resultado, Motivo: resposta.Motivo);
@@ -402,8 +437,9 @@ public sealed partial class LeiturasFatura(
     }
 
     public async Task<RespostaDeParcelas<GravacaoDeParcelas>> DesfazerParcelasAsync(
-        ContaId conta, Guid operacao, bool atualizacaoEmAndamento, CancellationToken cancelamento)
+        QuemEdita quem, Guid operacao, bool atualizacaoEmAndamento, CancellationToken cancelamento)
     {
+        var conta = quem.Conta;
         await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
         var registro = await banco.OperacoesDeParcelas.SingleOrDefaultAsync(
             item => item.ContaId == conta.Valor && item.OperacaoId == operacao, cancelamento);
@@ -411,6 +447,9 @@ public sealed partial class LeiturasFatura(
         if (registro is null || leitura is null) return RespostaDeParcelas<GravacaoDeParcelas>.NaoEncontrada;
         var alvos = await banco.AlvosDeParcelas.AsNoTracking().Where(
             item => item.ContaId == conta.Valor && item.OperacaoId == operacao).ToListAsync(cancelamento);
+        var parcelas = leitura.Cobrancas.ToDictionary(item => item.Id);
+        if (!quem.EhAdm && !alvos.All(alvo => parcelas.TryGetValue(alvo.LancamentoId, out var parcela) && AlcanceDaEdicao.Alcanca(quem, leitura, parcela)))
+            return RespostaDeParcelas<GravacaoDeParcelas>.NaoEncontrada;
         var desfeita = new RespostaDeParcelas<GravacaoDeParcelas>(
             ResultadoDaAtribuicao.Salva, new(EstadoDaOperacao.Desfeita, alvos.Count));
         if (registro.Estado == EstadoDaOperacao.Desfeita) return desfeita;
@@ -425,14 +464,18 @@ public sealed partial class LeiturasFatura(
         return desfeita;
     }
 
-    public async Task<GravacaoDoGasto> CadastrarGastoAsync(ContaId conta, CadastroDeGasto gasto, CancellationToken cancelamento)
+    public async Task<GravacaoDoGasto> CadastrarGastoAsync(QuemEdita quem, CadastroDeGasto gasto, CancellationToken cancelamento)
     {
+        var conta = quem.Conta;
         await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
         if (await LerAsync(conta, cancelamento) is not { } leitura) return new(ResultadoDaAtribuicao.NaoEncontrada);
         // O ID vem antes das outras regras: repetir um pedido salvo não pode falhar porque o dia mudou.
         if (await banco.Cobrancas.AnyAsync(item => item.Id == gasto.Id, cancelamento))
-            return new(leitura.Cobrancas.FirstOrDefault(item => item.Id == gasto.Id) is { } gravado && PixEOutros.EhOMesmo(leitura, gravado, gasto)
-                ? ResultadoDaAtribuicao.Salva : ResultadoDaAtribuicao.Conflito);
+        {
+            var gravado = leitura.Cobrancas.FirstOrDefault(item => item.Id == gasto.Id);
+            if (gravado is not null && PixEOutros.EhOMesmo(leitura, gravado, gasto)) return new(ResultadoDaAtribuicao.Salva);
+            return new(Recusar(AlcanceDaEdicao.Conferir(quem, leitura, gravado, gasto.Id)) ?? ResultadoDaAtribuicao.Conflito);
+        }
         if (PixEOutros.Recusar(gasto, leitura.Hoje) is { } recusa) return new(ResultadoDaAtribuicao.Conflito, recusa);
         if (leitura.Responsaveis.Append(Responsavel.Voce).All(item => item.Id != gasto.ResponsavelId))
             return new(ResultadoDaAtribuicao.NaoEncontrada);
@@ -446,9 +489,7 @@ public sealed partial class LeiturasFatura(
                 Frequencia = gasto.Frequencia!, ResponsavelId = ParaBanco(gasto.ResponsavelId),
             });
         await AdicionarGastoAsync(conta, gasto.Id, descricao, gasto.ValorCentavos, gasto.Data, gasto.Tipo, new(gasto.ResponsavelId, null), recorrencia, cancelamento);
-        await banco.SaveChangesAsync(cancelamento);
-        await transacao.CommitAsync(cancelamento);
-        return new(ResultadoDaAtribuicao.Salva);
+        return new(ResultadoDaAtribuicao.Salva, Marcas: await ConcluirAsync(quem, transacao, cancelamento));
     }
 
     public async Task GravarRepeticoesAsync(ContaId conta, CancellationToken cancelamento)
@@ -481,20 +522,30 @@ public sealed partial class LeiturasFatura(
         banco.Tipos.Add(new() { ContaId = conta.Valor, LancamentoId = id, Tipo = tipo, Versao = PixEOutros.VersaoDoCadastro });
     }
 
-    public async Task<ResultadoDaAtribuicao> RemoverGastoAsync(ContaId conta, Guid gasto, string? alcance, CancellationToken cancelamento)
+    public async Task<ResultadoDaAtribuicao> RemoverGastoAsync(QuemEdita quem, Guid gasto, string? alcance, CancellationToken cancelamento)
     {
+        var conta = quem.Conta;
         await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
         if (await GastoAsync(conta, gasto, cancelamento) is not { } gravado) return ResultadoDaAtribuicao.NaoEncontrada;
+        var leitura = await LerAsync(conta, cancelamento);
+        if (leitura is null) return ResultadoDaAtribuicao.NaoEncontrada;
+        var permissao = AlcanceDaEdicao.Conferir(quem, leitura, gravado.ParaDominio(), gasto, EdicaoComDesfazer.Cadastro);
+        if (Recusar(permissao) is { } fora) return fora;
         // Repetir a remoção que já encerrou a repetição encontra um gasto que não se repete mais e não muda nada.
         if (gravado.RecorrenciaId is { } id && await RecorrenciaAsync(conta, id, cancelamento) is { UltimoMes: null } recorrencia)
         {
             if (alcance is null) return ResultadoDaAtribuicao.FaltaAlcance;
             if (alcance == AlcanceDoGasto.EsteEProximos)
             {
+                var criados = await PosterioresAsync(gravado, cancelamento);
+                if (ProximosDeOutraPessoa(quem, permissao, leitura, leitura.Recorrencias[id], criados.Select(item => item.Id)))
+                    return ResultadoDaAtribuicao.ProximosDeOutraPessoa;
                 recorrencia.UltimoMes = MesAnterior(gravado);
                 await EncerrarProximosAsync(gravado, cancelamento);
             }
         }
+        // A versão nova invalida o comprovante, que só vale uma vez.
+        if (permissao == Permissao.PorComprovante) await AvancarVersaoAsync(conta, gasto, cancelamento);
         gravado.Desfecho = DesfechoDoAjuste.Removido;
         await banco.SaveChangesAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);
@@ -502,21 +553,28 @@ public sealed partial class LeiturasFatura(
     }
 
     /// <summary>O responsável, a divisão e o tipo ficam gravados, por isso o gasto restaurado volta como estava.</summary>
-    public async Task<bool> RestaurarGastoAsync(ContaId conta, Guid gasto, CancellationToken cancelamento)
+    public async Task<ResultadoDaAtribuicao> RestaurarGastoAsync(QuemEdita quem, Guid gasto, CancellationToken cancelamento)
     {
+        var conta = quem.Conta;
         await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
-        if (await GastoAsync(conta, gasto, cancelamento) is not { } gravado) return false;
+        if (await GastoAsync(conta, gasto, cancelamento) is not { } gravado || await LerAsync(conta, cancelamento) is not { } leitura)
+            return ResultadoDaAtribuicao.NaoEncontrada;
+        var permissao = AlcanceDaEdicao.Conferir(quem, leitura, gravado.ParaDominio(), gasto);
+        if (Recusar(permissao) is { } fora) return fora;
         // Foi a remoção deste mês que encerrou a repetição. Um mês removido sozinho não mexe nela.
         if (gravado.RecorrenciaId is { } id && await RecorrenciaAsync(conta, id, cancelamento) is { UltimoMes: { } ultimo } recorrencia &&
             ultimo == MesAnterior(gravado))
         {
+            var criados = await PosterioresAsync(gravado, cancelamento);
+            if (ProximosDeOutraPessoa(quem, permissao, leitura, leitura.Recorrencias[id], criados.Select(item => item.Id)))
+                return ResultadoDaAtribuicao.ProximosDeOutraPessoa;
             recorrencia.UltimoMes = null;
             await RetomarProximosAsync(gravado, cancelamento);
         }
         gravado.Desfecho = null;
         await banco.SaveChangesAsync(cancelamento);
         await transacao.CommitAsync(cancelamento);
-        return true;
+        return ResultadoDaAtribuicao.Salva;
     }
 
     private Task<CobrancaPersistida?> GastoAsync(ContaId conta, Guid gasto, CancellationToken cancelamento) =>
@@ -526,16 +584,26 @@ public sealed partial class LeiturasFatura(
     private static string MesAnterior(CobrancaPersistida gasto) => Recorrencia.MesDe(gasto.Data.AddMonths(-1));
 
     public async Task<GravacaoDoTipo> ClassificarAsync(
-        ContaId conta, Guid lancamento, EscolhaDeTipo escolha, CancellationToken cancelamento)
+        QuemEdita quem, Guid lancamento, EscolhaDeTipo escolha, CancellationToken cancelamento)
     {
+        var conta = quem.Conta;
         // Com a trava de escrita, a versão conferida continua a mesma até a gravação.
         await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
         var leitura = await LerAsync(conta, cancelamento);
         if (leitura is null || !await ConheceAsync(conta, leitura, lancamento, cancelamento))
             return new(ResultadoDaAtribuicao.NaoEncontrada);
+        var permissao = AlcanceDaEdicao.Conferir(quem, leitura, lancamento);
+        if (Recusar(permissao) is { } fora) return new(fora);
         if (ClassificarCompra.Encontrar(leitura, lancamento, escolha.VersaoEsperada) is not { Classificacao: var atual })
             return new(ResultadoDaAtribuicao.Conflito);
         if (atual.Tipo == escolha.Tipo) return new(ResultadoDaAtribuicao.Salva, new(atual.Tipo, atual.Versao));
+
+        var gasto = await GastoAsync(conta, lancamento, cancelamento);
+        // Parar a repetição tira os próximos meses, e voltar a repetir os traz de novo.
+        var alvo = gasto is null ? null : escolha.Tipo == ClassificacaoDaCompra.Recorrente ? PixEOutros.RepeticaoParada(leitura, lancamento)
+            : PixEOutros.Repeticao(leitura, lancamento);
+        if (alvo is not null && ProximosDeOutraPessoa(quem, permissao, leitura, alvo, (await PosterioresAsync(gasto!, cancelamento)).Select(item => item.Id)))
+            return new(ResultadoDaAtribuicao.ProximosDeOutraPessoa);
 
         var tipo = await banco.Tipos.SingleOrDefaultAsync(
             item => item.ContaId == conta.Valor && item.LancamentoId == lancamento, cancelamento);
@@ -546,13 +614,13 @@ public sealed partial class LeiturasFatura(
         }
         tipo.Tipo = escolha.Tipo;
         tipo.Versao = atual.Versao + 1;
-        if (await GastoAsync(conta, lancamento, cancelamento) is { } gasto)
+        if (gasto is not null)
         {
             if (escolha.Tipo == ClassificacaoDaCompra.Recorrente) await RepetirAsync(conta, leitura, gasto, cancelamento);
             // O mês do gasto continua. Os que já vieram depois dele saem, e o seguinte não vem.
-            else if (PixEOutros.Repeticao(leitura, lancamento) is { } repeticao)
+            else if (alvo is not null)
             {
-                (await RecorrenciaAsync(conta, repeticao.Id, cancelamento)).UltimoMes = Recorrencia.MesDe(gasto.Data);
+                (await RecorrenciaAsync(conta, alvo.Id, cancelamento)).UltimoMes = Recorrencia.MesDe(gasto.Data);
                 await EncerrarProximosAsync(gasto, cancelamento);
             }
         }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
-import type { Criterios, Fatura, Lancamento } from '../../shared/api/fatura';
+import type { Criterios, Fatura, Lancamento, Tela } from '../../shared/api/fatura';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
 import { contar, type AcoesDaFatura } from './CartaoDaFatura';
 import { ListaPorBanco } from './ListaPorBanco';
@@ -14,7 +14,7 @@ import { OCULTOS, temFiltro, useRevisao } from './useRevisao';
 export const ID_DA_LISTA = 'lancamentos';
 
 /** Os lançamentos por banco e cartão, com a busca e as categorias. Digitar atualiza só os controles. */
-export function ListaDeLancamentos({ integral, mes, responsavelId, convidada, acoes, contexto, aoConsultar, aoReler, aoPerderRecorte, mostrarTodos, alvo, aoMostrar, adicionarLancamento, adicionarResponsavel, mudancaDosCartoes, trocandoCartoes, gravandoLote, lugarDosOcultos, aoGravarLote, aoConcluirLote, aoConflitoDoLote }: {
+export function ListaDeLancamentos({ integral, tela, responsavelId, convidada, acoes, contexto, aoConsultar, aoReler, aoPerderRecorte, mostrarTodos, alvo, aoMostrar, adicionarLancamento, adicionarResponsavel, mudancaDosCartoes, trocandoCartoes, gravandoLote, lugarDosOcultos, aoGravarLote, aoConcluirLote, aoConflitoDoLote }: {
   /** A leitura do recorte sem busca nem categoria. */
   integral: Fatura;
   convidada: boolean;
@@ -25,8 +25,7 @@ export function ListaDeLancamentos({ integral, mes, responsavelId, convidada, ac
   aoGravarLote: (gravando: boolean) => void;
   aoConcluirLote: (fatura: Fatura) => void | Promise<void>;
   aoConflitoDoLote: () => Promise<boolean>;
-  /** O mês da tela. */
-  mes?: string;
+  tela: Tela;
   responsavelId?: string;
   acoes: AcoesDaFatura;
   contexto: RefObject<AbortController | undefined>;
@@ -42,7 +41,7 @@ export function ListaDeLancamentos({ integral, mes, responsavelId, convidada, ac
   adicionarResponsavel: () => void;
 }) {
   const { criterios, situacao, resultado, desatualizada, relendoIntegral, digitar, escolherCategoria, escolherOrigem, limpar, repetir } =
-    useRevisao(integral, contexto, aoConsultar, aoReler, aoPerderRecorte, responsavelId, mes);
+    useRevisao(integral, contexto, aoConsultar, aoReler, aoPerderRecorte, responsavelId, tela.mes);
   const campo = useRef<HTMLInputElement>(null);
   const [procurado, definirProcurado] = useState<string>();
   const exibida = resultado?.fatura ?? integral;
@@ -52,14 +51,14 @@ export function ListaDeLancamentos({ integral, mes, responsavelId, convidada, ac
   const temLista = Boolean(exibida.total || pixEOutros || temGastos(exibida));
   const filtro = resultado && `${resultado.criterios.origem}:${resultado.criterios.categoria}:${resultado.criterios.busca}`;
   const lote = useSelecaoEmLote({
-    exibida, criterios, responsavelId, mes, mudancaDosCartoes, contexto,
+    exibida, criterios, responsavelId, tela, mudancaDosCartoes, contexto,
     soOcultos: resultado?.criterios.categoria === OCULTOS,
     pronta: situacao === 'pronta' && !desatualizada && !trocandoCartoes && !relendoIntegral && (!temFiltro(criterios) || resultado?.criterios === criterios),
     bloqueada: acoes.bloqueado, aoGravarLote, aoConcluirLote, aoConflitoDoLote,
   });
   const acoesDaLista = useMemo(() => ({
     ...acoes, bloqueado: acoes.bloqueado || desatualizada,
-    marcacao: acoes.soConsulta ? undefined : lote.marcacao,
+    marcacao: lote.marcacao,
     mostrarNoTotal: (linha: Lancamento) => lote.mostrar([linha]),
     atribuirCompra: lote.atribuirCompra,
   }), [acoes, desatualizada, lote.marcacao]);
@@ -94,7 +93,7 @@ export function ListaDeLancamentos({ integral, mes, responsavelId, convidada, ac
               disabled={gravandoLote || Boolean(lote.pendente)} onClick={() => escolherCategoria(chave)}>{nome} <span>{quantidade}</span></button>
           ))}
         </div>}
-        {!acoes.soConsulta && <Novo bloqueado={acoes.bloqueado} adicionarLancamento={adicionarLancamento} adicionarResponsavel={adicionarResponsavel} />}
+        <Novo bloqueado={acoes.bloqueado} adicionarLancamento={adicionarLancamento} adicionarResponsavel={adicionarResponsavel} />
       </div>
       {temLista && revisao && <>
         <div className="filtros">
@@ -107,7 +106,7 @@ export function ListaDeLancamentos({ integral, mes, responsavelId, convidada, ac
             {origens.map(([chave, nome]) => <button key={chave} type="button" aria-pressed={criterios.origem === chave}
               disabled={gravandoLote || Boolean(lote.pendente)} onClick={() => escolherOrigem(chave)}>{nome}</button>)}
           </div>}
-          {!acoes.soConsulta && lote.todos.length > 0 && <Marcar itens={lote.todos} marcacao={lote.marcacao}
+          {lote.todos.length > 0 && <Marcar itens={lote.todos} marcacao={lote.marcacao}
             rotulo={temFiltro(criterios) && !lote.marcacao.soOcultos ? 'Selecionar visíveis' : 'Selecionar todos'} />}
         </div>
         {situacao === 'falha' ? (
@@ -126,9 +125,9 @@ export function ListaDeLancamentos({ integral, mes, responsavelId, convidada, ac
       </>}
       {lugarDosOcultos && revisao?.ocultos && lote.ocultos.length > 0 && createPortal(
         <p className="fora-do-total-resumo">
-          {revisao.ocultos.quantidade} {Number(revisao.ocultos.quantidade) === 1 ? 'oculto' : 'ocultos'} · {revisao.ocultos.valor.formatado} fora do total
-          {!acoes.soConsulta && <>{' '}<button type="button" className="desfazer-ajuste" disabled={lote.marcacao.bloqueada}
-            onClick={() => lote.mostrar(lote.ocultos)}>Mostrar todos</button></>}
+          {revisao.ocultos.quantidade} {Number(revisao.ocultos.quantidade) === 1 ? 'oculto' : 'ocultos'} · {revisao.ocultos.valor.formatado} fora do total{' '}
+          <button type="button" className="desfazer-ajuste" disabled={lote.marcacao.bloqueada}
+            onClick={() => lote.mostrar(lote.ocultos)}>Mostrar todos</button>
         </p>, lugarDosOcultos)}
       <BarraDaSelecao lote={lote} responsaveis={acoes.responsaveis} />
       {/* A lista só se esconde na falha, para lembrar o que estava aberto quando a busca for limpa. */}

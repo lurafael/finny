@@ -55,24 +55,25 @@ public sealed record RespostaDeParcelas<T>(ResultadoDaAtribuicao Resultado, T? V
     public static RespostaDeParcelas<T> Conflito(string motivo) => new(ResultadoDaAtribuicao.Conflito, Motivo: motivo);
 }
 
-public sealed record GravacaoDeParcelas(string Estado, int QuantidadeAlterada);
+/// <summary><c>Marcas</c> só vem no lote da convidada. As parcelas são sempre do cartão dela e não saem do alcance.</summary>
+public sealed record GravacaoDeParcelas(string Estado, int QuantidadeAlterada, MarcasDaEdicao? Marcas = null);
 
 /// <summary>Grava e desfaz a edição de todas as parcelas de uma compra. A resposta traz a fatura do mês pedido.</summary>
 public sealed class EditarParcelas(ILeiturasFatura leituras, AtualizacoesEmAndamento atualizacoes, ConsultarFaturas consultar)
 {
     public async Task<RespostaDeParcelas<OperacaoDeParcelas>> ExecutarAsync(
-        ContaId conta, Guid ancora, PedidoDeParcelas pedido, string? mes, CancellationToken cancelamento) =>
-        await ResponderAsync(conta, pedido.OperacaoId, mes, await leituras.EditarParcelasAsync(
-            conta, ancora, pedido, atualizacoes.EmAndamento(conta), cancelamento), cancelamento);
+        QuemEdita quem, Guid ancora, PedidoDeParcelas pedido, string? mes, CancellationToken cancelamento) =>
+        await ResponderAsync(quem, pedido.OperacaoId, mes, await leituras.EditarParcelasAsync(
+            quem, ancora, pedido, atualizacoes.EmAndamento(quem.Conta), cancelamento), cancelamento);
 
     public async Task<RespostaDeParcelas<OperacaoDeParcelas>> DesfazerAsync(
-        ContaId conta, Guid operacao, string? mes, CancellationToken cancelamento) =>
-        await ResponderAsync(conta, operacao, mes, await leituras.DesfazerParcelasAsync(
-            conta, operacao, atualizacoes.EmAndamento(conta), cancelamento), cancelamento);
+        QuemEdita quem, Guid operacao, string? mes, CancellationToken cancelamento) =>
+        await ResponderAsync(quem, operacao, mes, await leituras.DesfazerParcelasAsync(
+            quem, operacao, atualizacoes.EmAndamento(quem.Conta), cancelamento), cancelamento);
 
-    private async Task<RespostaDeParcelas<OperacaoDeParcelas>> ResponderAsync(ContaId conta, Guid operacao, string? mes,
+    private async Task<RespostaDeParcelas<OperacaoDeParcelas>> ResponderAsync(QuemEdita quem, Guid operacao, string? mes,
         RespostaDeParcelas<GravacaoDeParcelas> gravacao, CancellationToken cancelamento) =>
         gravacao.Valor is not { } salva ? new(gravacao.Resultado, Motivo: gravacao.Motivo)
             : new(gravacao.Resultado, new(operacao, salva.Estado, salva.QuantidadeAlterada,
-                await consultar.ExecutarAsync(conta, mes, cancelamento)));
+                await consultar.ExecutarAsync(quem, mes, cancelamento)));
 }

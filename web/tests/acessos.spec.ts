@@ -266,11 +266,13 @@ test('2 se os acessos não carregam, os cartões continuam e tentar de novo recu
 });
 
 for (const endereco of ['/', '/configuracoes'])
-  test(`6 7 sem concessão, ${endereco} mostra o aviso, e Verificar de novo acompanha a liberação e a retirada`, async ({ page }) => {
+  test(`6 7 22 sem concessão, ${endereco} mostra o aviso, e Verificar de novo acompanha a liberação e a retirada`, async ({ page }) => {
     const servidor = new Servidor();
     servidor.papel = 'semAcesso';
     await servidor.instalar(page, endereco);
     await page.route('**/api/faturas/aberta*', route => route.fulfill(servidor.papel === 'convidada' ? { json: faturaDaGabi() } : { status: 403 }));
+    await page.route('**/api/configuracoes/cartoes', route => route.fulfill(servidor.papel === 'convidada'
+      ? { json: { semResponsavel: [], responsaveis: [], pessoas: [] } } : { status: 403 }));
     const semCartao = page.getByRole('heading', { name: 'Nenhum cartão liberado para você' });
     const verificar = page.getByRole('button', { name: 'Verificar de novo' });
     await expect(semCartao).toBeVisible();
@@ -284,6 +286,10 @@ for (const endereco of ['/', '/configuracoes'])
     servidor.sessaoFora = false;
     Object.assign(servidor, { papel: 'convidada', nome: 'Gabi' });
     await verificar.click();
+    if (endereco === '/configuracoes') {
+      await expect(page.getByRole('heading', { name: 'Configurações' })).toBeVisible();
+      await page.getByRole('link', { name: 'Fatura' }).click();
+    }
     await expect(page.getByRole('group', { name: 'Totais' })).toContainText('Gabi');
     await expect(semCartao).toHaveCount(0);
 

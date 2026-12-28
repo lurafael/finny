@@ -8,10 +8,17 @@ namespace Finny.Application;
 /// obrigatório no gasto que se repete.
 /// </summary>
 public sealed record EscolhaDeResponsavel(
-    [property: JsonRequired] int Versao, Guid? ResponsavelId = null, string? Nome = null, string? Alcance = null);
+    [property: JsonRequired] int Versao, Guid? ResponsavelId = null, string? Nome = null, string? Alcance = null,
+    string? Comprovante = null);
 
-/// <summary><c>FaltaAlcance</c> só acontece no gasto que se repete.</summary>
-public enum ResultadoDaAtribuicao { Salva, NaoEncontrada, Conflito, FaltaAlcance }
+/// <summary>
+/// <c>FaltaAlcance</c> só acontece no gasto que se repete. <c>ProximosDeOutraPessoa</c>, só com a convidada: a edição mudaria
+/// meses em que ela não tem parte.
+/// </summary>
+public enum ResultadoDaAtribuicao { Salva, NaoEncontrada, Conflito, FaltaAlcance, ProximosDeOutraPessoa }
+
+/// <summary><c>Marcas</c> só vem na edição da convidada, para o comprovante do desfazer.</summary>
+public sealed record GravacaoDaAtribuicao(ResultadoDaAtribuicao Resultado, MarcasDaEdicao? Marcas = null);
 
 /// <summary>
 /// A edição da ADM sobre uma ocorrência. A versão zero indica que ela nunca foi editada. <c>Propria</c> indica que a ADM

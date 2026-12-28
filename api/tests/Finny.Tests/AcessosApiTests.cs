@@ -18,7 +18,7 @@ using Microsoft.Extensions.Logging;
 namespace Finny.Tests;
 
 /// <summary>Spec 09 · S1. A ADM libera um e-mail, e outra conta do Google entra. Os casos levam o número do critério.</summary>
-public sealed class AcessosApiTests : IDisposable
+public sealed partial class AcessosApiTests : IDisposable
 {
     private const string Adm = "sub-da-adm";
     private const string ContaDaGabi = "sub-da-gabi";
@@ -144,7 +144,7 @@ public sealed class AcessosApiTests : IDisposable
         Assert.Equal("convidada", (await Papel(pessoa)).Papel);
     }
 
-    [Theory(DisplayName = "6 7 15 nenhuma rota privada responde a outra conta, salvo a consulta da fatura para quem tem cartões liberados")]
+    [Theory(DisplayName = "6 7 15 22 23 nenhuma rota privada responde a outra conta, salvo a fatura e as próprias configurações para quem tem cartões liberados")]
     [InlineData(true)]
     [InlineData(false)]
     public async Task FecharAsRotas(bool liberada)
@@ -162,16 +162,19 @@ public sealed class AcessosApiTests : IDisposable
 
         var privadas = rotas.Where(rota => rota.Metadata.GetMetadata<IAllowAnonymous>() is null).ToArray();
         Assert.True(privadas.Length > 15);
-        // A única rota aberta à convidada. Cada exceção nova entra aqui de propósito (AD-108).
-        string[] daConvidada = liberada ? ["GET /api/faturas/aberta"] : [];
+        // As rotas abertas à convidada. Cada exceção nova entra aqui de propósito (AD-108).
+        string[] daConvidada = liberada ? RotasDaConvidada : [];
+        Assert.All(daConvidada, aberta => Assert.Contains(privadas, rota => aberta.EndsWith(" /" + rota.RoutePattern.RawText!.TrimStart('/'))));
         foreach (var rota in privadas)
             foreach (var metodo in rota.Metadata.GetRequiredMetadata<HttpMethodMetadata>().HttpMethods)
             {
                 var caminho = "/" + Regex.Replace(rota.RoutePattern.RawText!.TrimStart('/'), @"\{[^}]+\}", Guid.NewGuid().ToString());
                 using var resposta = await Escrever(pessoa, caminho, new { }, new(metodo));
-                if (daConvidada.Contains($"{metodo} {caminho}"))
+                if (daConvidada.Contains($"{metodo} /{rota.RoutePattern.RawText!.TrimStart('/')}"))
                 {
-                    Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+                    // O identificador inventado e o corpo vazio só passam da entrada. O que ela alcança está em EdicaoDaConvidadaTests.
+                    Assert.True(resposta.StatusCode is HttpStatusCode.OK or HttpStatusCode.BadRequest or HttpStatusCode.NotFound,
+                        $"{metodo} {caminho} respondeu {resposta.StatusCode}");
                     continue;
                 }
                 Assert.True(resposta.StatusCode == HttpStatusCode.Forbidden, $"{metodo} {caminho} respondeu {resposta.StatusCode}");
@@ -397,7 +400,7 @@ public sealed class AcessosApiTests : IDisposable
         return await navegador.SendAsync(pedido);
     }
 
-    private WebApplicationFactory<Program> Host(IOrigemCobrancas? origem = null) => new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+    private WebApplicationFactory<Program> Host(IOrigemCobrancas? origem = null, TimeProvider? relogio = null) => new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
     {
         builder.UseSetting("Finny:Banco", banco);
         builder.UseSetting("Finny:Chaves", banco + "-chaves");
@@ -407,6 +410,7 @@ public sealed class AcessosApiTests : IDisposable
         builder.ConfigureLogging(registros => registros.AddProvider(log));
         builder.ConfigureServices(services =>
         {
+            if (relogio is not null) services.RemoveAll<TimeProvider>().AddSingleton(relogio);
             services.RemoveAll<IOrigemCobrancas>();
             services.AddSingleton<IOrigemCobrancas>(new OrigemComPrevisao(origem ?? new OrigemVazia()));
             services.Configure<OpenIdConnectOptions>("Google", opcoes => opcoes.BackchannelHttpHandler = google);

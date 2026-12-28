@@ -50,6 +50,7 @@ builder.Services.AddSingleton(sp => ConfiguracaoLocal.LerLogin(sp.GetRequiredSer
     Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "../../../.env"))));
 builder.Services.AddLoginGoogle(Path.GetFullPath(builder.Configuration["Finny:Chaves"] ??
     Path.Combine(builder.Environment.ContentRootPath, "../../../dados/chaves")));
+builder.Services.AddSingleton<ComprovantesDoDesfazer>();
 builder.Services.AddSingleton<SessaoPluggy>();
 builder.Services.AddHttpClient<IOrigemCobrancas, PluggyOrigem>(http =>
 {

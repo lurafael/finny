@@ -6,7 +6,7 @@ export const ID_DAS_PERGUNTAS = 'sem-vencimento';
 export type Responder = (id: string, daFatura: boolean | null) => void;
 
 function Linha({ compra, bloqueado, salvando, falhou, responder }: {
-  compra: CompraSemVencimento; bloqueado: boolean; salvando: boolean; falhou: boolean; responder?: Responder;
+  compra: CompraSemVencimento; bloqueado: boolean; salvando: boolean; falhou: boolean; responder: Responder;
 }) {
   const detalhes = [compra.data, compra.cartao, compra.parcela].filter(Boolean).join(' · ');
   return (
@@ -14,14 +14,14 @@ function Linha({ compra, bloqueado, salvando, falhou, responder }: {
       <div className="pergunta-compra">
         <span className="lancamento-nome">{compra.descricao}</span>
         <div className="lancamento-info">{detalhes}</div>
-        {falhou && <small role="alert">Não deu para salvar. Recarregue a Geral e tente de novo.</small>}
+        {falhou && <small role="alert">Não deu para salvar. Recarregue a página e tente de novo.</small>}
       </div>
       <strong className="lanc-valor">{compra.valor.formatado}</strong>
       <div className="pergunta-respostas" role="group" aria-label={compra.descricao}>
         {compra.outraFatura ? <>
           <span>De outra fatura</span>
-          {responder && <button className="tentar" type="button" disabled={bloqueado} onClick={() => responder(compra.id, null)}>{salvando ? 'Desfazendo…' : 'Desfazer'}</button>}
-        </> : responder && <>
+          <button className="tentar" type="button" disabled={bloqueado} onClick={() => responder(compra.id, null)}>{salvando ? 'Desfazendo…' : 'Desfazer'}</button>
+        </> : <>
           <button className="confirmar-estorno" type="button" disabled={bloqueado} onClick={() => responder(compra.id, true)}>{salvando ? 'Salvando…' : 'É desta fatura'}</button>
           <button className="tentar" type="button" disabled={bloqueado} onClick={() => responder(compra.id, false)}>É de outra</button>
         </>}
@@ -31,10 +31,11 @@ function Linha({ compra, bloqueado, salvando, falhou, responder }: {
 }
 
 /** As compras que o banco enviou sem dizer em qual fatura entram. Elas ficam fora do total até a resposta. */
-export function ComprasSemVencimento({ fatura, bloqueado, salvando, falha, responder }: {
+export function ComprasSemVencimento({ fatura, bloqueado, salvando, falha, convidada, responder }: {
   fatura: Fatura; bloqueado: boolean; salvando: string | null; falha: string | null;
-  /** Ausente para quem só consulta. */
-  responder?: Responder;
+  /** A resposta pode ter sido de outra pessoa. */
+  convidada: boolean;
+  responder: Responder;
 }) {
   const compras = fatura.semVencimento ?? [];
   if (!compras.length) return null;
@@ -42,8 +43,8 @@ export function ComprasSemVencimento({ fatura, bloqueado, salvando, falha, respo
   return (
     <section className="painel sem-vencimento" id={ID_DAS_PERGUNTAS} aria-label="Compras sem vencimento" tabIndex={-1}>
       <h2>{aResponder ? `Entram na fatura de ${fatura.mes?.nomeComAno.toLowerCase()}?` : 'Compras de outra fatura'}</h2>
-      <p>{aResponder ? 'O banco não informou o vencimento destas compras. Elas ficam fora do total até ' + (responder ? 'você responder.' : 'alguém confirmar.')
-        : (responder ? 'Você marcou estas compras' : 'Estas compras foram marcadas') + ' como de outra fatura. Elas estão fora do total.'}</p>
+      <p>{aResponder ? 'O banco não informou o vencimento destas compras. Elas ficam fora do total até você responder.'
+        : (convidada ? 'Estas compras foram marcadas' : 'Você marcou estas compras') + ' como de outra fatura. Elas estão fora do total.'}</p>
       <ul>{compras.map(compra => <Linha key={compra.id} compra={compra} bloqueado={bloqueado} salvando={salvando === compra.id}
         falhou={falha === compra.id} responder={responder} />)}</ul>
     </section>

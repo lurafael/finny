@@ -1,14 +1,17 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using Finny.Api.Auth;
 using Finny.Application;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace Finny.Api;
 
 public sealed partial class FaturaController
 {
-    [HttpPost("/api/faturas/aberta/lancamentos/lote/previa")]
+    [HttpPost("/api/faturas/aberta/lancamentos/lote/previa"), Authorize(AutenticacaoDoFinny.ComAlcance)]
     [ProducesResponseType<PreviaDoLote>(200)]
     [ProducesResponseType<ValidationProblemDetails>(400)]
     [ProducesResponseType(401)]
@@ -18,13 +21,17 @@ public sealed partial class FaturaController
     public async Task<ActionResult<PreviaDoLote>> PrepararLote(PedidoDePrevia pedido, CancellationToken cancelamento)
     {
         if (pedido.Recusar() is { } recusa) return Recusar(recusa);
+        // A aba da tela vem nos filtros.
+        if (LerQuem(pedido.Filtros.ResponsavelId) is not { } quem) return NotFound();
+        var (destino, nome) = LerDestino(quem, pedido.ResponsavelId, pedido.Nome);
+        pedido = pedido with { ResponsavelId = destino, Nome = nome };
         var leitura = await leituras.ConsultarAsync(conta.Id, cancelamento);
         if (leitura is null) return NotFound();
         var atualizando = atualizacoes.EmAndamento(conta.Id);
-        var mes = SelecionarLancamentos.Planejar(leitura, pedido, completa: false, atualizando);
+        var mes = SelecionarLancamentos.Planejar(quem, leitura, pedido, completa: false, atualizando);
         if (mes.Valor is not { } nesteMes) return RecusarLote(mes.Resultado, mes.Motivo);
         var completa = nesteMes.ExigeConfirmacao
-            ? SelecionarLancamentos.Planejar(leitura, pedido, completa: true, atualizando) : null;
+            ? SelecionarLancamentos.Planejar(quem, leitura, pedido, completa: true, atualizando) : null;
         return new PreviaDoLote(Proteger(nesteMes, false), completa?.Valor is { } plano ? Proteger(plano, true) : null,
             nesteMes.ExigeConfirmacao, completa?.Motivo);
 
@@ -32,7 +39,7 @@ public sealed partial class FaturaController
             JsonSerializer.Serialize(new PreviaProtegida(conta.Id.Valor, pedido, tudo, plano))), plano.Alvos, plano.Proximos.Length);
     }
 
-    [HttpPost("/api/faturas/aberta/lancamentos/lote")]
+    [HttpPost("/api/faturas/aberta/lancamentos/lote"), Authorize(AutenticacaoDoFinny.ComAlcance)]
     [ProducesResponseType<OperacaoDeParcelas>(200)]
     [ProducesResponseType<ValidationProblemDetails>(400)]
     [ProducesResponseType(401)]
@@ -40,18 +47,19 @@ public sealed partial class FaturaController
     [ProducesResponseType(404)]
     [ProducesResponseType<ProblemDetails>(409)]
     public async Task<ActionResult<OperacaoDeParcelas>> AplicarLote(
-        ConfirmacaoDoLote comando, [FromQuery, MesValido] string? mes, CancellationToken cancelamento)
+        ConfirmacaoDoLote comando, [FromQuery, MesValido] string? mes, [FromQuery] Guid? responsavelId, CancellationToken cancelamento)
     {
         if (comando.OperacaoId == Guid.Empty) return Recusar(("operacaoId", "Informe o identificador da operação."));
         if (LerPrevia(comando.Referencia) is not { } previa) return Recusar(("referencia", "Solicite uma nova prévia."));
         if (previa.Conta != conta.Id.Valor) return Forbid();
         if (previa.Plano.ExigeConfirmacao && !comando.Confirmada)
             return Recusar(("confirmada", "Confirme o alcance da edição."));
-        return await ResponderLote(comando.OperacaoId, await lotes.GravarLoteAsync(conta.Id, comando, previa,
+        if (LerQuem(responsavelId) is not { } quem) return NotFound();
+        return await ResponderLote(quem, comando.OperacaoId, await lotes.GravarLoteAsync(quem, comando, previa,
             atualizacoes.EmAndamento(conta.Id), cancelamento), mes, cancelamento);
     }
 
-    [HttpPost("/api/faturas/aberta/lancamentos/lote/{id:guid}/desfazer")]
+    [HttpPost("/api/faturas/aberta/lancamentos/lote/{id:guid}/desfazer"), Authorize(AutenticacaoDoFinny.ComAlcance)]
     [ProducesResponseType<OperacaoDeParcelas>(200)]
     [ProducesResponseType<ValidationProblemDetails>(400)]
     [ProducesResponseType(401)]
@@ -59,12 +67,17 @@ public sealed partial class FaturaController
     [ProducesResponseType(404)]
     [ProducesResponseType<ProblemDetails>(409)]
     public async Task<ActionResult<OperacaoDeParcelas>> DesfazerLote(
-        Guid id, [FromQuery, MesValido] string? mes, CancellationToken cancelamento) =>
-        await ResponderLote(id, await lotes.DesfazerLoteAsync(conta.Id, id, atualizacoes.EmAndamento(conta.Id), cancelamento), mes, cancelamento);
+        Guid id, [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] DesfazimentoDoLote? pedido,
+        [FromQuery, MesValido] string? mes, [FromQuery] Guid? responsavelId, CancellationToken cancelamento)
+    {
+        if (LerQuem(responsavelId, pedido?.Comprovante) is not { } quem) return NotFound();
+        return await ResponderLote(quem, id, await lotes.DesfazerLoteAsync(quem, id, atualizacoes.EmAndamento(conta.Id), cancelamento), mes, cancelamento);
+    }
 
-    private async Task<ActionResult<OperacaoDeParcelas>> ResponderLote(Guid id, RespostaDeParcelas<GravacaoDeParcelas> resposta,
+    private async Task<ActionResult<OperacaoDeParcelas>> ResponderLote(QuemEdita quem, Guid id, RespostaDeParcelas<GravacaoDeParcelas> resposta,
         string? mes, CancellationToken cancelamento) => resposta.Valor is { } gravacao
-            ? new OperacaoDeParcelas(id, gravacao.Estado, gravacao.QuantidadeAlterada, await consultar.ExecutarAsync(conta.Id, mes, cancelamento))
+            ? new OperacaoDeParcelas(id, gravacao.Estado, gravacao.QuantidadeAlterada,
+                await LerDepoisAsync(quem, mes, cancelamento, EdicaoComDesfazer.Lote, id, gravacao.Marcas))
             : RecusarLote(resposta.Resultado, resposta.Motivo);
 
     private ActionResult RecusarLote(ResultadoDaAtribuicao resultado, string? motivo) =>

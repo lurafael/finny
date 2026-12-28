@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { PedidoRecusado } from '../../shared/api/cliente';
 import { desfazerLote, gravarLote, prepararLote, type ConfirmacaoDoLote, type Criterios, type Escolha,
-  type Fatura, type Lancamento, type PedidoDePrevia, type PreviaDoLote, type Responsavel } from '../../shared/api/fatura';
+  type Fatura, type Lancamento, type PedidoDePrevia, type PreviaDoLote, type Responsavel, type Tela } from '../../shared/api/fatura';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
 import { AvisoDeGravacao } from '../../shared/ui/AvisoDeGravacao';
 import { Seta, useCliqueFora } from '../../shared/ui/Menu';
@@ -70,7 +70,7 @@ interface ContextoDoLote {
   exibida: Fatura;
   criterios: Criterios;
   responsavelId?: string;
-  mes?: string;
+  tela: Tela;
   mudancaDosCartoes: number;
   soOcultos: boolean;
   pronta: boolean;
@@ -81,13 +81,13 @@ interface ContextoDoLote {
   aoConflitoDoLote: () => Promise<boolean>;
 }
 
-export function useSelecaoEmLote({ exibida, criterios, responsavelId, mes, mudancaDosCartoes, soOcultos, pronta,
+export function useSelecaoEmLote({ exibida, criterios, responsavelId, tela, mudancaDosCartoes, soOcultos, pronta,
   bloqueada, contexto, aoGravarLote, aoConcluirLote, aoConflitoDoLote }: ContextoDoLote) {
   const [marcas, definirMarcas] = useState<ReadonlySet<string>>(new Set());
   const [previa, definirPrevia] = useState<PreviaDoLote>();
   const [falha, definirFalha] = useState<string>();
   const [pendente, definirPendente] = useState<EnvioDoLote>();
-  const [confirmada, definirConfirmada] = useState<{ id: string; mensagem: string }>();
+  const [confirmada, definirConfirmada] = useState<{ id: string; mensagem: string; comprovante?: string }>();
   const emAndamento = useRef(false);
   const linhasDaPrevia = useRef<string[]>([]);
   /** O botão que abriu o menu, para devolver o foco a ele. */
@@ -145,13 +145,13 @@ export function useSelecaoEmLote({ exibida, criterios, responsavelId, mes, mudan
 
   async function gravar(envio: EnvioDoLote, signal: AbortSignal) {
     definirPendente(envio);
-    const gravada = await gravarLote(envio.comando, signal, mes);
+    const gravada = await gravarLote(envio.comando, signal, tela);
     if (signal.aborted) return;
     definirPendente(undefined);
     definirPrevia(undefined);
     // O que estava marcado e não entrou nesta edição continua marcado.
     definirMarcas(antes => new Set([...antes].filter(id => !envio.linhas.includes(id))));
-    definirConfirmada({ id: gravada.operacaoId, mensagem: MENSAGENS[envio.acao] });
+    definirConfirmada({ id: gravada.operacaoId, mensagem: MENSAGENS[envio.acao], comprovante: gravada.fatura.comprovante ?? undefined });
     await aoConcluirLote(gravada.fatura);
   }
 
@@ -166,7 +166,7 @@ export function useSelecaoEmLote({ exibida, criterios, responsavelId, mes, mudan
     linhasDaPrevia.current = ids;
     origem.current = document.activeElement as HTMLElement | null;
     const pedido: PedidoDePrevia = {
-      ...escolha, acao, filtros: { ...criterios, responsavelId: responsavelId ?? null, cartoes: cartoes ?? null, mes: mes ?? null },
+      ...escolha, acao, filtros: { ...criterios, responsavelId: responsavelId ?? null, cartoes: cartoes ?? null, mes: tela.mes ?? null },
       itens: itens.map(item => ({ id: item.id, estado: item.selecao! })),
     };
     void operar(async signal => {
@@ -197,7 +197,7 @@ export function useSelecaoEmLote({ exibida, criterios, responsavelId, mes, mudan
     desfazer: () => {
       if (!confirmada) return;
       void operar(async signal => {
-        const resposta = await desfazerLote(confirmada.id, signal, mes);
+        const resposta = await desfazerLote(confirmada.id, confirmada.comprovante, signal, tela);
         if (signal.aborted) return;
         definirConfirmada(undefined);
         await aoConcluirLote(resposta.fatura);

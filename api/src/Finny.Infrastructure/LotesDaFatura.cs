@@ -17,16 +17,17 @@ internal sealed class OperacaoDeLancamentos
 
 public sealed partial class LeiturasFatura
 {
-    public async Task<RespostaDeParcelas<GravacaoDeParcelas>> GravarLoteAsync(ContaId conta, ConfirmacaoDoLote comando,
+    public async Task<RespostaDeParcelas<GravacaoDeParcelas>> GravarLoteAsync(QuemEdita quem, ConfirmacaoDoLote comando,
         PreviaProtegida previa, bool atualizando, CancellationToken cancelamento)
     {
+        var conta = quem.Conta;
         await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
         var anterior = await OperacaoAsync(conta, comando.OperacaoId, cancelamento);
         if (anterior is not null)
             return anterior.Referencia == comando.Referencia ? Responder(anterior) : ConflitoDoLote("Este identificador já foi usado.");
 
         if (await LerAsync(conta, cancelamento) is not { } leitura) return LoteNaoEncontrado;
-        var resposta = SelecionarLancamentos.Planejar(leitura, previa.Pedido, previa.Completa, atualizando);
+        var resposta = SelecionarLancamentos.Planejar(quem, leitura, previa.Pedido, previa.Completa, atualizando);
         if (resposta.Valor is not { } plano) return new(resposta.Resultado, Motivo: resposta.Motivo);
         var antes = JsonSerializer.Serialize(plano);
         if (antes != JsonSerializer.Serialize(previa.Plano))
@@ -42,9 +43,7 @@ public sealed partial class LeiturasFatura
             Depois = JsonSerializer.Serialize(depois),
         };
         banco.OperacoesDeLancamentos.Add(registro);
-        await banco.SaveChangesAsync(cancelamento);
-        await transacao.CommitAsync(cancelamento);
-        return Responder(registro);
+        return Responder(registro, await ConcluirAsync(quem, transacao, cancelamento));
     }
 
     private async Task<PlanoDoLote> AtribuirLoteAsync(ContaId conta, LeituraPersistida leitura,
@@ -89,16 +88,22 @@ public sealed partial class LeiturasFatura
         return revisao.Versao;
     }
 
-    public async Task<RespostaDeParcelas<GravacaoDeParcelas>> DesfazerLoteAsync(ContaId conta, Guid id,
+    public async Task<RespostaDeParcelas<GravacaoDeParcelas>> DesfazerLoteAsync(QuemEdita quem, Guid id,
         bool atualizando, CancellationToken cancelamento)
     {
+        var conta = quem.Conta;
         await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
         if (await OperacaoAsync(conta, id, cancelamento) is not { } registro) return LoteNaoEncontrado;
-        if (registro.Desfeita) return Responder(registro);
-        if (atualizando) return ConflitoDoLote("Espere a atualização do banco terminar.");
         if (await LerAsync(conta, cancelamento) is not { } leitura) return LoteNaoEncontrado;
-
         var gravado = JsonSerializer.Deserialize<PlanoDoLote>(registro.Depois)!;
+        var permissao = ConferirLote(quem, leitura, id, gravado);
+        if (permissao == Permissao.Fora) return LoteNaoEncontrado;
+        if (registro.Desfeita) return Responder(registro);
+        if (permissao == Permissao.Mudou) return ConflitoDoLote("Um lançamento ou uma recorrência mudou depois da edição.");
+        if (gravado.Proximos.Any(alvo => leitura.Recorrencias.TryGetValue(alvo.Id, out var item) && ProximosDeOutraPessoa(quem, permissao, leitura, item, [])))
+            return ConflitoDoLote(AlcanceDaEdicao.ProximosDeOutraPessoa);
+        if (atualizando) return ConflitoDoLote("Espere a atualização do banco terminar.");
+
         var atribuicao = gravado.Acao == PedidoDePrevia.Atribuir;
         // A atribuição também alcança o próximo gasto recorrente e a parcela aberta que está além dos meses da tela.
         var permitidas = LancamentosEditaveis.De(leitura).Concat(leitura.Cobrancas.Where(item => atribuicao &&
@@ -123,12 +128,20 @@ public sealed partial class LeiturasFatura
         return Responder(registro);
     }
 
+    /// <summary>A convidada desfaz um lote se alcança todos os lançamentos dele ou se tem o comprovante.</summary>
+    private static Permissao ConferirLote(QuemEdita quem, LeituraPersistida leitura, Guid operacao, PlanoDoLote gravado)
+    {
+        var cobrancas = leitura.Cobrancas.ToDictionary(item => item.Id);
+        return quem.EhAdm || gravado.Alvos.All(alvo => cobrancas.TryGetValue(alvo.Id, out var item) && AlcanceDaEdicao.Alcanca(quem, leitura, item))
+            ? Permissao.Alcanca : AlcanceDaEdicao.ConferirComprovante(quem, leitura, operacao, EdicaoComDesfazer.Lote);
+    }
+
     private Task<OperacaoDeLancamentos?> OperacaoAsync(ContaId conta, Guid id, CancellationToken cancelamento) =>
         banco.OperacoesDeLancamentos.SingleOrDefaultAsync(item => item.ContaId == conta.Valor && item.Id == id, cancelamento);
 
-    private static RespostaDeParcelas<GravacaoDeParcelas> Responder(OperacaoDeLancamentos registro) =>
+    private static RespostaDeParcelas<GravacaoDeParcelas> Responder(OperacaoDeLancamentos registro, MarcasDaEdicao? marcas = null) =>
         new(ResultadoDaAtribuicao.Salva, new(registro.Desfeita ? EstadoDaOperacao.Desfeita : EstadoDaOperacao.Confirmada,
-            JsonSerializer.Deserialize<PlanoDoLote>(registro.Antes)!.Alvos.Length));
+            JsonSerializer.Deserialize<PlanoDoLote>(registro.Antes)!.Alvos.Length, marcas));
 
     private static RespostaDeParcelas<GravacaoDeParcelas> LoteNaoEncontrado => RespostaDeParcelas<GravacaoDeParcelas>.NaoEncontrada;
     private static RespostaDeParcelas<GravacaoDeParcelas> ConflitoDoLote(string motivo) =>

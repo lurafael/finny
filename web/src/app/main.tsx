@@ -3,6 +3,7 @@ import '@fontsource-variable/inter-tight';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, NavLink, Route, Routes } from 'react-router';
 import { Configuracoes } from '../features/configuracoes/Configuracoes';
+import { ConfiguracoesDaConvidada } from '../features/configuracoes/ConfiguracoesDaConvidada';
 import { Geral } from '../features/geral/Geral';
 import { ContaSemFatura } from '../features/login/ContaSemFatura';
 import { Entrada } from '../features/login/Entrada';
@@ -17,14 +18,13 @@ function AreaPrivada({ convidada, sair }: { convidada: boolean; sair: () => void
         <div className="largura topo-conteudo">
           <div className="marca"><span><IconeCanvas nome="cartao" /></span> Finny</div>
           <nav aria-label="Principal"><NavLink to="/" end>{convidada ? 'Fatura' : 'Geral'}</NavLink>
-            {!convidada && <NavLink to="/configuracoes">Configurações</NavLink>}</nav>
+            <NavLink to="/configuracoes">Configurações</NavLink></nav>
           <button className="tentar sair" type="button" onClick={sair}>Sair</button>
         </div>
       </header>
       <Routes>
         <Route path="/" element={<Geral convidada={convidada} />} />
-        {/* As Configurações da convidada chegam na S3 da Spec 09. */}
-        {!convidada && <Route path="/configuracoes" element={<Configuracoes />} />}
+        <Route path="/configuracoes" element={convidada ? <ConfiguracoesDaConvidada /> : <Configuracoes />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

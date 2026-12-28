@@ -24,12 +24,26 @@ public sealed record CartaoConfigurado(string Id, string Nome, string Instituica
 /// </summary>
 public sealed record CartoesDoResponsavel(Responsavel Responsavel, ValorExibido? Total, bool TotalParcial,
     int CartoesNaFatura, IReadOnlyList<CartaoConfigurado> Cartoes, LimitesExibidos? Limites = null);
+/// <summary>
+/// Uma coluna por pessoa. A convidada recebe só as dela e, em <c>Pessoas</c>, os nomes de todas, que definem a cor de cada uma.
+/// Para a ADM, <c>Pessoas</c> fica nulo, porque as colunas já trazem todas.
+/// </summary>
 public sealed record CartoesConfigurados(
-    IReadOnlyList<CartaoConfigurado> SemResponsavel, IReadOnlyList<CartoesDoResponsavel> Responsaveis);
+    IReadOnlyList<CartaoConfigurado> SemResponsavel, IReadOnlyList<CartoesDoResponsavel> Responsaveis, IReadOnlyList<Responsavel>? Pessoas = null);
 
 /// <summary>O catálogo de Configurações, montado só com o que já foi importado.</summary>
 public sealed class ConsultarCartoes(ILeiturasFatura leituras)
 {
+    /// <summary>Só as colunas de quem a convidada alcança, com os nomes como ela os lê.</summary>
+    public async Task<CartoesConfigurados> ExecutarParaConvidadaAsync(
+        ContaId conta, IReadOnlyList<Responsavel> alcancados, CancellationToken cancelamento)
+    {
+        var alcancadas = alcancados.Select(pessoa => pessoa.Id).ToHashSet();
+        var colunas = (await ExecutarAsync(conta, cancelamento)).Responsaveis
+            .Select(coluna => coluna with { Responsavel = coluna.Responsavel with { Nome = FaturaDaConvidada.NomeDe(coluna.Responsavel) } }).ToArray();
+        return new([], [.. colunas.Where(coluna => alcancadas.Contains(coluna.Responsavel.Id))], [.. colunas.Select(coluna => coluna.Responsavel)]);
+    }
+
     public async Task<CartoesConfigurados> ExecutarAsync(ContaId conta, CancellationToken cancelamento)
     {
         var leitura = await leituras.ConsultarAsync(conta, cancelamento);

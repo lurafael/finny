@@ -38,7 +38,7 @@ export function FaixaDoCartao({ cartao, responsaveis, movendo, bloqueado, noAr, 
         aria-haspopup="menu" aria-expanded={aberto} aria-disabled={bloqueado}
         onPointerDown={evento => { if (!bloqueado) pegar(evento, cartao); }}
         onClick={() => { if (!bloqueado) definirAberto(!aberto); }}>
-        <Conteudo cartao={cartao} />
+        <Pontinhos /><Conteudo cartao={cartao} />
         <span className="visualmente-oculto">Mover cartão</span>
       </button>
       {movendo && <span className="visualmente-oculto" role="status">Movendo {cartao.nome}…</span>}
@@ -62,16 +62,19 @@ export function FaixaDoCartao({ cartao, responsaveis, movendo, bloqueado, noAr, 
 export function FaixaNoAr({ cartao, origem, ref }: { cartao: CartaoConfigurado; origem: CSSProperties; ref: Ref<HTMLDivElement> }) {
   return (
     <div className="voando" aria-hidden="true" style={origem} ref={ref}>
-      <div className={'faixa arrastando ' + classeDoBanco(cartao.instituicao)}><Conteudo cartao={cartao} /></div>
+      <div className={'faixa arrastando ' + classeDoBanco(cartao.instituicao)}><Pontinhos /><Conteudo cartao={cartao} /></div>
     </div>
   );
 }
+
+/** Um cartão que só a ADM pode mudar de responsável. */
+export const FaixaFixa = ({ cartao }: { cartao: CartaoConfigurado }) =>
+  <div className={'faixa faixa-fixa ' + classeDoBanco(cartao.instituicao)}><Conteudo cartao={cartao} /></div>;
 
 function Conteudo({ cartao: { instituicao, final, bandeira, quantidade, subtotal } }: { cartao: CartaoConfigurado }) {
   const lancamentos = Number(quantidade);
   return (
     <>
-      <Pontinhos />
       <span className="faixa-linha"><strong>{instituicao}</strong>{bandeira && <Bandeira nome={bandeira} />}</span>
       <span className="faixa-linha">
         <span className="faixa-final">{finalDoCartao(final)}
