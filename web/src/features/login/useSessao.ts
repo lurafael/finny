@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { consultarSessao, escrever, ouvirSessaoPerdida } from '../../shared/api/cliente';
+import { consultarSessao, escrever, ouvirSessaoPerdida, type Sessao } from '../../shared/api/cliente';
 
 /** Só `autenticada` monta a área privada, e só a API leva a esse estado. */
 export type Acesso =
   | { estado: 'verificando' | 'saindo' | 'indisponivel' | 'ausente' | 'expirada' }
-  | { estado: 'autenticada'; expiraEm: string };
+  | { estado: 'autenticada'; expiraEm: string; papel: Sessao['papel']; nome: Sessao['nome']; email: Sessao['email'] };
 
 const CANAL = 'finny.sessao';
 
@@ -22,9 +22,11 @@ export function useSessao() {
     await consultar(() => definirAcesso({ estado: 'indisponivel' }));
   }, []);
 
-  /** Consulta sem esconder a tela. Uma falha de rede não diz que a sessão terminou. */
+  /** Consulta sem esconder a tela. Uma falha de rede não diz que a sessão terminou. Devolve `false` quando ela acontece. */
   const revalidar = useCallback(async () => {
-    if (!saindo.current) await consultar(() => {});
+    let respondeu = true;
+    if (!saindo.current) await consultar(() => { respondeu = false; });
+    return respondeu;
   }, []);
 
   async function consultar(aoFalhar: () => void) {
@@ -33,7 +35,7 @@ export function useSessao() {
       const sessao = await consultarSessao();
       if (consulta !== ultimaConsulta.current) return;
       definirAcesso(sessao.estado === 'autenticada' && sessao.expiraEm
-        ? { estado: 'autenticada', expiraEm: sessao.expiraEm }
+        ? { estado: 'autenticada', expiraEm: sessao.expiraEm, papel: sessao.papel, nome: sessao.nome, email: sessao.email }
         : { estado: sessao.estado === 'expirada' ? 'expirada' : 'ausente' });
     } catch {
       if (consulta === ultimaConsulta.current) aoFalhar();
@@ -93,5 +95,5 @@ export function useSessao() {
     return () => clearTimeout(conferencia);
   }, [expiraEm, confirmar]);
 
-  return { acesso, confirmar, entrou, sair };
+  return { acesso, confirmar, revalidar, entrou, sair };
 }

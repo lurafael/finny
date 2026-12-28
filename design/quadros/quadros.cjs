@@ -115,9 +115,12 @@ module.exports = [
     ], [
       ['Finny-1c-Carregando', '1c · Carregando Configurações', configuracoes({ leitura: 'carregando' })],
       ['Finny-1d-Dados-Parciais', '1d · Acessos não carregaram', configuracoes({ semAcessos: true })],
-      ['Finny-1i-Falha', '1i · Configurações não abriram', configuracoes({ leitura: 'falha' })],
-      ['Finny-5-Somente-Leitura', '5 · Conta de Rafael, somente leitura', D.contaCompartilhada('Rafael', { sa7788: 'le' }, [BRUNO, MAE])],
-      ['Finny-5b-Edicao-Por-Cartao', '5b · Conta de Gabi, edita os cartões dela', D.contaCompartilhada('Gabi', { it2345: 'le', nu5530: 'le', sa4021: 'le', it1234: 'edita', in3456: 'edita' }, [BRUNO, { id: 'g', n: 'Gabi (você)' }, MAE])]
+      ['Finny-1i-Falha', '1i · Configurações não abriram', configuracoes({ leitura: 'falha' })]
+    ], [
+      ['Finny-5-Conta-Da-Gabi', '5 · Conta da Gabi, só a aba dela', D.contaDaGabi()],
+      ['Finny-5a-Editando', '5a · Conta da Gabi, mudando o responsável', emFoco('padaria', D.contaDaGabi(menuDe('padaria')))],
+      ['Finny-5b-Configuracoes-Da-Gabi', '5b · Conta da Gabi, Configurações', D.contaDaGabi({ tela: 'config' })],
+      ['Finny-5c-Limites-Da-Gabi', '5c · Conta da Gabi, definindo os limites', D.contaDaGabi({ tela: 'config', modal: { q: 'dono', p: 'g', nome: 'Gabi', lf: '200,00', lc: '', volta: 'editar-g' } }), GAVETA]
     ]
   ] },
   { id: 'm', titulo: 'Lançamentos manuais', fileiras: [

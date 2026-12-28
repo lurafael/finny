@@ -28,6 +28,6 @@ A [Spec 07.5](../.specs/features/outros-cartoes-e-pix/plan.md) leva essa parte p
 
 A proposta usa os quadros de cartões do canvas como base para **Configurações**. Ali o administrador vincula um responsável ao cartão. Na etapa compartilhada, é também onde ele define quem pode acessá-lo.
 
-No acesso compartilhado, só a conta ADM concede e revoga permissões. A concessão é por responsável. Na Spec 09, a pessoa autorizada pode consultar os cartões vinculados ao responsável e conferir os valores que lhe foram atribuídos em outros cartões. A consulta desse segundo recorte expõe descrição, data e valor da parte atribuída. Também identifica o cartão de origem pelo nome, final mascarado e responsável conhecido. A fatura completa e as demais compras do cartão continuam no escopo de quem tem acesso a ele.
+No acesso compartilhado, só a conta ADM concede e revoga permissões, por responsável, e só ela vê tudo. A pessoa liberada usa as mesmas funções na aba dela e define os próprios limites em **Configurações**. Nos cartões dela, vê a fatura inteira. Em cartões de outras pessoas, vê a parte dela, o valor da compra dividida e o cartão de origem. O [plano da Spec 09](../.specs/features/compartilhar-leitura/plan.md) detalha o recorte.
 
-O responsável financeiro pode existir antes de receber uma conta de acesso. A forma de convite, o efeito de mover um cartão entre responsáveis e as ações de edição delegada serão definidos nas specs de compartilhamento.
+O responsável financeiro pode existir antes de receber uma conta de acesso. Quando a ADM move um cartão, o acesso acompanha o novo responsável.

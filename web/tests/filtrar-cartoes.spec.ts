@@ -70,7 +70,7 @@ class Servidor {
   }
 
   async instalar(page: Page, endereco = '/?responsavel=' + gabi.id) {
-    await page.route('**/api/auth/sessao', route => route.fulfill({ json: { estado: 'autenticada',
+    await page.route('**/api/auth/sessao', route => route.fulfill({ json: { estado: 'autenticada', papel: 'adm',
       expiraEm: new Date(Date.now() + 3_600_000).toISOString(), antifalsificacao: 'token' } }));
     await page.route('**/api/pluggy/atualizacoes*', route => route.fulfill({ json: this.fatura() }));
     await page.route('**/api/faturas/aberta*', route => {

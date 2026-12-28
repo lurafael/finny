@@ -72,3 +72,41 @@ button.faixa:hover { transform: translateY(-2px); box-shadow: 0 10px 22px #0e0e1
 @media (prefers-reduced-motion: reduce) {
   button.faixa { transition: none; }
 }
+
+/* Medidas de .acesso na folha do canvas. */
+.quem-acessa { display: grid; gap: 7px; }
+.quem-acessa form { display: grid; gap: 7px; }
+.quem-acessa label { color: var(--cor-texto); font-size: 13px; font-weight: 500; line-height: 1.2; }
+.campo-acesso { position: relative; min-width: 0; }
+.campo-acesso > .icone-canvas { position: absolute; left: 14px; top: 13px; color: var(--cor-cinza); pointer-events: none; }
+.campo-acesso input { width: 100%; height: 44px; padding: 0 14px 0 42px; border: 1px solid var(--cor-linha-forte); border-radius: 8px; background: var(--cor-superficie); color: var(--cor-forte); font: 500 15px/1 "Inter Variable", Inter, sans-serif; }
+.campo-acesso input::placeholder { color: #73737a; opacity: 1; }
+.campo-acesso input:focus { outline: none; border-color: var(--cor-preto); box-shadow: 0 0 0 4px #c9a55a4d; }
+.campo-acesso input[aria-invalid="true"] { border-color: var(--cor-erro); box-shadow: 0 0 0 4px #c4352b1f; }
+.campo-acesso input:disabled { background: var(--cor-suave); cursor: not-allowed; }
+.sugestao-acesso { position: absolute; left: 0; top: calc(100% + 6px); z-index: 40; width: 100%; padding: 6px; border: 1px solid var(--cor-linha); border-radius: 8px; background: var(--cor-superficie); box-shadow: 0 14px 36px #0e0e1024, 0 2px 6px #0e0e100f; }
+.sugestao-acesso .menu-opcao { justify-content: flex-start; min-height: 48px; }
+.sugestao-acesso .menu-opcao > span { white-space: normal; }
+.sugestao-acesso strong { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.sugestao-acesso small { display: block; margin-top: 2px; color: var(--cor-cinza); font-size: 12px; font-weight: 400; }
+.sugestao-acesso p { padding: 10px; color: var(--cor-cinza); font-size: 13px; }
+.sugestao-acesso ul { max-height: min(264px, 40vh); overflow-y: auto; overscroll-behavior: contain; }
+.sugestao-acesso li { gap: 4px; }
+.sugestao-acesso li .menu-opcao { flex: 1; min-width: 0; }
+.sugestao-acesso li .tirar-acesso { margin-right: 0; }
+.dono:has(.sugestao-acesso) { position: relative; z-index: 12; overflow: visible; }
+.inicial { display: grid; place-content: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--cor-neutro); color: var(--cor-texto); font: 600 12px/1 "Inter Variable", Inter, sans-serif; }
+.inicial::before { content: attr(data-inicial); }
+.quem-acessa ul { margin: 0; padding: 0; list-style: none; }
+.quem-acessa li { display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 14px; font-weight: 500; }
+.acesso-email { flex: 1; min-width: 0; line-height: 1.3; overflow-wrap: anywhere; }
+.quem-acessa > ul li:has(small) { padding: 6px 0; }
+.acesso-email small { display: block; margin-top: 8px; color: var(--cor-cinza); font-size: 12px; font-weight: 400; }
+.tirar-acesso { display: grid; place-items: center; flex: none; width: 34px; height: 34px; margin-right: -8px; border: 0; border-radius: 8px; background: none; color: var(--cor-cinza); cursor: pointer; }
+.quem-acessa > ul li:has(small) button { align-self: flex-start; margin-top: -8px; }
+.tirar-acesso:hover { background: #0e0e100f; }
+.tirar-acesso:focus-visible { outline: 2px solid var(--cor-ouro); outline-offset: 2px; }
+@media (max-width: 700px) {
+  .tirar-acesso { width: 44px; height: 44px; }
+  .campo-acesso input { font-size: 16px; }
+}

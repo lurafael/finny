@@ -36,7 +36,7 @@ const primeiraLeitura = {
 };
 
 test.beforeEach(({ page }) => page.route('**/api/auth/sessao', route => route.fulfill({
-  json: { estado: 'autenticada', expiraEm: new Date(Date.now() + 3_600_000).toISOString(), antifalsificacao: 'token' },
+  json: { estado: 'autenticada', papel: 'adm', expiraEm: new Date(Date.now() + 3_600_000).toISOString(), antifalsificacao: 'token' },
 })));
 
 test('FAT-01 apresenta primeira leitura e abre a fatura quando a atualização conclui', async ({ page }) => {
@@ -114,7 +114,7 @@ test('AUTH-13 a sessão encerrada ao confirmar estorno remove a fatura da tela',
   await page.route('**/api/auth/sessao', route => route.fulfill({
     json: sessaoEncerrada
       ? { estado: 'encerrada', antifalsificacao: 'token' }
-      : { estado: 'autenticada', expiraEm: new Date(Date.now() + 3_600_000).toISOString(), antifalsificacao: 'token' },
+      : { estado: 'autenticada', papel: 'adm', expiraEm: new Date(Date.now() + 3_600_000).toISOString(), antifalsificacao: 'token' },
   }));
   await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: comCompra({ sugestao: true }, true) }));
   await page.route('**/estornos-sugeridos/estorno-1*', route => {

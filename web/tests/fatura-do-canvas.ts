@@ -75,8 +75,9 @@ export function catalogo() {
 
 export async function instalar(page: Page, caminho = '/') {
   await page.route('**/api/auth/sessao', route => route.fulfill({
-    json: { estado: 'autenticada', expiraEm: new Date(Date.now() + 3_600_000).toISOString(), antifalsificacao: 'token' } }));
+    json: { estado: 'autenticada', papel: 'adm', expiraEm: new Date(Date.now() + 3_600_000).toISOString(), antifalsificacao: 'token' } }));
   await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: fatura(new URL(route.request().url()).searchParams.get('responsavelId')) }));
   await page.route('**/api/configuracoes/cartoes', route => route.fulfill({ json: catalogo() }));
+  await page.route('**/api/acessos', route => route.fulfill({ json: { liberados: [], entraram: [] } }));
   await page.goto(caminho);
 }

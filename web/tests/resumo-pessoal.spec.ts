@@ -17,7 +17,7 @@ const seis = {
 type Resumo = Omit<typeof seis, 'restante'> & { restante: typeof seis.restante | null };
 
 async function abrir(page: Page, resumo: Resumo = seis, situacao = 'completa', endereco = '/?responsavel=' + voce.id) {
-  await page.route('**/api/auth/sessao', route => route.fulfill({ json: { estado: 'autenticada',
+  await page.route('**/api/auth/sessao', route => route.fulfill({ json: { estado: 'autenticada', papel: 'adm',
     expiraEm: new Date(Date.now() + 3_600_000).toISOString(), antifalsificacao: 'token' } }));
   await page.route('**/api/faturas/aberta*', route => {
     const consulta = new URL(route.request().url()).searchParams;

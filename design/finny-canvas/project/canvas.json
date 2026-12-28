@@ -71,7 +71,7 @@
    "x": 4080,
    "y": 0,
    "w": 1280,
-   "h": 7827,
+   "h": 7528,
    "title": "Lista de lançamentos",
    "expand": "fill",
    "is_interactive": true
@@ -81,7 +81,7 @@
    "x": 5440,
    "y": 0,
    "w": 1280,
-   "h": 7251,
+   "h": 7236,
    "title": "Janelas e Configurações",
    "expand": "fill",
    "is_interactive": true
@@ -501,7 +501,7 @@
    "x": 0,
    "y": 0,
    "w": 1280,
-   "h": 1159,
+   "h": 1113,
    "title": "1 · Configurações",
    "expand": "fill",
    "is_interactive": true
@@ -511,7 +511,7 @@
    "x": 1360,
    "y": 0,
    "w": 1280,
-   "h": 1159,
+   "h": 1113,
    "title": "1f · Digitando o e-mail de quem vai acessar",
    "expand": "fill",
    "is_interactive": true
@@ -521,7 +521,7 @@
    "x": 2720,
    "y": 0,
    "w": 1280,
-   "h": 1159,
+   "h": 1113,
    "title": "1j · Acesso liberado, ainda não entrou",
    "expand": "fill",
    "is_interactive": true
@@ -541,7 +541,7 @@
    "x": 5440,
    "y": 0,
    "w": 1280,
-   "h": 1159,
+   "h": 1113,
    "title": "1h · Mover sem arrastar",
    "expand": "fill",
    "is_interactive": true
@@ -569,7 +569,7 @@
   "Finny-1c-Carregando.dc.html": {
    "page": "c",
    "x": 0,
-   "y": 1279,
+   "y": 1233,
    "w": 1280,
    "h": 900,
    "title": "1c · Carregando Configurações",
@@ -579,9 +579,9 @@
   "Finny-1d-Dados-Parciais.dc.html": {
    "page": "c",
    "x": 1360,
-   "y": 1279,
+   "y": 1233,
    "w": 1280,
-   "h": 1208,
+   "h": 1209,
    "title": "1d · Acessos não carregaram",
    "expand": "fill",
    "is_interactive": true
@@ -589,30 +589,50 @@
   "Finny-1i-Falha.dc.html": {
    "page": "c",
    "x": 2720,
-   "y": 1279,
+   "y": 1233,
    "w": 1280,
    "h": 900,
    "title": "1i · Configurações não abriram",
    "expand": "fill",
    "is_interactive": true
   },
-  "Finny-5-Somente-Leitura.dc.html": {
+  "Finny-5-Conta-Da-Gabi.dc.html": {
    "page": "c",
-   "x": 4080,
-   "y": 1279,
+   "x": 0,
+   "y": 2562,
    "w": 1280,
-   "h": 979,
-   "title": "5 · Conta de Rafael, somente leitura",
+   "h": 1200,
+   "title": "5 · Conta da Gabi, só a aba dela",
    "expand": "fill",
    "is_interactive": true
   },
-  "Finny-5b-Edicao-Por-Cartao.dc.html": {
+  "Finny-5a-Editando.dc.html": {
    "page": "c",
-   "x": 5440,
-   "y": 1279,
+   "x": 1360,
+   "y": 2562,
    "w": 1280,
-   "h": 1353,
-   "title": "5b · Conta de Gabi, edita os cartões dela",
+   "h": 1372,
+   "title": "5a · Conta da Gabi, mudando o responsável",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-5b-Configuracoes-Da-Gabi.dc.html": {
+   "page": "c",
+   "x": 2720,
+   "y": 2562,
+   "w": 1280,
+   "h": 900,
+   "title": "5b · Conta da Gabi, Configurações",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Finny-5c-Limites-Da-Gabi.dc.html": {
+   "page": "c",
+   "x": 4080,
+   "y": 2562,
+   "w": 1280,
+   "h": 1010,
+   "title": "5c · Conta da Gabi, definindo os limites",
    "expand": "fill",
    "is_interactive": true
   },
@@ -784,8 +804,6 @@
   "Finny-1c-Carregando.dc.html",
   "Finny-1d-Dados-Parciais.dc.html",
   "Finny-1i-Falha.dc.html",
-  "Finny-5-Somente-Leitura.dc.html",
-  "Finny-5b-Edicao-Por-Cartao.dc.html",
   "Finny-4-Lancamento-Cartao.dc.html",
   "Finny-4b-Lancamento-Parcelado.dc.html",
   "Finny-4c-Lancamento-Pix.dc.html",
@@ -829,7 +847,11 @@
   "Finny-3-Ultimas-Parcelas.dc.html",
   "Finny-3-Somente-Meus.dc.html",
   "Finny-3-Somente-Da-Gabi.dc.html",
-  "Finny-3-Conta-Do-Limite.dc.html"
+  "Finny-3-Conta-Do-Limite.dc.html",
+  "Finny-5-Conta-Da-Gabi.dc.html",
+  "Finny-5a-Editando.dc.html",
+  "Finny-5b-Configuracoes-Da-Gabi.dc.html",
+  "Finny-5c-Limites-Da-Gabi.dc.html"
  ],
  "notes": {
   "t-folha": {
@@ -879,15 +901,8 @@
    "page": "c",
    "text": "Decidir na exclusão: o que fazer com as compras da fatura em aberto.",
    "w": 320,
-   "x": 6800,
-   "y": 1279
-  },
-  "nV": {
-   "page": "c",
-   "text": "Decidir no compartilhamento: quais edições delegar, se Gabi vê o nome de quem divide a compra e quanto do histórico aparece.",
-   "w": 320,
-   "x": 7180,
-   "y": 1279
+   "x": 4080,
+   "y": 1233
   },
   "t-m": {
    "kind": "title1",

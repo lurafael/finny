@@ -25,8 +25,8 @@ Em cada entrega, valide a ação pela interface e cubra a regra principal com um
 | 07.4 · [Selecionar vários lançamentos](#selecionar-vários-lançamentos) | Marcar vários lançamentos, atribuir todos de uma vez ou ocultá-los do total, e depois mostrá-los de novo. Entra após a 07.3 e antes da Spec 08. |
 | 07.5 · [Outros cartões e Pix na aba da pessoa](#outros-cartões-e-pix-na-aba-da-pessoa) | Abrir a aba da Mãe e encontrar a parte dela nas compras feitas em cartões de outras pessoas, com o mesmo valor da linha dela na **Geral**. Entra após a 07.4. |
 | 08 · [Virada da fatura e últimas parcelas](#virada-da-fatura-e-últimas-parcelas) | Com um banco fechado e outro aberto, conferir que o total de dezembro não muda, dividir uma compra em janeiro, voltar a dezembro para pagar, ver quanto as próximas duas faturas aliviam e, com um limite definido para a pessoa, quanto resta dele. Entra após a 07.5 e antes da Spec 09. |
-| 09 · Compartilhar por responsável para leitura | A conta ADM concede e revoga a leitura por responsável. Com uma segunda conta, confira os cartões vinculados, os valores atribuídos em outras faturas e o bloqueio após a revogação. |
-| 10 · Delegar a revisão por responsável | A conta ADM concede a edição dos cartões de um responsável e verifica que a pessoa pode atribuir ou dividir lançamentos no recorte concedido. |
+| 09 · Cada pessoa no Finny dela | A conta ADM libera um e-mail para um responsável. Com uma segunda conta, confira que ela vê só a própria aba, edita os próprios lançamentos, define os próprios limites e perde o acesso após a revogação. [Plano](../.specs/features/compartilhar-leitura/plan.md) · [S1](#s1--liberar-e-entrar) |
+| 10 · Delegar a revisão por responsável | Absorvida pela Spec 09 em 26/12/2026 (AD-101). |
 | 11 · Animar a interface conforme o canvas | Conferir as animações e transições de elementos, menus, botões, campos, carregamento, janelas, painel lateral e avisos nas telas entregues. Com a redução de movimento ativa no sistema, as telas funcionam sem animação. [Folha de estilo do canvas](../design/finny-canvas/project/finny.css) |
 
 **Ordem atual.** Em 23/12/2026, o usuário pôs a Spec 08 antes das Specs 09 e 10, com a virada da fatura no lugar da conferência com o valor oficial. A 11, de animações, continua por último. Os números não mudam (AD-074 e AD-085).
@@ -188,7 +188,7 @@ A leitura da interface começa em [MenuDoResponsavel.tsx](../web/src/features/ge
 
 ## Login com Google
 
-Entrega da [Spec 02](../.specs/features/login-google/spec.md). A conta ADM entra com o Google, abre a Geral e encerra a sessão em **Sair**. Outras contas recebem o aviso de recusa. As rotas privadas da API respondem `401` sem sessão válida.
+Entrega da [Spec 02](../.specs/features/login-google/spec.md). A conta ADM entra com o Google, abre a Geral e encerra a sessão em **Sair**. Desde a [S1 da Spec 09](#s1--liberar-e-entrar), outra conta com e-mail verificado também entra, mas só alcança o que a ADM liberou. As rotas privadas da API respondem `401` sem sessão válida.
 
 ### Configuração
 
@@ -200,7 +200,7 @@ No Google Cloud Console, crie um cliente OAuth do tipo **Aplicativo da Web**. Em
 https://localhost:5183/signin-oidc
 ```
 
-O campo **Origens JavaScript autorizadas** pode ficar vazio, porque o servidor conduz o login. Guarde o ID do cliente e a chave secreta. Se o app estiver em teste, inclua a conta ADM em **Público-alvo**, **Usuários de teste**.
+O campo **Origens JavaScript autorizadas** pode ficar vazio, porque o servidor conduz o login. Guarde o ID do cliente e a chave secreta. Se o app estiver em teste, inclua em **Público-alvo**, **Usuários de teste**, a conta ADM e cada conta que a ADM liberar.
 
 #### 2. Descobrir o `sub` da conta ADM
 
@@ -842,3 +842,47 @@ Implementada em 25/12/2026 na branch local `feat/spec-08-s5-filtro-da-pessoa`, c
 **Verificação.** Passaram 599 testes do servidor, com dados fictícios. A interface e o contrato não mudaram, e a suíte da interface não foi repetida.
 
 **Leitura do código.** Comece por [ResponsavelNaChegada.cs](../api/src/Finny.Infrastructure/ResponsavelNaChegada.cs), chamado por `GravarCobrancasAsync`, em [LeiturasFatura.cs](../api/src/Finny.Infrastructure/LeiturasFatura.cs), e pelas parcelas, em [CalculadasPersistidas.cs](../api/src/Finny.Infrastructure/CalculadasPersistidas.cs). A regra principal está em [ResponsavelNaChegadaTests.cs](../api/tests/Finny.Tests/ResponsavelNaChegadaTests.cs).
+
+## Cada pessoa no Finny dela
+
+Entrega da [Spec 09](../.specs/features/compartilhar-leitura/plan.md), com o plano aprovado pelo usuário em 26/12/2026.
+
+### S1 · Liberar e entrar
+
+Implementada em 26/12/2026 na branch `feat/spec-09-compartilhar-leitura`, critérios 1 a 8. O usuário testou com uma segunda conta Google e aprovou em 28/12/2026, quando pediu a [lista de quem já entrou](#complemento-da-s1--escolher-quem-já-entrou).
+
+- **Liberar.** Em **Configurações**, cada coluna tem **Quem acessa estes cartões**. A ADM digita o e-mail e confirma. A pessoa aparece com **Ainda não entrou** até a primeira entrada. O **X** tira o acesso.
+- **Entrar.** A primeira conta Google que chega com o e-mail verificado fica dona do acesso. Outra conta com o mesmo e-mail não entra no lugar dela.
+- **Sem acesso.** A pessoa vê **Nenhum cartão liberado para você**, com **Verificar de novo** e **Usar outra conta**.
+- **Sem valores por enquanto.** Quem foi liberado vê **Seu acesso está liberado**. A fatura dela chega na S2. Até lá, toda rota privada responde `403` a quem não é a ADM.
+
+**Como testar.** Antes, copie `dados/finny.db`, porque a primeira execução cria a tabela `acessos_do_responsavel`. Os lançamentos não mudam.
+
+1. Com o app do Google em teste, inclua a segunda conta em **Público-alvo**, **Usuários de teste**.
+2. Reinicie com `npm.cmd --prefix web start`.
+3. Em uma janela anônima, entre com a segunda conta. Deve aparecer **Nenhum cartão liberado para você**.
+4. Na sua janela, libere o e-mail em **Configurações**, na coluna da pessoa.
+5. Na janela anônima, use **Verificar de novo**. Deve aparecer **Seu acesso está liberado**.
+6. Recarregue **Configurações**. **Ainda não entrou** some.
+7. Tire o acesso e use **Verificar de novo** na janela anônima. O primeiro aviso volta.
+
+**Diferenças do quadro.** Quem já entrou aparece pelo e-mail, e não pelo nome, decisão registrada na AD-109. **Novo responsável** continua fora (AD-017).
+
+**Verificação.** Passaram 631 testes do servidor e 294 da interface, com dados fictícios, além da checagem TypeScript e do pacote da web. O contrato gerado pelo servidor é o de `web/openapi/finny.json`. A jornada foi feita no navegador com o servidor, o SQLite e um banco e um Google fictícios, em 1280 × 900 e 375 × 844: entrar sem acesso, liberar, verificar, entrar com outra conta do mesmo e-mail e tirar o acesso.
+
+**Leitura do código.** Comece por [QuemAcessa.tsx](../web/src/features/configuracoes/QuemAcessa.tsx) e [useAcessos.ts](../web/src/features/configuracoes/useAcessos.ts), para liberar, e por [ContaSemFatura.tsx](../web/src/features/login/ContaSemFatura.tsx), para a tela da pessoa. A regra principal, que decide de quem é cada acesso, está em `AlcancadosAsync`, de [AcessosDoResponsavel.cs](../api/src/Finny.Infrastructure/AcessosDoResponsavel.cs). A sessão a consulta em [AlcanceDaSessao.cs](../api/src/Finny.Api/Auth/AlcanceDaSessao.cs), e o bloqueio das rotas está em [AutenticacaoDoFinny.cs](../api/src/Finny.Api/Auth/AutenticacaoDoFinny.cs). Verifique em [AcessosApiTests.cs](../api/tests/Finny.Tests/AcessosApiTests.cs) e [acessos.spec.ts](../web/tests/acessos.spec.ts).
+
+#### Complemento da S1 · Escolher quem já entrou
+
+Pedido e aprovado pelo usuário em 28/12/2026, critérios 26 a 29. A ADM não precisa mais digitar o e-mail de quem já entrou.
+
+- **Escolher.** O campo **Quem acessa estes cartões** abre com os e-mails de quem já entrou e ainda não acessa aquela coluna. Digitar filtra a lista. O e-mail completo continua valendo para liberar antes da primeira entrada.
+- **Só aquela conta.** A escolha libera a conta Google que entrou, e não outra com o mesmo e-mail.
+- **Tirar da lista.** O **X** apaga quem não tem nenhum acesso. Se a pessoa entrar de novo, ela volta para a lista.
+- **Não dá acesso.** Estar na lista não mostra nada à pessoa. Só a ADM vê a lista.
+
+**Como testar.** A primeira execução cria a tabela `contas_que_entraram`. Copie `dados/finny.db` antes. Quem entrou antes desta versão precisa sair e entrar mais uma vez para aparecer. Tire o acesso da pessoa em **Configurações**, clique no campo da coluna dela e escolha o e-mail.
+
+**Verificação.** Passaram 634 testes do servidor e 300 da interface, com dados fictícios, além da checagem TypeScript e do pacote da web. A jornada foi feita no navegador com o servidor, o SQLite e um banco e um Google fictícios, em 1280 × 900 e 375 × 844. A lista ainda não foi conferida com o Google real.
+
+**Leitura do código.** A tela está em [QuemAcessa.tsx](../web/src/features/configuracoes/QuemAcessa.tsx). A regra principal são `EmailDeOutra` e `Alcanca`, em [AcessosDoResponsavel.cs](../api/src/Finny.Infrastructure/AcessosDoResponsavel.cs), com os casos 26 a 29 de [AcessosApiTests.cs](../api/tests/Finny.Tests/AcessosApiTests.cs).

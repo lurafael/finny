@@ -84,7 +84,7 @@ async function abrir(page: Page, responder = (route: Route) => route.fulfill({ j
 }
 
 test.beforeEach(({ page }) => page.route('**/api/auth/sessao', route => route.fulfill({
-  json: { estado: 'autenticada', expiraEm: new Date(Date.now() + 3_600_000).toISOString(), antifalsificacao: 'token' },
+  json: { estado: 'autenticada', papel: 'adm', expiraEm: new Date(Date.now() + 3_600_000).toISOString(), antifalsificacao: 'token' },
 })));
 
 test('BUS-01 BUS-11 a Geral abre sem filtro, com as contagens, abaixo de Totais', async ({ page }) => {
@@ -224,7 +224,7 @@ test('BUS-08 a falha preserva os critérios, esconde a lista antiga e permite te
 test('BUS-08 perder a sessão na busca leva à entrada', async ({ page }) => {
   let encerrada = false;
   await page.route('**/api/auth/sessao', route => route.fulfill({ json: encerrada ? { estado: 'expirada', antifalsificacao: 'token' }
-    : { estado: 'autenticada', expiraEm: new Date(Date.now() + 3_600_000).toISOString(), antifalsificacao: 'token' } }));
+    : { estado: 'autenticada', papel: 'adm', expiraEm: new Date(Date.now() + 3_600_000).toISOString(), antifalsificacao: 'token' } }));
   await abrir(page, route => { encerrada = true; return route.fulfill({ status: 401 }); });
   await busca(page).fill('mercado');
   await expect(page.getByRole('button', { name: 'Entrar com o Google' })).toBeVisible();

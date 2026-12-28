@@ -40,7 +40,7 @@ const totais = (page: Page) => page.getByRole('region', { name: 'Totais' });
 const comAna: Atribuicoes = { mercado: { responsavel: ana, versao: 1 } };
 
 test.beforeEach(({ page }) => page.route('**/api/auth/sessao', route => route.fulfill({
-  json: { estado: 'autenticada', expiraEm: new Date(Date.now() + 3_600_000).toISOString(), antifalsificacao: 'token' },
+  json: { estado: 'autenticada', papel: 'adm', expiraEm: new Date(Date.now() + 3_600_000).toISOString(), antifalsificacao: 'token' },
 })));
 
 test('ATR-01 ATR-19 atribuir pelo menu atualiza a linha e transfere o valor em Totais', async ({ page }) => {
@@ -344,7 +344,7 @@ test('ATR-18 cancelar o menu, mesmo com um nome digitado, devolve o foco sem alt
 test('ATR-04 perder a sessão ao salvar descarta a fatura e leva à entrada', async ({ page }) => {
   let encerrada = false;
   await page.route('**/api/auth/sessao', route => route.fulfill({ json: encerrada ? { estado: 'expirada', antifalsificacao: 'token' }
-    : { estado: 'autenticada', expiraEm: new Date(Date.now() + 3_600_000).toISOString(), antifalsificacao: 'token' } }));
+    : { estado: 'autenticada', papel: 'adm', expiraEm: new Date(Date.now() + 3_600_000).toISOString(), antifalsificacao: 'token' } }));
   await page.route('**/api/faturas/aberta*', route => route.fulfill({ json: fatura() }));
   await page.route('**/lancamentos/mercado/atribuicao*', route => { encerrada = true; return route.fulfill({ status: 401 }); });
   await page.goto('/');

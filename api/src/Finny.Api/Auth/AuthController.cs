@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Finny.Application;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -6,7 +7,12 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Finny.Api.Auth;
 
-public sealed record SessaoAtual(string Estado, DateTimeOffset? ExpiraEm, string Antifalsificacao);
+/// <summary>
+/// <c>Papel</c> é <c>adm</c>, <c>convidada</c> ou <c>semAcesso</c>, e fica nulo sem sessão. <c>Nome</c> diz de quem são os cartões
+/// liberados. <c>Email</c> é o da própria conta. Os dois ficam nulos para a ADM.
+/// </summary>
+public sealed record SessaoAtual(string Estado, DateTimeOffset? ExpiraEm, string Antifalsificacao,
+    string? Papel = null, string? Nome = null, string? Email = null);
 public sealed record TentativaCriada(string Id, string Janela, DateTimeOffset ExpiraEm);
 public sealed record ResultadoDaTentativa(string Estado);
 
@@ -19,13 +25,16 @@ public sealed class AuthController(IServiceProvider servicos) : ControllerBase
     private string? Vinculo => AutenticacaoDoFinny.Vinculo(HttpContext);
 
     [HttpGet("sessao")]
-    public async Task<SessaoAtual> Consultar([FromServices] IAntiforgery antifalsificacao)
+    public async Task<SessaoAtual> Consultar([FromServices] IAntiforgery antifalsificacao, CancellationToken cancelamento)
     {
         var sessao = await HttpContext.AuthenticateAsync(AutenticacaoDoFinny.Sessao);
         // O navegador ainda envia o cookie de uma sessão que o servidor deixou de aceitar.
         var estado = sessao.Succeeded ? "autenticada"
             : Request.Cookies.ContainsKey(AutenticacaoDoFinny.CookieDaSessao) ? "expirada" : "ausente";
-        return new(estado, sessao.Properties?.ExpiresUtc, antifalsificacao.GetAndStoreTokens(HttpContext).RequestToken!);
+        var alcance = sessao.Succeeded
+            ? await servicos.GetRequiredService<AlcanceDaSessao>().LerAsync(sessao.Principal, cancelamento) : null;
+        return new(estado, sessao.Properties?.ExpiresUtc, antifalsificacao.GetAndStoreTokens(HttpContext).RequestToken!,
+            alcance?.Papel, alcance?.Nome, sessao.Principal?.FindFirst(AlcanceDaSessao.Email)?.Value);
     }
 
     [HttpPost("tentativas")]
@@ -73,12 +82,19 @@ public sealed class AuthController(IServiceProvider servicos) : ControllerBase
     [HttpPost("tentativas/{id}/concluir")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> Concluir(string id, [FromServices] TimeProvider relogio)
+    public async Task<IActionResult> Concluir(string id, [FromServices] TimeProvider relogio, CancellationToken cancelamento)
     {
-        if (!tentativas.Concluir(id, Vinculo)) return Conflict();
-        var adm = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", login.SubDaAdm!)], AutenticacaoDoFinny.Sessao));
+        if (tentativas.Concluir(id, Vinculo) is not { } conta) return Conflict();
+        // O e-mail só serve para achar a liberação. A ADM é reconhecida pelo sub, e a sessão dela não o guarda.
+        var identidade = new ClaimsIdentity([new Claim("sub", conta.Sub)], AutenticacaoDoFinny.Sessao);
+        if (!login.EhAdm(conta.Sub))
+        {
+            identidade.AddClaim(new(AlcanceDaSessao.Email, conta.EmailVerificado!));
+            await servicos.GetRequiredService<IAcessosDoResponsavel>().RegistrarEntradaAsync(
+                servicos.GetRequiredService<ContaLocal>().Id, conta, cancelamento);
+        }
         var agora = relogio.GetUtcNow();
-        await HttpContext.SignInAsync(AutenticacaoDoFinny.Sessao, adm, new AuthenticationProperties
+        await HttpContext.SignInAsync(AutenticacaoDoFinny.Sessao, new ClaimsPrincipal(identidade), new AuthenticationProperties
         {
             IssuedUtc = agora, ExpiresUtc = agora + login.PrazoDaSessao, AllowRefresh = false,
         });

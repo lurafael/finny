@@ -39,7 +39,7 @@ class Servidor {
   }
 
   async instalar(page: Page) {
-    await page.route('**/api/auth/sessao', route => route.fulfill({ json: { estado: 'autenticada',
+    await page.route('**/api/auth/sessao', route => route.fulfill({ json: { estado: 'autenticada', papel: 'adm',
       expiraEm: new Date(Date.now() + 3_600_000).toISOString(), antifalsificacao: 'token' } }));
     await page.route('**/api/faturas/aberta*', route => {
       const consulta = new URL(route.request().url()).searchParams;

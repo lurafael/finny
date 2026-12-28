@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, NavLink, Route, Routes } from 'react-router';
 import { Configuracoes } from '../features/configuracoes/Configuracoes';
 import { Geral } from '../features/geral/Geral';
+import { ContaSemFatura } from '../features/login/ContaSemFatura';
 import { Entrada } from '../features/login/Entrada';
 import { useSessao } from '../features/login/useSessao';
 import { IconeCanvas } from '../shared/ui/IconeCanvas';
@@ -29,9 +30,11 @@ function AreaPrivada({ sair }: { sair: () => void }) {
 }
 
 function App() {
-  const { acesso, confirmar, entrou, sair } = useSessao();
+  const { acesso, confirmar, revalidar, entrou, sair } = useSessao();
   switch (acesso.estado) {
     case 'autenticada':
+      if (acesso.papel !== 'adm')
+        return <ContaSemFatura email={acesso.email ?? 'outra conta'} nome={acesso.nome ?? undefined} verificar={revalidar} sair={sair} />;
       // Uma sessão nova recomeça a área privada, sem dados da anterior.
       return <AreaPrivada key={acesso.expiraEm} sair={sair} />;
     case 'verificando':
