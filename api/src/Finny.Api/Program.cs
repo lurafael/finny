@@ -3,7 +3,7 @@ using Finny.Api.Auth;
 using Finny.Application;
 using Finny.Domain;
 using Finny.Infrastructure;
-using Microsoft.Data.Sqlite;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 
@@ -20,14 +20,7 @@ builder.Logging.AddFilter("System.Net.Http.HttpClient", LogLevel.Warning);
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(sp => new ContaLocal(new ContaId(Guid.Parse(
     sp.GetRequiredService<IConfiguration>()["Finny:Conta"] ?? "3e8226aa-9060-4d30-9001-8aa28b7c222b"))));
-builder.Services.AddDbContext<BancoFinny>((sp, options) =>
-{
-    var configuracao = sp.GetRequiredService<IConfiguration>();
-    var arquivo = configuracao["Finny:Banco"] ??
-        Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "../../../dados/finny.db"));
-    Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(arquivo))!);
-    options.UseSqlite(new SqliteConnectionStringBuilder { DataSource = arquivo, ForeignKeys = true }.ToString());
-});
+builder.Services.AddDbContext<BancoFinny>((sp, options) => options.UseNpgsql(sp.GetRequiredService<ConfiguracaoDoBanco>().Conexao));
 builder.Services.AddScoped<LeiturasFatura>();
 builder.Services.AddScoped<ILeiturasFatura>(sp => sp.GetRequiredService<LeiturasFatura>());
 builder.Services.AddScoped<ConsultarFaturas>();
@@ -38,18 +31,20 @@ builder.Services.AddScoped<IAcessosDoResponsavel, AcessosDoResponsavel>();
 builder.Services.AddScoped<ICadastroDeResponsaveis, CadastroDeResponsaveis>();
 builder.Services.AddScoped<ImportarCobrancas>();
 builder.Services.AddScoped<EditarParcelas>();
+builder.Services.AddSingleton<IFilaDeAtualizacoes, FilaDeAtualizacoes>();
 builder.Services.AddSingleton(sp => new AtualizacoesEmAndamento(async conta =>
 {
     await using var escopo = sp.CreateAsyncScope();
     var encerramento = sp.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping;
     return await escopo.ServiceProvider.GetRequiredService<ImportarCobrancas>().ExecutarAsync(conta, encerramento);
 }));
+builder.Services.AddSingleton(sp => ConfiguracaoLocal.LerBanco(sp.GetRequiredService<IConfiguration>(),
+    Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "../../../.env"))));
 builder.Services.AddSingleton(sp => ConfiguracaoLocal.Ler(sp.GetRequiredService<IConfiguration>(),
     Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "../../../.env"))));
 builder.Services.AddSingleton(sp => ConfiguracaoLocal.LerLogin(sp.GetRequiredService<IConfiguration>(),
     Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "../../../.env"))));
-builder.Services.AddLoginGoogle(Path.GetFullPath(builder.Configuration["Finny:Chaves"] ??
-    Path.Combine(builder.Environment.ContentRootPath, "../../../dados/chaves")));
+builder.Services.AddLoginGoogle();
 builder.Services.AddSingleton<ComprovantesDoDesfazer>();
 builder.Services.AddSingleton<SessaoPluggy>();
 builder.Services.AddHttpClient<IOrigemCobrancas, PluggyOrigem>(http =>
@@ -99,10 +94,8 @@ app.UseProtecaoDasEscritas();
 app.MapControllers();
 app.MapOpenApi().AllowAnonymous();
 
-await using (var escopo = app.Services.CreateAsyncScope())
-{
-    await escopo.ServiceProvider.GetRequiredService<BancoFinny>().Database.MigrateAsync();
-}
+await app.Services.PrepararBancoAsync(criarPrimeiraChave: () =>
+    app.Services.GetRequiredService<IDataProtectionProvider>().CreateProtector("Finny.Preparo").Protect("chave"));
 
 if (!app.Services.GetRequiredService<ConfiguracaoDoLogin>().Completa)
     app.Logger.LogWarning("O login com Google não está configurado. As rotas privadas ficam fechadas.");

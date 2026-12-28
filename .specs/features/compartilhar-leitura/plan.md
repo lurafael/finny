@@ -169,7 +169,7 @@ Até a S2, a pessoa liberada vê uma tela sem valores. Assim, a S1 não expõe n
 
 ### S4: Publicar na Vercel, com o banco no Neon
 
-**Situação:** critérios propostos em 28/12/2026, à espera da aprovação do usuário. Ele escolheu a Vercel com o Neon (AD-111).
+**Situação:** critérios aprovados pelo usuário em 28/12/2026, “Faça a etapa 1 e depois pare: S4a”. Ele escolheu a Vercel com o Neon (AD-111). A S4a foi [implementada](../../../docs/entregas.md#s4a--trocar-o-banco) em 28/12/2026 com dados fictícios. A S4b espera o usuário liberar.
 
 A tela em React e o servidor em .NET continuam como são, no mesmo contêiner. O SQLite dá lugar ao Postgres, porque a Vercel não guarda arquivos. Nenhuma função muda de comportamento.
 
@@ -216,8 +216,8 @@ Mover cartão continua só da ADM, com 403 para a convidada.
 | 2. Comprovante do desfazer | Texto assinado por `IDataProtector`, com propósito `Finny.Desfazer.v1`: operação, gastos e repetições que ela gravou com as versões, `sub` e validade de 10 minutos. Segue o padrão de `Finny.PreviaDoLote.v1` | Guardar o autor em cada gasto: daria acesso permanente a um gasto que já é de outra pessoa |
 | 3. Contas que já entraram | `contas_que_entraram(id, conta_id, sub, email)`, com `email` normalizado, único com `conta_id`, e `sub` único com `conta_id`. A linha nasce ou muda em cada entrada de quem não é a ADM. Se o e-mail muda de conta, fica só a mais recente | Tirar a lista das sessões abertas: quem saiu sumiria, e o e-mail está cifrado no ticket. Liberar só pelo e-mail: outra conta poderia usar a liberação antes da escolhida |
 
-| 4. Banco publicado (proposta) | Postgres no Neon, em São Paulo, com um esquema novo criado de uma vez. Gravações da conta em fila por uma trava do próprio Postgres | Turso: não achamos suporte oficial para o EF Core. Manter SQLite e Postgres juntos: duas versões do banco para testar. Confiar só no isolamento padrão do Postgres: duas gravações poderiam correr juntas |
-| 5. Hospedagem (proposta) | Um contêiner na Vercel, em São Paulo, com a tela e o servidor no mesmo endereço | Next.js: reescrita do servidor sem ganho. Tela e servidor em endereços separados: complica a sessão |
+| 4. Banco publicado | Postgres no Neon, em São Paulo, com um esquema novo criado de uma vez. Gravações da conta em fila por uma trava do próprio Postgres | Turso: não achamos suporte oficial para o EF Core. Manter SQLite e Postgres juntos: duas versões do banco para testar. Confiar só no isolamento padrão do Postgres: duas gravações poderiam correr juntas |
+| 5. Hospedagem | Um contêiner na Vercel, em São Paulo, com a tela e o servidor no mesmo endereço | Next.js: reescrita do servidor sem ganho. Tela e servidor em endereços separados: complica a sessão |
 
 - Nothing else in this change is hard to reverse
 
@@ -249,8 +249,8 @@ Mover cartão continua só da ADM, com 403 para a convidada.
 | --- | --- | --- | --- |
 | Compras de outros nos cartões da pessoa | Aparecem inteiras | Resposta do usuário em Answers | y - AD-098 |
 | Meses | Todos | Resposta do usuário em Answers | y - AD-099 |
-| Quando publicar | Cada merge na `main` publica. O merge continua só do usuário | Evita um passo manual e mantém a decisão com ele | Falta confirmar, na aprovação da S4 |
-| Limites dos planos gratuitos | Vercel: 4 horas de CPU e 360 GB-hora de memória por mês. Neon: 1 GB e 100 horas de uso. Ao passar, o serviço para até renovar | Lidos nas páginas oficiais em 28/12/2026. O contêiner na Vercel ainda é beta | Falta confirmar, na aprovação da S4 |
+| Quando publicar | Cada merge na `main` publica. O merge continua só do usuário | Evita um passo manual e mantém a decisão com ele | y - AD-111 |
+| Limites dos planos gratuitos | Vercel: 4 horas de CPU e 360 GB-hora de memória por mês. Neon: 1 GB e 100 horas de uso. Ao passar, o serviço para até renovar | Lidos nas páginas oficiais em 28/12/2026. O contêiner na Vercel ainda é beta | y - AD-111 |
 | Publicação | Última fatia | Resposta do usuário em Answers | y - AD-100 |
 | Alcance | Só a aba da pessoa, sem **Geral** | Resposta do usuário em Answers | y - AD-097 |
 | Limites | A pessoa define os dela | Resposta do usuário em Answers | y - AD-102 |

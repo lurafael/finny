@@ -5,7 +5,6 @@ using System.Text.Json;
 using Finny.Domain;
 using Finny.Infrastructure;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
@@ -188,8 +187,7 @@ public sealed partial class FaturaApiTests
     {
         await using var host = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
-            builder.UseSetting("Finny:Banco", banco);
-            builder.UseSetting("Finny:Chaves", banco + "-chaves");
+            builder.UseSetting("FINNY_BANCO", banco.Conexao);
         });
         using var cliente = host.CreateClient();
         using var resposta = await cliente.GetAsync("/api/faturas/aberta?busca=padaria&categoria=invalida");
@@ -220,15 +218,14 @@ public sealed partial class FaturaApiTests
         await using var host = Host(ContaLocal, origem: new OrigemVariavel(LeituraParaBusca()));
         using var cliente = host.CreateClient();
         using var antes = await AtualizarEConsultar(cliente);
-        await using var conexao = new SqliteConnection($"Data Source={banco}");
-        await conexao.OpenAsync();
+        await using var conexao = await banco.AbrirAsync();
         await using var gravacao = conexao.BeginTransaction();
         await using var comando = conexao.CreateCommand();
         comando.Transaction = gravacao;
         comando.CommandText = "UPDATE lancamentos SET Centavos = 1";
         Assert.True(await comando.ExecuteNonQueryAsync() > 0);
 
-        // Com a reserva de escrita, a consulta esperaria os 30 segundos do SQLite e falharia.
+        // Se a leitura esperasse a gravação, a consulta passaria dos 10 segundos.
         var consultas = await Task.WhenAll(Consultar(cliente, "?busca=padaria"), Consultar(cliente, "?busca=padaria"))
             .WaitAsync(TimeSpan.FromSeconds(10));
         Assert.All(consultas, fatura =>
@@ -250,7 +247,7 @@ public sealed partial class FaturaApiTests
             total = Total(antes);
         }
 
-        var gravacao = new GravacaoDuranteLeitura($"Data Source={banco}");
+        var gravacao = new GravacaoDuranteLeitura(banco);
         await using var interrompido = host.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
             services.ConfigureDbContext<BancoFinny>(opcoes => opcoes.AddInterceptors(gravacao))));
         using var navegador = interrompido.CreateClient();
@@ -262,7 +259,7 @@ public sealed partial class FaturaApiTests
     }
 
     /// <summary>Muda todos os lançamentos, em outra conexão, depois que a consulta leu os ciclos.</summary>
-    private sealed class GravacaoDuranteLeitura(string banco) : DbCommandInterceptor
+    private sealed class GravacaoDuranteLeitura(BancoDeTeste banco) : DbCommandInterceptor
     {
         public bool Confirmada { get; private set; }
 
@@ -270,8 +267,7 @@ public sealed partial class FaturaApiTests
             DbDataReader resultado, CancellationToken cancelamento = default)
         {
             if (Confirmada || !comando.CommandText.Contains("ciclos_cartao", StringComparison.Ordinal)) return resultado;
-            await using var conexao = new SqliteConnection(banco);
-            await conexao.OpenAsync(cancelamento);
+            await using var conexao = await banco.AbrirAsync(cancelamento);
             await using var gravacao = conexao.CreateCommand();
             gravacao.CommandText = "UPDATE lancamentos SET Centavos = 1";
             Confirmada = await gravacao.ExecuteNonQueryAsync(cancelamento) > 0;
@@ -331,12 +327,11 @@ public sealed partial class FaturaApiTests
     /// <summary>Os lançamentos e a última tentativa gravados, para comparar antes e depois.</summary>
     private async Task<string> DadosGravados()
     {
-        await using var conexao = new SqliteConnection($"Data Source={banco}");
-        await conexao.OpenAsync();
+        await using var conexao = await banco.AbrirAsync();
         await using var comando = conexao.CreateCommand();
         comando.CommandText = """
-            SELECT (SELECT group_concat(Id || Centavos || COALESCE(Mes, '')) FROM lancamentos) ||
-                (SELECT group_concat(Id || COALESCE(UltimaTentativa, '')) FROM contas_finny)
+            SELECT (SELECT string_agg((id::text || centavos || COALESCE(mes, ''))::text, ',') FROM lancamentos) ||
+                (SELECT string_agg((id::text || COALESCE(ultima_tentativa::text, ''))::text, ',') FROM contas_finny)
             """;
         return (string)(await comando.ExecuteScalarAsync())!;
     }

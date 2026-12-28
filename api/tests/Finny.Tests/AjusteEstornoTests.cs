@@ -109,7 +109,7 @@ public sealed partial class FaturaApiTests
         using var depois = await AtualizarEConsultar(cliente);
         Assert.Equal("-20.00", Total(depois));
         Assert.Empty(Marcadas(depois, "manual"));
-        Assert.Equal(["substituido"], await Desfechos("CreditoSubstitutoId IS NOT NULL"));
+        Assert.Equal(["substituido"], await Desfechos("credito_substituto_id IS NOT NULL"));
         using var desfazer = await cliente.DeleteAsync(caminho);
         Assert.Equal(HttpStatusCode.Conflict, desfazer.StatusCode);
     }
@@ -200,10 +200,9 @@ public sealed partial class FaturaApiTests
 
     private async Task<string[]> Desfechos(string filtro = "1 = 1")
     {
-        await using var conexao = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={banco}");
-        await conexao.OpenAsync();
+        await using var conexao = await banco.AbrirAsync();
         await using var comando = conexao.CreateCommand();
-        comando.CommandText = $"SELECT COALESCE(Desfecho, '') FROM lancamentos WHERE Manual = 1 AND {filtro}";
+        comando.CommandText = $"SELECT COALESCE(desfecho, '') FROM lancamentos WHERE manual AND {filtro}";
         await using var leitor = await comando.ExecuteReaderAsync();
         var desfechos = new List<string>();
         while (await leitor.ReadAsync()) desfechos.Add(leitor.GetString(0));

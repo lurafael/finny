@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Finny.Infrastructure;
 
-/// <summary>Tickets de sessão no SQLite. Uma linha removida ou vencida deixa de autorizar chamadas.</summary>
+/// <summary>Tickets de sessão no banco. Uma linha removida ou vencida deixa de autorizar chamadas.</summary>
 public sealed class SessoesDoFinny(BancoFinny banco)
 {
     public async Task GuardarAsync(string chave, byte[] ticket, DateTimeOffset expiraEm, DateTimeOffset agora)
@@ -28,6 +28,6 @@ internal sealed class SessaoPersistida
 {
     public string Chave { get; set; } = "";
     public byte[] Ticket { get; set; } = [];
-    /// <summary>Milissegundos Unix, que o SQLite compara e indexa.</summary>
+    /// <summary>Milissegundos Unix.</summary>
     public long ExpiraEm { get; set; }
 }

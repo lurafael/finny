@@ -59,17 +59,17 @@ public sealed record RespostaDeParcelas<T>(ResultadoDaAtribuicao Resultado, T? V
 public sealed record GravacaoDeParcelas(string Estado, int QuantidadeAlterada, MarcasDaEdicao? Marcas = null);
 
 /// <summary>Grava e desfaz a edição de todas as parcelas de uma compra. A resposta traz a fatura do mês pedido.</summary>
-public sealed class EditarParcelas(ILeiturasFatura leituras, AtualizacoesEmAndamento atualizacoes, ConsultarFaturas consultar)
+public sealed class EditarParcelas(ILeiturasFatura leituras, IFilaDeAtualizacoes atualizacoes, ConsultarFaturas consultar)
 {
     public async Task<RespostaDeParcelas<OperacaoDeParcelas>> ExecutarAsync(
         QuemEdita quem, Guid ancora, PedidoDeParcelas pedido, string? mes, CancellationToken cancelamento) =>
         await ResponderAsync(quem, pedido.OperacaoId, mes, await leituras.EditarParcelasAsync(
-            quem, ancora, pedido, atualizacoes.EmAndamento(quem.Conta), cancelamento), cancelamento);
+            quem, ancora, pedido, await atualizacoes.OcupadaAsync(quem.Conta, cancelamento), cancelamento), cancelamento);
 
     public async Task<RespostaDeParcelas<OperacaoDeParcelas>> DesfazerAsync(
         QuemEdita quem, Guid operacao, string? mes, CancellationToken cancelamento) =>
         await ResponderAsync(quem, operacao, mes, await leituras.DesfazerParcelasAsync(
-            quem, operacao, atualizacoes.EmAndamento(quem.Conta), cancelamento), cancelamento);
+            quem, operacao, await atualizacoes.OcupadaAsync(quem.Conta, cancelamento), cancelamento), cancelamento);
 
     private async Task<RespostaDeParcelas<OperacaoDeParcelas>> ResponderAsync(QuemEdita quem, Guid operacao, string? mes,
         RespostaDeParcelas<GravacaoDeParcelas> gravacao, CancellationToken cancelamento) =>

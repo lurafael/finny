@@ -29,8 +29,8 @@ public sealed class AcessosDoResponsavel(BancoFinny banco) : IAcessosDoResponsav
     public async Task<GravacaoDoAcesso> LiberarAsync(
         ContaId conta, Guid responsavel, string email, Guid? escolhida, CancellationToken cancelamento)
     {
-        // Com a trava de escrita, dois pedidos simultâneos não liberam o mesmo e-mail.
-        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        // Com a fila das gravações, dois pedidos simultâneos não liberam o mesmo e-mail.
+        await using var transacao = await banco.ComecarGravacaoAsync(conta, cancelamento);
         // Você não tem linha em responsaveis. A conta só existe depois da primeira leitura.
         var existe = responsavel == Responsavel.Voce.Id
             ? await banco.Contas.AnyAsync(item => item.Id == conta.Valor, cancelamento)
@@ -70,7 +70,7 @@ public sealed class AcessosDoResponsavel(BancoFinny banco) : IAcessosDoResponsav
     public async Task RegistrarEntradaAsync(ContaId conta, ContaDoGoogle google, CancellationToken cancelamento)
     {
         if (google.EmailVerificado is not { } email) return;
-        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        await using var transacao = await banco.ComecarGravacaoAsync(conta, cancelamento);
         // A conta do Finny só existe depois da primeira leitura. Antes dela, não há cartões para liberar.
         if (!await banco.Contas.AnyAsync(item => item.Id == conta.Valor, cancelamento)) return;
         var daConta = banco.Entradas.Where(item => item.ContaId == conta.Valor);
@@ -86,7 +86,7 @@ public sealed class AcessosDoResponsavel(BancoFinny banco) : IAcessosDoResponsav
 
     public async Task<ResultadoDoAcesso> EsquecerAsync(ContaId conta, Guid entrada, CancellationToken cancelamento)
     {
-        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        await using var transacao = await banco.ComecarGravacaoAsync(conta, cancelamento);
         var guardada = await banco.Entradas.SingleOrDefaultAsync(item => item.ContaId == conta.Valor && item.Id == entrada, cancelamento);
         if (guardada is null) return ResultadoDoAcesso.NaoEncontrado;
         var acessos = await banco.Acessos.AsNoTracking().Where(item => item.ContaId == conta.Valor).ToListAsync(cancelamento);
@@ -106,11 +106,15 @@ public sealed class AcessosDoResponsavel(BancoFinny banco) : IAcessosDoResponsav
             // Se outra conta já entrou com este e-mail, ele mudou de dono, e nenhuma liberação dele passa para esta.
             var semDono = daConta.Where(item => item.Sub == null && item.Email == email &&
                 !daConta.Any(outro => outro.Email == email && outro.Sub != null && outro.Sub != google.Sub));
-            // A consulta antes evita a trava de escrita em cada chamada. A gravação repete a condição.
+            // A consulta antes evita a fila das gravações em cada chamada. A gravação repete a condição.
             if (await semDono.AnyAsync(cancelamento))
+            {
+                await using var transacao = await banco.ComecarGravacaoAsync(conta, cancelamento);
                 await semDono.ExecuteUpdateAsync(item => item
                     .SetProperty(acesso => acesso.Sub, google.Sub)
                     .SetProperty(acesso => acesso.Versao, acesso => acesso.Versao + 1), cancelamento);
+                await transacao.CommitAsync(cancelamento);
+            }
         }
 
         var alcancados = await daConta.Where(item => item.Sub == google.Sub).Select(item => item.ResponsavelId).ToListAsync(cancelamento);

@@ -15,7 +15,7 @@ public sealed record ContaLocal(ContaId Id);
 /// Toda edição começa em <see cref="LerQuem"/>, e a regra do que ela pode mudar está em <see cref="AlcanceDaEdicao"/>.
 /// </summary>
 [ApiController]
-public sealed partial class FaturaController(ContaLocal conta, ConsultarFaturas consultar, AtualizacoesEmAndamento atualizacoes,
+public sealed partial class FaturaController(ContaLocal conta, ConsultarFaturas consultar, AtualizacoesEmAndamento atualizacoes, IFilaDeAtualizacoes fila,
     ILeiturasFatura leituras, EditarParcelas editarParcelas, Finny.Infrastructure.LeiturasFatura lotes,
     ComprovantesDoDesfazer comprovantes, Microsoft.AspNetCore.DataProtection.IDataProtectionProvider protecao) : ControllerBase
 {

@@ -10,7 +10,7 @@ public sealed class VinculosDeCartao(BancoFinny banco) : IVinculosDeCartao
     public async Task<GravacaoDoVinculo> VincularAsync(ContaId conta, PedidoDeVinculo pedido, CancellationToken cancelamento)
     {
         // Com a trava de escrita, nada muda entre conferir a versão e gravar.
-        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        await using var transacao = await banco.ComecarGravacaoAsync(conta, cancelamento);
         if (await EncontrarCartaoAsync(conta, pedido.CartaoId, cancelamento) is not { } cartao ||
             !await ExisteDestinoAsync(conta, pedido.ResponsavelId, cancelamento))
             return new(ResultadoDoVinculo.NaoEncontrado);

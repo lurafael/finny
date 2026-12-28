@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Finny.Application;
+using Finny.Infrastructure;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -19,7 +20,7 @@ public sealed record ResultadoDaTentativa(string Estado);
 [ApiController, AllowAnonymous, Route("/api/auth"), Produces("application/json")]
 public sealed class AuthController(IServiceProvider servicos) : ControllerBase
 {
-    private readonly TentativasDeLogin tentativas = servicos.GetRequiredService<TentativasDeLogin>();
+    private readonly EntradaComGoogle entrada = servicos.GetRequiredService<EntradaComGoogle>();
     private readonly ConfiguracaoDoLogin login = servicos.GetRequiredService<ConfiguracaoDoLogin>();
 
     private string? Vinculo => AutenticacaoDoFinny.Vinculo(HttpContext);
@@ -40,11 +41,11 @@ public sealed class AuthController(IServiceProvider servicos) : ControllerBase
     [HttpPost("tentativas")]
     [ProducesResponseType<TentativaCriada>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status503ServiceUnavailable)]
-    public ActionResult<TentativaCriada> Abrir()
+    public async Task<ActionResult<TentativaCriada>> Abrir(CancellationToken cancelamento)
     {
         if (!login.Completa)
             return Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "O login com Google não está configurado.");
-        var tentativa = tentativas.Abrir(Vinculo);
+        var tentativa = await entrada.AbrirAsync(Vinculo, cancelamento);
         Response.Cookies.Append(AutenticacaoDoFinny.CookieDaTentativa, tentativa.Vinculo, new CookieOptions
         {
             HttpOnly = true, Secure = true, SameSite = SameSiteMode.Lax, IsEssential = true, MaxAge = login.PrazoDaTentativa,
@@ -54,9 +55,9 @@ public sealed class AuthController(IServiceProvider servicos) : ControllerBase
 
     [HttpGet("tentativas/{id}/google")]
     [ApiExplorerSettings(IgnoreApi = true)]
-    public async Task IrParaGoogle(string id)
+    public async Task IrParaGoogle(string id, CancellationToken cancelamento)
     {
-        if (tentativas.IniciarGoogle(id, Vinculo))
+        if (await entrada.IniciarGoogleAsync(id, Vinculo, cancelamento))
         {
             try
             {
@@ -68,7 +69,7 @@ public sealed class AuthController(IServiceProvider servicos) : ControllerBase
             catch (Exception) when (!Response.HasStarted)
             {
                 // O desafio consulta o Google. Se ele não responde, a aba recebe a falha da tentativa.
-                tentativas.Falhar(id, Vinculo);
+                await entrada.FalharAsync(id, Vinculo, CancellationToken.None);
             }
         }
         await PaginaDaJanela.EscreverAsync(HttpContext);
@@ -77,14 +78,14 @@ public sealed class AuthController(IServiceProvider servicos) : ControllerBase
     [HttpGet("tentativas/{id}")]
     [ProducesResponseType<ResultadoDaTentativa>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public ActionResult<ResultadoDaTentativa> ConsultarTentativa(string id) => Resultado(id);
+    public Task<ActionResult<ResultadoDaTentativa>> ConsultarTentativa(string id, CancellationToken cancelamento) => ResultadoAsync(id, cancelamento);
 
     [HttpPost("tentativas/{id}/concluir")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Concluir(string id, [FromServices] TimeProvider relogio, CancellationToken cancelamento)
     {
-        if (tentativas.Concluir(id, Vinculo) is not { } conta) return Conflict();
+        if (await entrada.ConcluirAsync(id, Vinculo, cancelamento) is not { } conta) return Conflict();
         // O e-mail só serve para achar a liberação. A ADM é reconhecida pelo sub, e a sessão dela não o guarda.
         var identidade = new ClaimsIdentity([new Claim("sub", conta.Sub)], AutenticacaoDoFinny.Sessao);
         if (!login.EhAdm(conta.Sub))
@@ -104,10 +105,10 @@ public sealed class AuthController(IServiceProvider servicos) : ControllerBase
     [HttpPost("tentativas/{id}/cancelar")]
     [ProducesResponseType<ResultadoDaTentativa>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public ActionResult<ResultadoDaTentativa> Cancelar(string id)
+    public async Task<ActionResult<ResultadoDaTentativa>> Cancelar(string id, CancellationToken cancelamento)
     {
-        tentativas.Cancelar(id, Vinculo);
-        return Resultado(id);
+        await entrada.CancelarAsync(id, Vinculo, cancelamento);
+        return await ResultadoAsync(id, cancelamento);
     }
 
     /// <summary>Remove o ticket no servidor. Vale também para uma sessão que já terminou.</summary>
@@ -119,7 +120,8 @@ public sealed class AuthController(IServiceProvider servicos) : ControllerBase
         return NoContent();
     }
 
-    private ActionResult<ResultadoDaTentativa> Resultado(string id) => tentativas.Consultar(id, Vinculo) switch
+    private async Task<ActionResult<ResultadoDaTentativa>> ResultadoAsync(string id, CancellationToken cancelamento) =>
+        await entrada.ConsultarAsync(id, Vinculo, cancelamento) switch
     {
         null => NotFound(),
         EstadoDaTentativa.Aberta or EstadoDaTentativa.NoGoogle => new ResultadoDaTentativa("aguardando"),

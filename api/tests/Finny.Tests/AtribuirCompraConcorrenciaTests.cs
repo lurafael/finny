@@ -50,7 +50,7 @@ public sealed partial class AtribuirCompraApiTests
         await using var host = Host();
         using var cliente = host.CreateClient();
         var antes = await Consultar(cliente);
-        await Executar($"CREATE TRIGGER falha BEFORE {operacao} ON atribuicoes_lancamento BEGIN SELECT RAISE(ABORT, 'falha'); END");
+        await banco.Falhar(operacao, "atribuicoes_lancamento");
 
         using var resposta = await cliente.PostAsJsonAsync(Caminho(Linha(antes, compra)),
             new { versao = Versao(Linha(antes, compra)), nome = "Bia" });

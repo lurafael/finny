@@ -21,7 +21,7 @@ public sealed partial class LeiturasFatura
         PreviaProtegida previa, bool atualizando, CancellationToken cancelamento)
     {
         var conta = quem.Conta;
-        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        await using var transacao = await banco.ComecarGravacaoAsync(conta, cancelamento);
         var anterior = await OperacaoAsync(conta, comando.OperacaoId, cancelamento);
         if (anterior is not null)
             return anterior.Referencia == comando.Referencia ? Responder(anterior) : ConflitoDoLote("Este identificador já foi usado.");
@@ -92,7 +92,7 @@ public sealed partial class LeiturasFatura
         bool atualizando, CancellationToken cancelamento)
     {
         var conta = quem.Conta;
-        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        await using var transacao = await banco.ComecarGravacaoAsync(conta, cancelamento);
         if (await OperacaoAsync(conta, id, cancelamento) is not { } registro) return LoteNaoEncontrado;
         if (await LerAsync(conta, cancelamento) is not { } leitura) return LoteNaoEncontrado;
         var gravado = JsonSerializer.Deserialize<PlanoDoLote>(registro.Depois)!;

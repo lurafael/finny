@@ -2,7 +2,7 @@
 
 [Índice do Finny](../README.md)
 
-O Finny é um monólito modular. C# com ASP.NET Core sobre .NET 10 LTS executa a aplicação e a API. EF Core 10 mapeia o SQLite em `dados/finny.db`. React, TypeScript em modo `strict` e React Router compõem a interface. O servidor pode servir o build da interface na mesma origem da API. A primeira entrega roda localmente, com uma conta identificada pelo servidor. [Política de suporte do .NET](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)
+O Finny é um monólito modular. C# com ASP.NET Core sobre .NET 10 LTS executa a aplicação e a API. EF Core 10 mapeia o Postgres indicado em `FINNY_BANCO`. React, TypeScript em modo `strict` e React Router compõem a interface. O servidor pode servir o build da interface na mesma origem da API. A primeira entrega roda localmente, com uma conta identificada pelo servidor. [Política de suporte do .NET](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core)
 
 ## Camadas e dependências
 
@@ -10,9 +10,10 @@ O Finny é um monólito modular. C# com ASP.NET Core sobre .NET 10 LTS executa a
 | --- | --- | --- |
 | `Finny.Domain` | Entidades e invariantes de lançamento, fatura, vínculo, parcela e dinheiro. Identificadores tipados distinguem conta, cartão, fatura, lançamento e série. | Biblioteca padrão. |
 | `Finny.Application` | Casos de uso, contratos de entrada e saída e interfaces necessárias para ler a Pluggy, gravar e consultar dados. | `Domain`. |
-| `Finny.Infrastructure` | Cliente e normalização da Pluggy, consultas em SQLite, mapeamentos e migrações do EF Core. Implementa as interfaces da aplicação. | `Application` e `Domain`. |
+| `Finny.Infrastructure` | Cliente e normalização da Pluggy, consultas em Postgres, mapeamentos e migrações do EF Core. Implementa as interfaces da aplicação. | `Application` e `Domain`. |
 | `Finny.Api` | Controllers, configuração, identidade da conta em uso, tratamento HTTP e registro das dependências em `Program.cs`. | `Application`. A referência a `Infrastructure` serve à composição. |
-| `Finny.Tests` | Testes de domínio, casos de uso e integração com HTTP e SQLite separados por cenário. | Projetos exercitados pelo teste. |
+| `Finny.Copia` | Comando que leva os dados do SQLite antigo para o Postgres e confere o resultado. É o único projeto que ainda conhece o SQLite. | `Infrastructure`. |
+| `Finny.Tests` | Testes de domínio, casos de uso e integração com HTTP e Postgres separados por cenário. | Projetos exercitados pelo teste. |
 
 ```mermaid
 flowchart LR
@@ -66,8 +67,10 @@ O mês, o estado da fatura e a visão selecionada são parte do recorte navegáv
 | A Pluggy falha ou entrega parte dos dados | A aplicação preserva os dados persistidos, registra a situação de cobertura da tentativa e conserva o instante da última leitura bem-sucedida. A consulta distingue total completo, subtotal parcial e total indisponível. |
 | A importação é repetida | A identidade interna e as restrições do banco mantêm uma ocorrência por cobrança identificada. A transação de gravação começa depois da chamada externa. |
 | Duas alterações atingem o mesmo lançamento | A coluna `versao`, gerida pela aplicação, faz o EF Core detectar a gravação sobre uma versão desatualizada. A API informa o conflito, e a interface pode recarregar o lançamento para revisão. [Concorrência no EF Core](https://learn.microsoft.com/en-us/ef/core/saving/concurrency) |
+| Duas gravações da mesma conta chegam juntas, até em servidores diferentes | `ComecarGravacaoAsync` põe as gravações da conta em fila com uma trava do Postgres, que dura a transação. A segunda lê o que a primeira gravou antes de conferir a versão. [Banco do Finny](../api/src/Finny.Infrastructure/BancoFinny.cs) |
+| Duas atualizações da Pluggy chegam juntas | Uma fila separada, em uma transação própria, deixa uma atualização por vez sem prender as edições. Quem esperou aproveita a leitura que acabou de terminar. Se a conexão cai, o Postgres libera a vez. [Fila de atualizações](../api/src/Finny.Infrastructure/FilaDeAtualizacoes.cs) |
 | Uma gravação falha | A fronteira transacional mantém a última edição inteira. O tratamento HTTP devolve Problem Details e associa falhas inesperadas a um identificador de correlação. Os registros técnicos usam esse identificador e metadados operacionais. |
-| A fatura é consultada durante uma gravação | A leitura no SQLite usa uma transação adiada para ler um retrato consistente dos dados confirmados sem reservar a trava de escrita ao iniciar. [Consulta da fatura](../api/src/Finny.Infrastructure/LeiturasFatura.cs) |
+| A fatura é consultada durante uma gravação | A leitura usa uma transação `REPEATABLE READ`, que mantém um retrato consistente dos dados confirmados sem esperar quem grava. [Consulta da fatura](../api/src/Finny.Infrastructure/LeiturasFatura.cs) |
 
 ## Operação local e compartilhada
 
@@ -78,7 +81,7 @@ A segunda entrega acrescenta autenticação com Google e sessão do Finny para a
 ## Verificação para as specs
 
 - Exercitar invariantes com testes C# de domínio e casos de uso.
-- Usar uma origem Pluggy simulada e SQLite temporário nos testes de integração de importação, deduplicação, isolamento por conta, concorrência e gravação atômica.
+- Usar uma origem Pluggy simulada e um Postgres só de teste nos testes de integração de importação, deduplicação, isolamento por conta, concorrência e gravação atômica.
 - Cobrir na primeira entrega uma reimportação, uma falha parcial com dados persistidos, o recorte de vencimento e a igualdade entre o total consultado e a soma dos lançamentos desse recorte.
 - Nas specs de atribuição e divisão, provar que a edição aparece em **Totais** e que a soma da fatura contabiliza a cobrança uma vez.
 - Verificar o build TypeScript e a jornada na interface com dados fictícios e os quadros pertinentes do canvas.
@@ -101,6 +104,9 @@ Cada regra é provada uma vez, na camada que a executa. O servidor prova cálcul
 | Abas, cartões e vínculos | `filtrar resumo vincular` | `"FiltrarCartoes\|ResumoPessoal\|VincularCartao"` |
 | Importação e estorno | `geral` | `"FaturaApi"` |
 | Entrada, sessão e acessos | `login acessos ver-so-o-que-e-dela ajustar-o-que-e-dela` | `"Login\|Acessos\|FaturaDaConvidada"` |
+| Banco, dois servidores e cópia | - | `"DoisServidores\|CopiaDosDados"` |
+
+Os testes do servidor precisam de um Postgres 18. Eles usam `FINNY_POSTGRES_DE_TESTE` ou, sem essa variável, `Host=127.0.0.1;Port=54329;Username=finny`, e nunca leem o banco do `.env`. O usuário precisa poder criar bancos. Cada execução cria os próprios bancos, com nome iniciado por `finny_teste_`, e os apaga no fim. Uma execução interrompida pode deixar alguns, que podem ser apagados.
 
 Sem argumentos, os dois comandos rodam a suíte completa. A da interface monta o Finny uma vez e usa 5 navegadores. Ela para na 10ª falha.
 

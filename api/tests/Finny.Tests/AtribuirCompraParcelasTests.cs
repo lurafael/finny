@@ -53,9 +53,9 @@ public sealed partial class AtribuirCompraApiTests
         Assert.False(TemAcao(grupo));
 
         var sugestao = Assert.Single(Linhas(fatura), item => item.GetProperty("sugestao").GetBoolean());
-        var ids = (await Ids("Descricao NOT LIKE 'Loja Teste%'")).Append(sugestao.GetProperty("id").GetGuid()).ToArray();
+        var ids = (await Ids("descricao NOT LIKE 'Loja Teste%'")).Append(sugestao.GetProperty("id").GetGuid()).ToArray();
         Assert.Equal(12, ids.Length);
-        var foraDosMeses = Assert.Single(await Ids("Descricao = 'Fatura fechada'"));
+        var foraDosMeses = Assert.Single(await Ids("descricao = 'Fatura fechada'"));
         foreach (var id in ids) await ConferirRecusa(cliente, id, id == foraDosMeses ? HttpStatusCode.NotFound : HttpStatusCode.Conflict);
 
         using var confirmacao = await cliente.PostAsync(
@@ -180,15 +180,5 @@ public sealed partial class AtribuirCompraApiTests
         Assert.Equal(esperado, resposta.StatusCode);
     }
 
-    private async Task<Guid[]> Ids(string filtro)
-    {
-        await using var conexao = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={banco}");
-        await conexao.OpenAsync();
-        await using var comando = conexao.CreateCommand();
-        comando.CommandText = $"SELECT Id FROM lancamentos WHERE {filtro}";
-        await using var leitor = await comando.ExecuteReaderAsync();
-        var ids = new List<Guid>();
-        while (await leitor.ReadAsync()) ids.Add(leitor.GetGuid(0));
-        return [.. ids];
-    }
+    private Task<Guid[]> Ids(string filtro) => banco.Ids(filtro);
 }

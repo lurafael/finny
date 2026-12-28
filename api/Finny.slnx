@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Finny.Api/Finny.Api.csproj" />
     <Project Path="src/Finny.Application/Finny.Application.csproj" />
+    <Project Path="src/Finny.Copia/Finny.Copia.csproj" />
     <Project Path="src/Finny.Domain/Finny.Domain.csproj" />
     <Project Path="src/Finny.Infrastructure/Finny.Infrastructure.csproj" />
   </Folder>

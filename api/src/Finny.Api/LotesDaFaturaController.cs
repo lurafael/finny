@@ -27,7 +27,7 @@ public sealed partial class FaturaController
         pedido = pedido with { ResponsavelId = destino, Nome = nome };
         var leitura = await leituras.ConsultarAsync(conta.Id, cancelamento);
         if (leitura is null) return NotFound();
-        var atualizando = atualizacoes.EmAndamento(conta.Id);
+        var atualizando = await fila.OcupadaAsync(conta.Id, cancelamento);
         var mes = SelecionarLancamentos.Planejar(quem, leitura, pedido, completa: false, atualizando);
         if (mes.Valor is not { } nesteMes) return RecusarLote(mes.Resultado, mes.Motivo);
         var completa = nesteMes.ExigeConfirmacao
@@ -56,7 +56,7 @@ public sealed partial class FaturaController
             return Recusar(("confirmada", "Confirme o alcance da edição."));
         if (LerQuem(responsavelId) is not { } quem) return NotFound();
         return await ResponderLote(quem, comando.OperacaoId, await lotes.GravarLoteAsync(quem, comando, previa,
-            atualizacoes.EmAndamento(conta.Id), cancelamento), mes, cancelamento);
+            await fila.OcupadaAsync(conta.Id, cancelamento), cancelamento), mes, cancelamento);
     }
 
     [HttpPost("/api/faturas/aberta/lancamentos/lote/{id:guid}/desfazer"), Authorize(AutenticacaoDoFinny.ComAlcance)]
@@ -71,7 +71,7 @@ public sealed partial class FaturaController
         [FromQuery, MesValido] string? mes, [FromQuery] Guid? responsavelId, CancellationToken cancelamento)
     {
         if (LerQuem(responsavelId, pedido?.Comprovante) is not { } quem) return NotFound();
-        return await ResponderLote(quem, id, await lotes.DesfazerLoteAsync(quem, id, atualizacoes.EmAndamento(conta.Id), cancelamento), mes, cancelamento);
+        return await ResponderLote(quem, id, await lotes.DesfazerLoteAsync(quem, id, await fila.OcupadaAsync(conta.Id, cancelamento), cancelamento), mes, cancelamento);
     }
 
     private async Task<ActionResult<OperacaoDeParcelas>> ResponderLote(QuemEdita quem, Guid id, RespostaDeParcelas<GravacaoDeParcelas> resposta,

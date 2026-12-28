@@ -15,8 +15,8 @@ namespace Finny.Tests;
 public sealed partial class FaturaApiTests
 {
     private const string Situacoes = """
-        SELECT group_concat(Parcela || '=' || CASE WHEN Calculada = 0 THEN 'banco' ELSE coalesce(Desfecho, FaturaOficial, 'aberta') END, ' ')
-        FROM (SELECT * FROM lancamentos WHERE Parcela IS NOT NULL ORDER BY Parcela)
+        SELECT string_agg((parcela || '=' || CASE WHEN NOT calculada THEN 'banco' ELSE coalesce(desfecho, fatura_oficial, 'aberta') END)::text, ' ')
+        FROM (SELECT * FROM lancamentos WHERE parcela IS NOT NULL ORDER BY parcela)
         """;
     private static readonly string[] ComJaneiroAberto = [Parcela(9, fatura: "dezembro"), Posto()];
     private static readonly string[] ComJaneiroFechado = [Parcela(9, fatura: "dezembro"), Posto(fatura: "janeiro")];
@@ -41,7 +41,7 @@ public sealed partial class FaturaApiTests
         pluggy.Transacoes = [.. ComJaneiroFechado, Parcela(10, fatura: "janeiro")];
         using var enviada = await AtualizarEConsultar(cliente);
         Assert.Equal("9=banco 10=banco 11=aberta 12=aberta", await Escalar(Situacoes));
-        Assert.Equal(id.ToString().ToUpperInvariant(), await Escalar("SELECT upper(Id) FROM lancamentos WHERE Parcela = 10 AND FaturaOficial = 'janeiro'"));
+        Assert.Equal(id.ToString().ToUpperInvariant(), await Escalar("SELECT upper(id::text) FROM lancamentos WHERE parcela = 10 AND fatura_oficial = 'janeiro'"));
     }
 
     [Fact(DisplayName = "FC-16 a compra que o banco deixou de cobrar sai dos meses seguintes e volta com as edições se ele enviar outra parcela")]
@@ -70,8 +70,8 @@ public sealed partial class FaturaApiTests
         Assert.Equal(("2027-02", "50.00"), (retomada.RootElement.GetProperty("vencimento").GetString(), Total(retomada)));
         Assert.Equal("9=banco 10=descartada 11=banco 12=aberta", await Escalar(Situacoes));
         Assert.Equal("2", await Escalar("""
-            SELECT COUNT(*) FROM lancamentos l JOIN atribuicoes_lancamento a ON a.LancamentoId = l.Id
-            WHERE a.ResponsavelId IS NOT NULL AND l.Parcela > 10
+            SELECT COUNT(*) FROM lancamentos l JOIN atribuicoes_lancamento a ON a.lancamento_id = l.id
+            WHERE a.responsavel_id IS NOT NULL AND l.parcela > 10
             """));
 
         async Task<string?> NuloSeVazio(string sql) => await Escalar(sql) is { Length: > 0 } valor ? valor : null;

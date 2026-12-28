@@ -3,6 +3,9 @@ using Finny.Infrastructure;
 
 namespace Finny.Api;
 
+/// <summary>Onde ficam os dados e o segredo que cifra as chaves da sessão. O segredo nunca vai para o banco.</summary>
+internal sealed record ConfiguracaoDoBanco(string Conexao, string SegredoDasChaves);
+
 internal static class ConfiguracaoLocal
 {
     public static ConfiguracaoPluggy Ler(IConfiguration configuracao, string arquivo)
@@ -22,6 +25,16 @@ internal static class ConfiguracaoLocal
         return new(obter("GOOGLE_CLIENT_ID"), obter("GOOGLE_CLIENT_SECRET"), obter("GOOGLE_ADM_SUB"),
             configuracao.GetValue("Finny:PrazoDaTentativa", TimeSpan.FromMinutes(5)),
             configuracao.GetValue("Finny:PrazoDaSessao", TimeSpan.FromHours(8)));
+    }
+
+    public static ConfiguracaoDoBanco LerBanco(IConfiguration configuracao, string arquivo)
+    {
+        var obter = Leitor(configuracao, arquivo, "FINNY_BANCO", "FINNY_SEGREDO_DAS_CHAVES");
+        if (obter("FINNY_BANCO") is not { } conexao || string.IsNullOrWhiteSpace(conexao))
+            throw new InvalidOperationException("Informe em FINNY_BANCO a conexão com o Postgres. O arquivo .env.example mostra como.");
+        if (obter("FINNY_SEGREDO_DAS_CHAVES") is not { Length: >= 32 } segredo)
+            throw new InvalidOperationException("Informe em FINNY_SEGREDO_DAS_CHAVES um segredo com 32 caracteres ou mais.");
+        return new(conexao, segredo);
     }
 
     private static Func<string, string?> Leitor(IConfiguration configuracao, string arquivo, params string[] chaves)

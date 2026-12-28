@@ -11,7 +11,7 @@ public sealed class LimitesDosResponsaveis(BancoFinny banco) : ILimitesDosRespon
         ContaId conta, Guid responsavel, PedidoDeLimites pedido, CancellationToken cancelamento)
     {
         // Com a trava de escrita, nada muda entre conferir a versão e gravar.
-        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        await using var transacao = await banco.ComecarGravacaoAsync(conta, cancelamento);
         var ehVoce = responsavel == Responsavel.Voce.Id;
         if (!ehVoce && !await banco.Responsaveis.AnyAsync(item => item.ContaId == conta.Valor && item.Id == responsavel, cancelamento))
             return new(ResultadoDosLimites.NaoEncontrado);

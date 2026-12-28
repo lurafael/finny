@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 
 namespace Finny.Api.Auth;
 
-/// <summary>Adapta as sessões do SQLite ao contrato de tickets do ASP.NET Core.</summary>
+/// <summary>Adapta as sessões do banco ao contrato de tickets do ASP.NET Core.</summary>
 internal sealed class TicketsNoBanco(IServiceScopeFactory escopos, TimeProvider relogio) : ITicketStore
 {
     public async Task<string> StoreAsync(AuthenticationTicket ticket)

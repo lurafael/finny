@@ -4,9 +4,10 @@ using System.Text.Json;
 using Finny.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+
+using Npgsql;
 
 namespace Finny.Tests;
 
@@ -16,7 +17,7 @@ namespace Finny.Tests;
 /// </summary>
 public sealed partial class FaturaApiTests
 {
-    private const string Meses = "SELECT group_concat(Parcela || '=' || Mes, ' ') FROM (SELECT * FROM lancamentos WHERE Desfecho IS NULL ORDER BY Parcela, Mes)";
+    private const string Meses = "SELECT string_agg((parcela || '=' || mes)::text, ' ') FROM (SELECT * FROM lancamentos WHERE desfecho IS NULL ORDER BY parcela, mes)";
     private const string Aurora = "Loja Aurora 10/12";
 
     [Fact(DisplayName = "FC-08 e FC-12 a compra continua em janeiro sem se distinguir das outras, e repetir a leitura não cria nada")]
@@ -49,7 +50,7 @@ public sealed partial class FaturaApiTests
         using var edicao = await cliente.PostAsJsonAsync($"/api/faturas/aberta/lancamentos/{id}/parcelas",
             new { operacaoId = Guid.NewGuid(), versao = 0, edicao = new { acao = "atribuir", nome = "Gabi" } });
         Assert.Equal(HttpStatusCode.OK, edicao.StatusCode);
-        Assert.Equal("10", await Escalar("SELECT COUNT(*) FROM atribuicoes_lancamento WHERE ResponsavelId IS NOT NULL"));
+        Assert.Equal("10", await Escalar("SELECT COUNT(*) FROM atribuicoes_lancamento WHERE responsavel_id IS NOT NULL"));
     }
 
     [Theory(DisplayName = "FC-11 e FC-13 a parcela do banco assume a linha, mesmo fora da conta, com responsável, divisão e tipo")]
@@ -66,26 +67,26 @@ public sealed partial class FaturaApiTests
         Assert.Equal("1", await Escalar("SELECT COUNT(*) FROM lancamentos"));
         using var gabi = await cliente.PostAsJsonAsync("/api/responsaveis", new { nome = "Gabi" });
         Assert.Equal(HttpStatusCode.OK, gabi.StatusCode);
-        await Escalar("INSERT INTO atribuicoes_lancamento (ContaId, LancamentoId, ResponsavelId, Versao) SELECT l.ContaId, l.Id, r.Id, 3 FROM lancamentos l, responsaveis r");
-        await Escalar("INSERT INTO divisoes_lancamento SELECT ContaId, LancamentoId, ResponsavelId, NULL, 3000, 2000 FROM atribuicoes_lancamento");
-        await Escalar("INSERT INTO tipos_lancamento SELECT ContaId, LancamentoId, 'recorrente', 1 FROM atribuicoes_lancamento");
+        await Escalar("INSERT INTO atribuicoes_lancamento (conta_id, lancamento_id, responsavel_id, versao, oculta_do_total, propria) SELECT l.conta_id, l.id, r.id, 3, FALSE, FALSE FROM lancamentos l, responsaveis r");
+        await Escalar("INSERT INTO divisoes_lancamento SELECT conta_id, lancamento_id, responsavel_id, NULL, 3000, 2000 FROM atribuicoes_lancamento");
+        await Escalar("INSERT INTO tipos_lancamento SELECT conta_id, lancamento_id, 'recorrente', 1 FROM atribuicoes_lancamento");
 
         pluggy.Falha = null;
         using var antes = await AtualizarEConsultar(cliente);
         var id = IdDoLancamento(antes, Aurora);
         Assert.Equal("4", await Escalar(Edicoes("3000", "2000")));
 
-        await Escalar($"UPDATE lancamentos SET Desfecho = {desfecho} WHERE Parcela = 10");
+        await Escalar($"UPDATE lancamentos SET desfecho = {desfecho} WHERE parcela = 10");
         pluggy.Transacoes = [Parcela(9, fatura: "dezembro"), Parcela(10, previsto: Janeiro, valor: "50.01", hora: "09:10:11")];
         using var depois = await AtualizarEConsultar(cliente);
         Assert.Equal(("50.01", id), (Total(depois), IdDoLancamento(depois, Aurora)));
         Assert.Equal("9=2026-12 10=2027-01 11=2027-02 12=2027-03", await Escalar(Meses));
-        Assert.Equal("1", await Escalar(Edicoes("3001", "2000") + " AND l.Referencia = 'aurora-10' AND l.Calculada = 0"));
+        Assert.Equal("1", await Escalar(Edicoes("3001", "2000") + " AND l.Referencia = 'aurora-10' AND NOT l.calculada"));
 
         static string Edicoes(string primeira, string segunda) => $"""
-            SELECT COUNT(*) FROM lancamentos l JOIN atribuicoes_lancamento a ON a.LancamentoId = l.Id AND a.ResponsavelId IS NOT NULL
-            JOIN divisoes_lancamento d ON d.LancamentoId = l.Id AND d.PrimeiraParteCentavos = {primeira} AND d.SegundaParteCentavos = {segunda}
-            JOIN tipos_lancamento t ON t.LancamentoId = l.Id AND t.Tipo = 'recorrente' WHERE 1 = 1
+            SELECT COUNT(*) FROM lancamentos l JOIN atribuicoes_lancamento a ON a.lancamento_id = l.id AND a.responsavel_id IS NOT NULL
+            JOIN divisoes_lancamento d ON d.lancamento_id = l.id AND d.primeira_parte_centavos = {primeira} AND d.segunda_parte_centavos = {segunda}
+            JOIN tipos_lancamento t ON t.lancamento_id = l.id AND t.tipo = 'recorrente' WHERE 1 = 1
             """;
     }
 
@@ -116,7 +117,7 @@ public sealed partial class FaturaApiTests
         pluggy.Transacoes = [.. pluggy.Transacoes, estorno];
         using var suspensa = await AtualizarEConsultar(cliente);
         Assert.Equal("100.00", Total(suspensa));
-        await Escalar("DELETE FROM lancamentos WHERE Referencia = 'estorno'");
+        await Escalar("DELETE FROM lancamentos WHERE referencia = 'estorno'");
         pluggy.Transacoes = pluggy.Transacoes[..^1];
         using var devolta = await AtualizarEConsultar(cliente);
         Assert.Equal(IdDoLancamento(antes, Aurora), IdDoLancamento(devolta, Aurora));
@@ -138,7 +139,7 @@ public sealed partial class FaturaApiTests
         pluggy.Transacoes = [.. pluggy.Transacoes, Parcela(10, previsto: Janeiro, valor: "51", hora: "15:30:55")];
         using var recebida = await AtualizarEConsultar(cliente);
         Assert.Equal("71.00", Total(recebida));
-        Assert.Equal(primeira.ToString().ToUpperInvariant(), await Escalar("SELECT upper(Id) FROM lancamentos WHERE Referencia = 'aurora-10'"));
+        Assert.Equal(primeira.ToString().ToUpperInvariant(), await Escalar("SELECT upper(id::text) FROM lancamentos WHERE referencia = 'aurora-10'"));
     }
 
     [Fact(DisplayName = "FC-12 duas atualizações ao mesmo tempo gravam uma calculada por número, e o banco de dados recusa a segunda")]
@@ -151,8 +152,8 @@ public sealed partial class FaturaApiTests
         using var segundo = outro.CreateClient();
         await Task.WhenAll(AtualizarEConsultar(cliente), AtualizarEConsultar(segundo));
         Assert.Equal("9=2026-12 10=2027-01 11=2027-02 12=2027-03", await Escalar(Meses));
-        var erro = await Assert.ThrowsAsync<SqliteException>(() => Escalar("UPDATE lancamentos SET Parcela = 11 WHERE Parcela = 10"));
-        Assert.Contains("UNIQUE", erro.Message);
+        var erro = await Assert.ThrowsAsync<PostgresException>(() => Escalar("UPDATE lancamentos SET parcela = 11 WHERE parcela = 10"));
+        Assert.Equal(PostgresErrorCodes.UniqueViolation, erro.SqlState);
     }
 
     [Theory(DisplayName = "FC-14 a leitura incompleta conserva as calculadas e não cria nem encerra nenhuma")]
@@ -170,7 +171,7 @@ public sealed partial class FaturaApiTests
         using var parcial = await AtualizarEConsultar(cliente);
         Assert.Equal(("50.01", IdDoLancamento(antes, Aurora)), (Total(parcial), IdDoLancamento(parcial, Aurora)));
         Assert.Equal("5", await Escalar("SELECT COUNT(*) FROM lancamentos"));
-        Assert.Equal("2", await Escalar("SELECT COUNT(*) FROM lancamentos WHERE Calculada = 1 AND Desfecho IS NULL"));
+        Assert.Equal("2", await Escalar("SELECT COUNT(*) FROM lancamentos WHERE calculada AND desfecho IS NULL"));
     }
 
     [Fact(DisplayName = "FC-15 passados 10 dias do vencimento, janeiro só com calculadas dá lugar a fevereiro")]
@@ -234,7 +235,7 @@ public sealed partial class FaturaApiTests
         Assert.Equal("50.00", Total(final));
     }
 
-    private const string Abertos = "SELECT group_concat(Mes, ' ') FROM (SELECT DISTINCT Mes FROM ciclos_cartao WHERE Aberto ORDER BY Mes)";
+    private const string Abertos = "SELECT string_agg((mes)::text, ' ') FROM (SELECT DISTINCT mes FROM ciclos_cartao WHERE aberto ORDER BY mes)";
 
     private WebApplicationFactory<Program> HostEm(PluggyFicticia pluggy, RelogioFixo? relogio = null, string? conexao = null) =>
         Host(ContaLocal, origem: Origem(pluggy, conexao ?? "item")).WithWebHostBuilder(builder => builder.ConfigureServices(services =>

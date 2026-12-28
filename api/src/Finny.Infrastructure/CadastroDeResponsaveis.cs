@@ -10,7 +10,7 @@ public sealed class CadastroDeResponsaveis(BancoFinny banco) : ICadastroDeRespon
     public async Task<GravacaoDoResponsavel> CadastrarAsync(ContaId conta, string nome, CancellationToken cancelamento)
     {
         // Com a trava de escrita, dois pedidos simultâneos não cadastram o mesmo nome.
-        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        await using var transacao = await banco.ComecarGravacaoAsync(conta, cancelamento);
         // A conta só existe depois da primeira leitura.
         if (!await banco.Contas.AnyAsync(item => item.Id == conta.Valor, cancelamento)) return new(ResultadoDaAtribuicao.NaoEncontrada);
         var nomes = await banco.Responsaveis.Where(item => item.ContaId == conta.Valor).Select(item => item.Nome).ToListAsync(cancelamento);

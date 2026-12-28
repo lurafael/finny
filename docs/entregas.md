@@ -238,9 +238,8 @@ GOOGLE_ADM_SUB=
 | --- | --- |
 | `Finny__PrazoDaTentativa` | `00:05:00` |
 | `Finny__PrazoDaSessao` | `08:00:00`, sem renovação por uso |
-| `Finny__Chaves` | `dados/chaves` |
 
-As sessões ficam em `dados/finny.db`. Para que continuem válidas depois de um reinício, conserve o banco e o diretório de chaves. No Windows, o DPAPI protege as chaves em repouso para o usuário que executa o servidor. Em outro sistema, a proteção do diretório faz parte do deploy.
+Desde a [S4a da Spec 09](#s4a--trocar-o-banco), as sessões e as chaves ficam no Postgres. As chaves são cifradas com `FINNY_SEGREDO_DAS_CHAVES`, que fica só no `.env`. Para que as sessões continuem válidas depois de um reinício, conserve o banco e esse segredo.
 
 ### Janela do Google
 
@@ -941,3 +940,25 @@ Implementada em 28/12/2026 na branch local `feat/spec-09-s3-ajustar-o-que-e-dela
 **Verificação.** Passaram 657 testes do servidor e 318 da interface, com dados fictícios, além da checagem TypeScript e do pacote da web. A conta da pessoa foi percorrida no Chrome com o servidor, o SQLite e um banco e um Google fictícios, em 1280 × 900 e 375 × 812: passar uma compra e um Pix para Lucas, desfazer os dois, receber a recusa dos próximos meses e salvar um limite.
 
 **Leitura do código.** Comece por [EdicaoDaFatura.cs](../api/src/Finny.Api/EdicaoDaFatura.cs), que lê quem edita e devolve a aba dela. A regra principal, o que ela pode mudar, é `AlcanceDaEdicao`, em [QuemEdita.cs](../api/src/Finny.Application/QuemEdita.cs). [EdicaoComAlcance.cs](../api/src/Finny.Infrastructure/EdicaoComAlcance.cs) a aplica antes de gravar, e [ComprovantesDoDesfazer.cs](../api/src/Finny.Api/ComprovantesDoDesfazer.cs) assina o **Desfazer**. Verifique em [EdicaoDaConvidadaTests.cs](../api/tests/Finny.Tests/EdicaoDaConvidadaTests.cs). Na tela, o aviso do que saiu da aba está em `confirmarSaida`, de [useAtribuicoes.ts](../web/src/features/geral/useAtribuicoes.ts), e as Configurações dela, em [ConfiguracoesDaConvidada.tsx](../web/src/features/configuracoes/ConfiguracoesDaConvidada.tsx), com os testes em [ajustar-o-que-e-dela.spec.ts](../web/tests/ajustar-o-que-e-dela.spec.ts).
+
+### S4a · Trocar o banco
+
+Critérios 30 a 34 da [S4](../.specs/features/compartilhar-leitura/plan.md#s4-publicar-na-vercel-com-o-banco-no-neon), implementados em 28/12/2026 na branch local `feat/spec-09-s4-publicar`, só com dados fictícios. O banco real não foi aberto nem copiado, e nada foi publicado.
+
+- **Banco.** O Finny passou do SQLite para o Postgres. Ele guarda também as sessões, os logins em andamento e as chaves da sessão, cifradas por um segredo que fica fora do banco. As telas e a API não mudaram.
+- **Dois servidores.** As gravações e as atualizações da Pluggy entram em fila no próprio banco. O login, a sessão e o **Desfazer** continuam valendo quando outro servidor assume.
+- **Cópia.** Um comando leva os dados do arquivo antigo, aberto só para leitura. Ele compara cada linha e os totais de cada mês por pessoa e por cartão. Qualquer diferença desfaz a cópia inteira.
+
+**Antes de usar.** Esta versão não abre `dados/finny.db`. Sem `FINNY_BANCO` e `FINNY_SEGREDO_DAS_CHAVES` no `.env`, o servidor para e diz qual falta. Até a S4b, use a `main` para ver a fatura real e não integre esta branch, porque os dados reais ainda não foram levados.
+
+**Como copiar, quando chegar a hora.** Com o Finny fechado e `FINNY_BANCO` apontando para um banco vazio:
+
+```powershell
+dotnet run --project api/src/Finny.Copia -- dados/finny.db
+```
+
+As sessões são copiadas, mas as chaves antigas não, porque só este computador as abre. Cada pessoa entra de novo uma vez.
+
+**Verificação.** Passaram 670 testes do servidor, em um Postgres 18 local, e 318 da interface, além da checagem TypeScript. O contrato da API é igual. O comando de cópia e dois servidores reais também foram abertos sobre o mesmo banco fictício. O Neon não foi testado. Saíram seis testes que voltavam o SQLite a uma migração antiga e um caso de centavo fracionado, que o tipo inteiro do Postgres já recusa. A cópia é provada a partir de um `finny.db` fictício, criado pela última versão com SQLite.
+
+**Leitura do código.** Comece por `ComecarGravacaoAsync`, em [BancoFinny.cs](../api/src/Finny.Infrastructure/BancoFinny.cs), a regra que põe as gravações em fila. A vez de atualizar está em [FilaDeAtualizacoes.cs](../api/src/Finny.Infrastructure/FilaDeAtualizacoes.cs), as chaves cifradas em [ChavesNoBanco.cs](../api/src/Finny.Api/Auth/ChavesNoBanco.cs) e a cópia em [CopiaDosDados.cs](../api/src/Finny.Copia/CopiaDosDados.cs). Verifique em [AtribuirCompraDoisServidoresTests.cs](../api/tests/Finny.Tests/AtribuirCompraDoisServidoresTests.cs), [LoginDoisServidoresTests.cs](../api/tests/Finny.Tests/LoginDoisServidoresTests.cs) e [CopiaDosDadosTests.cs](../api/tests/Finny.Tests/CopiaDosDadosTests.cs).

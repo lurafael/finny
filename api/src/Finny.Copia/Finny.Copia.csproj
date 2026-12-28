@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Finny.Api/Finny.Api.csproj" />
+    <!-- Só a cópia lê o banco antigo. O servidor não leva o SQLite. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
+    <InternalsVisibleTo Include="Finny.Tests" />
+  </ItemGroup>
+</Project>

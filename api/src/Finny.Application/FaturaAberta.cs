@@ -463,12 +463,16 @@ public sealed class ConsultarFaturas(ILeiturasFatura leituras)
 }
 
 public sealed class ImportarCobrancas(
-    IOrigemCobrancas origem, ILeiturasFatura leituras, ConsultarFaturas consultar, TimeProvider relogio)
+    IOrigemCobrancas origem, ILeiturasFatura leituras, IFilaDeAtualizacoes fila, ConsultarFaturas consultar, TimeProvider relogio)
 {
     public async Task<FaturaAberta> ExecutarAsync(ContaId conta, CancellationToken cancelamento)
     {
-        var leitura = await origem.LerAsync(cancelamento);
-        await leituras.GravarAsync(conta, leitura, relogio.GetUtcNow(), cancelamento);
+        await using var vez = await fila.EntrarAsync(conta, cancelamento);
+        if (!vez.JaAtualizada)
+        {
+            var leitura = await origem.LerAsync(cancelamento);
+            await leituras.GravarAsync(conta, leitura, relogio.GetUtcNow(), cancelamento);
+        }
         return await consultar.ExecutarAsync(conta, cancelamento);
     }
 }

@@ -10,7 +10,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -23,7 +22,7 @@ public sealed partial class AcessosApiTests : IDisposable
     private const string Adm = "sub-da-adm";
     private const string ContaDaGabi = "sub-da-gabi";
     private const string Email = "gabi@exemplo.com";
-    private readonly string banco = Path.Combine(Path.GetTempPath(), $"finny-acessos-{Guid.NewGuid():N}.db");
+    private readonly BancoDeTeste banco = new();
     private readonly ProvedorDeTeste google = new();
     private readonly LogDeTeste log = new();
 
@@ -402,8 +401,7 @@ public sealed partial class AcessosApiTests : IDisposable
 
     private WebApplicationFactory<Program> Host(IOrigemCobrancas? origem = null, TimeProvider? relogio = null) => new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
     {
-        builder.UseSetting("Finny:Banco", banco);
-        builder.UseSetting("Finny:Chaves", banco + "-chaves");
+        builder.UseSetting("FINNY_BANCO", banco.Conexao);
         builder.UseSetting("GOOGLE_CLIENT_ID", ProvedorDeTeste.ClientId);
         builder.UseSetting("GOOGLE_CLIENT_SECRET", "segredo-de-teste");
         builder.UseSetting("GOOGLE_ADM_SUB", Adm);
@@ -417,12 +415,7 @@ public sealed partial class AcessosApiTests : IDisposable
         });
     });
 
-    public void Dispose()
-    {
-        SqliteConnection.ClearAllPools();
-        foreach (var arquivo in new[] { banco, banco + "-wal", banco + "-shm" }) File.Delete(arquivo);
-        if (Directory.Exists(banco + "-chaves")) Directory.Delete(banco + "-chaves", recursive: true);
-    }
+    public void Dispose() => banco.Dispose();
 
     private sealed class OrigemVazia : IOrigemCobrancas
     {
