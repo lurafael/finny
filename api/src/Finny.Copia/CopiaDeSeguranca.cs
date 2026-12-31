@@ -21,6 +21,7 @@ internal static class CopiaDeSeguranca
         if (File.Exists(arquivo)) throw new CopiaRecusada("Já existe uma cópia com esse nome.");
         // Um retrato só: uma edição durante a cópia não a deixa pela metade.
         await using var transacao = await banco.Database.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead, cancelamento);
+        await EscreverHorariosEmUtcAsync(banco, cancelamento);
         var conexao = (NpgsqlConnection)banco.Database.GetDbConnection();
         var versao = (await banco.Database.GetAppliedMigrationsAsync(cancelamento)).Order(StringComparer.Ordinal).LastOrDefault()
             ?? throw new CopiaRecusada("Este banco não tem os dados do Finny.");
@@ -58,6 +59,7 @@ internal static class CopiaDeSeguranca
         await vazio.GetService<IMigrator>().MigrateAsync(versao, cancelamento);
 
         await using var transacao = await vazio.EntrarNaFilaAsync("copia", cancelamento);
+        await EscreverHorariosEmUtcAsync(vazio, cancelamento);
         var conexao = (NpgsqlConnection)vazio.Database.GetDbConnection();
         var tabelas = await TabelasAsync(conexao, cancelamento);
         if (!tabelas.Order().SequenceEqual(zip.Entries.Select(item => item.FullName).Where(nome => nome != Versao).Order()))
@@ -80,6 +82,10 @@ internal static class CopiaDeSeguranca
         await transacao.CommitAsync(cancelamento);
         return linhas;
     }
+
+    /// <summary>O mesmo instante teria outro texto em um servidor com outro fuso, e a conferência falharia.</summary>
+    private static Task EscreverHorariosEmUtcAsync(BancoFinny banco, CancellationToken cancelamento) =>
+        banco.Database.ExecuteSqlRawAsync("SET LOCAL TimeZone = 'UTC'; SET LOCAL DateStyle = 'ISO, YMD'", cancelamento);
 
     private static string[] Linhas(string conteudo) =>
         [.. conteudo.Split('\n', StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.Ordinal)];

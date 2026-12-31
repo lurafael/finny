@@ -88,7 +88,8 @@ public sealed class CopiaDosDadosTests : IDisposable
         using var outro = new BancoDeTeste();
         try
         {
-            await using var origem = Abrir(banco);
+            // O Neon responde em UTC, e o banco deste computador, no horário de Brasília.
+            await using var origem = Abrir(banco, "UTC");
             var guardadas = await CopiaDeSeguranca.GuardarAsync(origem, arquivo, CancellationToken.None);
             Assert.Equal(22, guardadas.Count);
             Assert.Equal(16, guardadas["lancamentos"]);
@@ -99,7 +100,7 @@ public sealed class CopiaDosDadosTests : IDisposable
             Assert.Equal(0, await outro.Contar("lancamentos"));
             await outro.PararDeFalhar();
 
-            await using (var destino = Abrir(outro))
+            await using (var destino = Abrir(outro, "America/Sao_Paulo"))
                 Assert.Equal(guardadas, await CopiaDeSeguranca.VoltarAsync(arquivo, destino, CancellationToken.None));
             const string tudo = "SELECT string_agg(l::text, '|' ORDER BY id) FROM lancamentos l";
             Assert.Equal(await banco.Escalar(tudo), await outro.Escalar(tudo));
@@ -114,7 +115,8 @@ public sealed class CopiaDosDadosTests : IDisposable
         }
     }
 
-    private static BancoFinny Abrir(BancoDeTeste banco) => new(new DbContextOptionsBuilder<BancoFinny>().UseNpgsql(banco.Conexao).Options);
+    private static BancoFinny Abrir(BancoDeTeste banco, string? fuso = null) => new(new DbContextOptionsBuilder<BancoFinny>()
+        .UseNpgsql(new Npgsql.NpgsqlConnectionStringBuilder(banco.Conexao) { Timezone = fuso }.ToString()).Options);
 
     private async Task<ResultadoDaCopia> Copiar()
     {

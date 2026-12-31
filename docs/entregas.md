@@ -965,7 +965,7 @@ As sessões são copiadas, mas as chaves antigas não, porque só este computado
 
 ### S4b · Publicar
 
-Critérios 25 e 35 a 39 da [S4](../.specs/features/compartilhar-leitura/plan.md#s4-publicar-na-vercel-com-o-banco-no-neon), liberados pelo usuário em 28/12/2026, “pode fazer mas quero todos os meus dados atuais la”. O código está pronto na branch local `feat/spec-09-s4-publicar`. **Ainda não foi publicado.** Faltam as contas, a cópia dos dados para o Neon e o merge.
+Critérios 25 e 35 a 39 da [S4](../.specs/features/compartilhar-leitura/plan.md#s4-publicar-na-vercel-com-o-banco-no-neon), liberados pelo usuário em 28/12/2026, “pode fazer mas quero todos os meus dados atuais la”. O código está pronto na branch local `feat/spec-09-s4-publicar`. **Ainda não foi publicado.** Os dados reais foram levados para o Neon em 31/12/2026. Faltam o projeto na Vercel e o merge.
 
 - **Endereço.** Com `FINNY_ENDERECO`, o servidor só atende nesse endereço, em HTTPS. Sem essa variável, ele só atende neste computador.
 - **Banco.** A conexão com o Neon é sempre cifrada e confere o certificado. Depois de uma pausa, o Finny troca as conexões que o banco fechou ao dormir.
@@ -1012,7 +1012,9 @@ dotnet run --project api/src/Finny.Copia -- guardar
 dotnet run --project api/src/Finny.Copia -- voltar dados/copias/ARQUIVO.zip
 ```
 
-**Verificação.** Passaram 683 testes do servidor e 318 da interface. A versão publicada foi montada nas mesmas pastas da imagem e aberta neste computador com um banco fictício. Ela abriu em cerca de 2 segundos, recusou outro endereço e não registrou valores. A cópia foi ensaiada com o `dados/finny.db` real em um Postgres temporário deste computador, já apagado. Entraram 3.148 lançamentos, com os totais de 35 meses iguais, e o arquivo não mudou. O backup e a volta também passaram com esse volume. O ensaio achou uma diferença de arredondamento no horário da última leitura, corrigida e coberta por teste. **Não foram testados** a montagem da imagem, porque não há Docker aqui, a Vercel e o Neon.
+**Verificação.** Passaram 683 testes do servidor e 318 da interface. A versão publicada foi montada nas mesmas pastas da imagem e aberta neste computador com um banco fictício. Ela abriu em cerca de 2 segundos, recusou outro endereço e não registrou valores. A cópia foi ensaiada com o `dados/finny.db` real em um Postgres temporário deste computador, já apagado. Entraram 3.148 lançamentos, com os totais de 35 meses iguais, e o arquivo não mudou. O backup e a volta também passaram com esse volume. O ensaio achou uma diferença de arredondamento no horário da última leitura, corrigida e coberta por teste. **Não foram testados** a montagem da imagem, porque não há Docker aqui, e a Vercel.
+
+**Dados no Neon.** Em 31/12/2026, com a autorização do usuário e o Finny fechado, os 3.148 lançamentos foram para o projeto `finny`, em São Paulo, com Postgres 18. Todas as linhas e os totais de 35 meses ficaram iguais, e o `dados/finny.db` não mudou. O primeiro backup está em `dados/copias/`, e a volta dele em um banco temporário deste computador bateu com o Neon. O teste achou um defeito na volta entre servidores com fusos diferentes, corrigido e coberto por teste. Em uma ramificação de teste do Neon, já apagada, o servidor funcionou com dados fictícios. Depois de o banco dormir, o primeiro pedido respondeu em 0,9 segundo. O que for mudado no Finny local depois da cópia não está no Neon. Se isso acontecer antes da publicação, a cópia precisa ser refeita.
 
 **Limites conhecidos.** O contêiner na Vercel ainda é beta. O arquivo de backup não é cifrado.
 
