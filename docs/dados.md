@@ -2,20 +2,20 @@
 
 [Índice do Finny](../README.md) · [Domínio](dominio.md) · [Arquitetura](arquitetura.md)
 
-SQLite guarda os dados normalizados da Pluggy, a situação da leitura e as edições financeiras. O servidor consulta o banco e devolve à tela os dados prontos para exibição pela API. O modelo distingue a conta do Finny, a conexão bancária, a conta de crédito e o cartão. Isso permite que um cartão principal e um adicional compartilhem a fatura da mesma conta de crédito e mantenham seus próprios lançamentos e subtotais.
+O Postgres guarda os dados normalizados da Pluggy, a situação da leitura e as edições financeiras. O servidor consulta o banco e devolve à tela os dados prontos para exibição pela API. O modelo distingue a conta do Finny, a conexão bancária, a conta de crédito e o cartão. Isso permite que um cartão principal e um adicional compartilhem a fatura da mesma conta de crédito e mantenham seus próprios lançamentos e subtotais.
 
 ## Tipos e convenções
 
 | Dado | Representação |
 | --- | --- |
 | Identidade interna | UUID, com identificadores tipados no domínio. A referência externa fica ao lado do ID interno. |
-| Dinheiro | `INTEGER` em centavos no SQLite. No domínio, `ValorMonetario` encapsula o valor. As consultas somam centavos e a API formata a saída. |
+| Dinheiro | `bigint` em centavos no Postgres. No domínio, `ValorMonetario` encapsula o valor. As consultas somam centavos e a API formata a saída. |
 | Data da compra e vencimento conhecido | Data civil em `AAAA-MM-DD`. |
 | Mês de vencimento | `PeriodoMensal` em `AAAA-MM`. Um ciclo previsto pode existir antes de haver uma data civil confirmada. |
 | Instantes técnicos | Milissegundos UTC. Data de atualização da origem, instante da tentativa e instante da última leitura útil representam fatos distintos. |
 | Concorrência | `versao` inteira, atualizada pela aplicação nas entidades que recebem alterações concorrentes. |
 
-O SQLite mantém o dinheiro exato em centavos. Datas civis e instantes em formatos distintos preservam a diferença entre o dia bancário e o momento da sincronização. As migrações são versionadas com EF Core. Algumas alterações de esquema exigem reconstruir tabelas, por isso a migração sobre dados reais é precedida de uma cópia local. [Limitações do SQLite no EF Core](https://learn.microsoft.com/en-us/ef/core/providers/sqlite/limitations)
+O Postgres mantém o dinheiro exato em centavos. Datas civis e instantes em formatos distintos preservam a diferença entre o dia bancário e o momento da sincronização. As migrações são versionadas com EF Core. Na [troca do SQLite pelo Postgres](entregas.md#s4a--trocar-o-banco), as migrações antigas deram lugar a um esquema inicial único. O texto é comparado byte a byte, para a ordem não depender do idioma do servidor. Antes de uma migração sobre dados reais, faça uma cópia do banco.
 
 ## Esquema relacional inicial
 

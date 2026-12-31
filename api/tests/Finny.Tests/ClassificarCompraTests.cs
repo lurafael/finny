@@ -5,7 +5,6 @@ using Finny.Application;
 using Finny.Domain;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -20,7 +19,7 @@ public sealed class ClassificarCompraTests : IDisposable
     private static readonly Guid ContaLocal = Guid.Parse("8adfc530-38ad-408a-bd09-a936722277d2");
     private static readonly Guid Você = Guid.Empty;
     private static readonly Guid Gabi = Guid.Parse("a0000000-38ad-408a-bd09-a936722277d2");
-    private readonly string banco = Path.Combine(Path.GetTempPath(), $"finny-classificar-{Guid.NewGuid():N}.db");
+    private readonly BancoDeTeste banco = new();
     private readonly OrigemDeTeste origem = new();
 
     [Fact(DisplayName = "TIPO-02 TIPO-04 grava só a ocorrência escolhida e conserva a escolha ao reiniciar e atualizar")]
@@ -108,28 +107,6 @@ public sealed class ClassificarCompraTests : IDisposable
         Assert.Equal(linhaAntes.GetProperty("divisao").GetProperty("partes").GetRawText(), linhaDepois.GetProperty("divisao").GetProperty("partes").GetRawText());
         Assert.Equal(1, linhaDepois.GetProperty("divisao").GetProperty("versao").GetInt32());
         Assert.Equal("Parcelados e recorrentes", linhaDepois.GetProperty("divisao").GetProperty("categoria").GetString());
-    }
-
-    [Fact(DisplayName = "TIPO-04 o banco da Spec 07 abre com as compras em Compra do mês e as edições anteriores")]
-    public async Task MigrarBancoAnterior()
-    {
-        await using (var host = Host())
-        {
-            using var cliente = host.CreateClient();
-            await Importar(cliente);
-            await CadastrarGabi();
-            using var atribuida = await cliente.PostAsJsonAsync($"{Geral}/lancamentos/{Id(await Ler(cliente), "Academia", "2345")}/atribuicao",
-                new { responsavelId = Gabi, versao = 0 });
-            Assert.Equal(HttpStatusCode.OK, atribuida.StatusCode);
-        }
-        await Executar("DROP TABLE tipos_lancamento; DELETE FROM __EFMigrationsHistory WHERE MigrationId = '202612220013_TiposDeLancamento'");
-
-        await using var novo = Host();
-        using var reaberto = novo.CreateClient();
-        var fatura = await Ler(reaberto);
-        Assert.Contains(("Gabi", "100.00"), Totais(fatura));
-        Assert.All(Linhas(fatura).Where(linha => linha.Versao is not null), linha => Assert.Equal(("Compra do mês", 0), (linha.Tipo, linha.Versao)));
-        await Classificar(reaberto, Id(fatura, "Academia", "2345"), "recorrente", 0);
     }
 
     [Fact(DisplayName = "TIPO-05 só a compra avulsa de um mês que abre aceita a troca, inclusive a informada como 1/1")]
@@ -222,7 +199,7 @@ public sealed class ClassificarCompraTests : IDisposable
         var respostas = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => Tentar(cliente, academia, "recorrente", 0)));
         Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict, HttpStatusCode.Conflict, HttpStatusCode.Conflict], respostas.Order());
 
-        await Executar("CREATE TRIGGER falhar BEFORE UPDATE ON tipos_lancamento BEGIN SELECT RAISE(ABORT, 'falha de teste'); END");
+        await banco.Falhar("UPDATE", "tipos_lancamento");
         Assert.Equal(HttpStatusCode.InternalServerError, await Tentar(cliente, academia, "compra-do-mes", 1));
         Assert.Contains(("Academia", "Recorrente", 1), Linhas(await Ler(cliente)));
     }
@@ -297,29 +274,16 @@ public sealed class ClassificarCompraTests : IDisposable
         .Single(item => item.GetProperty("responsavel").GetProperty("nome").GetString() == pessoa).GetProperty("categorias").EnumerateArray()
         .Single(item => item.GetProperty("nome").GetString() == categoria).GetProperty("valor"))!, System.Globalization.CultureInfo.InvariantCulture);
 
-    // O provedor do SQLite grava os identificadores em maiúsculas.
-    private Task CadastrarGabi() => Executar(
+    private Task CadastrarGabi() => banco.Executar(
         $"INSERT INTO responsaveis VALUES ('{ContaLocal.ToString().ToUpperInvariant()}', '{Gabi.ToString().ToUpperInvariant()}', 'Gabi', 'GABI')");
-    private Task Executar(string sql) => NoBanco(async comando => { await comando.ExecuteNonQueryAsync(); return 0; }, sql);
-    private Task<long> Contar() => NoBanco(async comando => (long)(await comando.ExecuteScalarAsync())!, "SELECT COUNT(*) FROM tipos_lancamento");
-    private Task<Guid> IdNoBanco(string descricao) => NoBanco(
-        async comando => Guid.Parse((string)(await comando.ExecuteScalarAsync())!), $"SELECT Id FROM lancamentos WHERE Descricao = '{descricao}'");
-
-    private async Task<T> NoBanco<T>(Func<SqliteCommand, Task<T>> usar, string sql)
-    {
-        await using var conexao = new SqliteConnection($"Data Source={banco}");
-        await conexao.OpenAsync();
-        await using var comando = conexao.CreateCommand();
-        comando.CommandText = sql;
-        return await usar(comando);
-    }
+    private Task<long> Contar() => banco.Contar("tipos_lancamento");
+    private async Task<Guid> IdNoBanco(string descricao) => Assert.Single(await banco.Ids($"descricao = '{descricao}'"));
 
     private WebApplicationFactory<Program> Host(Action<IServiceCollection>? configurar = null, Guid? conta = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
-            builder.UseSetting("Finny:Banco", banco);
+            builder.UseSetting("FINNY_BANCO", banco.Conexao);
             builder.UseSetting("Finny:Conta", (conta ?? ContaLocal).ToString());
-            builder.UseSetting("Finny:Chaves", banco + "-chaves");
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<IOrigemCobrancas>();
@@ -331,12 +295,7 @@ public sealed class ClassificarCompraTests : IDisposable
     private static CobrancaBancaria Compra(string descricao, long centavos) => new(
         "item", "Itaú", descricao, null, "2345", null, descricao, new(2026, 12, 15), centavos, Natureza.Compra, "2026-12", null, null, null, null);
 
-    public void Dispose()
-    {
-        SqliteConnection.ClearAllPools();
-        foreach (var arquivo in new[] { banco, banco + "-wal", banco + "-shm" }) File.Delete(arquivo);
-        if (Directory.Exists(banco + "-chaves")) Directory.Delete(banco + "-chaves", recursive: true);
-    }
+    public void Dispose() => banco.Dispose();
 
     private sealed class OrigemDeTeste : IOrigemCobrancas
     {

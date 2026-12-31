@@ -167,13 +167,28 @@ Até a S2, a pessoa liberada vê uma tela sem valores. Assim, a S1 não expõe n
    - o mesmo Pix, ela troca **Recorrente** por **Compra do mês** -> 409
    - Pix mensal todo da Gabi -> ela muda e encerra como hoje
 
-### S4: Publicar
+### S4: Publicar na Vercel, com o banco no Neon
 
-**Acceptance Criteria**
+**Situação:** critérios aprovados pelo usuário em 28/12/2026, “Faça a etapa 1 e depois pare: S4a”. Ele escolheu a Vercel com o Neon (AD-111). A S4a foi [implementada](../../../docs/entregas.md#s4a--trocar-o-banco) em 28/12/2026 com dados fictícios. A S4b foi liberada no mesmo dia, “pode fazer mas quero todos os meus dados atuais la”, e tem o [código pronto](../../../docs/entregas.md#s4b--publicar). Os dados reais foram levados para o Neon em 31/12/2026. O projeto na Vercel está criado, com as variáveis, e ligado ao GitHub. Faltam o merge, que publica, e a conferência no endereço.
 
-25. WHEN alguém abre o endereço publicado THEN o Finny SHALL responder em HTTPS, com a sessão, o banco e as credenciais protegidos. Quando qualquer conta Google puder entrar, decidir como limitar a lista de quem já entrou (critério 26). Os critérios desta fatia serão escritos depois da escolha da hospedagem, antes de qualquer deploy.
+A tela em React e o servidor em .NET continuam como são, no mesmo contêiner. O SQLite dá lugar ao Postgres, porque a Vercel não guarda arquivos. Nenhuma função muda de comportamento.
 
-Já se sabe que a publicação mexe em três pontos: `Program.cs` só atende localhost, as chaves da sessão usam a proteção do Windows (DPAPI), e o endereço de retorno do Google precisa ser cadastrado.
+**Acceptance Criteria · S4a, trocar o banco**
+
+30. O Finny SHALL guardar no Postgres tudo o que hoje fica em `dados/`: lançamentos, edições, limites, acessos, sessões e as chaves que protegem a sessão. As chaves SHALL ficar cifradas por um segredo que não está no banco.
+31. WHEN duas gravações chegam ao mesmo tempo THEN o Finny SHALL aplicar uma de cada vez, como hoje, mesmo com dois servidores abertos. IF a segunda partiu de uma versão antiga THEN SHALL responder 409 e não gravar nada.
+32. WHEN duas pessoas atualizam os dados do banco ao mesmo tempo THEN o Finny SHALL fazer uma atualização por vez, sem lançamento repetido.
+33. WHEN o servidor desliga ou outro assume THEN a sessão, a entrada com o Google já iniciada e o **Desfazer** dentro dos 10 minutos SHALL continuar valendo.
+34. WHEN os dados são levados do SQLite THEN a contagem de cada tabela e o total de cada mês, por pessoa e por cartão, SHALL ser iguais nos dois bancos. IF algo difere THEN a cópia SHALL falhar inteira. O arquivo `dados/finny.db` SHALL NOT ser alterado.
+
+**Acceptance Criteria · S4b, publicar**
+
+25. WHEN alguém abre o endereço publicado THEN o Finny SHALL responder em HTTPS, com a sessão, o banco e as credenciais protegidos. O servidor SHALL aceitar só o endereço publicado e o local, e SHALL NOT mostrar credenciais, e-mails nem valores nos logs.
+35. O app do Google SHALL continuar em teste, só com as contas que o usuário incluir. Assim, um desconhecido não entra na lista de quem já entrou (critério 26).
+36. WHEN o endereço abre depois de um tempo parado THEN a tela SHALL abrir sem erro, mesmo que demore.
+37. O endereço de produção SHALL ser o único com acesso ao banco real. As prévias da Vercel ficam desligadas.
+38. O Finny SHALL ter uma cópia do banco guardada fora do Neon antes da publicação e um comando para o usuário repeti-la quando quiser. A volta a partir da cópia SHALL ser testada com dados fictícios.
+39. WHEN a versão publicada passa a valer THEN o Neon SHALL ser o único banco em uso. O SQLite fica só como cópia, para não haver duas faturas diferentes.
 
 ## Surface
 
@@ -201,6 +216,9 @@ Mover cartão continua só da ADM, com 403 para a convidada.
 | 2. Comprovante do desfazer | Texto assinado por `IDataProtector`, com propósito `Finny.Desfazer.v1`: operação, gastos e repetições que ela gravou com as versões, `sub` e validade de 10 minutos. Segue o padrão de `Finny.PreviaDoLote.v1` | Guardar o autor em cada gasto: daria acesso permanente a um gasto que já é de outra pessoa |
 | 3. Contas que já entraram | `contas_que_entraram(id, conta_id, sub, email)`, com `email` normalizado, único com `conta_id`, e `sub` único com `conta_id`. A linha nasce ou muda em cada entrada de quem não é a ADM. Se o e-mail muda de conta, fica só a mais recente | Tirar a lista das sessões abertas: quem saiu sumiria, e o e-mail está cifrado no ticket. Liberar só pelo e-mail: outra conta poderia usar a liberação antes da escolhida |
 
+| 4. Banco publicado | Postgres no Neon, em São Paulo, com um esquema novo criado de uma vez. Gravações da conta em fila por uma trava do próprio Postgres | Turso: não achamos suporte oficial para o EF Core. Manter SQLite e Postgres juntos: duas versões do banco para testar. Confiar só no isolamento padrão do Postgres: duas gravações poderiam correr juntas |
+| 5. Hospedagem | Um contêiner na Vercel, em São Paulo, com a tela e o servidor no mesmo endereço | Next.js: reescrita do servidor sem ganho. Tela e servidor em endereços separados: complica a sessão |
+
 - Nothing else in this change is hard to reverse
 
 ## Slices
@@ -209,7 +227,8 @@ Mover cartão continua só da ADM, com 403 para a convidada.
 2. **S1.** Critérios 1 a 8 e 26 a 29. Teste com uma segunda conta Google neste computador.
 3. **S2.** Critérios 9 a 17. Teste com a mesma conta e a fatura real.
 4. **S3.** Critérios 18 a 24. Editar e definir limites com a segunda conta e conferir na ADM.
-5. **S4.** Critério 25, depois de escolher a hospedagem.
+5. **S4a.** Critérios 30 a 34, no computador e com dados fictícios. Depois, uma pausa para o usuário conferir a cópia dos dados dele.
+6. **S4b.** Critérios 25 e 35 a 39. Publicar só com o ok do usuário.
 
 ## Verification
 
@@ -230,6 +249,8 @@ Mover cartão continua só da ADM, com 403 para a convidada.
 | --- | --- | --- | --- |
 | Compras de outros nos cartões da pessoa | Aparecem inteiras | Resposta do usuário em Answers | y - AD-098 |
 | Meses | Todos | Resposta do usuário em Answers | y - AD-099 |
+| Quando publicar | Cada merge na `main` publica. O merge continua só do usuário | Evita um passo manual e mantém a decisão com ele | y - AD-111 |
+| Limites dos planos gratuitos | Vercel: 4 horas de CPU e 360 GB-hora de memória por mês. Neon: 1 GB e 100 horas de uso. Ao passar, o serviço para até renovar | Lidos nas páginas oficiais em 28/12/2026. O contêiner na Vercel ainda é beta | y - AD-111 |
 | Publicação | Última fatia | Resposta do usuário em Answers | y - AD-100 |
 | Alcance | Só a aba da pessoa, sem **Geral** | Resposta do usuário em Answers | y - AD-097 |
 | Limites | A pessoa define os dela | Resposta do usuário em Answers | y - AD-102 |

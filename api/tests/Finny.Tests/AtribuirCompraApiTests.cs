@@ -6,7 +6,6 @@ using Finny.Domain;
 using Finny.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -19,7 +18,7 @@ public sealed partial class AtribuirCompraApiTests : IDisposable
     private static readonly Guid ContaLocal = Guid.Parse("8adfc530-38ad-408a-bd09-a936722277d2");
     private static readonly Guid Você = Guid.Empty;
     private static readonly Guid Ana = Guid.Parse("a0000000-38ad-408a-bd09-a936722277d2");
-    private readonly string banco = Path.Combine(Path.GetTempPath(), $"finny-atribuir-{Guid.NewGuid():N}.db");
+    private readonly BancoDeTeste banco = new();
     private readonly OrigemDeTeste origem = new();
 
     [Fact(DisplayName = "ATR-01 transfere R$ 100,00 de Você para outra pessoa na linha e em Totais")]
@@ -55,34 +54,6 @@ public sealed partial class AtribuirCompraApiTests : IDisposable
         static (string?, string?, string)[] Cartoes(JsonElement fatura) => [.. fatura.GetProperty("cartoes").EnumerateArray()
             .Select(cartao => (cartao.GetProperty("id").GetString(), Decimal(cartao.GetProperty("subtotal")),
                 string.Join(',', cartao.GetProperty("lancamentos").EnumerateArray().Select(item => item.GetProperty("id").GetGuid()))))];
-    }
-
-    [Fact(DisplayName = "ATR-08 compras gravadas antes da migração começam em Você")]
-    public async Task MigrarBancoAnterior()
-    {
-        await using (var host = Host())
-        {
-            using var cliente = host.CreateClient();
-            await Importar(cliente);
-        }
-        await Executar("""
-            DROP TABLE atribuicoes_lancamento;
-            DROP TABLE responsaveis;
-            DELETE FROM __EFMigrationsHistory WHERE MigrationId IN ('202612210009_AtribuicaoDeCompras', '202612220020_OcultacaoDeLancamentos', '202612230021_AtribuicaoDeEstornos');
-            """);
-
-        await using var atualizado = Host();
-        using var navegador = atualizado.CreateClient();
-        var fatura = await Consultar(navegador);
-        Assert.Equal([("Você", "150.00")], Totais(fatura));
-        Assert.All(Linhas(fatura), item =>
-        {
-            Assert.Equal("Você", item.GetProperty("responsavel").GetString());
-            Assert.Equal(Você, item.GetProperty("atribuicao").GetProperty("responsavelId").GetGuid());
-            Assert.Equal(0, item.GetProperty("atribuicao").GetProperty("versao").GetInt32());
-        });
-        await using var escopo = atualizado.Services.CreateAsyncScope();
-        Assert.Empty(await escopo.ServiceProvider.GetRequiredService<BancoFinny>().Database.GetPendingMigrationsAsync());
     }
 
     [Fact(DisplayName = "ATR-19 distribui cada categoria por responsável e fecha com o total em todas as colunas")]
@@ -167,33 +138,17 @@ public sealed partial class AtribuirCompraApiTests : IDisposable
     private Task Cadastrar(Guid id, string nome, Guid? conta = null) => Executar(
         $"INSERT INTO responsaveis VALUES ('{Texto(conta ?? ContaLocal)}', '{Texto(id)}', '{nome}', '{nome.ToUpperInvariant()}')");
 
-    // O provedor do SQLite grava os identificadores em maiúsculas.
     private static string Texto(Guid id) => id.ToString().ToUpperInvariant();
 
-    private async Task Executar(string sql)
-    {
-        await using var conexao = new SqliteConnection($"Data Source={banco}");
-        await conexao.OpenAsync();
-        await using var comando = conexao.CreateCommand();
-        comando.CommandText = sql;
-        await comando.ExecuteNonQueryAsync();
-    }
+    private Task Executar(string sql) => banco.Executar(sql);
 
-    private async Task<long> Contar(string tabela)
-    {
-        await using var conexao = new SqliteConnection($"Data Source={banco}");
-        await conexao.OpenAsync();
-        await using var comando = conexao.CreateCommand();
-        comando.CommandText = $"SELECT COUNT(*) FROM {tabela}";
-        return (long)(await comando.ExecuteScalarAsync())!;
-    }
+    private Task<long> Contar(string tabela) => banco.Contar(tabela);
 
     private WebApplicationFactory<Program> Host(Action<IServiceCollection>? configurar = null, Guid? conta = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
-            builder.UseSetting("Finny:Banco", banco);
+            builder.UseSetting("FINNY_BANCO", banco.Conexao);
             builder.UseSetting("Finny:Conta", (conta ?? ContaLocal).ToString());
-            builder.UseSetting("Finny:Chaves", banco + "-chaves");
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<IOrigemCobrancas>();
@@ -202,12 +157,7 @@ public sealed partial class AtribuirCompraApiTests : IDisposable
             });
         });
 
-    public void Dispose()
-    {
-        SqliteConnection.ClearAllPools();
-        foreach (var arquivo in new[] { banco, banco + "-wal", banco + "-shm" }) File.Delete(arquivo);
-        if (Directory.Exists(banco + "-chaves")) Directory.Delete(banco + "-chaves", recursive: true);
-    }
+    public void Dispose() => banco.Dispose();
 
     /// <summary>Uma fatura aberta com R$ 150,00 em compras, que cada cenário pode trocar.</summary>
     private sealed class OrigemDeTeste : IOrigemCobrancas

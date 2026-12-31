@@ -5,7 +5,6 @@ using Finny.Application;
 using Finny.Domain;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -25,7 +24,7 @@ public sealed partial class PixEOutrosTests : IDisposable
     private static readonly Guid Você = Guid.Empty;
     private static readonly Guid Gabi = Guid.Parse("a0000000-38ad-408a-bd09-a936722277d2");
     private static readonly Guid Mãe = Guid.Parse("b0000000-38ad-408a-bd09-a936722277d2");
-    private readonly string banco = Path.Combine(Path.GetTempPath(), $"finny-pix-{Guid.NewGuid():N}.db");
+    private readonly BancoDeTeste banco = new();
     private readonly OrigemDeTeste origem = new();
     private readonly RelogioDeTeste relogio = new();
 
@@ -68,7 +67,7 @@ public sealed partial class PixEOutrosTests : IDisposable
         var erros = (await resposta.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors");
         Assert.True(erros.TryGetProperty(campo, out var motivos), erros.GetRawText());
         if (motivo is not null) Assert.Equal(motivo, motivos[0].GetString());
-        Assert.Equal(0, await Contar("lancamentos WHERE ForaDoCartao = 1"));
+        Assert.Equal(0, await Contar("lancamentos WHERE fora_do_cartao"));
     }
 
     [Theory(DisplayName = "03 aceita os limites de descrição, valor e data")]
@@ -94,7 +93,7 @@ public sealed partial class PixEOutrosTests : IDisposable
         // No dia seguinte, a data já passou de um ano. O gasto foi salvo, então repetir ainda confirma.
         relogio.Agora = Local(2026, 12, 23);
         await Cadastrar(cliente, gasto);
-        Assert.Equal(1, await Contar("lancamentos WHERE ForaDoCartao = 1"));
+        Assert.Equal(1, await Contar("lancamentos WHERE fora_do_cartao"));
 
         foreach (var outro in new[] { gasto with { descricao = "Outro" }, gasto with { valorCentavos = 9001 },
             gasto with { data = "2025-12-23" }, gasto with { responsavelId = Gabi } })
@@ -228,7 +227,7 @@ public sealed partial class PixEOutrosTests : IDisposable
         foreach (var acao in new[] { "remover", "restaurar" })
             Assert.Equal(HttpStatusCode.NotFound, await Tentar(alheio, $"{Pix}/{gasto.id}/{acao}", null));
         Assert.Equal(HttpStatusCode.Conflict, await Tentar(alheio, Pix, gasto));
-        Assert.Equal(1, await Contar("lancamentos WHERE ForaDoCartao = 1 AND Desfecho IS NULL"));
+        Assert.Equal(1, await Contar("lancamentos WHERE fora_do_cartao AND desfecho IS NULL"));
     }
 
     [Fact(DisplayName = "11 cadastrar, remover e restaurar exigem sessão e proteção antifalsificação")]
@@ -451,45 +450,6 @@ public sealed partial class PixEOutrosTests : IDisposable
         Assert.Equal(HttpStatusCode.OK, await Tentar(alheio, Responsaveis, new { nome = "Rui" }));
     }
 
-    [Fact(DisplayName = "o banco da Spec 07.1.1 abre com as compras no cartão e aceita um gasto")]
-    public async Task MigrarBancoAnterior()
-    {
-        string antes;
-        await using (var host = Host())
-        {
-            using var cliente = await Abrir(host);
-            antes = (await Ler(cliente)).GetRawText();
-        }
-        await VoltarMigracoes();
-        await using var novo = Host();
-        using var reaberto = novo.CreateClient();
-        Assert.Equal(antes, (await Ler(reaberto)).GetRawText());
-        await Cadastrar(reaberto, Gasto("Presente", 9000, "2026-12-22"));
-    }
-
-    private Task VoltarMigracoes() => Executar("""
-        DROP INDEX IX_lancamentos_calculada;
-        ALTER TABLE lancamentos DROP COLUMN Calculada;
-        ALTER TABLE lancamentos DROP COLUMN CompraChave;
-        ALTER TABLE lancamentos DROP COLUMN HoraCompra;
-        DROP TABLE contas_que_entraram;
-        DROP TABLE acessos_do_responsavel;
-        DROP TABLE limites_do_responsavel;
-        DROP TABLE faturas_fechadas;
-        ALTER TABLE lancamentos DROP COLUMN Lancamento;
-        ALTER TABLE lancamentos DROP COLUMN MesPrevisto;
-        DROP TABLE edicoes_recorrencia;
-        DROP TABLE operacoes_lancamentos;
-        ALTER TABLE atribuicoes_lancamento DROP COLUMN OcultaDoTotal;
-        ALTER TABLE atribuicoes_lancamento DROP COLUMN Propria;
-        DROP TABLE recorrencias;
-        DROP INDEX IX_lancamentos_ContaId_RecorrenciaId_RecorrenciaMes;
-        ALTER TABLE lancamentos DROP COLUMN RecorrenciaId;
-        ALTER TABLE lancamentos DROP COLUMN RecorrenciaMes;
-        ALTER TABLE lancamentos DROP COLUMN ForaDoCartao;
-        DELETE FROM __EFMigrationsHistory WHERE MigrationId >= '202612220015';
-        """);
-
     private sealed record Pedido(Guid id, string tipo, string descricao, long valorCentavos, string data, Guid responsavelId, string? frequencia = null);
     private static Pedido Gasto(string descricao, long centavos, string data, Guid? responsavel = null) =>
         new(Guid.NewGuid(), "compra-do-mes", descricao, centavos, data, responsavel ?? Você);
@@ -532,7 +492,6 @@ public sealed partial class PixEOutrosTests : IDisposable
     {
         var cliente = host.CreateClient();
         await Importar(cliente);
-        // O provedor do SQLite grava os identificadores em maiúsculas.
         var conta = ContaLocal.ToString().ToUpperInvariant();
         await Executar($"""
             INSERT INTO responsaveis VALUES ('{conta}', '{Gabi.ToString().ToUpperInvariant()}', 'Gabi', 'GABI'),
@@ -541,30 +500,15 @@ public sealed partial class PixEOutrosTests : IDisposable
         return cliente;
     }
 
-    private async Task Executar(string sql)
-    {
-        await using var conexao = new SqliteConnection($"Data Source={banco}");
-        await conexao.OpenAsync();
-        await using var comando = conexao.CreateCommand();
-        comando.CommandText = sql;
-        await comando.ExecuteNonQueryAsync();
-    }
+    private Task Executar(string sql) => banco.Executar(sql);
 
-    private async Task<long> Contar(string origem)
-    {
-        await using var conexao = new SqliteConnection($"Data Source={banco}");
-        await conexao.OpenAsync();
-        await using var comando = conexao.CreateCommand();
-        comando.CommandText = "SELECT COUNT(*) FROM " + origem;
-        return (long)(await comando.ExecuteScalarAsync())!;
-    }
+    private Task<long> Contar(string origem) => banco.Contar(origem);
 
     private WebApplicationFactory<Program> Host(Guid? conta = null, Action<IServiceCollection>? sessao = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
-            builder.UseSetting("Finny:Banco", banco);
+            builder.UseSetting("FINNY_BANCO", banco.Conexao);
             builder.UseSetting("Finny:Conta", (conta ?? ContaLocal).ToString());
-            builder.UseSetting("Finny:Chaves", banco + "-chaves");
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<IOrigemCobrancas>();
@@ -578,12 +522,7 @@ public sealed partial class PixEOutrosTests : IDisposable
     private static CobrancaBancaria Compra(string descricao, long centavos) => new(
         "item", "Itaú", descricao, null, "2345", null, descricao, new(2026, 12, 15), centavos, Natureza.Compra, "2027-01", null, null, null, null);
 
-    public void Dispose()
-    {
-        SqliteConnection.ClearAllPools();
-        foreach (var arquivo in new[] { banco, banco + "-wal", banco + "-shm" }) File.Delete(arquivo);
-        if (Directory.Exists(banco + "-chaves")) Directory.Delete(banco + "-chaves", recursive: true);
-    }
+    public void Dispose() => banco.Dispose();
 
     private sealed class RelogioDeTeste : TimeProvider
     {

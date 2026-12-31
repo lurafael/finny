@@ -5,7 +5,6 @@ using Finny.Application;
 using Finny.Domain;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -18,7 +17,7 @@ public sealed class OrganizarListaTests : IDisposable
     private const string Geral = "/api/faturas/aberta";
     private static readonly Guid Você = Guid.Empty;
     private static readonly Guid ContaLocal = Guid.Parse("8adfc530-38ad-408a-bd09-a936722277d2");
-    private readonly string banco = Path.Combine(Path.GetTempPath(), $"finny-organizar-{Guid.NewGuid():N}.db");
+    private readonly BancoDeTeste banco = new();
     private readonly OrigemDeTeste origem = new();
     private readonly WebApplicationFactory<Program> host;
     private readonly HttpClient cliente;
@@ -27,9 +26,8 @@ public sealed class OrganizarListaTests : IDisposable
     {
         host = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
-            builder.UseSetting("Finny:Banco", banco);
+            builder.UseSetting("FINNY_BANCO", banco.Conexao);
             builder.UseSetting("Finny:Conta", ContaLocal.ToString());
-            builder.UseSetting("Finny:Chaves", banco + "-chaves");
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<IOrigemCobrancas>();
@@ -353,10 +351,8 @@ public sealed class OrganizarListaTests : IDisposable
     private async Task<Guid> Cadastrar(string nome)
     {
         var id = Guid.NewGuid();
-        await using var conexao = new SqliteConnection($"Data Source={banco}");
-        await conexao.OpenAsync();
+        await using var conexao = await banco.AbrirAsync();
         await using var comando = conexao.CreateCommand();
-        // O provedor do SQLite grava os identificadores em maiúsculas.
         comando.CommandText = $"INSERT INTO responsaveis VALUES ('{ContaLocal.ToString().ToUpperInvariant()}', '{id.ToString().ToUpperInvariant()}', '{nome}', '{nome.ToUpperInvariant()}')";
         await comando.ExecuteNonQueryAsync();
         return id;
@@ -387,9 +383,7 @@ public sealed class OrganizarListaTests : IDisposable
     {
         cliente.Dispose();
         host.Dispose();
-        SqliteConnection.ClearAllPools();
-        foreach (var arquivo in new[] { banco, banco + "-wal", banco + "-shm" }) File.Delete(arquivo);
-        if (Directory.Exists(banco + "-chaves")) Directory.Delete(banco + "-chaves", recursive: true);
+        banco.Dispose();
     }
 
     private sealed class OrigemDeTeste : IOrigemCobrancas

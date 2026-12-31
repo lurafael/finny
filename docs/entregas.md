@@ -238,9 +238,8 @@ GOOGLE_ADM_SUB=
 | --- | --- |
 | `Finny__PrazoDaTentativa` | `00:05:00` |
 | `Finny__PrazoDaSessao` | `08:00:00`, sem renovação por uso |
-| `Finny__Chaves` | `dados/chaves` |
 
-As sessões ficam em `dados/finny.db`. Para que continuem válidas depois de um reinício, conserve o banco e o diretório de chaves. No Windows, o DPAPI protege as chaves em repouso para o usuário que executa o servidor. Em outro sistema, a proteção do diretório faz parte do deploy.
+Desde a [S4a da Spec 09](#s4a--trocar-o-banco), as sessões e as chaves ficam no Postgres. As chaves são cifradas com `FINNY_SEGREDO_DAS_CHAVES`, que fica só no `.env`. Para que as sessões continuem válidas depois de um reinício, conserve o banco e esse segredo.
 
 ### Janela do Google
 
@@ -941,3 +940,82 @@ Implementada em 28/12/2026 na branch local `feat/spec-09-s3-ajustar-o-que-e-dela
 **Verificação.** Passaram 657 testes do servidor e 318 da interface, com dados fictícios, além da checagem TypeScript e do pacote da web. A conta da pessoa foi percorrida no Chrome com o servidor, o SQLite e um banco e um Google fictícios, em 1280 × 900 e 375 × 812: passar uma compra e um Pix para Lucas, desfazer os dois, receber a recusa dos próximos meses e salvar um limite.
 
 **Leitura do código.** Comece por [EdicaoDaFatura.cs](../api/src/Finny.Api/EdicaoDaFatura.cs), que lê quem edita e devolve a aba dela. A regra principal, o que ela pode mudar, é `AlcanceDaEdicao`, em [QuemEdita.cs](../api/src/Finny.Application/QuemEdita.cs). [EdicaoComAlcance.cs](../api/src/Finny.Infrastructure/EdicaoComAlcance.cs) a aplica antes de gravar, e [ComprovantesDoDesfazer.cs](../api/src/Finny.Api/ComprovantesDoDesfazer.cs) assina o **Desfazer**. Verifique em [EdicaoDaConvidadaTests.cs](../api/tests/Finny.Tests/EdicaoDaConvidadaTests.cs). Na tela, o aviso do que saiu da aba está em `confirmarSaida`, de [useAtribuicoes.ts](../web/src/features/geral/useAtribuicoes.ts), e as Configurações dela, em [ConfiguracoesDaConvidada.tsx](../web/src/features/configuracoes/ConfiguracoesDaConvidada.tsx), com os testes em [ajustar-o-que-e-dela.spec.ts](../web/tests/ajustar-o-que-e-dela.spec.ts).
+
+### S4a · Trocar o banco
+
+Critérios 30 a 34 da [S4](../.specs/features/compartilhar-leitura/plan.md#s4-publicar-na-vercel-com-o-banco-no-neon), implementados em 28/12/2026 na branch local `feat/spec-09-s4-publicar`, só com dados fictícios. O banco real não foi aberto nem copiado, e nada foi publicado.
+
+- **Banco.** O Finny passou do SQLite para o Postgres. Ele guarda também as sessões, os logins em andamento e as chaves da sessão, cifradas por um segredo que fica fora do banco. As telas e a API não mudaram.
+- **Dois servidores.** As gravações e as atualizações da Pluggy entram em fila no próprio banco. O login, a sessão e o **Desfazer** continuam valendo quando outro servidor assume.
+- **Cópia.** Um comando leva os dados do arquivo antigo, aberto só para leitura. Ele compara cada linha e os totais de cada mês por pessoa e por cartão. Qualquer diferença desfaz a cópia inteira.
+
+**Antes de usar.** Esta versão não abre `dados/finny.db`. Sem `FINNY_BANCO` e `FINNY_SEGREDO_DAS_CHAVES` no `.env`, o servidor para e diz qual falta. Até a S4b, use a `main` para ver a fatura real e não integre esta branch, porque os dados reais ainda não foram levados.
+
+**Como copiar, quando chegar a hora.** Com o Finny fechado e `FINNY_BANCO`, no `.env.producao`, apontando para um banco vazio:
+
+```powershell
+dotnet run --project api/src/Finny.Copia -- trazer dados/finny.db
+```
+
+As sessões são copiadas, mas as chaves antigas não, porque só este computador as abre. Cada pessoa entra de novo uma vez.
+
+**Verificação.** Passaram 670 testes do servidor, em um Postgres 18 local, e 318 da interface, além da checagem TypeScript. O contrato da API é igual. O comando de cópia e dois servidores reais também foram abertos sobre o mesmo banco fictício. O Neon não foi testado. Saíram seis testes que voltavam o SQLite a uma migração antiga e um caso de centavo fracionado, que o tipo inteiro do Postgres já recusa. A cópia é provada a partir de um `finny.db` fictício, criado pela última versão com SQLite.
+
+**Leitura do código.** Comece por `ComecarGravacaoAsync`, em [BancoFinny.cs](../api/src/Finny.Infrastructure/BancoFinny.cs), a regra que põe as gravações em fila. A vez de atualizar está em [FilaDeAtualizacoes.cs](../api/src/Finny.Infrastructure/FilaDeAtualizacoes.cs), as chaves cifradas em [ChavesNoBanco.cs](../api/src/Finny.Api/Auth/ChavesNoBanco.cs) e a cópia em [CopiaDosDados.cs](../api/src/Finny.Copia/CopiaDosDados.cs). Verifique em [AtribuirCompraDoisServidoresTests.cs](../api/tests/Finny.Tests/AtribuirCompraDoisServidoresTests.cs), [LoginDoisServidoresTests.cs](../api/tests/Finny.Tests/LoginDoisServidoresTests.cs) e [CopiaDosDadosTests.cs](../api/tests/Finny.Tests/CopiaDosDadosTests.cs).
+
+### S4b · Publicar
+
+Critérios 25 e 35 a 39 da [S4](../.specs/features/compartilhar-leitura/plan.md#s4-publicar-na-vercel-com-o-banco-no-neon), liberados pelo usuário em 28/12/2026, “pode fazer mas quero todos os meus dados atuais la”. O código está pronto na branch local `feat/spec-09-s4-publicar`. **Ainda não foi publicado.** Os dados reais foram levados para o Neon em 31/12/2026. O projeto `finny` foi criado na Vercel no mesmo dia, com as nove variáveis só em produção e o endereço `https://finny-teal.vercel.app`. O projeto está ligado ao GitHub, e o usuário incluiu o redirecionamento no Google. Faltam o merge, que publica, e a conferência no endereço.
+
+- **Endereço.** Com `FINNY_ENDERECO`, o servidor só atende nesse endereço, em HTTPS. Sem essa variável, ele só atende neste computador.
+- **Banco.** A conexão com o Neon é sempre cifrada e confere o certificado. Depois de uma pausa, o Finny troca as conexões que o banco fechou ao dormir.
+- **Logs.** Publicado, o servidor registra só avisos e erros, sem e-mails, valores nem credenciais.
+- **Prévias.** Só a `main` publica. As outras branches não geram endereço.
+- **Cópia de segurança.** Um comando guarda o banco inteiro em `dados/copias/`, fora do Neon, e outro o devolve a um banco vazio e confere cada linha.
+
+**Ordem da publicação.** Os dados entram antes do primeiro acesso, para não haver duas faturas diferentes.
+
+1. **Neon.** Crie um projeto em **AWS South America (São Paulo)**. Em **Connect**, desligue **Connection pooling** e copie a conexão.
+2. **Este computador.** Copie o [.env.example](../.env.example) para `.env.producao`, na raiz do Finny, e preencha com os valores publicados. O Git ignora esse arquivo.
+3. **Segredo.** Gere um texto aleatório e guarde-o para o passo 4:
+
+```powershell
+$b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
+```
+
+4. **Vercel.** Importe o repositório `finny` e confira o endereço que o projeto recebeu. Em **Environment Variables**, cadastre as variáveis abaixo só para **Production**. A primeira publicação, antes do merge, pode falhar.
+
+| Variável | Valor |
+| --- | --- |
+| `FINNY_ENDERECO` | O endereço do projeto, como `https://exemplo.vercel.app`, sem barra no fim |
+| `FINNY_BANCO` | A conexão do passo 1 |
+| `FINNY_SEGREDO_DAS_CHAVES` | O texto do passo 3 |
+| `PLUGGY_CLIENT_ID`, `PLUGGY_CLIENT_SECRET`, `PLUGGY_ITEM_IDS` | Os mesmos do `.env` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_ADM_SUB` | Os mesmos do `.env` |
+
+5. **Google.** No cliente OAuth, acrescente o redirecionamento do endereço publicado com `/signin-oidc` no fim. Mantenha o app em **Testing** e inclua em **Test users** só as contas que podem entrar.
+6. **Dados.** Feche o Finny deste computador e, na raiz, leve os dados e guarde a primeira cópia:
+
+```powershell
+dotnet run --project api/src/Finny.Copia -- trazer dados/finny.db
+```
+
+```powershell
+dotnet run --project api/src/Finny.Copia -- guardar
+```
+
+7. **Merge.** O merge na `main` publica. A partir daí, use só o endereço publicado. O `dados/finny.db` fica como cópia.
+
+**Voltar uma cópia.** Crie um banco vazio no Neon, aponte o `.env.producao` para ele e rode o comando com o nome do arquivo. Depois, troque `FINNY_BANCO` na Vercel.
+
+```powershell
+dotnet run --project api/src/Finny.Copia -- voltar dados/copias/ARQUIVO.zip
+```
+
+**Verificação.** Passaram 683 testes do servidor e 318 da interface. A versão publicada foi montada nas mesmas pastas da imagem e aberta neste computador com um banco fictício. Ela abriu em cerca de 2 segundos, recusou outro endereço e não registrou valores. A cópia foi ensaiada com o `dados/finny.db` real em um Postgres temporário deste computador, já apagado. Entraram 3.148 lançamentos, com os totais de 35 meses iguais, e o arquivo não mudou. O backup e a volta também passaram com esse volume. O ensaio achou uma diferença de arredondamento no horário da última leitura, corrigida e coberta por teste. **Não foram testados** a montagem da imagem, porque não há Docker aqui, e a Vercel.
+
+**Dados no Neon.** Em 31/12/2026, com a autorização do usuário e o Finny fechado, os 3.148 lançamentos foram para o projeto `finny`, em São Paulo, com Postgres 18. Todas as linhas e os totais de 35 meses ficaram iguais, e o `dados/finny.db` não mudou. O primeiro backup está em `dados/copias/`, e a volta dele em um banco temporário deste computador bateu com o Neon. O teste achou um defeito na volta entre servidores com fusos diferentes, corrigido e coberto por teste. Em uma ramificação de teste do Neon, já apagada, o servidor funcionou com dados fictícios. Depois de o banco dormir, o primeiro pedido respondeu em 0,9 segundo. O que for mudado no Finny local depois da cópia não está no Neon. Se isso acontecer antes da publicação, a cópia precisa ser refeita.
+
+**Limites conhecidos.** O contêiner na Vercel ainda é beta. O arquivo de backup não é cifrado.
+
+**Leitura do código.** Comece por [EnderecoPublicado.cs](../api/src/Finny.Api/EnderecoPublicado.cs), a regra de onde o Finny atende. A conexão está em [ConexaoDoBanco.cs](../api/src/Finny.Infrastructure/ConexaoDoBanco.cs), o backup em [CopiaDeSeguranca.cs](../api/src/Finny.Copia/CopiaDeSeguranca.cs) e a imagem em [Dockerfile.vercel](../Dockerfile.vercel). Verifique em [PublicarTests.cs](../api/tests/Finny.Tests/PublicarTests.cs) e [CopiaDosDadosTests.cs](../api/tests/Finny.Tests/CopiaDosDadosTests.cs).

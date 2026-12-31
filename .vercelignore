@@ -1,0 +1,12 @@
+# Nada daqui entra na imagem: credenciais, dados reais e o que cada etapa gera de novo.
+.git
+.env
+.env.*
+client_secret_*.json
+dados
+**/bin
+**/obj
+**/node_modules
+**/dist
+api/tests
+web/tests

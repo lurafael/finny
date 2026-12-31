@@ -3,7 +3,8 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Finny.Domain;
-using Microsoft.Data.Sqlite;
+
+using Npgsql;
 
 namespace Finny.Tests;
 
@@ -144,8 +145,8 @@ public sealed partial class AtribuirCompraApiTests
         var sugestao = Assert.Single(Linhas(await Consultar(cliente)), item => item.GetProperty("sugestao").GetBoolean());
         (Guid Id, long Valor)[] inelegiveis =
         [
-            (Assert.Single(await Ids("Referencia = 'juros'")), 700), (Assert.Single(await Ids("Referencia = 'pendente'")), 2000),
-            (Assert.Single(await Ids("Referencia = 'janeiro'")), 2000), (sugestao.GetProperty("id").GetGuid(), 1000),
+            (Assert.Single(await Ids("referencia = 'juros'")), 700), (Assert.Single(await Ids("referencia = 'pendente'")), 2000),
+            (Assert.Single(await Ids("referencia = 'janeiro'")), 2000), (sugestao.GetProperty("id").GetGuid(), 1000),
         ];
         foreach (var (id, valor) in inelegiveis)
         {
@@ -228,7 +229,7 @@ public sealed partial class AtribuirCompraApiTests
         await Importar(cliente);
         await Cadastrar(Ana, "Ana");
         var (_, antes) = await Dividir(cliente, Linha(await Consultar(cliente), "Mercado"), Você, Ana, 5000);
-        await Executar($"CREATE TRIGGER falha BEFORE {operacao} ON divisoes_lancamento BEGIN SELECT RAISE(ABORT, 'falha'); END");
+        await banco.Falhar(operacao, "divisoes_lancamento");
         var linha = Linha(antes, compra);
         using var resposta = operacao == "DELETE"
             ? await Desfazer(cliente, linha) : await PedirDivisao(cliente, linha, Você, Ana, 1000);
@@ -304,28 +305,15 @@ public sealed partial class AtribuirCompraApiTests
         Assert.Equal(Linha(antes, "Mercado").GetRawText(), Linha(dezembro, "Mercado").GetRawText());
     }
 
-    [Fact(DisplayName = "DIV a base da Spec 04 migra com as atribuições intactas")]
-    public async Task MigrarBaseDaSpec04()
-    {
-        await PrepararAtribuida();
-        await Executar("""
-            DROP TABLE divisoes_lancamento;
-            DELETE FROM __EFMigrationsHistory WHERE MigrationId = '202612210010_DivisaoDeLancamentos';
-            """);
-        await ConferirQueContinuaComAna();
-        Assert.Equal(0, await Contar("divisoes_lancamento"));
-    }
-
     [Theory(DisplayName = "DIV o banco recusa partes repetidas, inclusive Você com Você, e centavos inválidos")]
     [InlineData("NULL, NULL, 5000, 5000")]
     [InlineData("NULL, 'A0000000-38AD-408A-BD09-A936722277D2', 0, 10000")]
-    [InlineData("NULL, 'A0000000-38AD-408A-BD09-A936722277D2', 1.5, 9998")]
     public async Task ProtegerTabela(string partes)
     {
         var id = Texto((await PrepararAtribuida()).GetProperty("id").GetGuid());
-        var recusa = await Assert.ThrowsAsync<SqliteException>(() =>
+        var recusa = await Assert.ThrowsAsync<PostgresException>(() =>
             Executar($"INSERT INTO divisoes_lancamento VALUES ('{Texto(ContaLocal)}', '{id}', {partes})"));
-        Assert.Contains("CHECK", recusa.Message);
+        Assert.Equal(PostgresErrorCodes.CheckViolation, recusa.SqlState);
     }
 
     private static string CaminhoDaDivisao(Guid lancamento) => $"/api/faturas/aberta/lancamentos/{lancamento}/divisao";

@@ -59,12 +59,12 @@ public sealed partial class PixEOutrosTests
         relogio.Agora = Local(2027, 4, 1);
         var leituras = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => LerNoMes(cliente)));
         Assert.All(leituras, leitura => Assert.Equal(["Aluguel"], Nomes(leitura)));
-        Assert.Equal(5, await Contar("lancamentos WHERE ForaDoCartao = 1"));
-        Assert.Equal(5, await Contar("(SELECT DISTINCT RecorrenciaMes FROM lancamentos WHERE ForaDoCartao = 1)"));
+        Assert.Equal(5, await Contar("lancamentos WHERE fora_do_cartao"));
+        Assert.Equal(5, await Contar("(SELECT DISTINCT recorrencia_mes FROM lancamentos WHERE fora_do_cartao)"));
         await Importar(cliente);
         await Cadastrar(cliente, gasto);
         Assert.Equal(HttpStatusCode.Conflict, await Tentar(cliente, Pix, gasto with { frequencia = "ano" }));
-        Assert.Equal(5, await Contar("lancamentos WHERE ForaDoCartao = 1"));
+        Assert.Equal(5, await Contar("lancamentos WHERE fora_do_cartao"));
     }
 
     [Fact(DisplayName = "19 20 remover só este conserva a repetição, e o mês removido não volta")]
@@ -86,7 +86,7 @@ public sealed partial class PixEOutrosTests
         // Restaurar um mês removido sozinho não mexe nos outros.
         relogio.Agora = Local(2026, 12, 31);
         Assert.Equal("mes", Texto(Gastos(await Enviar(cliente, $"{Pix}/{gasto.id}/restaurar{NoMes}", null))[0], "repeticao"));
-        Assert.Equal(2, await Contar("lancamentos WHERE ForaDoCartao = 1 AND Desfecho IS NULL"));
+        Assert.Equal(2, await Contar("lancamentos WHERE fora_do_cartao AND desfecho IS NULL"));
     }
 
     [Fact(DisplayName = "19 remover este e os próximos encerra a repetição sem mudar os meses anteriores, e desfazer a retoma")]
@@ -101,17 +101,17 @@ public sealed partial class PixEOutrosTests
             Assert.Empty(Nomes(await Enviar(cliente, $"{Pix}/{janeiro}/remover{NoMes}", new { alcance = "este-e-proximos" })));
         relogio.Agora = Local(2027, 3, 5);
         Assert.Empty(Nomes(await LerNoMes(cliente)));
-        Assert.Equal(1, await Contar("lancamentos WHERE ForaDoCartao = 1 AND Desfecho IS NULL AND RecorrenciaMes = '2026-12'"));
+        Assert.Equal(1, await Contar("lancamentos WHERE fora_do_cartao AND desfecho IS NULL AND recorrencia_mes = '2026-12'"));
 
         for (var vez = 0; vez < 2; vez++)
             Assert.Equal(["Aluguel"], Nomes(await Enviar(cliente, $"{Pix}/{janeiro}/restaurar{NoMes}", null)));
-        Assert.Equal(4, await Contar("lancamentos WHERE ForaDoCartao = 1 AND Desfecho IS NULL"));
+        Assert.Equal(4, await Contar("lancamentos WHERE fora_do_cartao AND desfecho IS NULL"));
 
         // A tela ficou aberta em janeiro, e março já foi gravado. Os meses posteriores saem e voltam junto.
         Assert.Empty(Nomes(await Enviar(cliente, $"{Pix}/{janeiro}/remover{NoMes}", new { alcance = "este-e-proximos" })));
-        Assert.Equal(1, await Contar("lancamentos WHERE ForaDoCartao = 1 AND Desfecho IS NULL"));
+        Assert.Equal(1, await Contar("lancamentos WHERE fora_do_cartao AND desfecho IS NULL"));
         await Enviar(cliente, $"{Pix}/{janeiro}/restaurar{NoMes}", null);
-        Assert.Equal(4, await Contar("lancamentos WHERE ForaDoCartao = 1 AND Desfecho IS NULL"));
+        Assert.Equal(4, await Contar("lancamentos WHERE fora_do_cartao AND desfecho IS NULL"));
     }
 
     [Theory(DisplayName = "21 dividir pergunta o alcance, e só este e os próximos muda o mês seguinte")]

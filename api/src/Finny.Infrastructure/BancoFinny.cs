@@ -1,10 +1,13 @@
+using System.Data;
+using System.Text.Json;
 using Finny.Application;
 using Finny.Domain;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Finny.Infrastructure;
 
-public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext(options)
+public class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext(options)
 {
     internal DbSet<OperacaoDeLancamentos> OperacoesDeLancamentos => Set<OperacaoDeLancamentos>();
     internal DbSet<ContaPersistida> Contas => Set<ContaPersistida>();
@@ -26,6 +29,35 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
     internal DbSet<AcessoPersistido> Acessos => Set<AcessoPersistido>();
     internal DbSet<EntradaPersistida> Entradas => Set<EntradaPersistida>();
     internal DbSet<SessaoPersistida> Sessoes => Set<SessaoPersistida>();
+    internal DbSet<TentativaPersistida> Tentativas => Set<TentativaPersistida>();
+    internal DbSet<ChavePersistida> Chaves => Set<ChavePersistida>();
+
+    /// <summary>
+    /// Começa uma gravação da conta e espera a anterior terminar, mesmo que ela seja de outro servidor. Quem espera lê os dados
+    /// já confirmados, e por isso percebe que partiu de uma versão antiga. A fila anda quando a transação termina.
+    /// </summary>
+    internal Task<IDbContextTransaction> ComecarGravacaoAsync(ContaId conta, CancellationToken cancelamento) =>
+        EntrarNaFilaAsync($"gravacao:{conta.Valor}", cancelamento);
+
+    /// <summary>Uma transação que só começa com a vez desta fila. O Postgres libera a vez se o servidor cair.</summary>
+    internal async Task<IDbContextTransaction> EntrarNaFilaAsync(string fila, CancellationToken cancelamento)
+    {
+        var transacao = await Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancelamento);
+        try
+        {
+            await Database.ExecuteSqlAsync($"SELECT pg_advisory_xact_lock(hashtextextended({fila}, 0))", cancelamento);
+            return transacao;
+        }
+        catch
+        {
+            await transacao.DisposeAsync();
+            throw;
+        }
+    }
+
+    /// <summary>O texto é comparado pelos bytes, para a ordem não depender do idioma do servidor.</summary>
+    protected override void ConfigureConventions(ModelConfigurationBuilder convencoes) =>
+        convencoes.Properties<string>().UseCollation("C");
 
     protected override void OnModelCreating(ModelBuilder modelo)
     {
@@ -34,7 +66,7 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
         modelo.Entity<CobrancaPersistida>().ToTable("lancamentos")
             .HasIndex("ContaId", "Conexao", "Referencia").IsUnique();
         modelo.Entity<CobrancaPersistida>().HasIndex("ContaId", "RecorrenciaId", "RecorrenciaMes").IsUnique();
-        modelo.Entity<CobrancaPersistida>().HasIndex("ContaId", "CompraChave", "Parcela").IsUnique().HasFilter("Calculada = 1");
+        modelo.Entity<CobrancaPersistida>().HasIndex("ContaId", "CompraChave", "Parcela").IsUnique().HasFilter("calculada");
         modelo.Entity<FaturaFechadaPersistida>().ToTable("faturas_fechadas").HasKey("ContaId", "Conexao", "Referencia");
         modelo.Entity<FaturaFechadaPersistida>().HasOne<ContaPersistida>().WithMany().HasForeignKey(item => item.ContaId)
             .OnDelete(DeleteBehavior.Restrict);
@@ -43,7 +75,7 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
             .HasKey("ContaId", "Conexao", "Referencia");
         modelo.Entity<ReferenciaAlternativa>().HasOne<CobrancaPersistida>().WithMany()
             .HasForeignKey(item => new { item.ContaId, item.LancamentoId })
-            .HasPrincipalKey(item => new { item.ContaId, item.Id });
+            .HasPrincipalKey(item => new { item.ContaId, item.Id }).OnDelete(DeleteBehavior.Cascade);
         modelo.Entity<ResponsavelPersistido>().ToTable("responsaveis").HasKey("ContaId", "Id");
         modelo.Entity<ResponsavelPersistido>().HasIndex("ContaId", "NomeNormalizado").IsUnique();
         modelo.Entity<ResponsavelPersistido>().HasOne<ContaPersistida>().WithMany().HasForeignKey(item => item.ContaId)
@@ -69,6 +101,8 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
             .HasForeignKey(item => new { item.ContaId, item.LancamentoId })
             .HasPrincipalKey(item => new { item.ContaId, item.Id }).OnDelete(DeleteBehavior.Restrict);
         modelo.Entity<OperacaoDeLancamentos>().ToTable("operacoes_lancamentos").HasKey("ContaId", "Id");
+        modelo.Entity<OperacaoDeLancamentos>().HasOne<ContaPersistida>().WithMany().HasForeignKey(item => item.ContaId)
+            .OnDelete(DeleteBehavior.Restrict);
         modelo.Entity<OperacaoDeParcelasPersistida>().ToTable("operacoes_parcelas").HasKey("ContaId", "OperacaoId");
         modelo.Entity<OperacaoDeParcelasPersistida>().HasOne<CobrancaPersistida>().WithMany()
             .HasForeignKey(item => new { item.ContaId, item.AncoraId })
@@ -98,13 +132,6 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
         modelo.Entity<VinculoPersistido>(vinculo =>
         {
             vinculo.ToTable("vinculos_cartao").HasKey("ContaId", "Conexao", "Credito", "FinalNormalizado");
-            vinculo.Property(item => item.ContaId).HasColumnName("conta_id");
-            vinculo.Property(item => item.Conexao).HasColumnName("conexao");
-            vinculo.Property(item => item.Credito).HasColumnName("credito");
-            vinculo.Property(item => item.FinalNormalizado).HasColumnName("final_normalizado");
-            vinculo.Property(item => item.Vinculado).HasColumnName("vinculado");
-            vinculo.Property(item => item.ResponsavelId).HasColumnName("responsavel_id");
-            vinculo.Property(item => item.Versao).HasColumnName("versao");
             vinculo.HasOne<ContaPersistida>().WithMany().HasForeignKey(item => item.ContaId).OnDelete(DeleteBehavior.Restrict);
             vinculo.HasOne<ResponsavelPersistido>().WithMany()
                 .HasForeignKey(item => new { item.ContaId, item.ResponsavelId }).OnDelete(DeleteBehavior.Restrict);
@@ -112,34 +139,17 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
         modelo.Entity<LimitesPersistidos>(limites =>
         {
             limites.ToTable("limites_do_responsavel").HasKey(item => new { item.ContaId, item.ResponsavelId });
-            limites.Property(item => item.ContaId).HasColumnName("conta_id");
-            limites.Property(item => item.ResponsavelId).HasColumnName("responsavel_id");
-            limites.Property(item => item.ParceladosCentavos).HasColumnName("parcelados_centavos");
-            limites.Property(item => item.ComprasDoMesCentavos).HasColumnName("compras_do_mes_centavos");
-            limites.Property(item => item.Versao).HasColumnName("versao");
             limites.HasOne<ContaPersistida>().WithMany().HasForeignKey(item => item.ContaId).OnDelete(DeleteBehavior.Restrict);
         });
-        modelo.Entity<CicloPersistido>().Property(item => item.UltimaLeituraUtil).HasColumnName("ultima_leitura_util");
-        modelo.Entity<CicloPersistido>().Property(item => item.UltimaLeituraConfirmada).HasColumnName("ultima_leitura_confirmada");
         modelo.Entity<AcessoPersistido>(acesso =>
         {
             acesso.ToTable("acessos_do_responsavel").HasKey(item => item.Id);
-            acesso.Property(item => item.Id).HasColumnName("id");
-            acesso.Property(item => item.ContaId).HasColumnName("conta_id");
-            acesso.Property(item => item.ResponsavelId).HasColumnName("responsavel_id");
-            acesso.Property(item => item.Email).HasColumnName("email");
-            acesso.Property(item => item.Sub).HasColumnName("sub");
-            acesso.Property(item => item.Versao).HasColumnName("versao");
             acesso.HasIndex(item => new { item.ContaId, item.ResponsavelId, item.Email }).IsUnique();
             acesso.HasOne<ContaPersistida>().WithMany().HasForeignKey(item => item.ContaId).OnDelete(DeleteBehavior.Restrict);
         });
         modelo.Entity<EntradaPersistida>(entrada =>
         {
             entrada.ToTable("contas_que_entraram").HasKey(item => item.Id);
-            entrada.Property(item => item.Id).HasColumnName("id");
-            entrada.Property(item => item.ContaId).HasColumnName("conta_id");
-            entrada.Property(item => item.Sub).HasColumnName("sub");
-            entrada.Property(item => item.Email).HasColumnName("email");
             entrada.HasIndex(item => new { item.ContaId, item.Sub }).IsUnique();
             entrada.HasIndex(item => new { item.ContaId, item.Email }).IsUnique();
             entrada.HasOne<ContaPersistida>().WithMany().HasForeignKey(item => item.ContaId).OnDelete(DeleteBehavior.Restrict);
@@ -149,6 +159,49 @@ public sealed class BancoFinny(DbContextOptions<BancoFinny> options) : DbContext
         modelo.Entity<CicloPersistido>().HasOne<ContaPersistida>().WithMany().HasForeignKey(item => item.ContaId);
         modelo.Entity<CobrancaPersistida>().HasOne<ContaPersistida>().WithMany().HasForeignKey(item => item.ContaId);
         modelo.Entity<OrigemPersistida>().HasOne<ContaPersistida>().WithMany().HasForeignKey(item => item.ContaId);
+        modelo.Entity<TentativaPersistida>().ToTable("tentativas_de_login");
+        modelo.Entity<ChavePersistida>().ToTable("chaves_de_protecao");
+
+        ProtegerValores(modelo);
+
+        // MesPrevisto vira mes_previsto, que o Postgres aceita sem aspas.
+        foreach (var propriedade in modelo.Model.GetEntityTypes().SelectMany(tabela => tabela.GetProperties()))
+            propriedade.SetColumnName(JsonNamingPolicy.SnakeCaseLower.ConvertName(propriedade.Name));
+    }
+
+    /// <summary>O que o próprio banco recusa, mesmo que um erro do servidor tente gravar.</summary>
+    private static void ProtegerValores(ModelBuilder modelo)
+    {
+        Conferir<DivisaoPersistida>("partes_positivas", "primeira_parte_centavos > 0 AND segunda_parte_centavos > 0");
+        Conferir<DivisaoPersistida>("pessoas_diferentes", "primeiro_responsavel_id IS DISTINCT FROM segundo_responsavel_id");
+        Conferir<TipoPersistido>("tipo", "tipo IN ('compra-do-mes', 'recorrente')");
+        Conferir<TipoPersistido>("versao", "versao > 0");
+        Conferir<OperacaoDeParcelasPersistida>("estado", "estado IN ('confirmada', 'desfeita')");
+        Conferir<AlvoDeParcelasPersistido>("partes_juntas", "(primeira_parte_anterior IS NULL) = (segunda_parte_anterior IS NULL)");
+        Conferir<RecorrenciaPersistida>("valor", "centavos > 0");
+        Conferir<RecorrenciaPersistida>("frequencia", "frequencia IN ('mes', 'ano')");
+        Conferir<RecorrenciaPersistida>("partes_juntas", "(primeira_parte_centavos IS NULL) = (segunda_parte_centavos IS NULL)");
+        Conferir<RecorrenciaPersistida>("partes_somam", "primeira_parte_centavos IS NULL OR primeira_parte_centavos + segunda_parte_centavos = centavos");
+        Conferir<EdicaoDaRecorrenciaPersistida>("partes_juntas", "(proximos_primeira_parte IS NULL) = (proximos_segunda_parte IS NULL)");
+        Conferir<VinculoPersistido>("responsavel", "vinculado OR responsavel_id IS NULL");
+        Conferir<VinculoPersistido>("versao", "versao > 0");
+        Conferir<LimitesPersistidos>("valores", "parcelados_centavos > 0 AND compras_do_mes_centavos > 0");
+        Conferir<LimitesPersistidos>("versao", "versao > 0");
+        Conferir<AcessoPersistido>("email", "email = lower(btrim(email)) AND email <> ''");
+        Conferir<AcessoPersistido>("versao", "versao > 0");
+        Conferir<EntradaPersistida>("email", "email = lower(btrim(email)) AND email <> ''");
+
+        Pertencer<AlvoDeParcelasPersistido>("ResponsavelAnteriorId", "PrimeiroAnteriorId", "SegundoAnteriorId");
+        Pertencer<EdicaoDaRecorrenciaPersistida>("ResponsavelAnteriorId", "ProximosResponsavelId", "ProximosPrimeiroId", "ProximosSegundoId");
+
+        void Conferir<T>(string nome, string regra) where T : class =>
+            modelo.Entity<T>().ToTable(tabela => tabela.HasCheckConstraint($"CK_{modelo.Entity<T>().Metadata.GetTableName()}_{nome}", regra));
+
+        void Pertencer<T>(params string[] pessoas) where T : class
+        {
+            foreach (var pessoa in pessoas)
+                modelo.Entity<T>().HasOne(typeof(ResponsavelPersistido)).WithMany().HasForeignKey("ContaId", pessoa).OnDelete(DeleteBehavior.Restrict);
+        }
     }
 }
 

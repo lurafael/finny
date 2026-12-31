@@ -1,6 +1,6 @@
+using System.Data;
 using Finny.Application;
 using Finny.Domain;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -11,30 +11,23 @@ public sealed partial class LeiturasFatura(
 {
     public async Task<LeituraPersistida?> ConsultarAsync(ContaId conta, CancellationToken cancelamento)
     {
-        // A transação adiada dá uma visão única dos dados sem reservar a escrita, que fica livre para as gravações.
-        await banco.Database.OpenConnectionAsync(cancelamento);
-        try
-        {
-            await using var adiada = ((SqliteConnection)banco.Database.GetDbConnection()).BeginTransaction(deferred: true);
-            await using var transacao = await banco.Database.UseTransactionAsync(adiada, cancelamento);
-            var leitura = await LerAsync(conta, cancelamento);
-            await adiada.CommitAsync(cancelamento);
-            return leitura;
-        }
-        finally
-        {
-            await banco.Database.CloseConnectionAsync();
-        }
+        // Todas as consultas leem o mesmo retrato. Ele não bloqueia as gravações, nem espera por elas.
+        await using var retrato = await banco.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancelamento);
+        var leitura = await LerAsync(conta, cancelamento);
+        await retrato.CommitAsync(cancelamento);
+        return leitura;
     }
 
-    private async Task<LeituraPersistida?> LerAsync(ContaId conta, CancellationToken cancelamento)
+    internal async Task<LeituraPersistida?> LerAsync(ContaId conta, CancellationToken cancelamento)
     {
         var estado = await banco.Contas.AsNoTracking().SingleOrDefaultAsync(item => item.Id == conta.Valor, cancelamento);
         if (estado is null) return null;
 
-        var ciclos = await banco.Ciclos.AsNoTracking().Where(item => item.ContaId == conta.Valor).ToListAsync(cancelamento);
+        var ciclos = await banco.Ciclos.AsNoTracking().Where(item => item.ContaId == conta.Valor)
+            .OrderBy(item => item.Conexao).ThenBy(item => item.Credito).ThenBy(item => item.Mes).ThenBy(item => item.Id).ToListAsync(cancelamento);
         var cobrancas = await banco.Cobrancas.AsNoTracking()
-            .Where(item => item.ContaId == conta.Valor && item.Desfecho == null).ToListAsync(cancelamento);
+            .Where(item => item.ContaId == conta.Valor && item.Desfecho == null)
+            .OrderBy(item => item.Conexao).ThenBy(item => item.Referencia).ToListAsync(cancelamento);
         var faturas = new FaturasDoBanco((await banco.FaturasFechadas.AsNoTracking().Where(item => item.ContaId == conta.Valor)
             .ToListAsync(cancelamento)).Select(item => item.ParaDominio()));
         // Inclui os meses removidos, que não aparecem nas cobranças acima.
@@ -43,8 +36,10 @@ public sealed partial class LeiturasFatura(
             .ToLookup(item => item.RecorrenciaId!.Value, item => item.RecorrenciaMes!);
         var recorrencias = (await banco.Recorrencias.AsNoTracking().Where(item => item.ContaId == conta.Valor).ToListAsync(cancelamento))
             .ToDictionary(item => item.Id, item => item.ParaDominio(meses[item.Id]));
-        var origens = await banco.Origens.AsNoTracking().Where(item => item.ContaId == conta.Valor).ToListAsync(cancelamento);
-        var responsaveis = await banco.Responsaveis.AsNoTracking().Where(item => item.ContaId == conta.Valor).ToListAsync(cancelamento);
+        var origens = await banco.Origens.AsNoTracking().Where(item => item.ContaId == conta.Valor)
+            .OrderBy(item => item.Conexao).ThenBy(item => item.Nome).ThenBy(item => item.Credito).ToListAsync(cancelamento);
+        var responsaveis = await banco.Responsaveis.AsNoTracking().Where(item => item.ContaId == conta.Valor)
+            .OrderBy(item => item.NomeNormalizado).ToListAsync(cancelamento);
         var revisoes = await banco.Atribuicoes.AsNoTracking().Where(item => item.ContaId == conta.Valor)
             .ToDictionaryAsync(item => item.LancamentoId, cancelamento);
         var atribuicoes = revisoes.ToDictionary(item => item.Key, item => item.Value.ParaDominio());
@@ -73,7 +68,7 @@ public sealed partial class LeiturasFatura(
         QuemEdita quem, Guid compra, EscolhaDoVencimento escolha, CancellationToken cancelamento)
     {
         var conta = quem.Conta;
-        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        await using var transacao = await banco.ComecarGravacaoAsync(conta, cancelamento);
         var leitura = await LerAsync(conta, cancelamento);
         var item = leitura?.Cobrancas.SingleOrDefault(item => item.Id == compra);
         if (leitura is null || item is null) return ResultadoDaAtribuicao.NaoEncontrada;
@@ -94,7 +89,7 @@ public sealed partial class LeiturasFatura(
     public async Task<ResultadoDaAtribuicao> ConfirmarEstornoAsync(QuemEdita quem, Guid sugestao, CancellationToken cancelamento)
     {
         var conta = quem.Conta;
-        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        await using var transacao = await banco.ComecarGravacaoAsync(conta, cancelamento);
         var leitura = await LerAsync(conta, cancelamento);
         if (leitura is null) return quem.EhAdm ? ResultadoDaAtribuicao.Conflito : ResultadoDaAtribuicao.NaoEncontrada;
         if (Recusar(AlcanceDaEdicao.Conferir(quem, leitura, sugestao)) is { } fora) return fora;
@@ -147,7 +142,7 @@ public sealed partial class LeiturasFatura(
     public async Task<ResultadoDaAtribuicao> DesfazerEstornoAsync(QuemEdita quem, Guid ajuste, CancellationToken cancelamento)
     {
         var conta = quem.Conta;
-        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        await using var transacao = await banco.ComecarGravacaoAsync(conta, cancelamento);
         var manual = await banco.Cobrancas.SingleOrDefaultAsync(
             item => item.ContaId == conta.Valor && item.Id == ajuste && item.Manual && !item.ForaDoCartao, cancelamento);
         if (!quem.EhAdm && (manual is null || await LerAsync(conta, cancelamento) is not { } leitura ||
@@ -165,8 +160,8 @@ public sealed partial class LeiturasFatura(
         QuemEdita quem, Guid lancamento, EscolhaDeResponsavel escolha, CancellationToken cancelamento)
     {
         var conta = quem.Conta;
-        // A transação já começa com a trava de escrita do SQLite. Outra gravação só lê a versão depois desta terminar.
-        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        // Outra gravação da conta só lê a versão depois desta terminar.
+        await using var transacao = await banco.ComecarGravacaoAsync(conta, cancelamento);
         var leitura = await LerAsync(conta, cancelamento);
         if (leitura is null) return new(ResultadoDaAtribuicao.NaoEncontrada);
         if (!await ConheceAsync(conta, leitura, lancamento, cancelamento)) return new(ResultadoDaAtribuicao.NaoEncontrada);
@@ -209,7 +204,7 @@ public sealed partial class LeiturasFatura(
         QuemEdita quem, Guid lancamento, EscolhaDeDivisao escolha, CancellationToken cancelamento)
     {
         var conta = quem.Conta;
-        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        await using var transacao = await banco.ComecarGravacaoAsync(conta, cancelamento);
         var leitura = await LerAsync(conta, cancelamento);
         if (leitura is null || !await ConheceAsync(conta, leitura, lancamento, cancelamento))
             return new(ResultadoDaAtribuicao.NaoEncontrada);
@@ -256,7 +251,7 @@ public sealed partial class LeiturasFatura(
         QuemEdita quem, Guid lancamento, DesfazimentoDaDivisao pedido, CancellationToken cancelamento)
     {
         var conta = quem.Conta;
-        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        await using var transacao = await banco.ComecarGravacaoAsync(conta, cancelamento);
         var leitura = await LerAsync(conta, cancelamento);
         if (leitura is null || !await ConheceAsync(conta, leitura, lancamento, cancelamento))
             return new(ResultadoDaAtribuicao.NaoEncontrada);
@@ -341,7 +336,7 @@ public sealed partial class LeiturasFatura(
     public async Task<ResultadoDaAtribuicao> DesfazerAlcanceAsync(QuemEdita quem, Guid gasto, int versao, CancellationToken cancelamento)
     {
         var conta = quem.Conta;
-        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        await using var transacao = await banco.ComecarGravacaoAsync(conta, cancelamento);
         var leitura = await LerAsync(conta, cancelamento);
         if (leitura is null || !await ConheceAsync(conta, leitura, gasto, cancelamento)) return ResultadoDaAtribuicao.NaoEncontrada;
         var permissao = AlcanceDaEdicao.Conferir(quem, leitura, gasto, EdicaoComDesfazer.Atribuicao, EdicaoComDesfazer.Divisao);
@@ -391,7 +386,7 @@ public sealed partial class LeiturasFatura(
     {
         var conta = quem.Conta;
         // Com a trava de escrita, nada muda entre conferir a versão e gravar todas as parcelas.
-        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        await using var transacao = await banco.ComecarGravacaoAsync(conta, cancelamento);
         var leitura = await LerAsync(conta, cancelamento);
         if (leitura is not null && Recusar(AlcanceDaEdicao.Conferir(quem, leitura, ancora)) is { } fora) return new(fora);
         var conteudo = pedido.Conteudo(ancora);
@@ -440,7 +435,7 @@ public sealed partial class LeiturasFatura(
         QuemEdita quem, Guid operacao, bool atualizacaoEmAndamento, CancellationToken cancelamento)
     {
         var conta = quem.Conta;
-        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        await using var transacao = await banco.ComecarGravacaoAsync(conta, cancelamento);
         var registro = await banco.OperacoesDeParcelas.SingleOrDefaultAsync(
             item => item.ContaId == conta.Valor && item.OperacaoId == operacao, cancelamento);
         var leitura = await LerAsync(conta, cancelamento);
@@ -467,7 +462,7 @@ public sealed partial class LeiturasFatura(
     public async Task<GravacaoDoGasto> CadastrarGastoAsync(QuemEdita quem, CadastroDeGasto gasto, CancellationToken cancelamento)
     {
         var conta = quem.Conta;
-        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        await using var transacao = await banco.ComecarGravacaoAsync(conta, cancelamento);
         if (await LerAsync(conta, cancelamento) is not { } leitura) return new(ResultadoDaAtribuicao.NaoEncontrada);
         // O ID vem antes das outras regras: repetir um pedido salvo não pode falhar porque o dia mudou.
         if (await banco.Cobrancas.AnyAsync(item => item.Id == gasto.Id, cancelamento))
@@ -495,7 +490,7 @@ public sealed partial class LeiturasFatura(
     public async Task GravarRepeticoesAsync(ContaId conta, CancellationToken cancelamento)
     {
         // Com a trava de escrita, a segunda de duas consultas simultâneas já encontra os meses gravados pela primeira.
-        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        await using var transacao = await banco.ComecarGravacaoAsync(conta, cancelamento);
         if (await LerAsync(conta, cancelamento) is not { } leitura) return;
         foreach (var (recorrencia, data) in PixEOutros.RepeticoesQueFaltam(leitura))
             await AdicionarGastoAsync(conta, Guid.NewGuid(), recorrencia.Descricao, recorrencia.Centavos, data,
@@ -525,7 +520,7 @@ public sealed partial class LeiturasFatura(
     public async Task<ResultadoDaAtribuicao> RemoverGastoAsync(QuemEdita quem, Guid gasto, string? alcance, CancellationToken cancelamento)
     {
         var conta = quem.Conta;
-        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        await using var transacao = await banco.ComecarGravacaoAsync(conta, cancelamento);
         if (await GastoAsync(conta, gasto, cancelamento) is not { } gravado) return ResultadoDaAtribuicao.NaoEncontrada;
         var leitura = await LerAsync(conta, cancelamento);
         if (leitura is null) return ResultadoDaAtribuicao.NaoEncontrada;
@@ -556,7 +551,7 @@ public sealed partial class LeiturasFatura(
     public async Task<ResultadoDaAtribuicao> RestaurarGastoAsync(QuemEdita quem, Guid gasto, CancellationToken cancelamento)
     {
         var conta = quem.Conta;
-        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        await using var transacao = await banco.ComecarGravacaoAsync(conta, cancelamento);
         if (await GastoAsync(conta, gasto, cancelamento) is not { } gravado || await LerAsync(conta, cancelamento) is not { } leitura)
             return ResultadoDaAtribuicao.NaoEncontrada;
         var permissao = AlcanceDaEdicao.Conferir(quem, leitura, gravado.ParaDominio(), gasto);
@@ -588,7 +583,7 @@ public sealed partial class LeiturasFatura(
     {
         var conta = quem.Conta;
         // Com a trava de escrita, a versão conferida continua a mesma até a gravação.
-        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        await using var transacao = await banco.ComecarGravacaoAsync(conta, cancelamento);
         var leitura = await LerAsync(conta, cancelamento);
         if (leitura is null || !await ConheceAsync(conta, leitura, lancamento, cancelamento))
             return new(ResultadoDaAtribuicao.NaoEncontrada);
@@ -725,7 +720,7 @@ public sealed partial class LeiturasFatura(
 
     public async Task GravarAsync(ContaId conta, LeituraBancaria leitura, DateTimeOffset instante, CancellationToken cancelamento)
     {
-        await using var transacao = await banco.Database.BeginTransactionAsync(cancelamento);
+        await using var transacao = await banco.ComecarGravacaoAsync(conta, cancelamento);
         var estado = await banco.Contas.SingleOrDefaultAsync(item => item.Id == conta.Valor, cancelamento);
         if (estado is null)
         {
@@ -849,6 +844,7 @@ public sealed partial class LeiturasFatura(
         ContaId conta, LeituraBancaria leitura, FaturasDoBanco faturas, HashSet<(string, string?)> completos, CancellationToken cancelamento)
     {
         var cobrancas = await banco.Cobrancas.Where(item => item.ContaId == conta.Valor)
+            .OrderBy(item => item.Conexao).ThenBy(item => item.Referencia)
             .ToDictionaryAsync(item => item.Id, cancelamento);
         var referencias = await banco.Referencias.Where(item => item.ContaId == conta.Valor).ToListAsync(cancelamento);
         var alternativas = referencias.ToLookup(item => item.LancamentoId, item => item.Referencia);

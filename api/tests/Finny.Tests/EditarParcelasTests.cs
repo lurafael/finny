@@ -96,7 +96,7 @@ public sealed partial class AtribuirCompraApiTests
         await using var host = await HostComSerie([Parcela(3), Seguinte()]);
         using var cliente = host.CreateClient();
         // Uma leitura nova fecha o ciclo junto com a fatura. O conflito só existe em dados salvos antes disso.
-        if (caso == "conflitante") await Executar("UPDATE lancamentos SET FaturaOficial = 'janeiro' WHERE Parcela = 4");
+        if (caso == "conflitante") await Executar("UPDATE lancamentos SET fatura_oficial = 'janeiro' WHERE parcela = 4");
         if (caso == "parcial")
         {
             origem.Completa = false;
@@ -130,8 +130,9 @@ public sealed partial class AtribuirCompraApiTests
         var atualizacao = Importar(cliente);
         try
         {
-            var atualizacoes = host.Services.GetRequiredService<AtualizacoesEmAndamento>();
-            Assert.True(SpinWait.SpinUntil(() => atualizacoes.EmAndamento(new(ContaLocal)), TimeSpan.FromSeconds(10)));
+            var fila = host.Services.GetRequiredService<IFilaDeAtualizacoes>();
+            using var prazo = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            while (!await fila.OcupadaAsync(new(ContaLocal), prazo.Token)) await Task.Delay(20, prazo.Token);
             await ConferirMotivo(await EditarTodas(cliente, Linha(fatura, "Loja Teste 03/04"), Você), "sendo atualizados");
             await Confirmada(await EditarTodas(cliente, ancora, Ana, operacao));
         }
@@ -162,10 +163,7 @@ public sealed partial class AtribuirCompraApiTests
         using var cliente = host.CreateClient();
         var antes = await Consultar(cliente);
         var ancora = Linha(antes, "Loja Teste 03/04");
-        await Executar("""
-            CREATE TRIGGER falha BEFORE INSERT ON atribuicoes_lancamento
-            WHEN (SELECT COUNT(*) FROM atribuicoes_lancamento) = 1 BEGIN SELECT RAISE(ABORT, 'falha'); END
-            """);
+        await banco.Falhar("INSERT", "atribuicoes_lancamento", quando: "(SELECT COUNT(*) FROM atribuicoes_lancamento) = 1");
         using var resposta = await EditarTodas(cliente, ancora, nome: "Bia");
         Assert.Equal(HttpStatusCode.InternalServerError, resposta.StatusCode);
         Assert.Equal(antes.GetRawText(), (await Consultar(cliente)).GetRawText());
@@ -265,28 +263,6 @@ public sealed partial class AtribuirCompraApiTests
         }
     }
 
-    [Fact(DisplayName = "PAR a base da Spec 05 recebe as tabelas de operações e conserva as revisões")]
-    public async Task MigrarBaseDaSpec05()
-    {
-        string antes;
-        await using (var host = await HostComSerie())
-        {
-            using var cliente = host.CreateClient();
-            antes = (await Atribuir(cliente, Linha(await Consultar(cliente), "Loja Teste 03/04"), Ana)).GetRawText();
-        }
-        await Executar("""
-            DROP TABLE operacoes_parcelas_alvos;
-            DROP TABLE operacoes_parcelas;
-            DELETE FROM __EFMigrationsHistory WHERE MigrationId = '202612210011_OperacoesDeParcelas';
-            """);
-        await using var atualizado = Host();
-        using var navegador = atualizado.CreateClient();
-        Assert.Equal(antes, (await Consultar(navegador)).GetRawText());
-        await using var escopo = atualizado.Services.CreateAsyncScope();
-        Assert.Empty(await escopo.ServiceProvider.GetRequiredService<BancoFinny>().Database.GetPendingMigrationsAsync());
-        Assert.Equal(0, await Contar("operacoes_parcelas"));
-    }
-
     /// <summary>A parcela 4/4 já importada na fatura de janeiro, com um centavo a mais.</summary>
     private static CobrancaBancaria Seguinte() => Parcela(4) with { Mes = Janeiro, Centavos = 1001, Data = new(2027, 1, 1) };
 
@@ -322,8 +298,8 @@ public sealed partial class AtribuirCompraApiTests
     /// <summary>Deixa a parcela de janeiro com Bia ou dividida entre Você e Bia, como uma edição individual antiga.</summary>
     private async Task AjustarSeguinte(bool dividida)
     {
-        var id = Texto(Assert.Single(await Ids("Parcela = 4")));
-        await Executar($"INSERT INTO atribuicoes_lancamento (ContaId, LancamentoId, ResponsavelId, Versao) VALUES ('{Texto(ContaLocal)}', '{id}', {(dividida ? "NULL" : $"'{Texto(Bia)}'")}, 1)");
+        var id = Texto(Assert.Single(await Ids("parcela = 4")));
+        await Executar($"INSERT INTO atribuicoes_lancamento (conta_id, lancamento_id, responsavel_id, versao, oculta_do_total, propria) VALUES ('{Texto(ContaLocal)}', '{id}', {(dividida ? "NULL" : $"'{Texto(Bia)}'")}, 1, FALSE, FALSE)");
         if (dividida)
             await Executar($"INSERT INTO divisoes_lancamento VALUES ('{Texto(ContaLocal)}', '{id}', NULL, '{Texto(Bia)}', 801, 200)");
     }

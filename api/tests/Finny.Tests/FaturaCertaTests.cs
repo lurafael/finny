@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Finny.Infrastructure;
-using Microsoft.Data.Sqlite;
 
 namespace Finny.Tests;
 
@@ -40,11 +39,11 @@ public sealed partial class FaturaApiTests
         Assert.Equal(("100.00", Janeiro), (Total(fatura), fatura.RootElement.GetProperty("vencimento").GetString()));
         Assert.Equal("Feira", Assert.Single(Perguntas(fatura)).GetProperty("descricao").GetString());
         Assert.DoesNotContain("Everest", fatura.RootElement.GetRawText());
-        Assert.Equal("2026-02", await Escalar("SELECT Mes FROM lancamentos WHERE Referencia = 'everest-11' AND FaturaOficial IS NULL AND MotivoPendente IS NULL"));
-        Assert.Equal("2", await Escalar("SELECT COUNT(*) FROM faturas_fechadas WHERE TotalCentavos IN (4500, 50000) AND Fechamento IS NOT NULL"));
+        Assert.Equal("2026-02", await Escalar("SELECT mes FROM lancamentos WHERE referencia = 'everest-11' AND fatura_oficial IS NULL AND motivo_pendente IS NULL"));
+        Assert.Equal("2", await Escalar("SELECT COUNT(*) FROM faturas_fechadas WHERE total_centavos IN (4500, 50000) AND fechamento IS NOT NULL"));
         // O cartão da conta sem compra também aparece em janeiro, e a fatura fechada não abre nenhum.
-        Assert.Equal("7101,7102", await Escalar("SELECT group_concat(Final) FROM (SELECT Final FROM ciclos_cartao WHERE Mes = '2027-01' AND Aberto ORDER BY Final)"));
-        Assert.Equal("0", await Escalar("SELECT COUNT(*) FROM ciclos_cartao WHERE Mes <> '2027-01'"));
+        Assert.Equal("7101,7102", await Escalar("SELECT string_agg((final)::text, ',') FROM (SELECT final FROM ciclos_cartao WHERE mes = '2027-01' AND aberto ORDER BY final)"));
+        Assert.Equal("0", await Escalar("SELECT COUNT(*) FROM ciclos_cartao WHERE mes <> '2027-01'"));
     }
 
     [Fact(DisplayName = "FC-05 o banco informa outro mês, e a mesma linha muda com responsável, divisão e tipo")]
@@ -57,8 +56,8 @@ public sealed partial class FaturaApiTests
         var id = IdDoLancamento(antes, "Posto");
         using var atribuicao = await cliente.PostAsJsonAsync($"/api/faturas/aberta/lancamentos/{id}/atribuicao", new { versao = 0, nome = "Gabi" });
         Assert.Equal(HttpStatusCode.OK, atribuicao.StatusCode);
-        await Escalar("INSERT INTO divisoes_lancamento SELECT ContaId, LancamentoId, ResponsavelId, NULL, 6000, 4000 FROM atribuicoes_lancamento");
-        await Escalar("INSERT INTO tipos_lancamento SELECT ContaId, LancamentoId, 'recorrente', 1 FROM atribuicoes_lancamento");
+        await Escalar("INSERT INTO divisoes_lancamento SELECT conta_id, lancamento_id, responsavel_id, NULL, 6000, 4000 FROM atribuicoes_lancamento");
+        await Escalar("INSERT INTO tipos_lancamento SELECT conta_id, lancamento_id, 'recorrente', 1 FROM atribuicoes_lancamento");
 
         // As faturas de janeiro e fevereiro fecham, e o banco diz que a compra é da segunda.
         pluggy.Faturas = Faturas + """
@@ -69,9 +68,9 @@ public sealed partial class FaturaApiTests
         using var depois = await AtualizarEConsultar(cliente);
         Assert.DoesNotContain("Posto", depois.RootElement.GetRawText());
         Assert.Equal($"{id}|2027-02|6000|recorrente".ToUpperInvariant(), (await Escalar("""
-            SELECT l.Id || '|' || l.Mes || '|' || d.PrimeiraParteCentavos || '|' || t.Tipo FROM lancamentos l
-            JOIN atribuicoes_lancamento a ON a.LancamentoId = l.Id AND a.ResponsavelId IS NOT NULL
-            JOIN divisoes_lancamento d ON d.LancamentoId = l.Id JOIN tipos_lancamento t ON t.LancamentoId = l.Id
+            SELECT l.id || '|' || l.mes || '|' || d.primeira_parte_centavos || '|' || t.tipo FROM lancamentos l
+            JOIN atribuicoes_lancamento a ON a.lancamento_id = l.id AND a.responsavel_id IS NOT NULL
+            JOIN divisoes_lancamento d ON d.lancamento_id = l.id JOIN tipos_lancamento t ON t.lancamento_id = l.id
             """))?.ToUpperInvariant());
         Assert.Equal("2", await Escalar("SELECT COUNT(*) FROM lancamentos"));
     }
@@ -81,7 +80,7 @@ public sealed partial class FaturaApiTests
     [InlineData("/v2/transactions")]
     public async Task ConservarMesesNaLeituraIncompleta(string falha)
     {
-        const string Meses = "SELECT group_concat(Referencia || '=' || coalesce(Mes, '')) FROM (SELECT * FROM lancamentos WHERE Referencia <> 'nova' ORDER BY Referencia)";
+        const string Meses = "SELECT string_agg((referencia || '=' || coalesce(mes, ''))::text, ',') FROM (SELECT * FROM lancamentos WHERE referencia <> 'nova' ORDER BY referencia)";
         var pluggy = new PluggyFicticia { Transacoes = [Everest10, Everest11, Posto(), Feira] };
         await using var host = Host(ContaLocal, origem: Origem(pluggy));
         using var cliente = host.CreateClient();
@@ -97,7 +96,7 @@ public sealed partial class FaturaApiTests
 
         pluggy.Falha = null;
         using var completa = await AtualizarEConsultar(cliente);
-        Assert.Equal("2027-01 2027-02", await Escalar("SELECT group_concat(Mes, ' ') FROM (SELECT Mes FROM lancamentos WHERE Referencia IN ('nova', 'posto') ORDER BY Referencia)"));
+        Assert.Equal("2027-01 2027-02", await Escalar("SELECT string_agg((mes)::text, ' ') FROM (SELECT mes FROM lancamentos WHERE referencia IN ('nova', 'posto') ORDER BY referencia)"));
     }
 
     [Fact(DisplayName = "FC-04 a compra que o banco deixou de enviar não passa para a fatura seguinte")]
@@ -111,8 +110,8 @@ public sealed partial class FaturaApiTests
         pluggy.Transacoes = [Everest10, Posto("2027-01-03", id: "outra").Replace("\"amount\":100", "\"amount\":80")];
         using var fevereiro = await AtualizarEConsultar(cliente);
         Assert.Equal(("80.00", "2027-02"), (Total(fevereiro), fevereiro.RootElement.GetProperty("vencimento").GetString()));
-        Assert.Equal(Janeiro, await Escalar("SELECT Mes FROM lancamentos WHERE Referencia = 'posto'"));
-        Assert.Equal("0", await Escalar("SELECT COUNT(*) FROM ciclos_cartao WHERE Mes = '2027-01' AND Aberto"));
+        Assert.Equal(Janeiro, await Escalar("SELECT mes FROM lancamentos WHERE referencia = 'posto'"));
+        Assert.Equal("0", await Escalar("SELECT COUNT(*) FROM ciclos_cartao WHERE mes = '2027-01' AND aberto"));
     }
 
     [Fact(DisplayName = "a migração da fatura certa conserva um banco preenchido, e a primeira leitura completa corrige os meses")]
@@ -124,27 +123,13 @@ public sealed partial class FaturaApiTests
             using var cliente = host.CreateClient();
             using var inicial = await AtualizarEConsultar(cliente);
         }
-        // O banco como a versão anterior o deixava: sem os dados novos e com a Everest e a compra no Posto no painel.
+        // Dados anteriores à Spec 07.3: sem as faturas do banco e com a Everest e a compra no Posto no painel.
         await Escalar("""
-            DROP TABLE operacoes_lancamentos;
-            ALTER TABLE atribuicoes_lancamento DROP COLUMN OcultaDoTotal;
-            ALTER TABLE atribuicoes_lancamento DROP COLUMN Propria;
-            ALTER TABLE recorrencias DROP COLUMN VersaoDosProximos;
-            DROP INDEX IX_lancamentos_calculada;
-            ALTER TABLE lancamentos DROP COLUMN Calculada;
-            ALTER TABLE lancamentos DROP COLUMN CompraChave;
-            ALTER TABLE lancamentos DROP COLUMN HoraCompra;
-            DELETE FROM lancamentos WHERE Referencia LIKE 'calculada:%';
-            DROP TABLE contas_que_entraram;
-            DROP TABLE acessos_do_responsavel;
-            DROP TABLE limites_do_responsavel;
-            DROP TABLE faturas_fechadas;
-            ALTER TABLE lancamentos DROP COLUMN Lancamento;
-            ALTER TABLE lancamentos DROP COLUMN MesPrevisto;
-            DELETE FROM __EFMigrationsHistory WHERE MigrationId >= '202612220017';
-            UPDATE lancamentos SET Mes = NULL, MotivoPendente = 'vencimento' WHERE FaturaOficial IS NULL;
+            DELETE FROM lancamentos WHERE referencia LIKE 'calculada:%';
+            DELETE FROM faturas_fechadas;
+            UPDATE lancamentos SET mes = NULL, motivo_pendente = 'vencimento' WHERE fatura_oficial IS NULL;
             """);
-        const string Linhas = "SELECT group_concat(Id || Referencia || coalesce(Mes, '') || coalesce(MotivoPendente, '') || Centavos) FROM (SELECT * FROM lancamentos ORDER BY Id)";
+        const string Linhas = "SELECT string_agg((id::text || referencia || coalesce(mes, '') || coalesce(motivo_pendente, '') || centavos)::text, ',') FROM (SELECT * FROM lancamentos ORDER BY id)";
         var antes = await Escalar(Linhas);
 
         await using var atualizado = Host(ContaLocal, origem: Origem(pluggy));
@@ -175,14 +160,7 @@ public sealed partial class FaturaApiTests
     }
 
     /// <summary>Roda o comando no banco do teste e devolve o primeiro valor como texto.</summary>
-    private async Task<string?> Escalar(string sql)
-    {
-        await using var conexao = new SqliteConnection($"Data Source={banco}");
-        await conexao.OpenAsync();
-        await using var comando = conexao.CreateCommand();
-        comando.CommandText = sql;
-        return (await comando.ExecuteScalarAsync())?.ToString();
-    }
+    private Task<string?> Escalar(string sql) => banco.Escalar(sql);
 
     private sealed class PluggyFicticia : HttpMessageHandler
     {

@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 namespace Finny.Api.Auth;
@@ -21,13 +22,18 @@ internal static class AutenticacaoDoFinny
     /// <summary>A política das rotas que também atendem a convidada. Elas leem o <see cref="Alcance"/> em <c>HttpContext.Features</c>.</summary>
     public const string ComAlcance = "ComAlcance";
 
-    public static void AddLoginGoogle(this IServiceCollection services, string diretorioDasChaves)
+    public static void AddLoginGoogle(this IServiceCollection services)
     {
-        var chaves = services.AddDataProtection().SetApplicationName("Finny")
-            .PersistKeysToFileSystem(new DirectoryInfo(diretorioDasChaves));
-        if (OperatingSystem.IsWindows()) chaves.ProtectKeysWithDpapi();
+        services.AddDataProtection().SetApplicationName("Finny");
+        services.AddOptions<KeyManagementOptions>().Configure<IServiceScopeFactory, ConfiguracaoDoBanco>((chaves, escopos, banco) =>
+        {
+            chaves.XmlRepository = new ChavesNoBanco(escopos);
+            chaves.XmlEncryptor = new CifraDasChaves(banco);
+        });
+        services.AddScoped<ChavesDeProtecao>();
 
-        services.AddSingleton<TentativasDeLogin>();
+        services.AddScoped<TentativasDeLogin>();
+        services.AddScoped<EntradaComGoogle>();
         services.AddSingleton<ITicketStore, TicketsNoBanco>();
         services.AddScoped<SessoesDoFinny>();
         services.AddScoped<AlcanceDaSessao>();
@@ -120,20 +126,20 @@ internal static class AutenticacaoDoFinny
         google.ProtocolValidator.NonceLifetime = login.PrazoDaTentativa;
         google.CorrelationCookie.SameSite = SameSiteMode.Lax;
         google.NonceCookie.SameSite = SameSiteMode.Lax;
-        google.Events.OnTicketReceived = contexto =>
+        google.Events.OnTicketReceived = async contexto =>
         {
             if (IdDaTentativa(contexto.Properties) is { } id)
-                Tentativas(contexto.HttpContext).ReceberIdentidade(id, Vinculo(contexto.HttpContext),
-                    Conta(contexto.Principal));
+                await Entrada(contexto.HttpContext).ReceberIdentidadeAsync(id, Vinculo(contexto.HttpContext),
+                    Conta(contexto.Principal), CancellationToken.None);
             contexto.HandleResponse();
-            return PaginaDaJanela.EscreverAsync(contexto.HttpContext);
+            await PaginaDaJanela.EscreverAsync(contexto.HttpContext);
         };
-        google.Events.OnRemoteFailure = contexto =>
+        google.Events.OnRemoteFailure = async contexto =>
         {
             if (IdDaTentativa(contexto.Properties) is { } id)
-                Tentativas(contexto.HttpContext).Falhar(id, Vinculo(contexto.HttpContext));
+                await Entrada(contexto.HttpContext).FalharAsync(id, Vinculo(contexto.HttpContext), CancellationToken.None);
             contexto.HandleResponse();
-            return PaginaDaJanela.EscreverAsync(contexto.HttpContext);
+            await PaginaDaJanela.EscreverAsync(contexto.HttpContext);
         };
     }
 
@@ -150,6 +156,6 @@ internal static class AutenticacaoDoFinny
     private static string? IdDaTentativa(AuthenticationProperties? propriedades) =>
         propriedades?.Items.TryGetValue(ItemDaTentativa, out var id) == true ? id : null;
 
-    private static TentativasDeLogin Tentativas(HttpContext http) =>
-        http.RequestServices.GetRequiredService<TentativasDeLogin>();
+    private static EntradaComGoogle Entrada(HttpContext http) =>
+        http.RequestServices.GetRequiredService<EntradaComGoogle>();
 }

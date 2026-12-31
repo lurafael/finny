@@ -1,0 +1,22 @@
+# A tela e o servidor no mesmo contêiner. A Vercel monta a imagem a cada merge na main.
+FROM node:24-slim AS tela
+WORKDIR /finny/web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+COPY web/ ./
+RUN npm run build
+
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS servidor
+WORKDIR /finny/api
+COPY api/Directory.Build.props ./
+COPY api/src/ ./src/
+RUN dotnet publish src/Finny.Api -c Release -o /publicado -p:UseAppHost=false
+
+# A imagem completa traz o português do Brasil, que as versões reduzidas não têm.
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
+# As mesmas pastas do repositório, para o servidor achar a tela em ../../../web/dist.
+WORKDIR /finny/api/src/Finny.Api
+COPY --from=servidor /publicado ./
+COPY --from=tela /finny/web/dist /finny/web/dist
+ENV DOTNET_EnableDiagnostics=0
+ENTRYPOINT ["dotnet", "Finny.Api.dll"]

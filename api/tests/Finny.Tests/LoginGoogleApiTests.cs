@@ -6,17 +6,16 @@ using Finny.Domain;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Finny.Tests;
 
-public sealed class LoginGoogleApiTests : IDisposable
+public sealed partial class LoginGoogleApiTests : IDisposable
 {
     private const string Adm = "sub-da-adm";
     private const string EmailDaAdm = "adm@exemplo.com";
-    private readonly string banco = Path.Combine(Path.GetTempPath(), $"finny-login-{Guid.NewGuid():N}.db");
+    private readonly BancoDeTeste banco = new();
     private readonly ProvedorDeTeste google = new();
     private readonly OrigemContada origem = new();
     private readonly RelogioDeTeste relogio = new();
@@ -361,8 +360,7 @@ public sealed class LoginGoogleApiTests : IDisposable
 
     private async Task<long> ContarSessoes()
     {
-        await using var conexao = new SqliteConnection($"Data Source={banco}");
-        await conexao.OpenAsync();
+        await using var conexao = await banco.AbrirAsync();
         await using var consulta = conexao.CreateCommand();
         consulta.CommandText = "SELECT COUNT(*) FROM sessoes";
         return (long)(await consulta.ExecuteScalarAsync())!;
@@ -407,8 +405,7 @@ public sealed class LoginGoogleApiTests : IDisposable
     private WebApplicationFactory<Program> Host(string subDaAdm = Adm) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
-            builder.UseSetting("Finny:Banco", banco);
-            builder.UseSetting("Finny:Chaves", banco + "-chaves");
+            builder.UseSetting("FINNY_BANCO", banco.Conexao);
             builder.UseSetting("GOOGLE_CLIENT_ID", ProvedorDeTeste.ClientId);
             builder.UseSetting("GOOGLE_CLIENT_SECRET", "segredo-de-teste");
             builder.UseSetting("GOOGLE_ADM_SUB", subDaAdm);
@@ -422,12 +419,7 @@ public sealed class LoginGoogleApiTests : IDisposable
             });
         });
 
-    public void Dispose()
-    {
-        SqliteConnection.ClearAllPools();
-        foreach (var arquivo in new[] { banco, banco + "-wal", banco + "-shm" }) File.Delete(arquivo);
-        if (Directory.Exists(banco + "-chaves")) Directory.Delete(banco + "-chaves", recursive: true);
-    }
+    public void Dispose() => banco.Dispose();
 
     private sealed class RelogioDeTeste : TimeProvider
     {

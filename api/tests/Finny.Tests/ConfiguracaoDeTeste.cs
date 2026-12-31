@@ -11,5 +11,8 @@ internal static class ConfiguracaoDeTeste
         Environment.SetEnvironmentVariable("PLUGGY_ITEM_IDS", " ");
         Environment.SetEnvironmentVariable("PLUGGY_ITEM_ID", " ");
         Environment.SetEnvironmentVariable("GOOGLE_ADM_SUB", "adm");
+        // Cada teste informa o próprio banco. Sem isso, a API recusa abrir em vez de usar o do .env.
+        Environment.SetEnvironmentVariable("FINNY_BANCO", " ");
+        Environment.SetEnvironmentVariable("FINNY_SEGREDO_DAS_CHAVES", "segredo-ficticio-usado-so-nos-testes");
     }
 }

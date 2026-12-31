@@ -5,7 +5,6 @@ using Finny.Application;
 using Finny.Domain;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -16,7 +15,7 @@ public sealed class ResponsavelNaChegadaTests : IDisposable
 {
     private static readonly Guid Gabi = Guid.Parse("a0000000-38ad-408a-bd09-a936722277d2");
     private static readonly Guid Mãe = Guid.Parse("b0000000-38ad-408a-bd09-a936722277d2");
-    private readonly string banco = Path.Combine(Path.GetTempPath(), $"finny-chegada-{Guid.NewGuid():N}.db");
+    private readonly BancoDeTeste banco = new();
     private readonly OrigemDeTeste origem = new();
 
     [Fact(DisplayName = "45 compra, encargo e estorno novos chegam com o dono do cartão, e o que já tinha chegado não muda")]
@@ -67,7 +66,7 @@ public sealed class ResponsavelNaChegadaTests : IDisposable
         origem.Cobrancas.RemoveAt(origem.Cobrancas.Count - 1);
         origem.Cobrancas.AddRange([antiga with { Referencia = "nova-1" }, antiga with { Referencia = "nova-2" }]);
         await Importar(cliente);
-        Assert.Equal("2", await Escalar("SELECT COUNT(*) FROM lancamentos WHERE MotivoPendente = 'identidade'"));
+        Assert.Equal("2", await Escalar("SELECT COUNT(*) FROM lancamentos WHERE motivo_pendente = 'identidade'"));
         origem.Cobrancas.RemoveAt(origem.Cobrancas.Count - 1);
         await Importar(cliente);
         Assert.Equal("Gabi", await De(cliente, "Padaria"));
@@ -86,13 +85,13 @@ public sealed class ResponsavelNaChegadaTests : IDisposable
         origem.Cobrancas.Add(Cobranca("itau", "Loja Aurora 1/3", 5000) with { Parcela = 1, TotalParcelas = 3, DataCompra = new(2026, 12, 10) });
         await Importar(cliente);
         if (escolhida)
-            await Escalar($"INSERT INTO atribuicoes_lancamento (ContaId, LancamentoId, ResponsavelId, Versao) SELECT ContaId, Id, '{Mãe.ToString().ToUpperInvariant()}', 1 FROM lancamentos WHERE Parcela = 1");
+            await Escalar($"INSERT INTO atribuicoes_lancamento (conta_id, lancamento_id, responsavel_id, versao, oculta_do_total, propria) SELECT conta_id, id, '{Mãe.ToString().ToUpperInvariant()}', 1, FALSE, FALSE FROM lancamentos WHERE parcela = 1");
         await Vincular(cliente, Gabi, versao: 2);
         origem.Completa = true;
         await Importar(cliente);
         Assert.Equal($"{esperado},{esperado}", await Escalar("""
-            SELECT group_concat(r.Nome) FROM lancamentos l JOIN atribuicoes_lancamento a ON a.LancamentoId = l.Id
-            JOIN responsaveis r ON r.Id = a.ResponsavelId WHERE l.Calculada = 1
+            SELECT string_agg((r.nome)::text, ',') FROM lancamentos l JOIN atribuicoes_lancamento a ON a.lancamento_id = l.id
+            JOIN responsaveis r ON r.id = a.responsavel_id WHERE l.calculada
             """));
     }
 
@@ -105,7 +104,7 @@ public sealed class ResponsavelNaChegadaTests : IDisposable
         using var cliente = await Preparar(host);
         origem.Cobrancas.AddRange([Parcela(1, 5000), Parcela(1, -5000), Parcela(2, -5000)]);
         await Importar(cliente);
-        if (escolhido) await Escalar($"UPDATE atribuicoes_lancamento SET ResponsavelId = NULL, Propria = 1 WHERE LancamentoId IN (SELECT Id FROM lancamentos WHERE Natureza = {(int)Natureza.Estorno})");
+        if (escolhido) await Escalar($"UPDATE atribuicoes_lancamento SET responsavel_id = NULL, propria = TRUE WHERE lancamento_id IN (SELECT id FROM lancamentos WHERE natureza = {(int)Natureza.Estorno})");
 
         var sugestao = (await Fatura(cliente)).GetProperty("cartoes").EnumerateArray()
             .SelectMany(cartao => cartao.GetProperty("lancamentos").EnumerateArray()).Where(linha => linha.GetProperty("itens").ValueKind == JsonValueKind.Array)
@@ -157,25 +156,17 @@ public sealed class ResponsavelNaChegadaTests : IDisposable
         var cliente = host.CreateClient();
         await Importar(cliente);
         foreach (var (id, nome, chave) in new[] { (Gabi, "Gabi", "GABI"), (Mãe, "Mãe", "MÃE") })
-            await Escalar($"INSERT INTO responsaveis SELECT Id, '{id.ToString().ToUpperInvariant()}', '{nome}', '{chave}' FROM contas_finny");
+            await Escalar($"INSERT INTO responsaveis SELECT id, '{id.ToString().ToUpperInvariant()}', '{nome}', '{chave}' FROM contas_finny");
         await Vincular(cliente, Gabi, versao: 0);
         await Vincular(cliente, Guid.Empty, versao: 0, "nubank");
         return cliente;
     }
 
-    private async Task<string?> Escalar(string sql)
-    {
-        await using var conexao = new SqliteConnection($"Data Source={banco}");
-        await conexao.OpenAsync();
-        await using var comando = conexao.CreateCommand();
-        comando.CommandText = sql;
-        return (await comando.ExecuteScalarAsync())?.ToString();
-    }
+    private Task<string?> Escalar(string sql) => banco.Escalar(sql);
 
     private WebApplicationFactory<Program> Host() => new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
     {
-        builder.UseSetting("Finny:Banco", banco);
-        builder.UseSetting("Finny:Chaves", banco + "-chaves");
+        builder.UseSetting("FINNY_BANCO", banco.Conexao);
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<IOrigemCobrancas>();
@@ -184,12 +175,7 @@ public sealed class ResponsavelNaChegadaTests : IDisposable
         });
     });
 
-    public void Dispose()
-    {
-        SqliteConnection.ClearAllPools();
-        foreach (var arquivo in new[] { banco, banco + "-wal", banco + "-shm" }) File.Delete(arquivo);
-        if (Directory.Exists(banco + "-chaves")) Directory.Delete(banco + "-chaves", recursive: true);
-    }
+    public void Dispose() => banco.Dispose();
 
     private sealed class OrigemDeTeste : IOrigemCobrancas
     {

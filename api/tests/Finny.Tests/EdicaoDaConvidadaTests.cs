@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Finny.Domain;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Data.Sqlite;
 
 namespace Finny.Tests;
 
@@ -167,6 +166,19 @@ public sealed partial class AcessosApiTests
         Assert.Equal("Lucas", FaturaDaAdm(await Achar(casa.Adm, "Feira")));
     }
 
+    [Fact(DisplayName = "33 o Desfazer entregue por um servidor vale em outro")]
+    public async Task DesfazerEmOutroServidor()
+    {
+        await using var casa = await Preparar();
+        var pix = await Cadastrar(casa.Pessoa, "Feira", casa.Gabi);
+        var rota = Lancamentos + pix + "/atribuicao";
+        var comprovante = Texto(await Editar(casa.Pessoa, rota, new { versao = 1, responsavelId = Lucas }), "comprovante");
+
+        await using var outro = Host(new OrigemComDoisCartoes(), casa.Relogio);
+        using var la = await Entrar(outro, casa.Relogio, ContaDaGabi, Email);
+        Assert.True(Tem(await Editar(la, rota, new { versao = 2, responsavelId = casa.Gabi, comprovante }), "Feira"));
+    }
+
     [Fact(DisplayName = "21 o comprovante vale 10 minutos e só para a conta do Google que o recebeu")]
     public async Task LimitarOComprovante()
     {
@@ -287,10 +299,9 @@ public sealed partial class AcessosApiTests
 
         await Editar(casa.Pessoa, $"{Pix}/{aluguel.Id}/remover", new { alcance = "este" });
         // A repetição continua ativa e com Lucas.
-        await using var conexao = new SqliteConnection($"Data Source={banco}");
-        await conexao.OpenAsync();
+        await using var conexao = await banco.AbrirAsync();
         await using var consulta = conexao.CreateCommand();
-        consulta.CommandText = "SELECT count(*) FROM recorrencias WHERE UltimoMes IS NULL AND ResponsavelId IS NULL";
+        consulta.CommandText = "SELECT count(*) FROM recorrencias WHERE ultimo_mes IS NULL AND responsavel_id IS NULL";
         Assert.Equal(1L, await consulta.ExecuteScalarAsync());
     }
 

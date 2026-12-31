@@ -3,11 +3,10 @@ using Finny.Domain;
 
 namespace Finny.Application;
 
+/// <summary>Quem pede durante uma atualização deste servidor espera a mesma. Entre servidores, vale a <see cref="IFilaDeAtualizacoes"/>.</summary>
 public sealed class AtualizacoesEmAndamento(Func<ContaId, Task<FaturaAberta>> importar)
 {
     private readonly ConcurrentDictionary<ContaId, Lazy<Task<FaturaAberta>>> atualizacoes = new();
-
-    public bool EmAndamento(ContaId conta) => atualizacoes.ContainsKey(conta);
 
     public Task<FaturaAberta> AtualizarAsync(ContaId conta, CancellationToken cancelamentoDaEspera)
     {

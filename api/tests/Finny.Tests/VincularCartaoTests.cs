@@ -6,7 +6,6 @@ using Finny.Domain;
 using Finny.Infrastructure;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -24,7 +23,7 @@ public sealed class VincularCartaoTests : IDisposable
     private static readonly Guid ContaLocal = Guid.Parse("8adfc530-38ad-408a-bd09-a936722277d2");
     private static readonly Guid Você = Guid.Empty;
     private static readonly Guid Gabi = Guid.Parse("a0000000-38ad-408a-bd09-a936722277d2");
-    private readonly string banco = Path.Combine(Path.GetTempPath(), $"finny-vincular-{Guid.NewGuid():N}.db");
+    private readonly BancoDeTeste banco = new();
     private readonly OrigemDeTeste origem = new();
     private readonly RelogioDeTeste relogio = new();
 
@@ -167,16 +166,11 @@ public sealed class VincularCartaoTests : IDisposable
         Assert.Equal(("completa", "100.00"), Resumo(fora));
     }
 
-    [Fact(DisplayName = "RESP-06 o banco da Spec 06 abre com os cartões sem responsável, sem nova importação nem data emprestada")]
-    public async Task MigrarBancoAnterior()
+    [Fact(DisplayName = "RESP-06 um cartão sem data de leitura gravada fica parcial até a próxima importação, sem data emprestada")]
+    public async Task ConferirCartaoSemData()
     {
         await Preparar();
-        await Executar("""
-            DROP TABLE vinculos_cartao;
-            ALTER TABLE ciclos_cartao DROP COLUMN ultima_leitura_util;
-            ALTER TABLE ciclos_cartao DROP COLUMN ultima_leitura_confirmada;
-            DELETE FROM __EFMigrationsHistory WHERE MigrationId = '202612220012_VinculosDeCartao';
-            """);
+        await Executar("UPDATE ciclos_cartao SET ultima_leitura_util = NULL, ultima_leitura_confirmada = NULL");
         var leituras = origem.Leituras;
 
         await using var host = Host();
@@ -424,11 +418,11 @@ public sealed class VincularCartaoTests : IDisposable
         await using var host = Host();
         using var cliente = host.CreateClient();
         await Vincular(cliente, Itau, Gabi);
-        await Executar("CREATE TRIGGER falhar BEFORE UPDATE ON vinculos_cartao BEGIN SELECT RAISE(ABORT, 'falha de teste'); END");
+        await banco.Falhar("UPDATE", "vinculos_cartao");
         using var falha = await cliente.PostAsJsonAsync(Vinculo, new { cartaoId = Itau, responsavelId = Você, versaoEsperada = 1 });
         Assert.Equal(HttpStatusCode.InternalServerError, falha.StatusCode);
         Assert.Equal([("Você", "0.00", 0), ("Gabi", "100.00", 1)], Colunas(await Ler(cliente, Catalogo)));
-        await Executar("DROP TRIGGER falhar");
+        await banco.PararDeFalhar();
         await Vincular(cliente, Itau, Você, versao: 1);
     }
 
@@ -515,33 +509,17 @@ public sealed class VincularCartaoTests : IDisposable
     private Task Cadastrar(Guid id, string nome, Guid conta) => Executar(
         $"INSERT INTO responsaveis VALUES ('{Texto(conta)}', '{Texto(id)}', '{nome}', '{nome.ToUpperInvariant()}')");
 
-    // O provedor do SQLite grava os identificadores em maiúsculas.
     private static string Texto(Guid id) => id.ToString().ToUpperInvariant();
 
-    private async Task Executar(string sql)
-    {
-        await using var conexao = new SqliteConnection($"Data Source={banco}");
-        await conexao.OpenAsync();
-        await using var comando = conexao.CreateCommand();
-        comando.CommandText = sql;
-        await comando.ExecuteNonQueryAsync();
-    }
+    private Task Executar(string sql) => banco.Executar(sql);
 
-    private async Task<long> Contar(string tabela)
-    {
-        await using var conexao = new SqliteConnection($"Data Source={banco}");
-        await conexao.OpenAsync();
-        await using var comando = conexao.CreateCommand();
-        comando.CommandText = $"SELECT COUNT(*) FROM {tabela}";
-        return (long)(await comando.ExecuteScalarAsync())!;
-    }
+    private Task<long> Contar(string tabela) => banco.Contar(tabela);
 
     private WebApplicationFactory<Program> Host(Action<IServiceCollection>? configurar = null, Guid? conta = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
-            builder.UseSetting("Finny:Banco", banco);
+            builder.UseSetting("FINNY_BANCO", banco.Conexao);
             builder.UseSetting("Finny:Conta", (conta ?? ContaLocal).ToString());
-            builder.UseSetting("Finny:Chaves", banco + "-chaves");
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<IOrigemCobrancas>();
@@ -552,12 +530,7 @@ public sealed class VincularCartaoTests : IDisposable
             });
         });
 
-    public void Dispose()
-    {
-        SqliteConnection.ClearAllPools();
-        foreach (var arquivo in new[] { banco, banco + "-wal", banco + "-shm" }) File.Delete(arquivo);
-        if (Directory.Exists(banco + "-chaves")) Directory.Delete(banco + "-chaves", recursive: true);
-    }
+    public void Dispose() => banco.Dispose();
 
     private sealed class RelogioDeTeste : TimeProvider
     {

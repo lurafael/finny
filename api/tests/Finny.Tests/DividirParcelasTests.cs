@@ -64,7 +64,7 @@ public sealed partial class AtribuirCompraApiTests
         if (caso is "individuais" or "estaEditada")
             (_, fatura) = await Dividir(cliente, Linha(fatura, "Loja Teste 03/04"), Você, Ana, 600);
         if (caso == "outraEditada")
-            await Executar($"UPDATE atribuicoes_lancamento SET Versao = 2 WHERE LancamentoId = '{Texto(Assert.Single(await Ids("Parcela = 4")))}'");
+            await Executar($"UPDATE atribuicoes_lancamento SET versao = 2 WHERE lancamento_id = '{Texto(Assert.Single(await Ids("parcela = 4")))}'");
         if (caso == "outraFechou")
         {
             origem.Ciclos = [Ciclo(Dezembro), Ciclo(Janeiro) with { Aberto = false }];
@@ -85,10 +85,7 @@ public sealed partial class AtribuirCompraApiTests
         await using var host = await HostComSerie();
         using var cliente = host.CreateClient();
         var fatura = await FaturaDepois(cliente, await Consultar(cliente), Dividir(Você, Ana));
-        await Executar("""
-            CREATE TRIGGER falha BEFORE DELETE ON divisoes_lancamento
-            WHEN (SELECT COUNT(*) FROM divisoes_lancamento) = 1 BEGIN SELECT RAISE(ABORT, 'falha'); END
-            """);
+        await banco.Falhar("DELETE", "divisoes_lancamento", quando: "(SELECT COUNT(*) FROM divisoes_lancamento) = 1");
         using var resposta = await Desfazer(cliente, Linha(fatura, "Loja Teste 03/04"));
         Assert.Equal(HttpStatusCode.InternalServerError, resposta.StatusCode);
         Assert.Equal(2, await Contar("divisoes_lancamento"));
@@ -189,14 +186,11 @@ public sealed partial class AtribuirCompraApiTests
         await using var host = await HostComSerie();
         using var cliente = host.CreateClient();
         var operacao = await Confirmada(await EditarTodas(cliente, Linha(await Consultar(cliente), "Loja Teste 03/04"), Dividir(Você, Ana)));
-        await Executar("""
-            CREATE TRIGGER falha BEFORE DELETE ON divisoes_lancamento
-            WHEN (SELECT COUNT(*) FROM divisoes_lancamento) = 1 BEGIN SELECT RAISE(ABORT, 'falha'); END
-            """);
+        await banco.Falhar("DELETE", "divisoes_lancamento", quando: "(SELECT COUNT(*) FROM divisoes_lancamento) = 1");
         using var resposta = await DesfazerOperacao(cliente, operacao);
         Assert.Equal(HttpStatusCode.InternalServerError, resposta.StatusCode);
         Assert.Equal(operacao.GetProperty("fatura").GetRawText(), (await Consultar(cliente)).GetRawText());
-        await Executar("DROP TRIGGER falha");
+        await banco.PararDeFalhar();
         Assert.Equal("desfeita", (await Confirmada(await DesfazerOperacao(cliente, operacao))).GetProperty("estado").GetString());
     }
 

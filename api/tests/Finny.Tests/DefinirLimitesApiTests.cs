@@ -5,7 +5,6 @@ using Finny.Application;
 using Finny.Domain;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -18,7 +17,7 @@ public sealed class DefinirLimitesApiTests : IDisposable
     private static readonly Guid Conta = Guid.Parse("8adfc530-38ad-408a-bd09-a936722277d2");
     private static readonly Guid Você = Guid.Empty;
     private static readonly Guid Gabi = Guid.Parse("a0000000-38ad-408a-bd09-a936722277d2");
-    private readonly string banco = Path.Combine(Path.GetTempPath(), $"finny-limites-{Guid.NewGuid():N}.db");
+    private readonly BancoDeTeste banco = new();
 
     [Fact(DisplayName = "33 34 os limites gravados aparecem na coluna e na aba, também após reiniciar, e o branco tira o limite")]
     public async Task GravarELer()
@@ -172,8 +171,7 @@ public sealed class DefinirLimitesApiTests : IDisposable
         var cliente = host.CreateClient();
         using var leitura = await cliente.PostAsync("/api/pluggy/atualizacoes", null);
         Assert.Equal(HttpStatusCode.OK, leitura.StatusCode);
-        await using var conexao = new SqliteConnection($"Data Source={banco}");
-        await conexao.OpenAsync();
+        await using var conexao = await banco.AbrirAsync();
         await using var comando = conexao.CreateCommand();
         comando.CommandText = $"INSERT INTO responsaveis VALUES ('{Conta.ToString().ToUpperInvariant()}', '{Gabi.ToString().ToUpperInvariant()}', 'Gabi', 'GABI')";
         await comando.ExecuteNonQueryAsync();
@@ -188,9 +186,8 @@ public sealed class DefinirLimitesApiTests : IDisposable
     private WebApplicationFactory<Program> Host(Action<IServiceCollection>? configurar = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
-            builder.UseSetting("Finny:Banco", banco);
+            builder.UseSetting("FINNY_BANCO", banco.Conexao);
             builder.UseSetting("Finny:Conta", Conta.ToString());
-            builder.UseSetting("Finny:Chaves", banco + "-chaves");
             builder.ConfigureServices(services =>
             {
                 services.RemoveAll<IOrigemCobrancas>();
@@ -199,12 +196,7 @@ public sealed class DefinirLimitesApiTests : IDisposable
             });
         });
 
-    public void Dispose()
-    {
-        SqliteConnection.ClearAllPools();
-        foreach (var arquivo in new[] { banco, banco + "-wal", banco + "-shm" }) File.Delete(arquivo);
-        if (Directory.Exists(banco + "-chaves")) Directory.Delete(banco + "-chaves", recursive: true);
-    }
+    public void Dispose() => banco.Dispose();
 
     private sealed class OrigemDeTeste : IOrigemCobrancas
     {
