@@ -965,7 +965,7 @@ As sessões são copiadas, mas as chaves antigas não, porque só este computado
 
 ### S4b · Publicar
 
-Critérios 25 e 35 a 39 da [S4](../.specs/features/compartilhar-leitura/plan.md#s4-publicar-na-vercel-com-o-banco-no-neon), liberados pelo usuário em 28/12/2026, “pode fazer mas quero todos os meus dados atuais la”. O código está pronto na branch local `feat/spec-09-s4-publicar`. **Ainda não foi publicado.** Os dados reais foram levados para o Neon em 31/12/2026. O projeto `finny` foi criado na Vercel no mesmo dia, com as nove variáveis só em produção e o endereço `https://finny-teal.vercel.app`. Faltam ligar o projeto ao GitHub, incluir o redirecionamento no Google e fazer o merge.
+Critérios 25 e 35 a 39 da [S4](../.specs/features/compartilhar-leitura/plan.md#s4-publicar-na-vercel-com-o-banco-no-neon), liberados pelo usuário em 28/12/2026, “pode fazer mas quero todos os meus dados atuais la”. O código está pronto na branch local `feat/spec-09-s4-publicar`. **Ainda não foi publicado.** Os dados reais foram levados para o Neon em 31/12/2026. O projeto `finny` foi criado na Vercel no mesmo dia, com as nove variáveis só em produção e o endereço `https://finny-teal.vercel.app`. O projeto está ligado ao GitHub, e o usuário incluiu o redirecionamento no Google. Faltam o merge, que publica, e a conferência no endereço.
 
 - **Endereço.** Com `FINNY_ENDERECO`, o servidor só atende nesse endereço, em HTTPS. Sem essa variável, ele só atende neste computador.
 - **Banco.** A conexão com o Neon é sempre cifrada e confere o certificado. Depois de uma pausa, o Finny troca as conexões que o banco fechou ao dormir.
