@@ -965,7 +965,7 @@ As sessões são copiadas, mas as chaves antigas não, porque só este computado
 
 ### S4b · Publicar
 
-Critérios 25 e 35 a 39 da [S4](../.specs/features/compartilhar-leitura/plan.md#s4-publicar-na-vercel-com-o-banco-no-neon), liberados pelo usuário em 28/12/2026, “pode fazer mas quero todos os meus dados atuais la”. O código está pronto na branch local `feat/spec-09-s4-publicar`. **Ainda não foi publicado.** Os dados reais foram levados para o Neon em 31/12/2026. Faltam o projeto na Vercel e o merge.
+Critérios 25 e 35 a 39 da [S4](../.specs/features/compartilhar-leitura/plan.md#s4-publicar-na-vercel-com-o-banco-no-neon), liberados pelo usuário em 28/12/2026, “pode fazer mas quero todos os meus dados atuais la”. O código está pronto na branch local `feat/spec-09-s4-publicar`. **Ainda não foi publicado.** Os dados reais foram levados para o Neon em 31/12/2026. O projeto `finny` foi criado na Vercel no mesmo dia, com as nove variáveis só em produção e o endereço `https://finny-teal.vercel.app`. Faltam ligar o projeto ao GitHub, incluir o redirecionamento no Google e fazer o merge.
 
 - **Endereço.** Com `FINNY_ENDERECO`, o servidor só atende nesse endereço, em HTTPS. Sem essa variável, ele só atende neste computador.
 - **Banco.** A conexão com o Neon é sempre cifrada e confere o certificado. Depois de uma pausa, o Finny troca as conexões que o banco fechou ao dormir.
@@ -976,7 +976,7 @@ Critérios 25 e 35 a 39 da [S4](../.specs/features/compartilhar-leitura/plan.md#
 **Ordem da publicação.** Os dados entram antes do primeiro acesso, para não haver duas faturas diferentes.
 
 1. **Neon.** Crie um projeto em **AWS South America (São Paulo)**. Em **Connect**, desligue **Connection pooling** e copie a conexão.
-2. **Este computador.** Na raiz do Finny, crie o arquivo `.env.producao` com uma linha, `FINNY_BANCO=` seguido da conexão. O Git ignora esse arquivo.
+2. **Este computador.** Copie o [.env.example](../.env.example) para `.env.producao`, na raiz do Finny, e preencha com os valores publicados. O Git ignora esse arquivo.
 3. **Segredo.** Gere um texto aleatório e guarde-o para o passo 4:
 
 ```powershell
