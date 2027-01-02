@@ -48,6 +48,12 @@ export const temParte = ({ atribuicao, divisao }: Lancamento, responsavelId: str
 /** O dia de hoje em São Paulo, como `2026-12-22`. O servidor usa o mesmo fuso para escolher o mês. */
 export const hojeEmSaoPaulo = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', dateStyle: 'short' }).format(new Date());
 
+/** O mês antes do atual, como `2026-11`. Um recorrente pode começar nele, porque a tela inicial ainda pode mostrá-lo. */
+export function mesPassado() {
+  const [ano, mes] = hojeEmSaoPaulo().split('-').map(Number);
+  return new Date(Date.UTC(ano, mes - 2, 1)).toISOString().slice(0, 7);
+}
+
 /** Escreve `2026-12-22` como `22/12/2026`. */
 export const paraCampoDeData = (dia: string) => dia.split('-').reverse().join('/');
 

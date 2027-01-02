@@ -49,8 +49,11 @@ public static class PixEOutros
         : gasto.ValorCentavos <= 0 ? ("valorCentavos", "Informe um valor maior que zero.")
         : gasto.ValorCentavos > ValorMaximoEmCentavos ? ("valorCentavos", "Informe um valor de até R$ 999.999,99.")
         : gasto.Data < hoje.AddYears(-1) || gasto.Data > hoje.AddYears(1) ? ("data", "Informe uma data até um ano antes ou depois de hoje.")
-        : EhRecorrente(gasto) && gasto.Data < new DateOnly(hoje.Year, hoje.Month, 1) ? ("data", "Informe uma data a partir deste mês.")
+        : EhRecorrente(gasto) && gasto.Data < PrimeiraDataDoRecorrente(hoje) ? ("data", "Informe uma data a partir do mês passado.")
         : null;
+
+    /// <summary>O mês passado também vale: a tela inicial continua nele até a fatura ser paga.</summary>
+    private static DateOnly PrimeiraDataDoRecorrente(DateOnly hoje) => new DateOnly(hoje.Year, hoje.Month, 1).AddMonths(-1);
 
     public static bool EhRecorrente(CadastroDeGasto gasto) => gasto.Tipo == ClassificacaoDaCompra.Recorrente;
 
@@ -89,7 +92,7 @@ public static class PixEOutros
         leitura.Cobrancas.FirstOrDefault(item => item.Id == lancamento) is { } gasto && RecorrenciaDe(leitura, gasto) is { } parada &&
         parada.UltimoMes == Recorrencia.MesDe(gasto.Cobranca.Data) ? parada : null;
 
-    /// <summary>Os meses de cada recorrência que chegaram e ainda não têm lançamento.</summary>
+    /// <summary>Os meses de cada recorrência, até dezembro do ano atual, que ainda não têm lançamento.</summary>
     public static IEnumerable<(Recorrencia Recorrencia, DateOnly Data)> RepeticoesQueFaltam(LeituraPersistida leitura) =>
         leitura.Recorrencias.Values.SelectMany(item => item.Faltam(leitura.Hoje), (item, data) => (item, data));
 

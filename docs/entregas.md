@@ -795,12 +795,24 @@ Implementado em 25/12/2026 na branch local `feat/spec-08-s5-filtro-da-pessoa`, c
 
 **Leitura do código.** Comece por `UsoDoLimite.Comparar`, em [LimitesDoResponsavel.cs](../api/src/Finny.Application/LimitesDoResponsavel.cs). Na tela, a conta está em [UsoDoLimite.tsx](../web/src/features/geral/UsoDoLimite.tsx), e o balão, em [useBalao.ts](../web/src/shared/ui/useBalao.ts). A jornada está em [limites-por-pessoa.spec.ts](../web/tests/limites-por-pessoa.spec.ts), e o [quadro](../design/finny-canvas/project/Finny-3-Conta-Do-Limite.dc.html), na cópia local do canvas.
 
+#### Ajuste · Recorrente no mês passado e no ano inteiro
+
+Implementado em 02/01/2027, critérios 17 e 18 da [Spec 07.2](../.specs/features/lancamentos-manuais/plan.md) (AD-114 e AD-115). Não há migração.
+
+- **Data.** Um gasto recorrente pode começar no mês passado, que a tela inicial ainda mostra até a fatura ser paga. O Finny grava aquele mês e os seguintes.
+- **Meses.** O gasto já aparece em todos os meses até **Dezembro** do ano atual, também nos recorrentes cadastrados antes. Cada mês pode ser editado ou removido, com **Só este** ou **Este e os próximos**. Os do ano seguinte são criados quando o ano começa.
+- **Desfazer a divisão.** Em um mês que a recebeu por **Este e os próximos**, volta também os seguintes.
+
+**Verificação.** Passaram 691 testes do servidor e 318 da interface, com dados fictícios, além da checagem TypeScript.
+
+**Leitura do código.** Comece por `Faltam`, em [Recorrencia.cs](../api/src/Finny.Application/Recorrencia.cs), e por `Recusar`, em [PixEOutros.cs](../api/src/Finny.Application/PixEOutros.cs). As regras estão em `MostrarOAnoInteiro` e `ComecarNoMesPassado`, em [PixEOutrosRecorrentesTests.cs](../api/tests/Finny.Tests/PixEOutrosRecorrentesTests.cs).
+
 #### Ajuste · Abrir o ano inteiro
 
 Implementado em 02/01/2027, critério 3 do [plano](../.specs/features/faturas-e-meses/plan.md) (AD-113). Não há migração.
 
 - **Meses.** As setas vão até **Dezembro** do ano atual. Os lançamentos desses meses podem ser editados, ocultados ou removidos como nos outros.
-- **Gasto que se repete.** O Finny continua criando cada mês só quando ele chega. Um gasto cadastrado com data futura já aparece no mês dele.
+- **Gasto que se repete.** Veja o [ajuste acima](#ajuste--recorrente-no-mês-passado-e-no-ano-inteiro).
 - **O que não muda.** O mês inicial e os valores de cada fatura.
 
 **Verificação.** Passaram 688 testes do servidor e 318 da interface, com dados fictícios, além da checagem TypeScript.

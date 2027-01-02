@@ -38,7 +38,7 @@ Reutiliza a tabela de lançamentos, a atribuição, a divisão, a busca e a linh
 
 1. `Geral` (exists) abre a janela `AdicionarLancamento` (new), que envia ID, tipo, descrição, valor, data, frequência e responsável a `FaturaController` (exists).
 2. `FaturaController` valida com `PixEOutros` (new) e chama `LeiturasFatura` (exists), que grava o gasto (door 1) e, no recorrente, a repetição (door 3).
-3. `ConsultarFaturas` (exists) pede a `PixEOutros` os recorrentes que faltam até o mês atual, e `LeiturasFatura` os grava uma vez. Depois lê a conta, monta a fatura como hoje e acrescenta o total, a parte de cada pessoa e a lista do mês.
+3. `ConsultarFaturas` (exists) pede a `PixEOutros` os recorrentes que faltam até dezembro do ano atual, e `LeiturasFatura` os grava uma vez. Depois lê a conta, monta a fatura como hoje e acrescenta o total, a parte de cada pessoa e a lista do mês.
 4. `RevisaoDaFatura` (exists) aplica busca, categoria e origem aos cartões e a **Pix e outros**, com subtotais separados.
 5. `Geral` mostra o card ou a faixa, a coluna em **Totais** e o grupo no fim da lista. Atribuir, dividir e trocar o tipo usam as rotas atuais.
 
@@ -56,7 +56,7 @@ sequenceDiagram
     API->>P: 2. Validar os campos
     API->>L: 2. Conferir o ID e gravar
     API->>Q: 3. Consultar
-    Q->>P: 3. Recorrentes que faltam até o mês atual
+    Q->>P: 3. Recorrentes que faltam até dezembro
     Q->>L: 3. Gravar os que faltam e ler a conta
     Q->>R: 4. Busca, categoria e origem
     API-->>W: 5. Fatura com pixEOutros
@@ -171,8 +171,9 @@ A ADM cadastra uma vez, e o gasto aparece todo mês ou todo ano até ela parar.
 
 **Acceptance Criteria**
 
-17. WHEN a ADM escolhe **Recorrente** THEN a janela SHALL mostrar **Valor de cada vez**, **Próxima data** e **Frequência**, como no [quadro 4d](../../../design/finny-canvas/project/Finny-4d-Lancamento-Recorrente.dc.html). IF a data é de um mês anterior ao atual THEN SHALL recusar com `400`.
+17. WHEN a ADM escolhe **Recorrente** THEN a janela SHALL mostrar **Valor de cada vez**, **Próxima data** e **Frequência**, como no [quadro 4d](../../../design/finny-canvas/project/Finny-4d-Lancamento-Recorrente.dc.html). IF a data é anterior ao mês passado THEN SHALL recusar com `400` (AD-114).
 18. WHEN a **Geral** é consultada em um mês da repetição THEN o Finny SHALL mostrar um gasto naquele mês, no mesmo dia, com o valor do cadastro e o responsável ou a divisão que valem para os próximos (criterion 21), mesmo que o Finny tenha ficado meses sem abrir ou receba duas consultas ao mesmo tempo.
+    - os meses até **Dezembro** do ano atual já aparecem (AD-115): em 02/01/2027, todo mês a partir de 07/01/2027 → 07/01 a 07/12
     - todo mês a partir de 27/12/2026 → 27/12, 27/01, 27/02
     - todo mês a partir de 31/01/2027 → 31/01, 28/02, 31/03
     - todo ano a partir de 27/12/2026 → 27/12/2026 e 27/12/2027

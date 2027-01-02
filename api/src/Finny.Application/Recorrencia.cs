@@ -20,10 +20,14 @@ public sealed record Recorrencia(Guid Id, string Descricao, long Centavos, DateO
 
     public static string MesDe(DateOnly data) => data.ToString("yyyy-MM", CultureInfo.InvariantCulture);
 
-    /// <summary>As datas que ainda não têm lançamento, até o mês de hoje. Um mês mais curto usa o último dia dele.</summary>
+    /// <summary>
+    /// As datas que ainda não têm lançamento, até dezembro do ano atual, que é até onde a tela abre
+    /// (<see cref="MesesDaFatura.PodeAbrir"/>). Um mês mais curto usa o último dia dele.
+    /// </summary>
     public IEnumerable<DateOnly> Faltam(DateOnly hoje)
     {
-        var ultimo = UltimoMes is { } encerrada && string.CompareOrdinal(encerrada, MesDe(hoje)) < 0 ? encerrada : MesDe(hoje);
+        var dezembro = MesDe(new(hoje.Year, 12, 1));
+        var ultimo = UltimoMes is { } encerrada && string.CompareOrdinal(encerrada, dezembro) < 0 ? encerrada : dezembro;
         // Cada data parte da primeira. A partir de 31/01, março volta ao dia 31 depois do 28 de fevereiro.
         return Enumerable.Range(0, int.MaxValue)
             .Select(vez => Frequencia == TodoAno ? PrimeiraData.AddYears(vez) : PrimeiraData.AddMonths(vez))

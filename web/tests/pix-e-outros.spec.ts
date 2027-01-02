@@ -514,11 +514,14 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
     await janela(page).getByLabel('Descrição').fill('Aluguel');
     await janela(page).getByLabel('Valor de cada vez').fill('1.800,00');
     await expect(janela(page).getByLabel('Frequência').locator('option')).toHaveText(['Todo mês', 'Todo ano']);
-    // Um dia passado deste mês vale. Um mês passado, não.
-    await janela(page).getByLabel('Próxima data').fill('30/11/2026');
+    // O mês passado vale, porque a tela inicial ainda pode mostrá-lo. Antes dele, não.
+    await janela(page).getByLabel('Próxima data').fill('31/10/2026');
     await janela(page).getByLabel('Responsável').focus();
-    await expect(janela(page).getByRole('alert')).toHaveText('Informe uma data a partir deste mês.');
+    await expect(janela(page).getByRole('alert')).toHaveText('Informe uma data a partir do mês passado.');
     await expect(botao(page, 'Adicionar')).toBeDisabled();
+    await janela(page).getByLabel('Próxima data').fill('01/11/2026');
+    await expect(janela(page).getByRole('alert')).toHaveCount(0);
+    await expect(botao(page, 'Adicionar')).toBeEnabled();
     await janela(page).getByLabel('Próxima data').fill('01/12/2026');
     await expect(janela(page).getByRole('alert')).toHaveCount(0);
     await semRolagemLateral(page);

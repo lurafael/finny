@@ -34,10 +34,10 @@ public sealed partial class LeiturasFatura
 
     /// <summary>
     /// O que cada mês já criado volta a ser quando a edição do gasto nesta versão é desfeita. O que nasceu depois dela recebe
-    /// <paramref name="anterior"/>, que é como teria nascido sem a edição. Um mês editado sozinho depois não muda e fica de fora.
+    /// <paramref name="anterior"/>, que é como teria nascido sem a edição, e os de <paramref name="juntos"/> também. Um mês editado sozinho depois não muda e fica de fora.
     /// </summary>
     private async Task<Dictionary<Guid, EstadoDaParcela>> DestinosDosJaCriadosAsync(ContaId conta, LeituraPersistida leitura, Guid gasto,
-        int versao, Recorrencia repeticao, EstadoDaParcela anterior, CancellationToken cancelamento)
+        int versao, Recorrencia repeticao, EstadoDaParcela anterior, IReadOnlySet<Guid> juntos, CancellationToken cancelamento)
     {
         var destinos = new Dictionary<Guid, EstadoDaParcela>();
         var guardados = (await JaEditadosAsync(conta, gasto, versao, cancelamento)).ToDictionary(item => item.Depois.Id);
@@ -46,10 +46,27 @@ public sealed partial class LeiturasFatura
         {
             var atual = SelecionarLancamentos.Retratar(leitura, criado.ParaDominio());
             var destino = guardados.TryGetValue(criado.Id, out var edicao) ? (edicao.Depois.Versao == atual.Versao ? edicao.Antes.Estado : null)
-                : atual.Versao == PixEOutros.VersaoDoCadastro && atual.Estado == repeticao.Proximos ? anterior : null;
+                : juntos.Contains(criado.Id) || (atual.Versao == PixEOutros.VersaoDoCadastro && atual.Estado == repeticao.Proximos) ? anterior : null;
             if (destino is not null) destinos.Add(criado.Id, destino);
         }
         return destinos;
+    }
+
+    /// <summary>
+    /// Os meses que receberam o estado dos próximos em uma edição de <b>Este e os próximos</b> e não foram editados depois.
+    /// Eles valem como os que nascem com esse estado.
+    /// </summary>
+    private async Task<IReadOnlySet<Guid>> EditadosComOsProximosAsync(
+        ContaId conta, LeituraPersistida leitura, Recorrencia repeticao, CancellationToken cancelamento)
+    {
+        var planos = await banco.OperacoesDeLancamentos.AsNoTracking()
+            .Where(item => item.ContaId == conta.Valor && item.Referencia.StartsWith("proximos:")).Select(item => item.Depois).ToListAsync(cancelamento);
+        var editados = planos.SelectMany(LerAlvos).Select(alvo => (alvo.Id, alvo.Versao)).ToHashSet();
+        // Com a repetição parada, os meses encerrados não estão na leitura.
+        var meses = await banco.Cobrancas.AsNoTracking()
+            .Where(item => item.ContaId == conta.Valor && item.RecorrenciaId == repeticao.Id).ToListAsync(cancelamento);
+        return meses.Select(item => SelecionarLancamentos.Retratar(leitura, item.ParaDominio()))
+            .Where(atual => atual.Estado == repeticao.Proximos && editados.Contains((atual.Id, atual.Versao))).Select(atual => atual.Id).ToHashSet();
     }
 
     private async Task DevolverJaCriadosAsync(ContaId conta, Dictionary<Guid, EstadoDaParcela> destinos, CancellationToken cancelamento)
@@ -68,10 +85,10 @@ public sealed partial class LeiturasFatura
         var referencia = ReferenciaDosProximos(gasto, versao);
         var registro = await banco.OperacoesDeLancamentos.AsNoTracking().SingleOrDefaultAsync(
             item => item.ContaId == conta.Valor && item.Referencia == referencia, cancelamento);
-        return registro is null ? [] : Ler(registro.Antes).Zip(Ler(registro.Depois));
-
-        static AlvoDoLote[] Ler(string plano) => JsonSerializer.Deserialize<PlanoDoLote>(plano)!.Alvos;
+        return registro is null ? [] : LerAlvos(registro.Antes).Zip(LerAlvos(registro.Depois));
     }
+
+    private static AlvoDoLote[] LerAlvos(string plano) => JsonSerializer.Deserialize<PlanoDoLote>(plano)!.Alvos;
 
     /// <summary>A versão do gasto só avança, por isso cada edição tem a própria referência.</summary>
     private static string ReferenciaDosProximos(Guid gasto, int versao) => $"proximos:{gasto}:{versao}";
