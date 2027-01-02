@@ -26,7 +26,7 @@ export function UsoDoLimite({ nome, uso }: { nome: string; uso: Uso }) {
   );
 }
 
-/** Das compras até o que conta no limite. A coluna já mostra as compras com os estornos descontados. A conta vem pronta do servidor. */
+/** Das compras até o que conta no limite. A coluna mostra o mesmo resultado. A conta vem pronta do servidor. */
 function ContaDoLimite({ nome, resultado, uso: { compras, estornos, outrosCartoes, gasto } }: { nome: string; resultado: string; uso: Uso }) {
   const { aberto, id, area, botao } = useBalao<HTMLDivElement>();
   return (

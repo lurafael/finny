@@ -35,8 +35,8 @@ public static class MesesDaFatura
         leitura.Ciclos.Where(ciclo => leitura.Acompanha(ciclo.Conexao)).Select(ciclo => ciclo.Mes).Order(StringComparer.Ordinal).LastOrDefault();
 
     /// <summary>
-    /// Do primeiro mês com ciclo salvo até o seguinte ao inicial. Uma conta que já está mais adiante estende o limite até o
-    /// primeiro mês aberto dela.
+    /// Do primeiro mês com ciclo salvo até dezembro do ano atual, para a ADM ver e editar as próximas parcelas. Perto da virada
+    /// do ano, vale também o seguinte ao inicial. Uma conta que já está mais adiante estende o limite até o primeiro mês aberto dela.
     /// </summary>
     public static bool PodeAbrir(LeituraPersistida leitura, string mes)
     {
@@ -45,9 +45,12 @@ public static class MesesDaFatura
         var primeiro = ciclos.Select(ciclo => ciclo.Mes).Order(StringComparer.Ordinal).First();
         var ultimo = ciclos.Where(ciclo => ciclo.Aberto).GroupBy(ciclo => (ciclo.Conexao, ciclo.Credito))
             .Select(conta => conta.Select(ciclo => ciclo.Mes).Order(StringComparer.Ordinal).First())
-            .Append(MesDaFatura.Somar(inicial, 1)).Order(StringComparer.Ordinal).Last();
+            .Append(MesDaFatura.Somar(inicial, 1)).Append(DezembroDe(leitura.Hoje.Year)).Order(StringComparer.Ordinal).Last();
         return string.CompareOrdinal(primeiro, mes) <= 0 && string.CompareOrdinal(mes, ultimo) <= 0;
     }
+
+    /// <summary>O vencimento de <b>Dezembro</b>, que é em janeiro do ano seguinte.</summary>
+    private static string DezembroDe(int ano) => MesDaFatura.Somar($"{ano:0000}-12", 1);
 
     internal static MesDaTela Exibir(LeituraPersistida leitura, string mes, IReadOnlyCollection<CartaoDoMes> cartoes)
     {

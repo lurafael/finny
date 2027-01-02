@@ -44,20 +44,24 @@ function MaisPessoas({ restante: { quantidade, valor, pessoas } }: { restante: N
 
 /**
  * Quanto cabe à pessoa da aba em cada categoria dos cartões marcados e em Outros cartões e Pix, que não depende deles.
- * A busca e a categoria da lista não mudam a faixa. O limite só vem na categoria que tem um.
+ * A busca e a categoria da lista não mudam a faixa. O limite só vem na categoria que tem um, e nela o valor é o que conta no
+ * limite, com a parte em outros cartões, para fechar com a barra e com o que resta.
  */
 export function GastosDaPessoa({ fatura, gastos, verPix }: { fatura: Fatura; gastos: ResumoPessoal['gastos']; verPix: () => void }) {
   const outros = fatura.outrosCartoes;
   const pessoa = fatura.abas?.find(aba => aba.id === fatura.abaAtiva)?.nome;
   return (
     <section className={outros ? 'painel gastos com-pix' : 'painel gastos'} aria-label={'Gastos de ' + pessoa}>
-      {gastos.map(({ nome, valor, limite }) => (
-        <div className="gasto" key={nome}>
-          <div className="gasto-topo"><h2>{nome}</h2>{limite && <EtiquetaDoLimite situacao={limite.situacao} />}</div>
-          <span className={valor ? 'gasto-valor' : 'gasto-valor sem-valor'}>{valor?.formatado ?? 'Indisponível'}</span>
-          {limite && <UsoDoLimite nome={nome} uso={limite} />}
-        </div>
-      ))}
+      {gastos.map(({ nome, valor, limite }) => {
+        const exibido = limite?.gasto ?? valor;
+        return (
+          <div className="gasto" key={nome}>
+            <div className="gasto-topo"><h2>{nome}</h2>{limite && <EtiquetaDoLimite situacao={limite.situacao} />}</div>
+            <span className={exibido ? 'gasto-valor' : 'gasto-valor sem-valor'}>{exibido?.formatado ?? 'Indisponível'}</span>
+            {limite && <UsoDoLimite nome={nome} uso={limite} />}
+          </div>
+        );
+      })}
       {outros && <div className="gasto">
         <ValorForaDaFatura nome={nomeDoGrupo(fatura)} valor={outros.totalComPix} temGrupo={temGastos(fatura)} ver={verPix} />
       </div>}

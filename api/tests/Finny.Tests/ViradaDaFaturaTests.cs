@@ -216,7 +216,7 @@ public sealed partial class FaturaApiTests
     [InlineData("janeiro", HttpStatusCode.BadRequest)]
     [InlineData("2027-13", HttpStatusCode.BadRequest)]
     [InlineData("2026-12", HttpStatusCode.NotFound)]
-    [InlineData("2027-03", HttpStatusCode.NotFound)]
+    [InlineData("2099-01", HttpStatusCode.NotFound)]
     [InlineData("0001-01", HttpStatusCode.NotFound)]
     public async Task RecusarMes(string mes, HttpStatusCode esperado)
     {
@@ -227,6 +227,22 @@ public sealed partial class FaturaApiTests
         Assert.Equal(esperado, resposta.StatusCode);
         // A tela separa pelo motivo o mês indisponível da aba indisponível.
         if (esperado == HttpStatusCode.NotFound) Assert.Contains("detail", await resposta.Content.ReadAsStringAsync());
+    }
+
+    [Fact(DisplayName = "08 dezembro do ano atual abre mesmo sem nenhum cartão no mês")]
+    public async Task AbrirMesSemCartoes()
+    {
+        await using var host = Host(ContaLocal, origem: new OrigemVariavel(Virada()));
+        using var cliente = host.CreateClient();
+        using var inicial = await AtualizarEConsultar(cliente);
+        var dezembro = $"{PixEOutros.Hoje(TimeProvider.System).Year + 1}-01";
+        if (dezembro == FimDoAno) return;
+        using var fatura = await Consultar(cliente, $"?mes={dezembro}");
+        Assert.Equal((dezembro, "Dezembro", null), (Vencimento(fatura), Nome(fatura), Vizinho(fatura, "proximo")));
+        Assert.Equal("novembro", Vizinho(fatura, "anterior"));
+        Assert.Empty(fatura.RootElement.GetProperty("cartoes").EnumerateArray());
+        // Sem nada do banco no mês, a tela não afirma que o total é zero.
+        Assert.Equal(("indisponivel", JsonValueKind.Null), (Situacao(fatura), fatura.RootElement.GetProperty("total").ValueKind));
     }
 
     [Theory(DisplayName = "08 a conta mais adiante estende os meses até o primeiro aberto dela")]
@@ -241,6 +257,21 @@ public sealed partial class FaturaApiTests
             [], [], true, null, [], new Dictionary<Guid, Atribuicao>(), new Dictionary<Guid, Divisao>(), new Dictionary<ChaveDoCartao, VinculoDoCartao>());
         Assert.Equal(esperado, string.Join(' ', Enumerable.Range(0, 12).Select(meses => new DateOnly(2026, 10, 1).AddMonths(meses).ToString("yyyy-MM"))
             .Where(mes => MesesDaFatura.PodeAbrir(leitura, mes))));
+    }
+
+    [Theory(DisplayName = "08 os meses do ano atual abrem até dezembro, e o ano seguinte só perto da virada")]
+    [InlineData("2027-01-02", "2027-01", "2028-01")]
+    [InlineData("2027-01-02", "2027-02", "2028-01")]
+    [InlineData("2027-12-31", "2028-01", "2028-02")]
+    [InlineData("2026-12-23", "2027-01", "2027-02")]
+    public void AbrirOAnoAtual(string hoje, string aberto, string ultimo)
+    {
+        var leitura = new LeituraPersistida(null, [new("item", "nubank", "Nubank", "1", null, aberto, null)], [], [], true, null, [],
+            new Dictionary<Guid, Atribuicao>(), new Dictionary<Guid, Divisao>(), new Dictionary<ChaveDoCartao, VinculoDoCartao>()) { Hoje = DateOnly.Parse(hoje, System.Globalization.CultureInfo.InvariantCulture) };
+        var meses = Enumerable.Range(0, 30).Select(distancia => new DateOnly(2026, 10, 1).AddMonths(distancia).ToString("yyyy-MM")).ToArray();
+        var abertos = meses.Where(mes => MesesDaFatura.PodeAbrir(leitura, mes)).ToArray();
+        Assert.Equal((aberto, ultimo), (abertos[0], abertos[^1]));
+        Assert.Equal(meses.SkipWhile(mes => mes != aberto).TakeWhile(mes => mes != ultimo).Append(ultimo), abertos);
     }
 
     /// <summary>Sem a fatura e sem a referência, os dois bancos estão abertos.</summary>

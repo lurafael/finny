@@ -795,6 +795,29 @@ Implementado em 25/12/2026 na branch local `feat/spec-08-s5-filtro-da-pessoa`, c
 
 **Leitura do código.** Comece por `UsoDoLimite.Comparar`, em [LimitesDoResponsavel.cs](../api/src/Finny.Application/LimitesDoResponsavel.cs). Na tela, a conta está em [UsoDoLimite.tsx](../web/src/features/geral/UsoDoLimite.tsx), e o balão, em [useBalao.ts](../web/src/shared/ui/useBalao.ts). A jornada está em [limites-por-pessoa.spec.ts](../web/tests/limites-por-pessoa.spec.ts), e o [quadro](../design/finny-canvas/project/Finny-3-Conta-Do-Limite.dc.html), na cópia local do canvas.
 
+#### Ajuste · Abrir o ano inteiro
+
+Implementado em 02/01/2027, critério 3 do [plano](../.specs/features/faturas-e-meses/plan.md) (AD-113). Não há migração.
+
+- **Meses.** As setas vão até **Dezembro** do ano atual. Os lançamentos desses meses podem ser editados, ocultados ou removidos como nos outros.
+- **Gasto que se repete.** O Finny continua criando cada mês só quando ele chega. Um gasto cadastrado com data futura já aparece no mês dele.
+- **O que não muda.** O mês inicial e os valores de cada fatura.
+
+**Verificação.** Passaram 688 testes do servidor e 318 da interface, com dados fictícios, além da checagem TypeScript.
+
+**Leitura do código.** Comece por `PodeAbrir`, em [MesesDaFatura.cs](../api/src/Finny.Application/MesesDaFatura.cs). A regra está em `AbrirOAnoAtual`, em [ViradaDaFaturaTests.cs](../api/tests/Finny.Tests/ViradaDaFaturaTests.cs).
+
+#### Ajuste · Valor da coluna com limite
+
+Implementado em 02/01/2027 na branch `fix/valor-da-coluna-com-limite`, critério 28 (AD-112). Não há migração. Aguarda a conferência do usuário com a fatura real.
+
+- **Mesmo valor da barra.** Em **Parcelados e recorrentes** e **Compras do mês**, a coluna com limite mostra a **Conta no limite**, com a parte em outros cartões. O valor e o **disponível** somam o limite.
+- **O que não muda.** Sem limite, ou com só alguns cartões marcados, a coluna mostra só os cartões da pessoa. O total da aba e **Outros cartões e Pix** continuam iguais.
+
+**Verificação.** Passaram 688 testes do servidor e 318 da interface, com dados fictícios, além da checagem TypeScript. O quadro do canvas ainda mostra o valor anterior.
+
+**Leitura do código.** Comece por `GastosDaPessoa`, em [ResumoPessoal.tsx](../web/src/features/geral/ResumoPessoal.tsx). A regra está nos testes **28**, em [limites-por-pessoa.spec.ts](../web/tests/limites-por-pessoa.spec.ts).
+
 #### Ajuste · Estorno descontado do gasto
 
 Implementado em 25/12/2026 na mesma branch, critério 48 (AD-096), a pedido do usuário depois de conferir a conta com a fatura real. Não há migração.
