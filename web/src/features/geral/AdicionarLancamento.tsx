@@ -3,7 +3,7 @@ import { PedidoRecusado } from '../../shared/api/cliente';
 import type { CadastroDeGasto, Responsavel } from '../../shared/api/fatura';
 import { IconeCanvas } from '../../shared/ui/IconeCanvas';
 import { lerReais } from '../../shared/ui/dinheiro';
-import { FREQUENCIAS, hojeEmSaoPaulo, lerData, paraCampoDeData } from './gastos';
+import { FREQUENCIAS, hojeEmSaoPaulo, lerData, mesPassado, paraCampoDeData } from './gastos';
 import type { Tipo } from './tipos';
 
 type Campo = 'descricao' | 'valorCentavos' | 'data';
@@ -53,12 +53,12 @@ export function AdicionarLancamento({ responsaveis, inicial, adicionar, fechar, 
   const centavos = lerReais(valor);
   const dia = lerData(data);
   const recorrente = tipo === 'recorrente';
-  const mesPassado = recorrente && dia !== undefined && dia.slice(0, 7) < hojeEmSaoPaulo().slice(0, 7);
+  const antigo = recorrente && dia !== undefined && dia.slice(0, 7) < mesPassado();
   const invalidos: Partial<Record<Campo, string>> = {
     descricao: descricao.trim() ? undefined : 'Digite uma descrição.',
     valorCentavos: centavos ? undefined
       : centavos === undefined && valor.trim() && !valor.trim().startsWith('-') ? 'Digite um valor como 90,00.' : 'Informe um valor maior que zero.',
-    data: !dia ? 'Informe uma data como 22/12/2026.' : mesPassado ? 'Informe uma data a partir deste mês.' : undefined,
+    data: !dia ? 'Informe uma data como 22/12/2026.' : antigo ? 'Informe uma data a partir do mês passado.' : undefined,
   };
   const pronto = CAMPOS.every(campo => !invalidos[campo]);
   const erroDe = (campo: Campo) => recusas[campo] ?? (visitados[campo] ? invalidos[campo] : undefined);

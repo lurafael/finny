@@ -263,9 +263,12 @@ public sealed partial class LeiturasFatura(
 
         var repeticao = PixEOutros.Repeticao(leitura, lancamento);
         var alvo = repeticao ?? PixEOutros.RepeticaoParada(leitura, lancamento);
-        var proximos = repeticao is not null ? await ProximosAntesDaDivisaoAsync(conta, lancamento, repeticao, pedido.Versao, cancelamento)
+        IReadOnlySet<Guid> juntos = alvo is null ? new HashSet<Guid>() : await EditadosComOsProximosAsync(conta, leitura, alvo, cancelamento);
+        var proximos = repeticao is not null
+            ? await ProximosAntesDaDivisaoAsync(conta, lancamento, repeticao, pedido.Versao, juntos.Contains(lancamento), cancelamento)
             : alvo is not null ? new(leitura.Atribuicoes.GetValueOrDefault(lancamento, Atribuicao.Inicial).ResponsavelId, null) : null;
-        var criados = proximos is null ? [] : await DestinosDosJaCriadosAsync(conta, leitura, lancamento, pedido.Versao, alvo!, proximos, cancelamento);
+        var criados = proximos is null ? [] : await DestinosDosJaCriadosAsync(conta, leitura, lancamento, pedido.Versao, alvo!, proximos,
+            repeticao is null || juntos.Contains(lancamento) ? juntos : new HashSet<Guid>(), cancelamento);
         if (proximos is not null && ProximosDeOutraPessoa(quem, permissao, leitura, alvo!, criados.Keys))
             return new(ResultadoDaAtribuicao.ProximosDeOutraPessoa);
 
@@ -286,15 +289,15 @@ public sealed partial class LeiturasFatura(
 
     /// <summary>
     /// O que os próximos meses recebem sem a divisão que têm em comum com o gasto: o que valia antes de Este e os próximos ou,
-    /// se o gasto já nasceu dividido, o dono deles. Nulo quando a divisão é só do gasto: uma edição só dele avança a versão
+    /// se o gasto já nasceu dividido ou foi dividido junto com eles em um mês anterior, o dono deles. Nulo quando a divisão é só do gasto: uma edição só dele avança a versão
     /// e desfaz essa ligação, como nas parcelas.
     /// </summary>
     private async Task<EstadoDaParcela?> ProximosAntesDaDivisaoAsync(
-        ContaId conta, Guid gasto, Recorrencia repeticao, int versao, CancellationToken cancelamento)
+        ContaId conta, Guid gasto, Recorrencia repeticao, int versao, bool divididoJunto, CancellationToken cancelamento)
     {
         var edicao = await banco.EdicoesDeRecorrencia.AsNoTracking().SingleOrDefaultAsync(
             item => item.ContaId == conta.Valor && item.LancamentoId == gasto && item.VersaoConfirmada == versao, cancelamento);
-        return edicao?.ProximosAnteriores() ?? (versao == PixEOutros.VersaoDoCadastro ? repeticao.Proximos with { Divisao = null } : null);
+        return edicao?.ProximosAnteriores() ?? (versao == PixEOutros.VersaoDoCadastro || divididoJunto ? repeticao.Proximos with { Divisao = null } : null);
     }
 
     /// <summary>Muda o que os próximos meses recebem e guarda o estado anterior para o aviso desfazer.</summary>
@@ -349,7 +352,7 @@ public sealed partial class LeiturasFatura(
             return ResultadoDaAtribuicao.Conflito;
 
         var proximos = edicao.ProximosAnteriores();
-        var criados = await DestinosDosJaCriadosAsync(conta, leitura, gasto, versao, repeticao, proximos, cancelamento);
+        var criados = await DestinosDosJaCriadosAsync(conta, leitura, gasto, versao, repeticao, proximos, new HashSet<Guid>(), cancelamento);
         if (ProximosDeOutraPessoa(quem, permissao, leitura, repeticao, criados.Keys)) return ResultadoDaAtribuicao.ProximosDeOutraPessoa;
         await GravarEstadoAsync(conta, gasto, new(edicao.ResponsavelAnteriorId ?? Responsavel.Voce.Id, null), cancelamento);
         GravarProximos(await RecorrenciaAsync(conta, repeticao.Id, cancelamento), proximos);
