@@ -106,7 +106,7 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
     await servidor.instalar(page, '/?responsavel=' + voce.id);
     await expect(gastos(page).locator('.gasto')).toHaveText([
       /^Parcelados e recorrentes\s*R\$ 619,80\s*R\$ 980,20 disponível\s*de R\$ 1\.600,00$/,
-      /^Compras do mês\s*R\$ 636,90\s*R\$ 903,10 disponível\s*de R\$ 1\.600,00$/,
+      /^Compras do mês\s*R\$ 696,90\s*R\$ 903,10 disponível\s*de R\$ 1\.600,00$/,
       /^Outros cartões e Pix\s*R\$ 127,00$/]);
     await expect(page.getByRole('meter', { name: 'Parcelados e recorrentes: 39% do limite' })).toHaveAttribute('aria-valuenow', '39');
     servidor.usos = [uso('estourou', 124, 11980, 50000), uso('quase', 94, 4310, 68000)];
@@ -121,7 +121,7 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
   test(`28 em ${largura} px, a conta do limite abre em um balão, sem mudar a altura da coluna nem criar rolagem`, async ({ page }) => {
     await page.setViewportSize({ width: largura, height: altura });
     const servidor = new Servidor();
-    // 709,00 de compras e 89,20 de estornos dão os 619,80 da coluna, e há 60,00 em outros cartões.
+    // 709,00 de compras e 89,20 de estornos dão 619,80 nos cartões da pessoa. Com 60,00 em outros cartões, a coluna mostra 679,80.
     servidor.usos = [uso('quase', 97, 2020, 70000, 6000, -8920), uso('dentro', 40, 96310, 160000)];
     await servidor.instalar(page, '/?responsavel=' + voce.id);
     const [parcelados, compras] = [gastos(page).locator('.gasto').nth(0), gastos(page).locator('.gasto').nth(1)];
@@ -129,6 +129,7 @@ for (const [largura, altura] of [[1280, 900], [375, 844]])
     const balao = parcelados.locator('.balao');
     await expect(compras.getByRole('button')).toHaveCount(0);
     await expect(balao).toHaveCount(0);
+    await expect(parcelados.locator('.gasto-valor')).toHaveText('R$ 679,80');
     const antes = (await parcelados.boundingBox())!;
     await abrir.click();
     await page.mouse.move(0, 0);

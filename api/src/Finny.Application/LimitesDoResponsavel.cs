@@ -47,7 +47,7 @@ public interface ILimitesDosResponsaveis
 /// A comparação do gasto com o limite. <c>Situacao</c> é <c>dentro</c>, <c>quase</c> ou <c>estourou</c>. <c>Diferenca</c> é
 /// quanto resta ou quanto passou, sempre sem sinal. <c>Gasto</c> é o que conta no limite: as <c>Compras</c> nos cartões da
 /// pessoa, os <c>Estornos</c> delas, que vêm negativos, e a parte em <c>OutrosCartoes</c>, já com os estornos. Os dois últimos ficam
-/// nulos quando são zero. A coluna mostra as compras com os estornos descontados.
+/// nulos quando são zero. Na coluna com limite, a tela mostra o <c>Gasto</c>.
 /// </summary>
 public sealed record UsoDoLimite(string Situacao, long Porcentagem, ValorExibido Diferenca, ValorExibido Valor, ValorExibido Gasto,
     ValorExibido Compras, ValorExibido? Estornos, ValorExibido? OutrosCartoes)

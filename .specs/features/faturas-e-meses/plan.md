@@ -169,8 +169,9 @@ A ADM abre o mês, vê quais bancos fecharam, vai ao mês seguinte e volta sem p
    - o cartão continua com **vence em** e o dia dele, quando o banco informa
 2. WHEN a ADM abre a **Geral** sem mês no endereço THEN o Finny SHALL mostrar o mês mais antigo com alguma fatura aberta. IF nenhuma está aberta THEN SHALL mostrar o mês mais novo que fechou.
    - Nubank fechou dezembro e Itaú não → abre em dezembro; todos fecharam dezembro → abre em janeiro
-3. O Finny SHALL permitir abrir do primeiro mês com ciclo salvo até o mês seguinte ao inicial, e mais adiante só até o primeiro mês aberto de alguma conta.
-   - só dezembro em aberto → de dezembro a janeiro; um banco sem leitura preso em dezembro e outro já em fevereiro → até fevereiro
+3. O Finny SHALL permitir abrir do primeiro mês com ciclo salvo até **Dezembro** do ano atual (AD-113). O mês seguinte ao inicial e o primeiro mês aberto de cada conta também abrem, mesmo no ano seguinte.
+   - em 02/01/2027, com dezembro de 2026 em aberto → até dezembro de 2027; em 23/12/2026 → até janeiro de 2027
+   - mês sem nenhum cartão → abre, e o total fica **Indisponível**
 4. WHEN a ADM usa a seta **Mês anterior** ou **Próximo mês** THEN o Finny SHALL mostrar o mês escolhido, guardá-lo no endereço, manter a aba da pessoa, voltar a todos os cartões e limpar busca e seleção. A seta sem mês disponível fica desabilitada.
 5. IF a pessoa da aba não tem cartão no mês escolhido THEN o Finny SHALL abrir a **Geral** daquele mês. IF o mês do endereço não está disponível THEN SHALL abrir o mês inicial.
 6. WHILE uma gravação ou atualização está em andamento as setas SHALL ficar bloqueadas, como as abas hoje. IF a consulta do mês falha THEN o Finny SHALL mostrar o aviso atual, com **Tentar de novo**, sem mostrar valores de outro mês.
@@ -238,7 +239,8 @@ A ADM define os limites de uma pessoa em **Configurações** e vê na aba dela q
 
 **Acceptance Criteria**
 
-28. WHILE a pessoa da aba tem limite em **Parcelados e recorrentes** ou em **Compras do mês** a coluna SHALL mostrar a barra, o valor **disponível** e **de** com o limite, conforme [Você, dois limites](../../../design/finny-canvas/project/Finny-3-Dois-Limites.dc.html). O gasto comparado SHALL ser o valor da coluna mais a parte da pessoa na mesma categoria em cartões de outras pessoas ou sem responsável. **Pix e outros** fica fora do limite.
+28. WHILE a pessoa da aba tem limite em **Parcelados e recorrentes** ou em **Compras do mês** a coluna SHALL mostrar a barra, o valor **disponível** e **de** com o limite, conforme [Você, dois limites](../../../design/finny-canvas/project/Finny-3-Dois-Limites.dc.html). O gasto comparado SHALL ser o da categoria nos cartões da pessoa mais a parte dela na mesma categoria em cartões de outras pessoas ou sem responsável, e a coluna SHALL mostrar esse mesmo valor (AD-112). **Pix e outros** fica fora do limite.
+   - R$ 636,90 nos cartões da pessoa e R$ 60,00 em outros, com limite de R$ 1.600,00 → a coluna mostra **R$ 696,90** e **R$ 903,10 disponível**
    - gasto de R$ 619,80 com limite de R$ 1.600,00 → **R$ 980,20 disponível de R$ 1.600,00**
    - o mesmo gasto e mais R$ 60,00 de **Compras do mês** em cartão de outra pessoa → **Parcelados e recorrentes** não muda, e **Compras do mês** desconta os R$ 60,00
    - parte em outros cartões ou estorno → o valor **disponível** ou **acima** abre um balão, conforme [Você, conta do limite](../../../design/finny-canvas/project/Finny-3-Conta-Do-Limite.dc.html): **Compras**, **Estornos**, **Em outros cartões** e **Conta no limite**. A linha com valor zero não aparece. Sem outros cartões e sem estorno, não há balão (AD-095)
